@@ -13,6 +13,9 @@
       "bg": "bg",
       "border-color": "transparent"
     ),
+  ),
+  $validation-states: (
+    "warning": "warning",
   )
 );
 
@@ -39,6 +42,22 @@ $true-terminal-output: false;
       @include assert-true(
         map.has-key($badge-variants, "subtle"),
         "Adding a variant must not drop the built-in badge variants"
+      );
+    }
+
+    @include it("should add a custom validation state and keep the built-ins") {
+      @include assert-equal(
+        $validation-states,
+        ("valid": "success", "invalid": "danger", "warning": "warning"),
+        "Adding a validation state must not drop the built-in valid and invalid states"
+      );
+    }
+
+    @include it("should let every given state other than valid win over :user-valid") {
+      @include assert-equal(
+        form-validation-given-states(),
+        (".is-invalid", ".is-warning"),
+        "A custom state the page gives must keep the success of :user-valid away"
       );
     }
   }

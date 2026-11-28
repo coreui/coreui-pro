@@ -365,7 +365,7 @@ The control shows its validation state on the frame and on the element that take
 
 The state comes from three places, in this order:
 
-- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$form-validation-states`. In the markup, for example from a server that has already checked the value, set it with `data-coreui-validation-state` on the select. The `invalid` and `valid` options still work as aliases; `invalid` wins when both are set, and both are ignored once `validationState` is set.
+- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$validation-states`. In the markup, for example from a server that has already checked the value, set it with `data-coreui-validation-state` on the select. The `invalid` and `valid` options still work as aliases; `invalid` wins when both are set, and both are ignored once `validationState` is set.
 - A validation that reports the select invalid: a submit, `checkValidity()` or `reportValidity()`, which the form plugin and the [stepper](/forms/stepper/) call as well. From then on the control shows it invalid whenever its selection is invalid, until a native reset of the form. This holds in a form with `data-coreui-validate`, in a form the form plugin validated, in a form with `novalidate` the stepper validated, and outside a form; in any other form the control shows what a native field shows after a blocked submit, the browser's message and the focus, see [Form components](/forms/validation/#form-components).
 - In a form with `data-coreui-validate`, the `:user-invalid` state of the select, and with `data-coreui-validate="valid"` also its `:user-valid` state.
 
@@ -599,7 +599,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `selectionType` | string | `'chips'` | Sets the selection style: `'chips'`, `'counter'` or `'text'`. `'chips'` renders the selection as [Chip](/components/chip/) components. `'tags'` is a deprecated name for `'chips'`. |
 | `total` | number, null | `null` | The `{total}` of `selectedLabel`. Leave it `null` to count the options in the list; with `search: 'external'` give the number of records your data source holds, which the component cannot see. |
 | `valid` | boolean | `false` | Deprecated alias of `validationState: 'valid'`, ignored once `validationState` is set. |
-| `validationState` | string, null | `null` | The validation state the control shows: `'valid'`, `'invalid'` or a state of `$form-validation-states`. `'invalid'` does not block the submit. It stays until you change it, see [Validation](#validation). |
+| `validationState` | string, null | `null` | The validation state the control shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it, see [Validation](#validation). |
 | `value` | string, number, array, null | `null` | Sets the initially selected values for the multi-select component; a string may list several values separated by commas. Given values win over options marked `selected`, in the markup or in `options`, and apply when the component starts or when `setValue()` gives them; `[]` selects nothing, and a value the options lack waits for them: options that `setOptions()` brings later for the first time are selected when the last given value lists them. Options shown before keep their state. A single select whose selection is empty holds its `value=""` placeholder option, or no option. |
 
 ### Methods
@@ -619,7 +619,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `disable()` | Disables the select. |
 | `enable()` | Enables the select. |
 | `setTotal(total)` | Sets the number of all results an external search has, for the counter. |
-| `setValidationState(state)` | Gives the select a validation state (`'valid'`, `'invalid'` or a state added to `$form-validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
+| `setValidationState(state)` | Gives the select a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 | `setValue(value)` | Selects the options with the given values without firing a change event. |
 | `show` | Shows the multi select's options. |
 

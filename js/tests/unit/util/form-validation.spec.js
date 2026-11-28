@@ -387,6 +387,42 @@ describe('Form validation utilities', () => {
       expect(later).not.toHaveClass('is-valid')
     })
 
+    it('should add no success next to a class of a state the page added to the map, and take its own off', () => {
+      fixtureEl.innerHTML = '<form data-coreui-validate="valid"><input id="server" class="is-warning" value="close" required><input id="later" value="ok" required></form>'
+      const form = fixtureEl.querySelector('form')
+      const marks = new WeakMap()
+      const server = fixtureEl.querySelector('#server')
+      const later = fixtureEl.querySelector('#later')
+
+      updateValidationState(form, marks)
+
+      expect(server.className).toBe('is-warning')
+      expect(later).toHaveClass('is-valid')
+
+      later.classList.add('is-warning')
+      updateValidationState(form, marks)
+
+      expect(later.className).toBe('is-warning')
+    })
+
+    it('should mark a control with a class of a state the page added to the map invalid while its value is', () => {
+      fixtureEl.innerHTML = '<form><input id="server" class="is-warning" required></form>'
+      const form = fixtureEl.querySelector('form')
+      const marks = new WeakMap()
+      const server = fixtureEl.querySelector('#server')
+
+      updateValidationState(form, marks)
+
+      expect(server).toHaveClass('is-warning')
+      expect(server).toHaveClass('is-invalid')
+      expect(server.getAttribute('aria-invalid')).toBe('true')
+
+      server.value = 'close'
+      updateValidationState(form, marks)
+
+      expect(server.className).toBe('is-warning')
+    })
+
     it('should put back a class of its own a re-render dropped', () => {
       fixtureEl.innerHTML = '<form><input id="empty" required></form>'
       const form = fixtureEl.querySelector('form')

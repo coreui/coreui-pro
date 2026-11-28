@@ -43,6 +43,7 @@ type FormControl = HTMLElement & {
 const ATTRIBUTE_INVALID_FEEDBACK = 'data-coreui-invalid-feedback'
 const CLASS_NAME_IS_INVALID = 'is-invalid'
 const CLASS_NAME_IS_VALID = 'is-valid'
+const CLASS_PREFIX_STATE = 'is-'
 const SELECTOR_ARIA_HIDDEN = '[aria-hidden="true"]'
 const SELECTOR_AUTOCOMPLETE = '.autocomplete'
 const SELECTOR_CHIP_INPUT = '.chip-input, .chip-filter'
@@ -68,7 +69,6 @@ const SELECTOR_RATING = '.rating'
 const SELECTOR_USER_INVALID = '[data-coreui-validate] :user-invalid'
 const SELECTOR_USER_VALID = '[data-coreui-validate~="valid"] :user-valid'
 const SELECTOR_VALIDATE = '[data-coreui-validate]'
-const STATE_CLASSES = [CLASS_NAME_IS_INVALID, CLASS_NAME_IS_VALID]
 
 const ownedControls = new WeakSet<Element>()
 
@@ -306,17 +306,24 @@ const unmarkControl = (control: Element, marks: ValidationMarks): void => {
 }
 
 /**
- * Puts state classes on a control and records the ones it adds. A state class the page or a
- * component set stays, and while one is there the classes the marking added come off, so the page
- * decides what the control shows.
+ * Puts state classes on a control and records the ones it adds. A `.is-invalid` or `.is-valid` the
+ * page or a component set stays, and while one is there the classes the marking added come off, so
+ * the page decides what the control shows. Next to another state class (`is-*`) the page set the
+ * marking adds no `.is-valid`, so that state shows unless the value is invalid.
  *
  * @param control - The control
  * @param mark - What the marking functions added to the control
  * @param classes - The state classes the control should carry
  */
 const setStateClasses = (control: Element, mark: ValidationMark, classes: string[]): void => {
-  const pageSet = STATE_CLASSES.some(name => control.classList.contains(name) && !mark.classes.includes(name))
-  const owned = pageSet ? [] : classes
+  const given = [...control.classList].filter(name => name.startsWith(CLASS_PREFIX_STATE) && !mark.classes.includes(name))
+  let owned = classes
+
+  if (given.includes(CLASS_NAME_IS_INVALID) || given.includes(CLASS_NAME_IS_VALID)) {
+    owned = []
+  } else if (given.length > 0) {
+    owned = classes.filter(name => name !== CLASS_NAME_IS_VALID)
+  }
 
   for (const name of mark.classes.filter(name => !owned.includes(name))) {
     control.classList.remove(name)
@@ -602,7 +609,7 @@ export const validateForm = (
  * state, else `'invalid'` for the `invalid` alias and `'valid'` for the `valid` alias, `invalid`
  * first. An empty string counts as not set.
  *
- * @param validationState - `'valid'`, `'invalid'` or a state of the `$form-validation-states` map
+ * @param validationState - `'valid'`, `'invalid'` or a state of the `$validation-states` map
  * @param valid - The alias for `'valid'`
  * @param invalid - The alias for `'invalid'`
  * @returns The state, or `undefined` when none is set

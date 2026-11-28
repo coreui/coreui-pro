@@ -1,5 +1,10 @@
 @use "sass:map";
 
+@use "../../mixins/form-validation" as form-validation with (
+  $validation-states: (
+    "invalid": null,
+  )
+);
 // Test @use with token map configuration syntax using a single module instance
 @use "../../alert" as * with (
   $alert-tokens: (
@@ -14,6 +19,16 @@
 $true-terminal-output: false;
 
 @include describe("CoreUI module configuration") {
+  @include describe("@use with a validation state removed") {
+    @include it("should keep .is-invalid in the guard of :user-valid") {
+      @include assert-equal(
+        form-validation.form-validation-given-states(),
+        (".is-invalid",),
+        "Removing the invalid state must still compile the validation rules"
+      );
+    }
+  }
+
   @include describe("@use with configuration syntax") {
     @include it("should allow configuring alert tokens with @use ... with") {
       @include assert() {

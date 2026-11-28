@@ -1293,7 +1293,7 @@ check, radio, carousel and toggler icons already work:
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **Validation state comes from `validationState`.** `invalid` and `valid` are
   deprecated aliases of `validationState: 'invalid'` and `'valid'`, and
-  `validationState` also takes a state from `$form-validation-states`. A given
+  `validationState` also takes a state from `$validation-states`. A given
   `'invalid'` (`data-coreui-validation-state="invalid"` in the markup) shows
   the error without blocking the submit and stays until the page changes it
   with `setValidationState()`, through the user's changes of the value and a
@@ -1853,7 +1853,7 @@ behaviour, v5 is the reference. Mapping:
 
 `invalid` and `valid` on `DatePicker`, `DateRangePicker` and `TimePicker` are
 deprecated aliases of `validationState: 'invalid'` and `'valid'`, and
-`validationState` also takes a state from `$form-validation-states`. A given
+`validationState` also takes a state from `$validation-states`. A given
 `'invalid'` shows the error without blocking the submit and stays until the
 page changes it with `setValidationState()`, through the user's changes of the
 value and a native form reset. In the markup, give it with
@@ -2608,7 +2608,7 @@ submit.
 - **Validation state comes from `validationState`, and the select is no longer
   watched.** `invalid` and `valid` are deprecated aliases of
   `validationState: 'invalid'` and `'valid'`, and `validationState` also takes a
-  state from `$form-validation-states`. A given `'invalid'` shows the error
+  state from `$validation-states`. A given `'invalid'` shows the error
   without blocking the submit and stays until the page changes it. In the
   markup, give it with `data-coreui-validation-state` on the select. An
   `.is-invalid` or `.is-valid` class or `aria-invalid` on the select is not
@@ -4828,28 +4828,35 @@ invisible on both.
 
 <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
 
-`$form-validation-states` carried a color, a border color, a focus ring and a
-pair of tooltip colors per state, and `_root.scss` emitted four tokens to feed
-them. A state names a theme color now, and every value is a slot of it.
+`$form-validation-states` is now `$validation-states`. It carried a color, a
+border color, a focus ring and a pair of tooltip colors per state, and
+`_root.scss` emitted four tokens to feed them. A state names a theme color now,
+and every value is a slot of it.
 
 ```diff
-  $form-validation-states: (
-    "valid": (
+- $form-validation-states: (
+-   "valid": (
 -     "color": var(--cui-form-valid-color),
 -     "border-color": var(--cui-form-valid-border-color),
 -     "tooltip-bg-color": var(--cui-success),
 -     "icon": …,
 -     …
-+     "theme": "success",
-    ),
-  )
+-   ),
+- )
++ $validation-states: (
++   "valid": "success",
++ )
 ```
+
+- **The map merges.** Entries passed through `with ()` go on top of `valid`
+  and `invalid` instead of replacing the map, so a custom state no longer
+  restates the built-in ones.
 
 - **`--cui-form-valid-color`, `-valid-border-color`, `-invalid-color` and
   `-invalid-border-color` are removed**, together with the Sass variables behind
   them (`$form-valid-*`, `$form-invalid-*`, `$form-feedback-valid-color`,
   `$form-feedback-invalid-color`). Retint a state by retinting its theme color,
-  or override the slot on the map.
+  or map the state to another theme color.
 - **Feedback text and the invalid border are one step darker**, because both
   read the state color's `fg` slot instead of the raw brand color. That is a
   fix, not a preference: measured against the body background, the old pair

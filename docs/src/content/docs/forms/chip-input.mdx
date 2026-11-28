@@ -128,7 +128,7 @@ The chip input carries its chips in a hidden `<select multiple>` the browser val
 
 The state comes from three places, in this order:
 
-- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$form-validation-states`. In the markup, for example from a server that has already checked the value, set it with `data-coreui-validation-state`.
+- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$validation-states`. In the markup, for example from a server that has already checked the value, set it with `data-coreui-validation-state`.
 - A validation that reports the field invalid: a submit, `checkValidity()` or `reportValidity()`, which the form plugin and the [stepper](/forms/stepper/) call as well. From then on the chip input shows it invalid whenever its value is invalid, until a native reset of the form. This holds in a form with `data-coreui-validate`, in a form the form plugin validated, in a form with `novalidate` the stepper validated, and outside a form; in any other form the chip input shows what a native field shows after a blocked submit, the browser's message and the focus, see [Form components](/forms/validation/#form-components).
 - In a form with `data-coreui-validate`, the `:user-invalid` state of the hidden field, and with `data-coreui-validate="valid"` also its `:user-valid` state.
 
@@ -225,7 +225,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `separator` | string \| null | `','` | Character that triggers chip creation when typed. Set to `null` to disable. |
 | `typeahead` | boolean | `true` | Moves focus to the chip whose value starts with the typed characters. |
 | `unique` | boolean | `true` | Refuses a chip whose value the field already holds. A Chip Input turns this on, where a bare [Chip Set](/components/chip-set/) leaves it off. |
-| `validationState` | string \| null | `null` | The state the chip input shows: `'valid'`, `'invalid'` or a state of `$form-validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
+| `validationState` | string \| null | `null` | The state the chip input shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
 
 ### Methods
 
@@ -241,7 +241,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `getOrCreateInstance(element, config)` | Static method that returns the instance associated with a DOM element, creating it when there is none. |
 | `getValues()` | Returns an array of all chip values. |
 | `remove(chipOrValue)` | Removes a chip by element reference or value string. When the chip had focus, focus moves to the next chip, else the previous one, else the text field. Returns `true` if removed. |
-| `setValidationState(state)` | Gives the field a validation state (`'valid'`, `'invalid'` or a state added to `$form-validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
+| `setValidationState(state)` | Gives the field a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 
 ```js
 const chipInputElement = document.querySelector('.chip-input')

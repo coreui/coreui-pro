@@ -1,3 +1,5 @@
+@use "sass:list";
+@use "sass:map";
 @use "../functions/defaults" as *;
 @use "focus-ring" as *;
 @use "../config" as *;
@@ -6,15 +8,26 @@
 // See https://github.com/sass/sass/issues/1873#issuecomment-152293725 for more details
 
 // scss-docs-start form-validation-states
-$form-validation-states: (
-  "valid": (
-    "theme": "success",
+$validation-states: () !default;
+// stylelint-disable-next-line scss/dollar-variable-default
+$validation-states: defaults(
+  (
+    "valid": "success",
+    "invalid": "danger",
   ),
-  "invalid": (
-    "theme": "danger",
-  )
-) !default;
+  $validation-states
+);
 // scss-docs-end form-validation-states
+
+@function form-validation-given-states() {
+  $classes: (".is-invalid",);
+  @each $state in map.keys($validation-states) {
+    @if $state != "valid" and $state != "invalid" {
+      $classes: list.append($classes, ".is-#{$state}", comma);
+    }
+  }
+  @return $classes;
+}
 
 // stylelint-disable scss/dollar-variable-default
 
@@ -45,7 +58,7 @@ $form-feedback-tokens: defaults(
       @content;
     }
   } @else if $state == "valid" {
-    [data-coreui-validate~="valid"] #{if(sass(&): "&"; else: "")}:user-valid:where(:not(.is-invalid)),
+    [data-coreui-validate~="valid"] #{if(sass(&): "&"; else: "")}:user-valid:where(:not(#{form-validation-given-states()})),
     #{if(sass(&): "&"; else: "")}.is-#{$state} {
       @content;
     }

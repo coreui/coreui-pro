@@ -192,7 +192,7 @@ The code is validated as the value of the input. The plugin gives the input a `p
 
 The state comes from three places, in this order:
 
-- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$form-validation-states`. In the markup, for example from a server that has already checked the code, set it with `data-coreui-validation-state` on the `.otp` element.
+- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$validation-states`. In the markup, for example from a server that has already checked the code, set it with `data-coreui-validation-state` on the `.otp` element.
 - A validation that reports the code invalid: a submit, `checkValidity()` or `reportValidity()`, which the form plugin and the [stepper](/forms/stepper/) call as well. From then on the container shows it invalid whenever the code is invalid, until a native reset of the form. This holds in a form with `data-coreui-validate`, in a form the form plugin validated, in a form with `novalidate` the stepper validated, and outside a form; in any other form the field shows what a native field shows after a blocked submit, the browser's message and the focus, see [Form components](/forms/validation/#form-components).
 - In a form with `data-coreui-validate`, the `:user-invalid` state of the input, and with `data-coreui-validate="valid"` also its `:user-valid` state.
 
@@ -262,7 +262,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `pasteTransformer` | function, null | `null` | Turns pasted, autofilled or inserted text before the type filter runs. |
 | `separator` | string | `'·'` | Character drawn between groups. |
 | `type` | string | `'numeric'` | Accepted characters: `'numeric'`, `'alphanumeric'` or `'alpha'`. Any other value throws a `TypeError`. |
-| `validationState` | string, null | `null` | The state the code shows: `'valid'`, `'invalid'` or a state of `$form-validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
+| `validationState` | string, null | `null` | The state the code shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
 
 ### Methods
 
@@ -275,7 +275,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `focus()` | Focuses the input on the first empty slot. |
 | `getValue()` | Returns the code. |
 | `reset()` | Puts back the code the input started with, as a native form reset does. |
-| `setValidationState(state)` | Gives the field a validation state (`'valid'`, `'invalid'` or a state added to `$form-validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
+| `setValidationState(state)` | Gives the field a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 | `setValue(value)` | Sets the code; characters the type does not accept are dropped. It fires no event. |
 
 ```javascript

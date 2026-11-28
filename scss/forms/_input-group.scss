@@ -150,7 +150,7 @@ $input-group-tokens: defaults(
   // stylelint-disable-next-line no-duplicate-selectors
   .input-group {
     $validation-messages: "";
-    @each $state in map.keys($form-validation-states) {
+    @each $state in map.keys($validation-states) {
       $validation-messages: $validation-messages + ", ." + string.unquote($state) + "-tooltip, ." + string.unquote($state) + "-feedback";
     }
 
