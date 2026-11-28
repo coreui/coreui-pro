@@ -151,7 +151,7 @@ We recommend using client-side validation, but in case you require server-side v
 
 For invalid fields, ensure that the invalid feedback/error message is associated with the relevant form field using `aria-describedby` (noting that this attribute allows more than one `id` to be referenced, in case the field already points to additional form text).
 
-In a form the [form plugin](#usage) validates, a `.is-invalid` or `.is-valid` you set on a control stays: the plugin leaves that control's classes to you until you remove yours, and only adds and removes its own.
+In a form the [form plugin](#usage) validates, a `.is-invalid` or `.is-valid` you set on a control stays: the plugin leaves that control's classes to you until you remove yours, and only adds and removes its own. Next to another state class you set, such as a state you [added to `$validation-states`](#sass-maps), the plugin adds no `.is-valid`, and adds `.is-invalid` only while the value blocks the submit.
 
 Under `data-coreui-validate="valid"`, a control you mark with `.is-invalid`, or with a state you [added to `$validation-states`](#sass-maps), shows only the message of that state, in its colour, also when the browser finds its value valid.
 

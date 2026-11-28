@@ -282,15 +282,15 @@
     }
 
     #{selector.append(".combobox-toggle", $given)},
-    .form-control-group.is-invalid,
-    .form-control-group:has(.is-invalid),
+    #{selector.append(".form-control-group", $given)},
+    .form-control-group:has(#{$given}),
     [data-coreui-validate] .form-control-group:has(:user-invalid) {
       ~ .valid-feedback,
       ~ .valid-tooltip { display: none; }
     }
 
-    .form-field:has(.form-control-group.is-invalid),
-    .form-field:has(.form-control-group .is-invalid),
+    .form-field:has(#{selector.append(".form-control-group", $given)}),
+    .form-field:has(#{selector.nest(".form-control-group", $given)}),
     [data-coreui-validate] .form-field:has(.form-control-group :user-invalid) {
       .valid-feedback,
       .valid-tooltip { display: none; }
