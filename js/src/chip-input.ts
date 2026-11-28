@@ -43,6 +43,7 @@ const SELECTOR_CHIP_REMOVE = '.chip-remove'
 const SELECTOR_CHIP_ROW = '.chip-row'
 
 const CLASS_NAME_DISABLED = 'disabled'
+const CLASS_NAME_CHIP_INPUT = 'chip-input'
 const CLASS_NAME_CHIP_INPUT_FIELD = 'chip-input-field'
 const CLASS_NAME_CHIP_INPUT_GRID = 'chip-input-grid'
 const CLASS_NAME_GROUP = 'form-control-group'
@@ -122,6 +123,8 @@ class ChipInput extends ChipSet {
       owned: () => [this._valueField, this._input].filter(Boolean) as Element[],
       restore: () => this._restoreChips()
     })
+
+    this._element.classList.add(CLASS_NAME_CHIP_INPUT)
 
     // The element is the frame: unlike the components that wrap a control, a
     // chip input has nothing to wrap, so it takes the frame class itself and

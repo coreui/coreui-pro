@@ -33,6 +33,17 @@ describe('chip wrappers', () => {
     expect(two.getBoundingClientRect().left).toBeGreaterThan(one.getBoundingClientRect().right)
   })
 
+  it('should keep the value field of a chip input out of sight when the markup has no chip-input class', () => {
+    fixtureEl.innerHTML = '<div data-coreui-name="skills"><span class="chip">One</span></div>'
+    const element = fixtureEl.querySelector('div')
+    new ChipInput(element)
+
+    const valueField = element.querySelector('select')
+
+    expect(getComputedStyle(valueField).opacity).toBe('0')
+    expect(getComputedStyle(valueField).position).toBe('absolute')
+  })
+
   it('should lay the grid of a chip input out with display: contents, keeping the field in line', () => {
     fixtureEl.innerHTML = '<div class="chip-input form-control-group"><span class="chip">One</span></div>'
     const element = fixtureEl.querySelector('.chip-input')
