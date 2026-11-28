@@ -1137,6 +1137,7 @@ class MultiSelect extends ComboboxBase {
       ['aria-labelledby', field.id ||= getUID(`${this.constructor.NAME}-toggler-`)])
 
     this._menu.setAttribute(attribute, value)
+    this._optionsElement.setAttribute(attribute, value)
   }
 
   override _typingField(): HTMLElement | null {
