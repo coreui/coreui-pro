@@ -19,21 +19,11 @@ import DateRangePicker from '../../src/date-range-picker.js'
 import OTPInput from '../../src/otp-input.js'
 import TimePicker from '../../src/time-picker.js'
 import { updateValidationState, validateForm } from '../../src/util/form-validation.js'
+import { fieldLayouts } from './fixtures/field-layouts.js'
 
 const FEEDBACK = '<div class="invalid-feedback">Error</div><div class="valid-feedback">Looks good!</div>'
 
-const LAYOUTS = {
-  'next to the control': `<input class="form-control" data-test required>${FEEDBACK}`,
-  'after a frame': `<div class="form-control-group"><input class="form-control" data-test required></div>${FEEDBACK}`,
-  'after an input group': `<div class="input-group"><span class="input-group-text">@</span><input class="form-control" data-test required></div>${FEEDBACK}`,
-  'after a floating label': `<div class="form-floating"><input class="form-control" id="floatingAlone" placeholder="Name" data-test required><label for="floatingAlone">Name</label></div>${FEEDBACK}`,
-  'after a floating label holding a select': `<div class="form-floating"><select class="form-select" id="floatingSelect" data-test required><option value="">Pick</option><option value="a">A</option></select><label for="floatingSelect">Pick</label></div>${FEEDBACK}`,
-  'after an input group with a floating label': `<div class="input-group"><span class="input-group-text">@</span><div class="form-floating"><input class="form-control" id="floating" placeholder="Name" data-test required><label for="floating">Name</label></div></div>${FEEDBACK}`,
-  'after an input group holding a select': `<div class="input-group"><span class="input-group-text">@</span><select class="form-select" data-test required><option value="">Pick</option><option value="a">A</option></select></div>${FEEDBACK}`,
-  'in the content of a check': `<input class="check" type="checkbox" id="check" data-test required><div class="form-field-content"><label for="check">Agree</label><small class="form-text">Required.</small>${FEEDBACK}</div>`,
-  'in the content of a radio': `<input class="radio" type="radio" name="plan" id="radio" data-test required><div class="form-field-content"><label for="radio">Basic</label>${FEEDBACK}</div>`,
-  'in the content of a switch': `<input class="switch" type="checkbox" role="switch" id="switch" data-test required><div class="form-field-content"><label for="switch">Subscribe</label>${FEEDBACK}</div>`
-}
+const LAYOUTS = fieldLayouts(FEEDBACK)
 
 const FIELDLESS_LAYOUTS = {
   'in a field inside an input group': '<div class="input-group"><span class="input-group-text">@</span><div class="form-field"><div class="form-floating"><input class="form-control" id="nested" placeholder="Name" data-test required><label for="nested">Name</label></div><div class="invalid-feedback">Error</div></div></div>',

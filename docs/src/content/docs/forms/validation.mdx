@@ -153,7 +153,7 @@ For invalid fields, ensure that the invalid feedback/error message is associated
 
 In a form the [form plugin](#usage) validates, a `.is-invalid` or `.is-valid` you set on a control stays: the plugin leaves that control's classes to you until you remove yours, and only adds and removes its own.
 
-Under `data-coreui-validate="valid"`, a control you mark with `.is-invalid` shows only the error, in the error colour, also when the browser finds its value valid.
+Under `data-coreui-validate="valid"`, a control you mark with `.is-invalid`, or with a state you [added to `$validation-states`](#sass-maps), shows only the message of that state, in its colour, also when the browser finds its value valid.
 
 For a validated input group, wrap the group in a [`.form-field`](/forms/field/) and place the feedback outside the group, so it renders under the whole frame.
 
@@ -467,7 +467,7 @@ This is the validation Sass map from `scss/mixins/_form-validation.scss`. Overri
 
 <ScssDocs file="scss/mixins/_form-validation.scss" capture="form-validation-states" />
 
-Each key in the map is a validation state name (e.g., `"valid"`) and the value is a theme color name (e.g., `"success"`). All styling is derived from the theme color's CSS custom properties. Entries you pass through `with ()` are merged on top of the built-in states, so adding a state keeps `valid` and `invalid`:
+Each key in the map is a validation state name (e.g., `"valid"`) and the value is a theme color name (e.g., `"success"`). All styling is derived from the theme color's CSS custom properties. Entries you pass through `with ()` are merged on top of the built-in states, so adding a state keeps `valid` and `invalid`. A state takes part in the rules that keep the success of `:user-valid` away only as a key of this map, so add it here rather than calling the mixins alone:
 
 ```scss
 @use "@coreui/coreui-pro/scss/coreui" with (

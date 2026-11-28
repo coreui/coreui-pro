@@ -1,3 +1,4 @@
+@use "sass:selector";
 @use "../mixins/border-radius" as *;
 @use "../mixins/focus-ring" as *;
 @use "../mixins/form-validation" as *;
@@ -42,7 +43,11 @@
   $focus-ring-color: var(--#{$prefix}#{$theme}-focus-ring),
   $border-color: var(--#{$prefix}#{$theme}-fg)
 ) {
-  $without-error: ":not(.is-invalid, :has(.is-invalid, > :user-invalid, > .form-floating > :user-invalid))";
+  $given: ".is-invalid";
+  @if $state == "valid" {
+    $given: form-validation-given-states();
+  }
+  $without-error: ":not(#{$given}, :has(#{$given}, > :user-invalid, > .form-floating > :user-invalid))";
   $otp-state: ".otp:is(.is-#{$state}, :has(> .is-#{$state}))";
   $range-without-error: "";
   $floating: ".form-floating:not(.input-group *, .form-control-group *)";
@@ -204,7 +209,7 @@
       .invalid-tooltip { display: block; }
     }
   } @else if $state == "valid" {
-    [data-coreui-validate~="valid"] .form-field:not(:has(.is-invalid, :user-invalid)):has(:is(.check, .radio, .switch):user-valid) {
+    [data-coreui-validate~="valid"] .form-field:not(:has(#{$given}, :user-invalid)):has(:is(.check, .radio, .switch):user-valid) {
       label { color: $color; }
 
       .valid-feedback,
@@ -268,15 +273,15 @@
         ~ .valid-tooltip { display: block; }
       }
 
-      .form-field:not(:has(.is-invalid, :user-invalid)):has(.form-control-group > .form-control:user-valid),
-      .form-field:not(:has(.is-invalid, :user-invalid)):has(.form-control-group > .form-floating > .form-control:user-valid),
-      .form-field:not(:has(.is-invalid, :user-invalid)):has(.form-control-group:not(.chip-input) > select:user-valid) {
+      .form-field:not(:has(#{$given}, :user-invalid)):has(.form-control-group > .form-control:user-valid),
+      .form-field:not(:has(#{$given}, :user-invalid)):has(.form-control-group > .form-floating > .form-control:user-valid),
+      .form-field:not(:has(#{$given}, :user-invalid)):has(.form-control-group:not(.chip-input) > select:user-valid) {
         .valid-feedback,
         .valid-tooltip { display: block; }
       }
     }
 
-    .combobox-toggle.is-invalid,
+    #{selector.append(".combobox-toggle", $given)},
     .form-control-group.is-invalid,
     .form-control-group:has(.is-invalid),
     [data-coreui-validate] .form-control-group:has(:user-invalid) {
@@ -353,7 +358,7 @@
       .invalid-tooltip { display: block; }
     }
   } @else if $state == "valid" {
-    [data-coreui-validate~="valid"] .form-field:not(:has(.is-invalid, :user-invalid)):has(.input-group .form-control:user-valid, .input-group .form-select:user-valid) {
+    [data-coreui-validate~="valid"] .form-field:not(:has(#{$given}, :user-invalid)):has(.input-group .form-control:user-valid, .input-group .form-select:user-valid) {
       .valid-feedback,
       .valid-tooltip { display: block; }
     }
@@ -369,10 +374,10 @@
     > .form-select:not(:focus),
     > .form-floating:not(:focus-within) {
       @include form-validation-state-selector($state) {
-        @if $state == "valid" {
-          z-index: 3;
-        } @else if $state == "invalid" {
+        @if $state == "invalid" {
           z-index: 4;
+        } @else {
+          z-index: 3;
         }
       }
     }

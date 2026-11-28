@@ -1,3 +1,5 @@
+@use "sass:list";
+@use "sass:map";
 @use "../functions/defaults" as *;
 @use "focus-ring" as *;
 @use "../config" as *;
@@ -16,6 +18,16 @@ $validation-states: defaults(
   $validation-states
 );
 // scss-docs-end form-validation-states
+
+@function form-validation-given-states() {
+  $classes: (".is-invalid",);
+  @each $state in map.keys($validation-states) {
+    @if $state != "valid" and $state != "invalid" {
+      $classes: list.append($classes, ".is-#{$state}", comma);
+    }
+  }
+  @return $classes;
+}
 
 // stylelint-disable scss/dollar-variable-default
 
@@ -46,7 +58,7 @@ $form-feedback-tokens: defaults(
       @content;
     }
   } @else if $state == "valid" {
-    [data-coreui-validate~="valid"] #{if(sass(&): "&"; else: "")}:user-valid:where(:not(.is-invalid)),
+    [data-coreui-validate~="valid"] #{if(sass(&): "&"; else: "")}:user-valid:where(:not(#{form-validation-given-states()})),
     #{if(sass(&): "&"; else: "")}.is-#{$state} {
       @content;
     }
