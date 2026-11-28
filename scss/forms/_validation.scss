@@ -1,3 +1,4 @@
+@use "sass:list";
 @use "sass:selector";
 @use "../mixins/border-radius" as *;
 @use "../mixins/focus-ring" as *;
@@ -51,6 +52,24 @@
   $otp-state: ".otp:is(.is-#{$state}, :has(> .is-#{$state}))";
   $range-without-error: "";
   $floating: ".form-floating:not(.input-group *, .form-control-group *)";
+  $frame-given: (".is-#{$state}", ":has(> .form-control.is-#{$state})", ":has(> .form-floating > .form-control.is-#{$state})");
+  $frame-reported: ();
+  $frame-reported-scope: null;
+
+  @if $state == "invalid" {
+    $frame-reported-scope: "[data-coreui-validate]";
+    $frame-reported: (":has(> .form-control:user-invalid)", ":has(> .form-floating > .form-control:user-invalid)", ":not(.chip-input):has(> select:user-invalid)");
+  } @else if $state == "valid" {
+    $frame-reported-scope: "[data-coreui-validate~=\"valid\"]";
+    $frame-reported: ("#{$without-error}:has(> .form-control:user-valid)", "#{$without-error}:has(> .form-floating > .form-control:user-valid)", ":not(.chip-input)#{$without-error}:has(> select:user-valid)");
+  }
+
+  $raised-frame: selector.nest(".input-group", "> .form-control-group:not(:focus-within)");
+  $raised-frames: selector.append($raised-frame, $frame-given);
+
+  @if $frame-reported-scope {
+    $raised-frames: list.join($raised-frames, selector.nest($frame-reported-scope, selector.append($raised-frame, $frame-reported)), comma);
+  }
 
   @if $state != "invalid" {
     $otp-state: "#{$otp-state}:not(.is-invalid, :has(> .is-invalid))";
@@ -219,23 +238,13 @@
 
   // The state has to reach the group: a custom property set on the control
   // inside it only inherits downwards, never back up to the frame.
-  .form-control-group.is-#{$state},
-  .is-#{$state} > .form-control-group,
-  .form-control-group:has(> .form-control.is-#{$state}),
-  .form-control-group:has(> .form-floating > .form-control.is-#{$state}) {
+  #{selector.append(".form-control-group", $frame-given)},
+  .is-#{$state} > .form-control-group {
     @include form-control-group-validation-state($color, $border-color, $focus-ring-color);
   }
 
-  @if $state == "invalid" {
-    [data-coreui-validate] .form-control-group:has(> .form-control:user-invalid),
-    [data-coreui-validate] .form-control-group:has(> .form-floating > .form-control:user-invalid),
-    [data-coreui-validate] .form-control-group:not(.chip-input):has(> select:user-invalid) {
-      @include form-control-group-validation-state($color, $border-color, $focus-ring-color);
-    }
-  } @else if $state == "valid" {
-    [data-coreui-validate~="valid"] .form-control-group#{$without-error}:has(> .form-control:user-valid),
-    [data-coreui-validate~="valid"] .form-control-group#{$without-error}:has(> .form-floating > .form-control:user-valid),
-    [data-coreui-validate~="valid"] .form-control-group:not(.chip-input)#{$without-error}:has(> select:user-valid) {
+  @if $frame-reported-scope {
+    #{selector.nest($frame-reported-scope, selector.append(".form-control-group", $frame-reported))} {
       @include form-control-group-validation-state($color, $border-color, $focus-ring-color);
     }
   }
@@ -368,7 +377,6 @@
     > .autocomplete:not(:focus-within),
     > .date-picker:not(:focus-within),
     > .time-picker:not(:focus-within),
-    > .form-control-group:not(:focus-within),
     > .multi-select:not(:focus-within),
     > .form-control:not(:focus),
     > .form-select:not(:focus),
@@ -380,6 +388,14 @@
           z-index: 3;
         }
       }
+    }
+  }
+
+  #{$raised-frames} {
+    @if $state == "invalid" {
+      z-index: 4;
+    } @else {
+      z-index: 3;
     }
   }
 
