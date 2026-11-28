@@ -110,16 +110,16 @@ control sizing classes, no per-component variants.
 
 ## Validation
 
-Put `.is-invalid` or `.is-valid` on the group. The state also reaches the frame
-from the control inside it, so a component that validates its own field lights
-the frame up without any extra wiring. A sibling `.invalid-feedback` follows the
-`.is-invalid` class wherever it sits, on the group or on the control inside it,
-and a `.valid-feedback` waits until nothing is invalid, the frame included.
-The actions inside the group carry the state color too.
+Put `.is-invalid` or `.is-valid` on the control inside the group. The frame
+takes the state of the control, so a component that validates its own field
+lights the frame up without any extra wiring. A sibling `.invalid-feedback`
+after the group shows while the control is invalid, and a `.valid-feedback`
+waits until nothing is invalid. The actions inside the group carry the state
+color too.
 
 <Example code={`<div class="form-field">
-    <div class="form-control-group is-invalid">
-      <input type="text" class="form-control" value="Not quite" aria-label="Invalid example" aria-invalid="true" aria-describedby="formControlGroupInvalidFeedback">
+    <div class="form-control-group">
+      <input type="text" class="form-control is-invalid" value="Not quite" aria-label="Invalid example" aria-invalid="true" aria-describedby="formControlGroupInvalidFeedback">
       <button type="button" class="form-control-action" aria-label="Clear">
         <span class="form-control-icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z"/></svg>
