@@ -2239,6 +2239,15 @@ Drawer and Dialog as the parents of what opens in them. What changes:
   handle a click inside a menu and <kbd>Tab</kbd> out of it; a click outside no longer
   goes through them.
 
+#### A panel taller than the screen scrolls inside
+
+Picker panels and the panels of Autocomplete, Combobox and Multi Select no longer run past
+the edge of the screen. A panel taller than the space on both sides of its field opens on the
+side with more room, gets a `max-height` for the space left there and scrolls inside: a picker
+panel as a whole, a combobox panel only in its options list, so the search field and the header
+stay in place. A panel that fits keeps its height, and `optionsMaxHeight` still caps the options
+list below that. Below `mobileBreakpoint` a picker panel is not positioned and keeps its height.
+
 #### `.form-select` is absorbed by `.form-control`
 
 - **A `<select>` takes `.form-control` now**, like every other control. The two

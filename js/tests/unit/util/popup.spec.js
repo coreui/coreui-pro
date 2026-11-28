@@ -1156,6 +1156,7 @@ describe('Popup', () => {
       })
 
       expect(content.style.left).not.toEqual('')
+      expect(content.style.maxHeight).not.toEqual('')
       popup.hide()
 
       popup._config.mobileBreakpoint = 100000
@@ -1164,6 +1165,79 @@ describe('Popup', () => {
       expect(content.style.left).toEqual('')
       expect(content.style.top).toEqual('')
       expect(content.style.position).toEqual('')
+      expect(content.style.maxHeight).toEqual('')
+    })
+
+    it('should keep a panel taller than the space on both sides of its field on screen, scrolling inside', async () => {
+      const popup = buildPopup({ mobileBreakpoint: 0 })
+      const anchor = fixtureEl.querySelector('#anchor')
+      const content = fixtureEl.querySelector('#content')
+      Object.assign(anchor.style, {
+        height: '20px', left: '0', position: 'fixed', top: `${window.innerHeight / 2}px`
+      })
+      content.insertAdjacentHTML('beforeend', `<div style="height: ${window.innerHeight * 2}px"></div>`)
+      popup.show()
+
+      await new Promise((resolve, reject) => {
+        const deadline = Date.now() + 2000
+        const waitForPosition = () => {
+          if (content.style.position === 'absolute' && content.style.maxHeight) {
+            resolve()
+            return
+          }
+
+          if (Date.now() > deadline) {
+            reject(new Error('content was never positioned'))
+            return
+          }
+
+          setTimeout(waitForPosition, 25)
+        }
+
+        waitForPosition()
+      })
+
+      const rect = content.getBoundingClientRect()
+
+      expect(rect.top).toBeGreaterThanOrEqual(0)
+      expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight)
+      expect(content.scrollHeight).toBeGreaterThan(content.clientHeight)
+      expect(getComputedStyle(content).overflowY).toEqual('auto')
+    })
+
+    it('should measure a panel capped on the previous open at its full height, so it opens on the side where it fits whole', async () => {
+      const popup = buildPopup({ mobileBreakpoint: 0 })
+      const anchor = fixtureEl.querySelector('#anchor')
+      const content = fixtureEl.querySelector('#content')
+      content.insertAdjacentHTML('beforeend', '<div style="height: 300px"></div>')
+      Object.assign(anchor.style, {
+        height: '20px', left: '0', position: 'fixed', top: `${window.innerHeight - 120}px`
+      })
+      content.style.maxHeight = '50px'
+      popup.show()
+
+      await new Promise((resolve, reject) => {
+        const deadline = Date.now() + 2000
+        const check = () => {
+          if (content.style.position === 'absolute') {
+            resolve()
+            return
+          }
+
+          if (Date.now() > deadline) {
+            reject(new Error('content was never positioned'))
+            return
+          }
+
+          setTimeout(check, 25)
+        }
+
+        check()
+      })
+      const rect = content.getBoundingClientRect()
+
+      expect(rect.bottom).toBeLessThanOrEqual(anchor.getBoundingClientRect().top + 1)
+      expect(rect.height).toBeGreaterThan(300)
     })
 
     it('should position with physical offsets only, so RTL gets no competing inline-start', () => {

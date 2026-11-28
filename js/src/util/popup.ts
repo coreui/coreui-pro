@@ -11,6 +11,7 @@ import {
 import EventHandler from '../dom/event-handler.js'
 import SelectorEngine from '../dom/selector-engine.js'
 import Config from './config.js'
+import { matchAvailableHeight } from './floating-ui.js'
 import { containsFocus, focusIfUsable, rootActiveElement } from './focus.js'
 import FocusTrap from './focustrap.js'
 import {
@@ -228,6 +229,8 @@ class Popup extends Config {
 
     execute(this._config.onShow)
 
+    this._content!.style.maxHeight = ''
+
     if (this.isMobile) {
       Object.assign(this._content!.style, { left: '', position: '', top: '' })
     } else {
@@ -415,7 +418,8 @@ class Popup extends Config {
     const middleware = [
       offset({ crossAxis: skidding, mainAxis: distance }),
       flip(this._config.fallbackPlacements ? { fallbackPlacements: this._config.fallbackPlacements } : {}),
-      shift()
+      shift(),
+      matchAvailableHeight()
     ]
 
     computePosition(this._anchor!, this._content!, {
