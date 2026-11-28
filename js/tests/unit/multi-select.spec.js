@@ -9544,6 +9544,38 @@ describe('MultiSelect', () => {
       expect(named._menu.getAttribute('aria-label')).toBe('Fruits')
     })
 
+    it('should give the options list the name of its panel', () => {
+      fixtureEl.innerHTML = [
+        '<label for="labelled">Choose fruits</label>',
+        '<select id="labelled"></select>',
+        '<select id="named" aria-label="Fruits"></select>',
+        '<select id="unnamed"></select>'
+      ].join('')
+      const [labelled, named, unnamed] = [...fixtureEl.querySelectorAll('select')].map(selectEl => new MultiSelect(selectEl, {
+        options: [{ value: '1', text: 'Opt 1' }]
+      }))
+
+      expect(labelled._optionsElement.getAttribute('aria-labelledby')).toBe(fixtureEl.querySelector('label').id)
+      expect(named._optionsElement.getAttribute('aria-label')).toBe('Fruits')
+      expect(unnamed._optionsElement.getAttribute('aria-labelledby')).toBe(unnamed._menu.getAttribute('aria-labelledby'))
+      expect(unnamed._optionsElement.getAttribute('aria-labelledby')).not.toBe('')
+    })
+
+    it('should give the options list the name of its panel with search on and from the select\'s aria-labelledby', () => {
+      fixtureEl.innerHTML = [
+        '<h2 id="heading">Fruits</h2>',
+        '<select id="labelled" aria-labelledby="heading"></select>',
+        '<select id="searchable"></select>'
+      ].join('')
+      const [labelled, searchable] = [...fixtureEl.querySelectorAll('select')].map(selectEl => new MultiSelect(selectEl, {
+        options: [{ value: '1', text: 'Opt 1' }],
+        search: true
+      }))
+
+      expect(labelled._optionsElement.getAttribute('aria-labelledby')).toBe('heading')
+      expect(searchable._optionsElement.getAttribute('aria-label')).toBe('Search')
+    })
+
     it('should leave a label that wraps the select out of the name', () => {
       fixtureEl.innerHTML = '<label>Choose fruits <select></select></label>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
