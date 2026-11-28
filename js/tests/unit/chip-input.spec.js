@@ -739,6 +739,16 @@ describe('ChipInput', () => {
       expect(el.querySelector('input[type="text"]')).not.toBeNull()
     })
 
+    it('should add the chip-input class when the markup leaves it out', () => {
+      fixtureEl.innerHTML = '<div class="form-control-group"></div>'
+
+      const el = fixtureEl.querySelector('div')
+      // eslint-disable-next-line no-new
+      new ChipInput(el)
+
+      expect(el).toHaveClass('chip-input')
+    })
+
     it('should use existing input element', () => {
       fixtureEl.innerHTML = [
         '<div class="form-control-group chip-input">',
