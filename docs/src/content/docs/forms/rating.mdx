@@ -212,7 +212,7 @@ Note that for security reasons the `sanitize`, `sanitizeFn`, and `allowList` opt
 | `sanitizeFn` | null, function | `null` |  Here you can supply your own sanitize function. This can be useful if you prefer to use a dedicated library to perform sanitization. |
 | `size` | `'sm'`, `'lg'` | `null` | Size the component small or large. |
 | `tooltips` | array, boolean, object, string | `false` | Enable tooltips with default values or set specific labels for each icon, as an array or a comma-separated string. A read-only rating shows none. |
-| `validationState` | string, null | `null` | The validation state, rendered as the `is-{state}` class on the rating; `'invalid'` also sets `aria-invalid`, and does not block the submit. Any custom state declared in the `$form-validation-states` Sass map is accepted. See [Validation](#validation). |
+| `validationState` | string, null | `null` | The validation state, rendered as the `is-{state}` class on the rating; `'invalid'` also sets `aria-invalid`, and does not block the submit. Any custom state declared in the `$validation-states` Sass map is accepted. See [Validation](#validation). |
 | `value` | number, null | `null` | The default `value` of component: `null` or `0` for no rating, or the value of a star, such as `0.3` at a `precision` of `0.1`. Any other value throws a `TypeError` and leaves the element as it was; on the data API it also stops the ratings after it from initializing. |
 
 ### Methods
@@ -225,7 +225,7 @@ Note that for security reasons the `sanitize`, `sanitizeFn`, and `allowList` opt
 | `reset` | Reset the value to `null` or to provided value, firing `change.coreui.rating` when that changes the value. Takes `null`, `0` or the value of a star; any other value throws a `TypeError`. |
 | `disable()` | Disables the rating. |
 | `enable()` | Enables the rating. |
-| `setValidationState(state)` | Gives the rating a validation state (`'valid'`, `'invalid'` or a state added to `$form-validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
+| `setValidationState(state)` | Gives the rating a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 | `setValue(value)` | Sets the value without firing a change event. Takes `null`, `0` or the value of a star; any other value throws a `TypeError`. |
 
 ### Events
@@ -265,7 +265,7 @@ Ratings use local CSS variables on `.rating` for enhanced real-time customizatio
 
 <ScssDocs file="scss/_rating.scss" capture="rating-tokens" />
 
-A validation state sets `--cui-theme-focus-ring` on the items of a `.rating.is-{state}`, from the theme of the state in `$form-validation-states`; the stars keep their colors.
+A validation state sets `--cui-theme-focus-ring` on the items of a `.rating.is-{state}`, from the theme of the state in `$validation-states`; the stars keep their colors.
 
 ### Sass maps
 

@@ -6,14 +6,15 @@
 // See https://github.com/sass/sass/issues/1873#issuecomment-152293725 for more details
 
 // scss-docs-start form-validation-states
-$form-validation-states: (
-  "valid": (
-    "theme": "success",
+$validation-states: () !default;
+// stylelint-disable-next-line scss/dollar-variable-default
+$validation-states: defaults(
+  (
+    "valid": "success",
+    "invalid": "danger",
   ),
-  "invalid": (
-    "theme": "danger",
-  )
-) !default;
+  $validation-states
+);
 // scss-docs-end form-validation-states
 
 // stylelint-disable scss/dollar-variable-default

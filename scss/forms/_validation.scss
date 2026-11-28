@@ -405,8 +405,8 @@
 
 @layer components {
   // scss-docs-start form-validation-states-loop
-  @each $state, $data in $form-validation-states {
-    @include form-validation-state($state, $data...);
+  @each $state, $theme in $validation-states {
+    @include form-validation-state($state, $theme);
   }
   // scss-docs-end form-validation-states-loop
 }

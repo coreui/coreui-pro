@@ -474,7 +474,7 @@ The hidden `<select>` takes part in the browser's validation, so `required` bloc
 
 The state comes from three places, in this order:
 
-- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$form-validation-states`. In the markup, for example from a server that has already checked the value, set it with `data-coreui-validation-state` on the toggle.
+- The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$validation-states`. In the markup, for example from a server that has already checked the value, set it with `data-coreui-validation-state` on the toggle.
 - A validation that reports the hidden select invalid: a submit, `checkValidity()` or `reportValidity()`, which the form plugin and the [stepper](/forms/stepper/) call as well. From then on the toggle shows it invalid whenever the value is invalid, until a native reset of the form. This holds in a form with `data-coreui-validate`, in a form the form plugin validated, in a form with `novalidate` the stepper validated, and outside a form; in any other form the combobox shows what a native field shows after a blocked submit, the browser's message and the focus, see [Form components](/forms/validation/#form-components).
 - In a form with `data-coreui-validate`, the `:user-invalid` state of the hidden select, and with `data-coreui-validate="valid"` also its `:user-valid` state.
 
@@ -564,7 +564,7 @@ A combobox whose list depends on another field, such as the cities of the chosen
 | `selectionLimit` | null, number | `null` | How many options can be selected at once in `multiple` mode. |
 | `total` | number, null | `null` | Sets `{total}` of `selectedLabel`. Leave it out to count the options in the list; with external search give the number of records. |
 | `typeahead` | boolean | `true` | Move the highlight to the option matching what the user types. The buffer resets after 1000 ms. |
-| `validationState` | string, null | `null` | The state the combobox shows: `'valid'`, `'invalid'` or a state of `$form-validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
+| `validationState` | string, null | `null` | The state the combobox shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
 | `value` | string, array, null | `null` | Initially selected values. A string is one value, commas included; pass an array for several. A `.selected` class in the markup does not select an option. |
 
 ### Methods
@@ -577,7 +577,7 @@ A combobox whose list depends on another field, such as the cities of the chosen
 | `getOrCreateInstance` | Static method which returns a combobox instance associated to a DOM element or creates a new one in case it wasn't initialized. You can use it like this: `coreui.Combobox.getOrCreateInstance(element)`. |
 | `getValue()` | The selected value — an array in `multiple` mode, a string or `null` otherwise. |
 | `hide` | Closes the panel. |
-| `setValidationState(state)` | Gives the field a validation state (`'valid'`, `'invalid'` or a state added to `$form-validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
+| `setValidationState(state)` | Gives the field a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 | `setLoading(loading)` | Sets `loading` on a live combobox. See [Loading options](#loading-options). |
 | `setOptions(options)` | Rebuilds the list from an `options` array. The value stays, also when the new options no longer carry it, and the toggle keeps the label it had; options marked `selected` join a multiple value, or a single one that is empty. With `resetSelectionOnOptionsChange` new values drop the value first. |
 | `setTotal(total)` | Sets the number of all results an external search has, for `{total}`. `null` goes back to counting. |

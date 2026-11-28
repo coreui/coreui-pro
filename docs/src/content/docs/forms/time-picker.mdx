@@ -282,7 +282,7 @@ by the picker itself.
 | `size` | string, null | `null` | `'sm'` or `'lg'`. |
 | `time` | date, string, null | `null` | Initial value. |
 | `valid` | boolean | `false` | Deprecated alias of `validationState: 'valid'`, ignored once `validationState` is set. |
-| `validationState` | string, null | `null` | The validation state the picker shows: `'valid'`, `'invalid'` or a state of `$form-validation-states`. `'invalid'` does not block the submit. It stays until you change it, see [Validation](#validation). |
+| `validationState` | string, null | `null` | The validation state the picker shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it, see [Validation](#validation). |
 
 ### Methods
 
@@ -294,7 +294,7 @@ by the picker itself.
 | `getTime` | Returns the current value (`Date` or `null`). |
 | `now` | Sets the current time. |
 | `reset` | Restores the initial value. |
-| `setValidationState(state)` | Gives the picker a validation state (`'valid'`, `'invalid'` or a state added to `$form-validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
+| `setValidationState(state)` | Gives the picker a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 | `setTime` | Sets the value without firing `timeChange`. The open panel follows it. |
 | `show` / `hide` / `toggle` | Popup control. |
 

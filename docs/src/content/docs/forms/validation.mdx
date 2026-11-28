@@ -11,7 +11,7 @@ Here's how form validation works with Bootstrap:
 - **Client-side validation** uses CSS pseudo-classes scoped behind the `data-coreui-validate` attribute. Add `data-coreui-validate` to your `<form>` to opt in to `:user-invalid` styling—validation styles only appear **after the user interacts** with a control (e.g., typing and blurring, or attempting to submit), so required fields don't show up as invalid on page load.
 - By default, **client-side validation only shows invalid styling.** To also show success styling for valid fields, set `data-coreui-validate="valid"`.
 - **Server-side validation** uses the `.is-invalid` and `.is-valid` classes to indicate the state of a native control without requiring user interaction. They work without the `data-coreui-validate` attribute. A [form component](#form-components) does not read these classes and takes its state from `data-coreui-validation-state` instead.
-- Custom validation states beyond `valid`/`invalid` (e.g., `warning`) are supported via the `.is-*` class pattern and the `$form-validation-states` Sass map. There are no generated pseudo-classes for custom states.
+- Custom validation states beyond `valid`/`invalid` (e.g., `warning`) are supported via the `.is-*` class pattern and the `$validation-states` Sass map. There are no generated pseudo-classes for custom states.
 - With `novalidate` as well, the [form plugin](#usage) handles the submit: it stops an invalid form, marks its invalid controls with `.is-invalid` and `aria-invalid="true"`, links the message of each to it with `aria-describedby` and moves focus to the first. From then on it keeps that state current as the user changes the controls, also a control the `form` attribute ties to the form from outside it.
 - Feedback shows when it follows the control. For a check, a radio, a switch, a `.form-control` or `.form-select` in an input group, or a control placed directly in a component frame, it can sit anywhere in the [`.form-field`](/forms/field/) around the control.
 - All modern browsers support the [constraint validation API](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#the-constraint-validation-api), a series of JavaScript methods for validating form controls.
@@ -459,7 +459,7 @@ With the browser's own validation (no `novalidate`), the browser shows and reads
 
 ## Customizing
 
-Validation states can be customized via Sass with the `$form-validation-states` map. Located in our `scss/mixins/_form-validation.scss` file, this Sass map is how we generate the default `valid`/`invalid` validation states. Included is a nested map for customizing each state's color, tooltip color, and focus shadow. While no other states are supported by browsers, those using custom styles can easily add more complex form feedback.
+Validation states can be customized via Sass with the `$validation-states` map. Located in our `scss/mixins/_form-validation.scss` file, this Sass map pairs each state name to a theme color name and is how we generate the default `valid`/`invalid` validation states. While no other states are supported by browsers, those using custom styles can easily add more complex form feedback.
 
 ### Sass maps
 
@@ -467,7 +467,15 @@ This is the validation Sass map from `scss/mixins/_form-validation.scss`. Overri
 
 <ScssDocs file="scss/mixins/_form-validation.scss" capture="form-validation-states" />
 
-Maps of `$form-validation-states` can contain three optional parameters to override tooltips and focus styles.
+Each key in the map is a validation state name (e.g., `"valid"`) and the value is a theme color name (e.g., `"success"`). All styling is derived from the theme color's CSS custom properties. Entries you pass through `with ()` are merged on top of the built-in states, so adding a state keeps `valid` and `invalid`:
+
+```scss
+@use "@coreui/coreui-pro/scss/coreui" with (
+  $validation-states: (
+    "warning": "warning",
+  )
+);
+```
 
 ### Sass mixins
 
@@ -479,6 +487,6 @@ Two mixins are combined together, through our [loop](#sass-loops), to generate o
 
 ### Sass loops
 
-Used to iterate over `$form-validation-states` map values to generate our validation styles. Any modifications to the above Sass map will be reflected in your compiled CSS via this loop.
+Used to iterate over `$validation-states` map values to generate our validation styles. Any modifications to the above Sass map will be reflected in your compiled CSS via this loop.
 
 <ScssDocs file="scss/forms/_validation.scss" capture="form-validation-states-loop" />

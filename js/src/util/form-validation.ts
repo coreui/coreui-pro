@@ -602,7 +602,7 @@ export const validateForm = (
  * state, else `'invalid'` for the `invalid` alias and `'valid'` for the `valid` alias, `invalid`
  * first. An empty string counts as not set.
  *
- * @param validationState - `'valid'`, `'invalid'` or a state of the `$form-validation-states` map
+ * @param validationState - `'valid'`, `'invalid'` or a state of the `$validation-states` map
  * @param valid - The alias for `'valid'`
  * @param invalid - The alias for `'invalid'`
  * @returns The state, or `undefined` when none is set

@@ -114,8 +114,8 @@ $switch-selector: ".form-switch .form-check-input" !default;
     }
   }
 
-  @each $state, $data in $form-validation-states {
-    @include form-validation-controls(".form-check-input", $state, $data...);
+  @each $state, $theme in $validation-states {
+    @include form-validation-controls(".form-check-input", $state, $theme);
 
     .form-check-inline .form-check-input {
       ~ .#{$state}-feedback {
