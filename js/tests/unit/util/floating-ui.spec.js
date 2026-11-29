@@ -6,7 +6,8 @@ import {
   createAnchoredPosition,
   createBreakpointListeners,
   disposeBreakpointListeners,
-  matchAnchorWidth
+  matchAnchorWidth,
+  matchAvailableHeight
 } from '../../../src/util/floating-ui.js'
 
 describe('FloatingUI Util', () => {
@@ -253,6 +254,37 @@ describe('FloatingUI Util', () => {
       anchored.destroy()
     })
 
+    it('should cap the panel at the space left on its side, so a long list stays on screen', async () => {
+      host = document.createElement('div')
+      host.innerHTML = `<div style="position: fixed; top: ${window.innerHeight / 2}px; width: 200px; height: 20px"></div><div><div style="height: ${window.innerHeight * 2}px">Panel</div></div>`
+      document.body.append(host)
+      const [field, panel] = host.children
+      const anchored = createAnchoredPosition(field, panel)
+
+      await anchored.ready
+      const rect = panel.getBoundingClientRect()
+
+      expect(rect.top).toBeGreaterThanOrEqual(0)
+      expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight)
+      expect(panel.style.overflowY).toBe('auto')
+      anchored.destroy()
+    })
+
+    it('should measure a panel capped on a previous open at its full height, so it opens on the side where it fits whole', async () => {
+      host = document.createElement('div')
+      host.innerHTML = `<div style="position: fixed; top: ${window.innerHeight - 120}px; width: 200px; height: 20px"></div><div style="max-height: 50px"><div style="height: 300px">Panel</div></div>`
+      document.body.append(host)
+      const [field, panel] = host.children
+      const anchored = createAnchoredPosition(field, panel)
+
+      await anchored.ready
+      const rect = panel.getBoundingClientRect()
+
+      expect(rect.bottom).toBeLessThanOrEqual(field.getBoundingClientRect().top + 1)
+      expect(rect.height).toBeGreaterThanOrEqual(300)
+      anchored.destroy()
+    })
+
     it('should follow the field width while it resizes', async () => {
       const [field, panel] = mount('300px')
       const anchored = createAnchoredPosition(field, panel)
@@ -335,6 +367,43 @@ describe('FloatingUI Util', () => {
       const [, floating] = await measure('0px')
 
       expect(floating.style.getPropertyValue('--cui-anchor-width')).toBe('')
+    })
+  })
+
+  describe('matchAvailableHeight', () => {
+    let host
+
+    const place = async (top, placement) => {
+      host = document.createElement('div')
+      host.innerHTML = `<div style="position: fixed; top: ${top}px; left: 0; width: 100px; height: 20px"></div><div style="position: absolute; width: 80px"><div style="height: 5000px">Panel</div></div>`
+      document.body.append(host)
+      const [reference, floating] = host.children
+      await computePosition(reference, floating, { middleware: [matchAvailableHeight()], placement, strategy: 'fixed' })
+      return floating
+    }
+
+    afterEach(() => {
+      host?.remove()
+      host = null
+    })
+
+    it('should cap max-height at the space below the reference and scroll inside', async () => {
+      const floating = await place(100, 'bottom')
+
+      expect(floating.style.maxHeight).toBe(`${window.innerHeight - 120}px`)
+      expect(floating.style.overflowY).toBe('auto')
+    })
+
+    it('should cap max-height at the space above the reference', async () => {
+      const floating = await place(100, 'top')
+
+      expect(floating.style.maxHeight).toBe('100px')
+    })
+
+    it('should not write a negative max-height when no space is left', async () => {
+      const floating = await place(-50, 'top')
+
+      expect(floating.style.maxHeight).toBe('0px')
     })
   })
 })

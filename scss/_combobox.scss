@@ -116,12 +116,21 @@ $combobox-toggle-tokens: defaults(
 
     min-width: var(--#{$prefix}combobox-popup-min-width);
 
+    &.popup.show {
+      display: flex;
+      flex-direction: column;
+    }
+
     // The panel already paints the surface, so the list inside it contributes
     // only its own layout.
     .list-box {
       --#{$prefix}list-box-bg: transparent;
       --#{$prefix}list-box-border-width: 0;
       --#{$prefix}list-box-border-radius: 0;
+    }
+
+    .list-box-options {
+      overflow-y: auto;
     }
   }
 }

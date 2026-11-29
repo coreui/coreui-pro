@@ -9,7 +9,7 @@
  */
 
 import {
-  autoUpdate, computePosition, flip, offset, shift, type Middleware
+  autoUpdate, computePosition, flip, offset, shift, size, type Middleware
 } from '@floating-ui/dom'
 
 /**
@@ -193,10 +193,32 @@ export const matchAnchorWidth = (): Middleware => {
 }
 
 /**
+ * Floating UI `size` middleware that caps the floating element's `max-height` at
+ * the height left between its placement and the edge of its clipping ancestors
+ * and lets it scroll vertically, so a panel taller than the space on either
+ * side of its field stays on screen, while a panel that fits keeps its height.
+ * Put it after `flip` and `shift`, so it measures the final placement, and
+ * clear `max-height` before a panel opens again, so `flip` measures it at its
+ * full height.
+ *
+ * @returns The middleware that writes `max-height` and `overflow-y` on the floating element.
+ */
+export const matchAvailableHeight = (): Middleware => size({
+  apply({ availableHeight, elements }) {
+    Object.assign(elements.floating.style, {
+      maxHeight: `${Math.max(0, availableHeight)}px`,
+      overflowY: 'auto'
+    })
+  }
+})
+
+/**
  * Positions a combobox-family panel under its field: bottom-start placement
  * (mirrored in RTL), a 2px main-axis offset, flip and shift within the clipping
- * ancestors, and the field's width as `--cui-anchor-width` (`matchAnchorWidth`),
- * which `autoUpdate` keeps current while the field resizes.
+ * ancestors, the field's width as `--cui-anchor-width` (`matchAnchorWidth`),
+ * which `autoUpdate` keeps current while the field resizes, and a `max-height`
+ * capped at the space left on the chosen side (`matchAvailableHeight`), measured
+ * from the panel's full height when positioning starts.
  *
  * @param anchor - The field the panel belongs to.
  * @param content - The panel.
@@ -206,6 +228,7 @@ export const matchAnchorWidth = (): Middleware => {
  */
 export const createAnchoredPosition = (anchor: Element, content: HTMLElement): { destroy: () => void, ready: Promise<void>, update: () => Promise<void> } => {
   let disposed = false
+  content.style.maxHeight = ''
 
   const update = async (): Promise<void> => {
     if (disposed || !content || !content.isConnected) {
@@ -217,7 +240,8 @@ export const createAnchoredPosition = (anchor: Element, content: HTMLElement): {
         matchAnchorWidth(),
         offset({ mainAxis: 2 }),
         flip(),
-        shift({ boundary: 'clippingAncestors' })
+        shift({ boundary: 'clippingAncestors' }),
+        matchAvailableHeight()
       ],
       placement: 'bottom-start'
     })
