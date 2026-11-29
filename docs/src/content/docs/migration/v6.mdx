@@ -1542,6 +1542,23 @@ removed in favour of `$translucent-opacity` and
 `--cui-card-translucent-cap-bg-opacity` token on `.card-translucent`.
 #### Calendar
 
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **A range changes only when its second date is picked.** v5 wrote
+  the first pick as the new start at once, fired `startDateChange`, kept or
+  cleared the end, and a click before the start while picking the end started
+  over. Now the first pick holds its date as the anchor and changes neither
+  end nor fires an event; the second sets both ends in date order and fires
+  `startDateChange` and then `endDateChange`, both of them also for an end that
+  stays (the Date Range Picker reports only the end that changed). <kbd>Escape</kbd>, a setter or, in the Date Range Picker, closing the
+  popup drops the anchor and leaves the range as it was. A second pick across a
+  disabled date, which cleared both ends, becomes a new anchor. A page that
+  limited the second date from `startDateChange` of the first now gets that
+  event only with the range.
+- **Changed.** **`selectEndDate` makes the start the anchor.** The first pick of
+  a range no longer turns it on, so `selectEndChange` comes when it is turned
+  off by a pick; with it on, a pick before the start becomes a new anchor.
+- **New.** **`ariaPickRangeEndLabel`** (`'Pick the end of the range'`) describes
+  the focused cell that can end a range while one is being picked.
 - **Changed.** **The range band sits under the day cells and follows the
   theme.** `--cui-calendar-cell-range-bg` is `--cui-primary-bg-subtle` (the
   theme's `bg-subtle` under a `.theme-*` class) instead of a 12.5% tint laid
@@ -1751,6 +1768,17 @@ removed in favour of `$translucent-opacity` and
   Lithuanian), the way the locale's own dates read.
 
 #### Date Picker / Date Range Picker
+
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **The Date Range Picker keeps its range until the second date.** The fields,
+  the hidden values and `startDateChange` wait for the second pick, closing the
+  popup after the first one leaves the range as it was, and with the first date
+  picked the first <kbd>Escape</kbd> drops it and the next closes the popup.
+  The end field makes the next date set only the end when it is clicked or when
+  the popup opens from it with <kbd>Alt</kbd> + <kbd>Arrow Down</kbd> or
+  <kbd>F4</kbd>, no longer when <kbd>Tab</kbd> passes it, and closing the popup
+  turns that off. In end mode the popup opens on the page of the end date, with
+  focus on it, and a date before the start begins a new range.
 
 <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
 

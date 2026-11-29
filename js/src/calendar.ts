@@ -155,6 +155,7 @@ type CalendarConfig = {
   ariaNavPrevYearLabel: string
   ariaNavPrevYearsLabel: string
   ariaNothingToPickLabel: string | null
+  ariaPickRangeEndLabel: string | null
   ariaSelectedDateAnnouncement: string | null
   ariaSelectedRangeAnnouncement: string | null
   ariaWeekNumberLabel: ((weekNumber: number) => string | undefined) | null
@@ -200,6 +201,7 @@ const Default: CalendarConfig = {
   ariaNavPrevYearLabel: 'Previous year',
   ariaNavPrevYearsLabel: 'Previous 12 years',
   ariaNothingToPickLabel: 'Nothing on this page can be picked',
+  ariaPickRangeEndLabel: 'Pick the end of the range',
   ariaSelectedDateAnnouncement: 'Selected date: {date}',
   ariaSelectedRangeAnnouncement: 'Selected range: {start} to {end}',
   ariaWeekNumberLabel: null,
@@ -245,6 +247,7 @@ const DefaultType: Record<string, string> = {
   ariaNavPrevYearLabel: 'string',
   ariaNavPrevYearsLabel: 'string',
   ariaNothingToPickLabel: '(string|null)',
+  ariaPickRangeEndLabel: '(string|null)',
   ariaSelectedDateAnnouncement: '(string|null)',
   ariaSelectedRangeAnnouncement: '(string|null)',
   ariaWeekNumberLabel: '(function|null)',
@@ -286,6 +289,7 @@ const DefaultType: Record<string, string> = {
 
 class Calendar extends BaseComponent {
   declare ['constructor']: typeof Calendar
+  protected declare _anchorDate: Date | null
   protected declare _calendarDate: Date
   protected declare _startDate: Date | null
   protected declare _endDate: Date | null
@@ -302,6 +306,7 @@ class Calendar extends BaseComponent {
   constructor(element?: string | Element | null, config?: Partial<CalendarConfig> | null) {
     super(element)
 
+    this._anchorDate = null
     this._formatter = createDateFormatter()
     this._announcements = []
     this._selectionAnnouncement = null
@@ -347,6 +352,10 @@ class Calendar extends BaseComponent {
   }
 
   refresh(): void {
+    if (this._anchorDate && this._isCellDisabled(this._anchorDate)) {
+      this._anchorDate = null
+    }
+
     this._updateCalendar()
   }
 
@@ -365,10 +374,6 @@ class Calendar extends BaseComponent {
     this._typeCheckConfig(values, Object.fromEntries(Object.keys(values).map(name => [name, DefaultType[name as keyof typeof DefaultType]])))
     this._initializeDates(values)
     this._updateCalendar()
-  }
-
-  _setAnnouncements(announcements: Pick<CalendarConfig, 'ariaSelectedDateAnnouncement' | 'ariaSelectedRangeAnnouncement'>): void {
-    this._config = this._getConfig({ ...this._config, ...announcements })
   }
 
   _focusOnFirstAvailableCell(index: number): void {
@@ -470,8 +475,11 @@ class Calendar extends BaseComponent {
     const visible = this._element.checkVisibility()
 
     this._hoverDate = null
-    this._selectDate(date)
-    this._announceSelection(visible)
+
+    if (this._selectDate(date)) {
+      this._announceSelection(visible)
+    }
+
     this._updateClassNamesAndAriaLabels()
     this._updateCellContent()
     this._updateRovingTabIndex(SelectorEngine.findOne(':focus', this._element as ParentNode) as HTMLElement)
@@ -572,7 +580,7 @@ class Calendar extends BaseComponent {
       return
     }
 
-    this._hoverDate = setTimeFromDate(date, this._selectEndDate ? this._endDate : this._startDate)
+    this._hoverDate = date
     this._updateRangeHover()
   }
 
@@ -582,7 +590,7 @@ class Calendar extends BaseComponent {
   }
 
   _updateRangeHover(): void {
-    if (this._selectEndDate ? this._startDate : this._endDate) {
+    if (this._rangeAnchor()) {
       this._updateClassNamesAndAriaLabels()
     }
   }
@@ -593,6 +601,13 @@ class Calendar extends BaseComponent {
 
     EventHandler.on(this._element, EVENT_CLICK_DATA_API, () => {
       this._keptDay = null
+    })
+
+    EventHandler.on(this._element, EVENT_KEYDOWN, (event: any) => {
+      if (event.key === 'Escape' && this._anchorDate) {
+        event.preventDefault()
+        this._dropAnchor()
+      }
     })
 
     EventHandler.on(this._element, EVENT_CLICK_DATA_API, focusable, event => {
@@ -697,27 +712,19 @@ class Calendar extends BaseComponent {
     this._updateCalendar(callback)
   }
 
-  _setEndDate(date: Date | null): void {
-    if (date === this._endDate) {
-      return
-    }
-
-    this._endDate = setTimeFromDate(date, this._endDate)
-    EventHandler.trigger(this._element, EVENT_END_DATE_CHANGE, {
-      date: getDateBySelectionType(this._endDate, this._config.selectionType),
-      dateObject: this._endDate
-    })
-  }
-
   _setStartDate(date: Date | null): void {
     if (date === this._startDate) {
       return
     }
 
     this._startDate = setTimeFromDate(date, this._startDate)
-    EventHandler.trigger(this._element, EVENT_START_DATE_CHANGE, {
-      date: getDateBySelectionType(this._startDate, this._config.selectionType),
-      dateObject: this._startDate
+    this._triggerDateChange(EVENT_START_DATE_CHANGE, this._startDate)
+  }
+
+  _triggerDateChange(eventName: string, date: Date | null): void {
+    EventHandler.trigger(this._element, eventName, {
+      date: getDateBySelectionType(date, this._config.selectionType),
+      dateObject: date
     })
   }
 
@@ -728,53 +735,80 @@ class Calendar extends BaseComponent {
     })
   }
 
-  _selectDate(date: any): void {
+  _selectDate(date: Date): boolean {
     if (this._isCellDisabled(date)) {
-      return
+      return false
     }
 
-    if (this._config.range) {
-      const start = convertToSelectionDate(this._startDate, this._config.selectionType)
-      const end = convertToSelectionDate(this._endDate, this._config.selectionType)
-
-      if (this._selectEndDate) {
-        if (start && start > date) {
-          this._setStartDate(date)
-          this._setEndDate(null)
-          return
-        }
-
-        this._setSelectEndDate(false)
-
-        if (!this._config.allowDisabledDatesInRange && isDisableDateInRange(start, date, this._config.disabledDates, this._cellUnit())) {
-          this._setStartDate(null)
-          this._setEndDate(null)
-          return
-        }
-
-        this._setEndDate(date)
-        return
-      }
-
-      if (end && end < date) {
-        this._setStartDate(date)
-        this._setEndDate(null)
-        this._setSelectEndDate(true)
-        return
-      }
-
-      if (!this._config.allowDisabledDatesInRange && isDisableDateInRange(date, end, this._config.disabledDates, this._cellUnit())) {
-        this._setStartDate(null)
-        this._setEndDate(null)
-        return
-      }
-
-      this._setSelectEndDate(true)
+    if (!this._config.range) {
       this._setStartDate(date)
+      return true
+    }
+
+    const anchor = this._rangeAnchor()
+
+    if (!anchor || (!this._anchorDate && date < anchor) || !this._completesRange(anchor, date)) {
+      this._setAnchor(date)
+      return false
+    }
+
+    this._anchorDate = null
+
+    if (this._selectEndDate) {
+      this._setSelectEndDate(false)
+    }
+
+    const [start, end] = date < anchor ? [date, anchor] : [anchor, date]
+    this._startDate = setTimeFromDate(start, this._startDate)
+    this._endDate = setTimeFromDate(end, this._endDate)
+    this._triggerDateChange(EVENT_START_DATE_CHANGE, this._startDate)
+    this._triggerDateChange(EVENT_END_DATE_CHANGE, this._endDate)
+    return true
+  }
+
+  _rangeAnchor(): Date | null {
+    const start = this._selectEndDate ? convertToSelectionDate(this._startDate, this._config.selectionType) : null
+    return this._anchorDate ?? (start && getStartOfView(start, this._selectionView()))
+  }
+
+  _completesRange(anchor: Date, date: Date): boolean {
+    const [start, end] = date < anchor ? [date, anchor] : [anchor, date]
+    return this._config.allowDisabledDatesInRange || !isDisableDateInRange(start, end, this._config.disabledDates, this._cellUnit())
+  }
+
+  _setAnchor(date: Date): void {
+    this._anchorDate = date
+
+    if (this._selectEndDate) {
+      this._setSelectEndDate(false)
+    }
+  }
+
+  _dropAnchor(): void {
+    if (!this._anchorDate) {
       return
     }
 
-    this._setStartDate(date)
+    this._anchorDate = null
+    this._hoverDate = null
+    this._updateClassNamesAndAriaLabels()
+    this._updateCellContent()
+    this._updateRovingTabIndex(SelectorEngine.findOne(':focus', this._element as ParentNode) as HTMLElement)
+  }
+
+  _previewRange(): [Date, Date] | null {
+    const anchor = this._rangeAnchor()
+    const hover = this._hoverDate
+
+    if (!anchor || !hover || (!this._anchorDate && hover < anchor) || !this._completesRange(anchor, hover)) {
+      return null
+    }
+
+    return hover < anchor ? [hover, anchor] : [anchor, hover]
+  }
+
+  _shownRange(): [Date | null, Date | null] {
+    return this._anchorDate ? [this._anchorDate, null] : [this._startDate, this._endDate]
   }
 
   _createCalendarPanel(order: number): HTMLElement {
@@ -783,7 +817,7 @@ class Calendar extends BaseComponent {
 
     Manipulator.setDataAttribute(calendarPanelEl, 'calendar-index', order)
 
-    calendarPanelEl.innerHTML = `<div class="calendar-nav"><div class="calendar-nav-prev"></div><div class="calendar-nav-date"></div><div class="calendar-nav-next"></div></div><table role="grid"></table><span id="${getUID('calendar-description')}" hidden></span>`
+    calendarPanelEl.innerHTML = `<div class="calendar-nav"><div class="calendar-nav-prev"></div><div class="calendar-nav-date"></div><div class="calendar-nav-next"></div></div><table role="grid"></table><span id="${getUID('calendar-description')}" hidden></span><span id="${getUID('calendar-prompt')}" hidden></span>`
     this._renderCalendarPanel(calendarPanelEl, order)
 
     return calendarPanelEl
@@ -988,9 +1022,45 @@ class Calendar extends BaseComponent {
       this._rovingSelector(),
       getStartOfView(this._calendarDate as Date, this._view),
       this._rowsAreTargets(),
-      date => isTargetSelected(date, this._cellUnit(), this._startDate, this._endDate, this._config.selectionType, this._config.firstDayOfWeek),
+      date => isTargetSelected(date, this._cellUnit(), ...this._tabStopRange(), this._config.selectionType, this._config.firstDayOfWeek),
       preferred
     )
+
+    this._describeTabStops()
+  }
+
+  _describeTabStops(): void {
+    const label = this._config.ariaPickRangeEndLabel
+    const anchor = this._picksRange() && label ? this._rangeAnchor() : null
+
+    for (const panel of this._panels()) {
+      const prompt = panel.children[3]
+      const stop = this._tabStop(panel)
+
+      prompt.textContent = label
+
+      for (const described of SelectorEngine.find(`[aria-describedby="${prompt.id}"]`, panel)) {
+        if (described !== stop) {
+          described.removeAttribute('aria-describedby')
+        }
+      }
+
+      if (!stop || stop.matches('table')) {
+        continue
+      }
+
+      const date = this._getPickedDate(stop)
+
+      if (anchor && (this._anchorDate || date >= anchor) && !this._isCellDisabled(date) && this._completesRange(anchor, date)) {
+        stop.setAttribute('aria-describedby', prompt.id)
+      } else {
+        stop.removeAttribute('aria-describedby')
+      }
+    }
+  }
+
+  _tabStopRange(): [Date | null, Date | null] {
+    return !this._anchorDate && this._selectEndDate && this._endDate ? [this._endDate, this._endDate] : this._shownRange()
   }
 
   _gridLabel(date: Date): string {
@@ -1076,6 +1146,10 @@ class Calendar extends BaseComponent {
 
     if (changed('selectEndDate')) {
       this._selectEndDate = Boolean(given.selectEndDate)
+    }
+
+    if (values && changed('startDate', 'endDate', 'selectEndDate')) {
+      this._anchorDate = null
     }
 
     this._hoverDate = null
@@ -1209,7 +1283,8 @@ class Calendar extends BaseComponent {
   }
 
   _isRangeHover(inRange: (start: Date | null, end: Date | null) => boolean): boolean {
-    return Boolean(this._hoverDate) && (this._selectEndDate ? inRange(this._startDate, this._hoverDate) : inRange(this._hoverDate, this._endDate))
+    const range = this._previewRange()
+    return Boolean(range) && inRange(...range!)
   }
 
   _classNames(classNames: any): string {
@@ -1233,9 +1308,10 @@ class Calendar extends BaseComponent {
 
     const isFiller = this._config.selectionType === 'day' && !isCurrentMonth && !this._config.selectAdjacentDays
     const isDisabled = isDateDisabled(date, this._minDate, this._maxDate, this._config.disabledDates)
-    const isSelected = isDateSelected(date, this._startDate, this._endDate)
+    const [start, end] = this._shownRange()
+    const isSelected = isDateSelected(date, start, end)
     const isTodayDate = isCurrentMonth && isToday(date)
-    const isInRange = !isFiller && isDateInRange(date, this._startDate, this._endDate)
+    const isInRange = !isFiller && isDateInRange(date, start, end)
     const meta = {
       isDisabled: isDisabled || isFiller,
       isInCurrentMonth: isCurrentMonth,
@@ -1279,7 +1355,7 @@ class Calendar extends BaseComponent {
       focusable: !isFiller && !isCellOutsideLimits(date, 'days', this._minDate, this._maxDate),
       selectable: !isDisabled && !isFiller,
       ariaDisabled: isDisabled || isFiller,
-      ariaSelected: !isFiller && (isSelected || (this._picksRange() && !isDisabled && isDateInRange(date, this._startDate, this._endDate))),
+      ariaSelected: !isFiller && (isSelected || (this._picksRange() && !isDisabled && (isInRange || (Boolean(this._anchorDate) && isRangeHover)))),
       ariaLabel: this._cellName(date),
       ariaCurrent: isTodayDate,
       meta
@@ -1289,8 +1365,9 @@ class Calendar extends BaseComponent {
   _cellPeriodAttributes(date: Date): Record<string, any> {
     const view = this._view as PeriodViewTypes
     const { firstDayOfWeek, selectionType } = this._config
-    const start = convertToShownDate(this._startDate, selectionType, firstDayOfWeek)
-    const end = convertToShownDate(this._endDate, selectionType, firstDayOfWeek)
+    const [shownStart, shownEnd] = this._shownRange()
+    const start = convertToShownDate(shownStart, selectionType, firstDayOfWeek)
+    const end = convertToShownDate(shownEnd, selectionType, firstDayOfWeek)
 
     return {
       ...this._periodState(date, view, start, end, CLASS_NAME_CALENDAR_CELL),
@@ -1309,7 +1386,7 @@ class Calendar extends BaseComponent {
     }
 
     return {
-      ...this._periodState(getWeekRowDate(date), 'weeks', this._startDate, this._endDate, CLASS_NAME_CALENDAR_ROW),
+      ...this._periodState(getWeekRowDate(date), 'weeks', ...this._shownRange(), CLASS_NAME_CALENDAR_ROW),
       focusable: !isCellOutsideLimits(date, 'days', this._minDate, this._maxDate, true)
     }
   }
@@ -1331,7 +1408,7 @@ class Calendar extends BaseComponent {
       }),
       selectable: !isDisabled,
       ariaDisabled: isDisabled,
-      ariaSelected: isSelected || (this._picksRange() && isInRange && !isDisabled),
+      ariaSelected: isSelected || (this._picksRange() && !isDisabled && (isInRange || (Boolean(this._anchorDate) && isRangeHover))),
       meta: {
         isDisabled,
         isInRange,

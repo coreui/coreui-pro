@@ -144,6 +144,7 @@ abstract class PickerBase extends BaseComponent {
       onBeforeShow: () => this._isEditable() && !EventHandler.trigger(this._element, this.constructor.eventName('show'))?.defaultPrevented,
       onHidden: () => EventHandler.trigger(this._element, this.constructor.eventName('hidden')),
       onHide: () => {
+        this._onPopupHide()
         this._clearToggleAttribute('aria-controls')
         this._menu.classList.remove(CLASS_NAME_SHOW)
         this._element.classList.remove(CLASS_NAME_SHOW)
@@ -439,6 +440,8 @@ abstract class PickerBase extends BaseComponent {
   }
 
   abstract _onPopupShow(): void
+
+  _onPopupHide(): void {}
 
   abstract _disposeParts(): void
 
