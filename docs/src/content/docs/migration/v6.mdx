@@ -1018,12 +1018,12 @@ check, radio, carousel and toggler icons already work:
 - **The font size has a legibility floor.** `--cui-badge-font-size` is
   `clamp(12px, .75em, .75em)`, so a badge inside small text stops shrinking at
   12px while still scaling up with a larger parent.
-- **New: `.badge-position-{top|bottom}-{start|end}`.** One class pins a badge to
-  a corner of its positioned parent, centred on the corner, and flips with the
-  writing direction. It replaces the `position-absolute top-0 start-100
-  translate-middle` utility stack the docs used to recommend; that stack still
-  works. The `.btn .badge` nudge (`position: relative; top: -1px`) is written as
-  `.btn :where(.badge)` so a position class on a badge inside a button wins;
+- **Positioned badges keep the utilities.** `position-absolute top-0 start-100
+  translate-middle` still pins a badge to a corner, and `.translate-middle` now
+  flips with the writing direction, so it lands on the mirrored corner in a
+  right-to-left page. v6.0.0-alpha shipped `.badge-position-{top|bottom}-{start|end}`
+  for the same job; it is removed, use the utilities instead. The `.btn .badge`
+  nudge (`position: relative; top: -1px`) is written as `.btn :where(.badge)`;
   a stylesheet that relied on beating `.btn .badge` with two classes now beats
   it with one.
 
@@ -5976,7 +5976,7 @@ Nothing existing changes; these are additions. See
   properties now (the position utilities are `inset-inline-start`/`-end`), so
   the flag has nothing left to do. One behaviour change comes with it:
   the RTL behaviour of `.translate-middle` / `.translate-middle-x` is written
-  as a plain `:dir(rtl)` rule instead of a generator option — `transform` is
+  as a plain `:dir(rtl)` rule instead of a generator option — `translate` is
   not direction-aware, so centring on a logical inset still needs the flip, but
   it is the only utility that does and it no longer costs the whole API a key.
 
@@ -6131,6 +6131,28 @@ Five names are now registered with
   must opt out the same way, with `at-property: false` in its `$utilities` entry.
 - Compiled output is otherwise byte-identical — the five `@property` blocks are
   the whole diff.
+
+#### `.translate-middle` writes `translate`, not `transform`
+
+`.translate-middle`, `.translate-middle-x` and `.translate-middle-y` set the
+`translate` property (`-50% -50%`, `-50% 0`, `0 -50%`) instead of a `transform`.
+A `transform` on the same element, such as `.animation-pop`, `.hover-lift` or a
+rotation of your own, adds to the centring instead of replacing it, so a
+positioned badge that pops in stays on its corner. Three things in your own
+code change with it:
+
+- a `transform` that restated the centring to add an effect, such as
+  `transform: translate(-50%, -50%) scale(1.15)`, now adds to the utility; drop
+  the `translate(…)` part and keep `scale(1.15)`;
+- a stylesheet that cancelled the centring with `transform: none` cancels it
+  with `translate: none`;
+- a `$utilities` override or merge of `"translate-middle"` uses
+  `property: translate` and `translate` values (`-50% -50%`, not
+  `translate(-50%, -50%)`). The right-to-left rule writes `translate`, so a
+  group left on `transform` gets both offsets on a right-to-left page.
+
+Under `dir="rtl"`, `.translate-middle` and `.translate-middle-x` move the other
+way so the element centres on the line `.start-*` sets.
 
 #### The CSS Grid ships, and its responsive classes are container queries
 

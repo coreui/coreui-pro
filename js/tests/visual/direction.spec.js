@@ -124,18 +124,6 @@ describe('mirrored values follow the direction of the element they style', () =>
     expect(Math.abs(center - sharedEdge)).toBeLessThanOrEqual(2)
   })
 
-  it.each(shapes)('straddles the corner an inset pins it to in %s', (_name, shape) => {
-    const markup = '<div style="position: relative; width: 300px; height: 80px;">' +
-      '<span class="badge badge-position-top-start" data-probe>9</span>' +
-      '</div>'
-    const badge = mount(markup, shape)
-    const box = badge.parentElement.getBoundingClientRect()
-    const rect = badge.getBoundingClientRect()
-    const corner = getComputedStyle(badge).direction === 'ltr' ? box.left : box.right
-
-    expect(Math.round(((rect.left + rect.right) / 2) - corner)).toEqual(0)
-  })
-
   it.each(shapes)('centres .translate-middle on the line its inset sets in %s', (_name, shape) => {
     const markup = '<div style="position: relative; width: 300px; height: 80px;">' +
       '<span class="translate-middle" data-probe style="position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 40px; height: 40px;"></span>' +
@@ -146,5 +134,65 @@ describe('mirrored values follow the direction of the element they style', () =>
     const corner = getComputedStyle(element).direction === 'ltr' ? box.left : box.right
 
     expect(Math.round(((rect.left + rect.right) / 2) - corner)).toEqual(0)
+  })
+
+  it.each(shapes)('pins a badge to each corner with the position utilities in %s', (_name, shape) => {
+    const markup = '<div style="position: relative; width: 300px; height: 80px;">' +
+      '<span class="badge position-absolute translate-middle" data-probe>9</span>' +
+      '</div>'
+    const badge = mount(markup, shape)
+    const box = badge.parentElement.getBoundingClientRect()
+    const ltr = getComputedStyle(badge).direction === 'ltr'
+
+    for (const [block, inline] of [['top-0', 'start-0'], ['top-0', 'start-100'], ['top-100', 'start-0'], ['top-100', 'start-100']]) {
+      badge.classList.remove('top-0', 'top-100', 'start-0', 'start-100')
+      badge.classList.add(block, inline)
+      const rect = badge.getBoundingClientRect()
+      const atStart = inline === 'start-0'
+      const cornerX = ltr === atStart ? box.left : box.right
+      const cornerY = block === 'top-0' ? box.top : box.bottom
+
+      expect(Math.round(((rect.left + rect.right) / 2) - cornerX)).toEqual(0)
+      expect(Math.round(((rect.top + rect.bottom) / 2) - cornerY)).toEqual(0)
+    }
+  })
+
+  it.each(shapes)('centres .translate-middle-x on the line its inset sets in %s', (_name, shape) => {
+    const markup = '<div style="position: relative; width: 300px; height: 80px;">' +
+      '<span class="translate-middle-x" data-probe style="position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 40px; height: 40px; transform: scale(1);"></span>' +
+      '</div>'
+    const element = mount(markup, shape)
+    const box = element.parentElement.getBoundingClientRect()
+    const rect = element.getBoundingClientRect()
+    const corner = getComputedStyle(element).direction === 'ltr' ? box.left : box.right
+
+    expect(Math.round(((rect.left + rect.right) / 2) - corner)).toEqual(0)
+    expect(Math.round(rect.top - box.top)).toEqual(0)
+  })
+
+  it.each(shapes)('keeps .translate-middle under a transform on the same element in %s', (_name, shape) => {
+    const markup = '<div style="position: relative; width: 300px; height: 80px;">' +
+      '<span class="translate-middle" data-probe style="position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 40px; height: 40px; transform: scale(1);"></span>' +
+      '</div>'
+    const element = mount(markup, shape)
+    const box = element.parentElement.getBoundingClientRect()
+    const rect = element.getBoundingClientRect()
+    const corner = getComputedStyle(element).direction === 'ltr' ? box.left : box.right
+
+    expect(Math.round(((rect.left + rect.right) / 2) - corner)).toEqual(0)
+    expect(Math.round(((rect.top + rect.bottom) / 2) - box.top)).toEqual(0)
+  })
+
+  it.each(shapes)('centres .translate-middle-y on the line its inset sets in %s', (_name, shape) => {
+    const markup = '<div style="position: relative; width: 300px; height: 80px;">' +
+      '<span class="translate-middle-y" data-probe style="position: absolute; inset-block-start: 40px; inset-inline-start: 0; width: 40px; height: 40px; transform: scale(1);"></span>' +
+      '</div>'
+    const element = mount(markup, shape)
+    const box = element.parentElement.getBoundingClientRect()
+    const rect = element.getBoundingClientRect()
+    const edge = getComputedStyle(element).direction === 'ltr' ? rect.left - box.left : box.right - rect.right
+
+    expect(Math.round(((rect.top + rect.bottom) / 2) - (box.top + 40))).toEqual(0)
+    expect(Math.round(edge)).toEqual(0)
   })
 })

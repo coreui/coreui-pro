@@ -47,9 +47,9 @@ Where *position* is one of:
 
 ## Center elements
 
-In addition, you can also center the elements with the transform utility class `.translate-middle`.
+In addition, you can also center the elements with the utility class `.translate-middle`.
 
-This class applies the transformations `translateX(-50%)` and `translateY(-50%)` to the element which, in combination with the edge positioning utilities, allows you to absolute center an element.
+This class sets `translate: -50% -50%` on the element which, in combination with the edge positioning utilities, allows you to absolute center an element. `.translate-middle` and `.translate-middle-x` follow the writing direction: on a right-to-left page they move the element the other way, so it centres on the line `.start-*` sets. Being the `translate` property rather than `transform`, it adds to a `transform` on the same element, such as an animation utility, instead of being replaced by it.
 
 <Example class="docs-example-position-utils" code={`<div class="position-relative">
     <div class="position-absolute top-0 start-0 translate-middle"></div>

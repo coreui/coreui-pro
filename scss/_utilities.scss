@@ -236,12 +236,12 @@ $utilities: map.merge(
       values: $position-values
     ),
     "translate-middle": (
-      property: transform,
+      property: translate,
       class: translate-middle,
       values: (
-        null: translate(-50%, -50%),
-        x: translateX(-50%),
-        y: translateY(-50%),
+        null: -50% -50%,
+        x: -50% 0,
+        y: 0 -50%,
       )
     ),
     // scss-docs-end utils-position
