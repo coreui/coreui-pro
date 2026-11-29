@@ -229,12 +229,15 @@ describe('theme slots', () => {
     }
   })
 
-  it('should tint the active step indicator with a theme on the step', () => {
-    mount(`<div class="stepper"><ol class="stepper-steps"><li class="stepper-step">
-      <button type="button" class="stepper-step-button active theme-danger"><span class="stepper-step-indicator" id="el">1</span></button>
-      </li></ol></div>`)
+  it('should fill the current and the complete step with a theme on the step', () => {
+    mount(`<div class="stepper"><ol class="stepper-steps">
+      <li class="stepper-item active complete theme-danger" id="done"><button type="button" class="stepper-button">One</button></li>
+      <li class="stepper-item active theme-danger" id="el"><button type="button" class="stepper-button" aria-current="step">Two</button></li>
+      </ol></div>`)
 
-    expect(style('#el').backgroundColor).toBe(resolve('theme-danger', 'color-mix(in oklch, var(--cui-theme-bg) 5%, transparent)'))
+    expect(getComputedStyle(container.querySelector('#el'), '::before').backgroundColor).toBe(slot('theme-danger', 'bg'))
+    expect(getComputedStyle(container.querySelector('#done'), '::before').backgroundColor).toBe(slot('theme-danger', 'bg'))
+    expect(getComputedStyle(container.querySelector('#done .stepper-button'), '::before').backgroundColor).toBe(slot('theme-danger', 'contrast'))
   })
 
   it('should draw the field focus ring like every other control', () => {

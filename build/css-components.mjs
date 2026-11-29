@@ -39,6 +39,7 @@ const renders = {
   rating: ['tooltip'],
   sidebar: ['transitions'],
   'smart-table': ['layout/grid', 'content/tables'],
+  stepper: ['helpers/visually-hidden'],
   'time-picker': ['forms/floating-labels', 'forms/form-control', 'forms/form-control-group', 'forms/form-date-time', 'popup'],
   toaster: ['buttons', 'close'],
   transfer: ['list-box', 'buttons', 'icon']
@@ -300,9 +301,21 @@ const claim = (map, className, name) => {
   map.get(className).add(name)
 }
 
-export const classIndex = sheets => {
+export const classIndex = (sheets, tail = '') => {
   const declared = new Map()
   const mentioned = new Map()
+  const utilities = new Set()
+
+  postcss.parse(tail).walkRules(rule => {
+    for (const selector of rule.selectors) {
+      const parts = compounds(selector)
+      const own = parts.length === 1 ? soleClass(parts[0]) : null
+
+      if (own) {
+        utilities.add(own)
+      }
+    }
+  })
 
   for (const [name, css] of sheets) {
     if (name === 'base') {
@@ -336,7 +349,7 @@ export const classIndex = sheets => {
   }
 
   for (const [className, names] of mentioned) {
-    if (!declared.has(className) && names.size === 1) {
+    if (!declared.has(className) && !utilities.has(className) && names.size === 1) {
       index.set(className, [...names][0])
     }
   }
@@ -366,7 +379,7 @@ export const stylesheets = () => {
   }
 
   return {
-    sheets, manifest, classes: classIndex(sheets), renders, tail: ownCss('utilities'), layerOrder
+    sheets, manifest, classes: classIndex(sheets, ownCss('utilities')), renders, tail: ownCss('utilities'), layerOrder
   }
 }
 

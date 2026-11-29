@@ -30,6 +30,7 @@ export default defineConfig({
   // redirect target, so read it from the same config the engine does.
   redirects: {
     '/forms/checks-radios/': `${base}/forms/checkbox/`,
+    '/forms/stepper/': `${base}/components/stepper/`,
     // Accessibility moved out of Getting started into a section of its own in v6.
     '/getting-started/accessibility/': `${base}/accessibility/overview/`,
     // `/components/navs-tabs/` split into a nav page and a tab page in v6.

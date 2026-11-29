@@ -92,21 +92,21 @@ const MASKED_PSEUDO = [
 const STEPPER = [
   '<div class="stepper">',
   '<ol class="stepper-steps">',
-  '<li class="stepper-step"><button type="button" class="stepper-step-button active" data-coreui-target="#forcedPane1"><span class="stepper-step-indicator">1</span><span class="stepper-step-label">One</span></button></li>',
-  '<li class="stepper-step"><button type="button" class="stepper-step-button" data-coreui-target="#forcedPane2"><span class="stepper-step-indicator">2</span><span class="stepper-step-label">Two</span></button></li>',
+  '<li class="stepper-item"><button type="button" class="stepper-button" aria-current="step">One</button></li>',
+  '<li class="stepper-item"><button type="button" class="stepper-button">Two</button></li>',
   '</ol>',
-  '<div class="stepper-content"><div class="stepper-pane show active" id="forcedPane1">One</div><div class="stepper-pane" id="forcedPane2">Two</div></div>',
+  '<div class="stepper-content"><div class="stepper-pane">One</div><div class="stepper-pane">Two</div></div>',
   '</div>'
 ].join('')
 
 const STEPPER_THREE = [
   '<div class="stepper">',
   '<ol class="stepper-steps">',
-  '<li class="stepper-step"><button type="button" class="stepper-step-button active" data-coreui-target="#forcedStep1"><span class="stepper-step-indicator">1</span><span class="stepper-step-label">One</span></button></li>',
-  '<li class="stepper-step"><button type="button" class="stepper-step-button" data-coreui-target="#forcedStep2"><span class="stepper-step-indicator">2</span><span class="stepper-step-label">Two</span></button></li>',
-  '<li class="stepper-step"><button type="button" class="stepper-step-button" data-coreui-target="#forcedStep3"><span class="stepper-step-indicator">3</span><span class="stepper-step-label">Three</span></button></li>',
+  '<li class="stepper-item"><button type="button" class="stepper-button" aria-current="step">One</button></li>',
+  '<li class="stepper-item"><button type="button" class="stepper-button">Two</button></li>',
+  '<li class="stepper-item"><button type="button" class="stepper-button">Three</button></li>',
   '</ol>',
-  '<div class="stepper-content"><div class="stepper-pane show active" id="forcedStep1">One</div><div class="stepper-pane" id="forcedStep2">Two</div><div class="stepper-pane" id="forcedStep3">Three</div></div>',
+  '<div class="stepper-content"><div class="stepper-pane">One</div><div class="stepper-pane">Two</div><div class="stepper-pane">Three</div></div>',
   '</div>'
 ].join('')
 
@@ -455,22 +455,24 @@ describe('forced colors indicators', () => {
     })
   }
 
-  it('should give the active step and a completed connector Highlight, and leave pending ones in CanvasText, in forced colors', async () => {
+  it('should give reached steps and a completed connector Highlight, draw no number under the check mark and leave pending steps in CanvasText, in forced colors', async () => {
     await forceColors()
     mount(STEPPER_THREE)
     stepper = new Stepper(host.querySelector('.stepper'))
     stepper.next()
 
-    const [completed, active, pending] = host.querySelectorAll('.stepper-step-button')
-    const [completedConnector, pendingConnector] = host.querySelectorAll('.stepper-step-connector')
-    const border = button => getComputedStyle(button.querySelector('.stepper-step-indicator')).borderTopColor
+    const [completed, active, pending] = host.querySelectorAll('.stepper-item')
+    const border = item => getComputedStyle(item, '::before').borderTopColor
+    const line = item => getComputedStyle(item, '::after').outlineColor
 
     expect(completed).toHaveClass('complete')
-    expect(active).toHaveClass('active')
+    expect(active.querySelector('.stepper-button')).toHaveAttribute('aria-current', 'step')
+    expect(border(completed)).toBe(resolved('border-color', 'Highlight'))
+    expect(getComputedStyle(completed, '::before').content).not.toContain('counter')
     expect(border(active)).toBe(resolved('border-color', 'Highlight'))
     expect(border(pending)).toBe(resolved('border-color', 'CanvasText'))
-    expect(getComputedStyle(completedConnector).outlineColor).toBe(resolved('outline-color', 'Highlight'))
-    expect(getComputedStyle(pendingConnector).outlineColor).toBe(resolved('outline-color', 'CanvasText'))
+    expect(line(completed)).toBe(resolved('outline-color', 'Highlight'))
+    expect(line(active)).toBe(resolved('outline-color', 'CanvasText'))
   })
 
   it('should draw carousel indicators as CanvasText bars on Canvas in forced colors', async () => {
@@ -530,13 +532,14 @@ describe('forced colors indicators', () => {
     stepper = new Stepper(host.querySelector('.stepper'))
     stepper.next()
 
-    const completed = host.querySelector('.stepper-step-button.complete')
-    const icon = completed.querySelector('.stepper-step-indicator-icon')
+    const completed = host.querySelector('.stepper-item.complete')
+    const mark = getComputedStyle(completed.querySelector('.stepper-button'), '::before')
+    const line = getComputedStyle(completed, '::after')
 
-    expect(getComputedStyle(icon).display).toBe('block')
-    expect(getComputedStyle(icon).backgroundColor).toBe(resolved('background-color', 'CanvasText'))
-    expect(getComputedStyle(host.querySelector('.stepper-step-connector')).outlineStyle).toBe('solid')
-    expect(getComputedStyle(host.querySelector('.stepper-step-connector')).outlineWidth).toBe('1px')
+    expect(mark.maskImage).toContain('svg')
+    expect(mark.backgroundColor).toBe(resolved('background-color', 'CanvasText'))
+    expect(line.outlineStyle).toBe('solid')
+    expect(line.outlineWidth).toBe('1px')
   })
 
   for (const [name, html] of [

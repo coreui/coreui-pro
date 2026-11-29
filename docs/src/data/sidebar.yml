@@ -185,8 +185,6 @@
       to: /forms/rating/
     - title: Select
       to: /forms/select/
-    - title: Stepper
-      to: /forms/stepper/
     - title: Switch
       to: /forms/switch/
     - title: Textarea
@@ -287,6 +285,8 @@
       to: /components/sidebar/
     - title: Spinner
       to: /components/spinner/
+    - title: Stepper
+      to: /components/stepper/
     - title: Tab
       to: /components/tab/
     - title: Toast

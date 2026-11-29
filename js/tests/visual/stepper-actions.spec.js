@@ -14,10 +14,10 @@ describe('Stepper actions with the stylesheet', () => {
     container.innerHTML = [
       '<div class="stepper">',
       '<ol class="stepper-steps">',
-      '<li class="stepper-step"><button type="button" class="stepper-step-button active" data-coreui-target="#actionsPane1">1</button></li>',
-      '<li class="stepper-step"><button type="button" class="stepper-step-button" data-coreui-target="#actionsPane2">2</button></li>',
+      '<li class="stepper-item"><button type="button" class="stepper-button" aria-current="step">1</button></li>',
+      '<li class="stepper-item"><button type="button" class="stepper-button">2</button></li>',
       '</ol>',
-      '<div class="stepper-content"><div class="stepper-pane" id="actionsPane1">One</div><div class="stepper-pane" id="actionsPane2">Two</div></div>',
+      '<div class="stepper-content"><div class="stepper-pane">One</div><div class="stepper-pane">Two</div></div>',
       '<div class="stepper-actions">',
       '<button type="button" class="btn-solid" data-coreui-stepper-action="prev">Previous</button>',
       '<button type="button" class="btn-solid" data-coreui-stepper-action="next">Next</button>',

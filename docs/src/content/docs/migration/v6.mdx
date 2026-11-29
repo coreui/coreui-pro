@@ -1244,8 +1244,7 @@ check, radio, carousel and toggler icons already work:
   field there too. `setValue()` of OTP Input does not fire. A form
   reset brings Rating and Range Slider back to the value they were created
   with, not one a later `setValue()` gave, and OTP Input's `reset()` puts back
-  the code it started with, as a native reset does. A stepper keeps the
-  validation marks of a form reset a listener cancels.
+  the code it started with, as a native reset does.
 - **Multi Select keeps its selection through `setOptions()`**; it used to fall
   back to the options marked `selected`. A selected option that is disabled, also inside a
   disabled group, shows as a disabled chip and stays through the clear button,
@@ -1313,9 +1312,8 @@ check, radio, carousel and toggler icons already work:
   is not read: it stays as you wrote it and gives the input no `aria-invalid`
   and no linked message. A validation that reports the input, from a
   submit or the page's own `checkValidity()`, now shows on the frame in a form
-  with `data-coreui-validate`, one the form plugin validated or one with
-  `novalidate` the stepper validated, and the autocomplete is the only one that writes `aria-invalid` and the
-  message link on its input: the form plugin and the stepper leave the input to it. See
+  with `data-coreui-validate`, or one the form plugin validated, and the autocomplete is the only one that writes `aria-invalid` and the
+  message link on its input: the form plugin leaves the input to it. See
   [Validation](/forms/autocomplete/#validation).
 
 #### Menu (new) and Dropdown
@@ -2020,8 +2018,7 @@ validation and the arrow between them. Two consequences:
   submitting a form that has no submit button. A `required` field that is
   empty, incomplete or holds a rejected date now stops the submit, and the
   browser puts focus on its first empty section with its own message over the
-  field. In a form with `data-coreui-validate`, one the form plugin validated
-  or one with `novalidate` the stepper validated, the field marks itself invalid whenever a validation
+  field. In a form with `data-coreui-validate`, or one the form plugin validated, the field marks itself invalid whenever a validation
   reports it, also outside a submit. Its value field fires `input` and
   `change` when the date changes. This applies to the date and time pickers and to both ends of a
   date range as well. Code that selects `input[type="hidden"]` inside the field
@@ -2358,26 +2355,9 @@ stops an invalid submit, marks the invalid controls with `.is-invalid` and
 `aria-invalid="true"`, links the message of each to it with `aria-describedby`
 while it stays invalid, and moves focus to the first. Remove the copied
 script; to show the errors your own way, call `preventDefault()` on
-`validate.coreui.form`. Components follow the attribute:
-the stepper marks the controls of a `novalidate` step form itself each time
-it validates the step, passing or not: `.is-invalid` on the invalid ones (and
-`.is-valid` on the valid ones under `data-coreui-validate="valid"`), and the date / time / date-time inputs key their submit-time state off the
-attribute instead of the class.
-
-The stepper also sets `aria-invalid` on those controls and moves focus to the
-first of them, and its panes are no longer `aria-live`: while a control is
-invalid, the stepper adds its `.invalid-feedback` to `aria-describedby` instead,
-the one the stylesheet shows for it (after it, or in the `.form-field` around
-the controls the [field page](/forms/field/) lists) or the one named in
-`data-coreui-invalid-feedback`, so the message is read with the field. The panes used to read out every message that appeared in them;
-a message that changes while the user types is now silent, so pass the ones
-that have to be heard to [`announce()`](/accessibility/screen-readers/#announcing-messages).
-Going back to an earlier step no longer validates the current one.
-`stepValidationComplete.coreui.stepper` now fires before the stepper decides,
-as `validate.coreui.form` does, so a validity its handler sets with
-`setCustomValidity()` blocks the step, and `event.isValid` tells whether every
-control passed before the handler ran. `next()` and `finish()` fire it once
-per step instead of twice.
+`validate.coreui.form`. The date / time / date-time inputs key their
+submit-time state off the attribute instead of the class. The stepper no longer
+validates its steps, see [Stepper](#stepper-rebuilt-on-the-bootstrap-stepper-markup).
 
 #### Form components share one validation state
 
@@ -2396,27 +2376,25 @@ state the same way, described under
   `aria-invalid` and no linked message, so a screen reader hears nothing. Move
   a server-rendered `class="is-invalid"` on a component to
   `data-coreui-validation-state="invalid"`.
-- **A given `'invalid'` shows the error and blocks neither the submit nor the
-  stepper's next step.** The component shows the state class, `aria-invalid`
+- **A given `'invalid'` shows the error and does not block the submit.** The component shows the state class, `aria-invalid`
   and the linked message, which a screen reader reads when the user reaches the
   field. The state stays until the page changes it: the user's change of the
   value and a native form reset keep it, so clear it with
   `setValidationState(null)` in the component's change event or in a `reset`
   listener. To stop a submit on your own verdict, call `setCustomValidity()` on the
   field that carries the value, and clear it with an empty string once the
-  verdict no longer holds; to stop a step, set it in a
-  `stepValidationComplete.coreui.stepper` listener. Nothing announces a refused
+  verdict no longer holds. Nothing announces a refused
   submit by itself, so a page that refuses one in its own handler moves the
   focus to the field or announces the reason, as
   [Form components](/forms/validation/#form-components) shows.
-- **The form plugin and the stepper leave the field that carries a component's
+- **The form plugin leaves the field that carries a component's
   value to the component**, which shows the state they report on its frame.
 - **An error the browser reports shows only where a native field shows it.**
   In a form with `data-coreui-validate`, in a form the form plugin validated,
-  in a form with `novalidate` the stepper validated, and outside a form, a
+  and outside a form, a
   reported error gets the state class, `aria-invalid` and the linked message.
-  In any other form, a step form without `novalidate` included, a blocked
-  submit or step gives the component what it gives a native field next to it: the
+  In any other form, a blocked
+  submit gives the component what it gives a native field next to it: the
   browser's message and the focus. Add `data-coreui-validate` to a form whose
   components should show it.
 - **After taking the result over** with `preventDefault()` on
@@ -2424,43 +2402,65 @@ state the same way, described under
   `checkValidity()`: the call reports every invalid field again, and the
   components then show their error.
 
-#### Stepper: `next()` on the last step finishes the stepper
-
-`next()` on the last enabled step now does what `finish()` does: it validates
-the step and, when it passes, finishes the stepper and fires
-`finish.coreui.stepper`. It used to validate the step and stop, so a wizard
-driven by a single Next control never finished. A step button with
-`.disabled` does not count, so `next()` finishes on the step before it.
-
-#### Stepper: `finish()` before the last step does nothing
-
-`finish()` called on an earlier step used to move to the next step, the same
-as `next()`. It now does nothing until the last enabled step is active, the
-same as in React and Vue. Call `next()` to move forward.
-
-#### Stepper: focus moves to the new step only when the change takes it away
-
-A step change used to move focus to the new step's button whenever focus was
-inside the stepper. Focus now moves only when it was in the pane or step
-content being closed, or when the focused element is hidden, disabled or
-removed by the change or by a `stepChange.coreui.stepper`,
-`stepChanged.coreui.stepper` or `reset.coreui.stepper` handler. A button that
-stays visible, such as **Next** in the new [`.stepper-actions`](/forms/stepper/#shared-action-buttons)
-container, keeps focus. `reset()` used to fire only `reset.coreui.stepper`.
-When it changes the step, it now fires `stepChange.coreui.stepper` before it and
-the new `stepChanged.coreui.stepper` after it; when the start step is already
-open, it still fires only `reset.coreui.stepper`.
-
-#### Stepper: the active indicator's background follows the theme
+#### Stepper: rebuilt on the Bootstrap stepper markup
 
 <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
 
-`--cui-stepper-step-indicator-active-bg` is removed. The active step's
-indicator background is a 5% tint mixed on the step from the theme color, or
-from `--cui-stepper-step-indicator-active-color` without one, so a `.theme-*`
-class on the stepper or on a single step button tints it along with the text
-and border. To give the active indicator another background, set
-`--cui-stepper-step-indicator-bg` on `.stepper-step-button.active`.
+The stepper uses the markup and classes of the Bootstrap 6 stepper. Without
+JavaScript it is a progress list: `<ol class="stepper">` with
+`.stepper-item` steps, `.active` on the steps reached. The plugin starts on a
+`.stepper[data-coreui-stepper]` that holds an `ol.stepper-steps`, and writes the
+state of each step itself. See [Stepper](/components/stepper/).
+
+| v5 | v6 |
+| --- | --- |
+| `li.stepper-step` | `li.stepper-item` |
+| `button.stepper-step-button` with `data-coreui-toggle="step"` and `data-coreui-target` | `button.stepper-button`; panes pair with steps by order, so no target |
+| `.stepper-step-indicator` with the number | removed: the step draws its number; `.stepper-indicator` for your own icon |
+| `.stepper-step-label` | the text of the button, or `span.stepper-label` in a step without a button |
+| `.stepper-step-connector` | removed: the step draws the line |
+| `.active` on the start step's button | `aria-current="step"` on the button, or on the `li` of a step without a button |
+| horizontal by default, `.stepper-vertical` for vertical | the same, with `.stepper-vertical` on the list |
+| label beside the indicator by default, `.stepper-step.vertical` puts it under | label under the circle by default, `.stepper-inline` on the list puts it beside |
+
+- **Steps are not clickable by default.** A step is clickable when its label
+  is a `.stepper-button`; a step with only text gets a `.stepper-label` and no
+  button.
+- **The stepper no longer validates.** `skipValidation` and
+  `stepValidationComplete.coreui.stepper` are removed. Give the new
+  `beforeStepChange` option a function: the stepper calls it before every step
+  forward and before finishing, and stays on the step when it returns `false`.
+  Validate the step there, for example with the [form plugin](/forms/validation/#usage)'s
+  `validate()`, as [Checking a step before moving on](/components/stepper/#checking-a-step-before-moving-on) shows.
+- **`reset()` no longer resets the forms in the steps.** Call `form.reset()` in
+  a `reset.coreui.stepper` handler.
+- **Step states.** The plugin writes `.complete` (a check mark) on the steps
+  before the current one, `.active` on those and the current one, and
+  `aria-current="step"` on the current one. After `finish()` every step is
+  `.active.complete` and none is current. Both are filled circles; a complete
+  step shows a check mark instead of its number.
+- **`next()` on the last step finishes the stepper**, as `finish()` does, and
+  `finish()` on an earlier step does nothing. A step whose button has `.disabled`
+  does not count, so `next()` finishes on the step before it.
+- **New `stepChanged.coreui.stepper` event**, fired once the new step is shown.
+  `reset()` that changes the step fires `stepChange.coreui.stepper` before
+  `reset.coreui.stepper` and `stepChanged.coreui.stepper` after it.
+- **Focus moves to the new step only when the change takes it away**: when it
+  was in the pane or step content being closed, or the focused element is
+  hidden, disabled or removed. A button that stays visible, such as **Next** in
+  the new [`.stepper-actions`](/components/stepper/#shared-action-buttons) container,
+  keeps focus.
+- **Buttons with `data-coreui-stepper-action`** never submit a form, and accept
+  `next`, `prev`, `finish` and `reset`.
+- **Roles.** Every step with a button and panes after the list make a set of
+  tabs; any other stepper stays a list, see [Accessibility](/components/stepper/#accessibility).
+  The current step without a button gets visually hidden text, set with the new
+  `ariaCurrentStepLabel` option.
+- **CSS variables.** The `--cui-stepper-step-*` variables are replaced by the
+  Bootstrap stepper's (`--cui-stepper-size`, `--cui-stepper-gap`,
+  `--cui-stepper-text-gap`, `--cui-stepper-track-size`, `--cui-stepper-bg`,
+  `--cui-stepper-active-bg`, `--cui-stepper-active-color`) and ours, listed
+  under [Customizing](/components/stepper/#css-variables).
 
 #### Input group: `.has-validation` removed
 

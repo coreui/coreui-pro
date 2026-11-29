@@ -2,7 +2,7 @@ const myStepperActions = document.getElementById('myStepperActions')
 const myStepperActionsMessage = document.getElementById('myStepperActionsMessage')
 
 myStepperActions.addEventListener('stepChanged.coreui.stepper', event => {
-  const label = myStepperActions.querySelectorAll('.stepper-step-label')[event.index - 1]
+  const label = myStepperActions.querySelectorAll('.stepper-button')[event.index - 1]
 
   queueMicrotask(() => {
     if (!document.activeElement.closest('.stepper-steps')) {

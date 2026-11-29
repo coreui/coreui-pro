@@ -576,7 +576,7 @@ Change events now fire only when the value changes. Code that relied on a change
 5. **Hidden value inputs.** Replace `input[type="hidden"]` selectors: `.chip-input > select` for Chip Input, `.otp-input` for OTP Input. Chip Input posts one entry per chip (`tags=a&tags=b`, nothing without chips) where v5 posted one value joined with commas: read the chips with `formData.getAll(name)` in the page and as a list on the server, a name ending in `[]` for PHP and Rails.
 6. **Loading Button.** `disabledOnLoading` sets `aria-disabled="true"` and `.disabled`, not the `disabled` attribute. Replace `:disabled` checks with `[aria-disabled="true"]`.
 7. **Range Slider events.** The inner `changed.coreui.range` is gone. Listen to `input.coreui.range-slider` and `change.coreui.range-slider` on the slider element.
-8. **Stepper.** `next()` on the last step now finishes the stepper and fires `finish.coreui.stepper`. `finish()` before the last step does nothing; call `next()` to move forward.
+8. **Stepper.** The markup is the Bootstrap stepper's: `li.stepper-step` → `li.stepper-item`, `.stepper-step-button` → `.stepper-button` without `data-coreui-toggle` and `data-coreui-target` (panes pair by order), drop `.stepper-step-indicator`, `.stepper-step-label` and `.stepper-step-connector`, mark the start step with `aria-current="step"` instead of `.active`. Steps sit in a row with the label under the circle; put `.stepper-inline` on the list for the v5 label beside the circle, and `.stepper-vertical` on the list (not the root) for the vertical layout. The stepper no longer validates: `skipValidation` and `stepValidationComplete.coreui.stepper` are gone, validate in the `beforeStepChange` option and return `false` to stay. `reset()` no longer resets the step forms. `next()` on the last step finishes the stepper; `finish()` before the last step does nothing.
 9. **Search Button.** A button added after `DOMContentLoaded` needs `coreui.SearchButton.getOrCreateInstance(element)` before its shortcut works.
 10. **Tab.** `new coreui.Tab(el)` outside a tab list throws a `TypeError`. Fix the markup.
 11. **Lifecycle promises (optional).** `show()`, `hide()` and `toggle()` on Collapse, Modal, Offcanvas, Popover, Sidebar and Tooltip, `show()` and `hide()` on Toast, `show()` on Tab and `close()` on Alert return a promise. You can replace a one-off `shown`/`hidden` listener with `await`.
@@ -692,7 +692,7 @@ Hard-coded media queries at `992px`, `1200px` or `1400px` no longer match `lg`, 
 | `--cui-alert-border` | `--cui-alert-border-width` and `--cui-alert-border-color` |
 | `--cui-modal-padding`, `--cui-modal-header-padding`, `--cui-card-img-overlay-padding`, `--cui-calendar-nav-padding` | `-padding-x` and `-padding-y` pairs |
 | `--cui-breadcrumb-margin-bottom`, `--cui-tooltip-margin`, `--cui-spinner-vertical-align` | removed, no replacement |
-| `--cui-stepper-step-indicator-active-bg` | removed; set `--cui-stepper-step-indicator-bg` on `.stepper-step-button.active` |
+| `--cui-stepper-step-*` | replaced by `--cui-stepper-size`, `--cui-stepper-bg`, `--cui-stepper-active-bg` and the rest listed on `/components/stepper/#css-variables` |
 | `--cui-chip-dismiss-size` | `--cui-chip-remove-size` |
 | `--cui-range-slider-thumb-*`, `--cui-range-slider-track-*` | `--cui-range-thumb-*`, `--cui-range-track-*`, set on the slider's inner `.form-range` |
 | `--cui-range-slider-tooltip-*` | `--cui-tooltip-*` |
