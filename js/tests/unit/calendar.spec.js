@@ -1968,21 +1968,255 @@ describe('Calendar', () => {
     })
   })
 
+  describe('range anchor', () => {
+    const create = config => {
+      fixtureEl.innerHTML = '<div></div>'
+      const div = fixtureEl.querySelector('div')
+      const calendar = new Calendar(div, {
+        calendarDate: new Date(2026, 7, 1), locale: 'en-US', range: true, ...config
+      })
+      const day = (date, month = 7) => div.querySelector(`td.current[data-coreui-date="${new Date(2026, month, date).toDateString()}"]`)
+      return { calendar, day, div }
+    }
+
+    const keydown = (element, key) => {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key })
+      element.dispatchEvent(event)
+      return event
+    }
+
+    it('should give a one-day range in end mode when the start day is picked and the start has a time of day', () => {
+      const { calendar, day } = create({ endDate: new Date(2026, 7, 20), selectEndDate: true, startDate: new Date(2026, 7, 10, 14, 30) })
+
+      day(10).click()
+
+      expect([calendar._startDate, calendar._endDate]).toEqual([new Date(2026, 7, 10, 14, 30), new Date(2026, 7, 10)])
+      expect(calendar._anchorDate).toBeNull()
+    })
+
+    it('should give a one-period range in end mode when the period of a start in its middle is picked', () => {
+      for (const [selectionType, cell] of [['month', new Date(2026, 7, 1)], ['quarter', new Date(2026, 6, 1)], ['year', new Date(2026, 0, 1)]]) {
+        const { calendar, div } = create({ selectEndDate: true, selectionType, startDate: new Date(2026, 7, 15) })
+
+        div.querySelector(`[data-coreui-date="${cell.toDateString()}"]`).click()
+
+        expect(calendar._anchorDate).toBeNull()
+        expect(calendar._endDate).not.toBeNull()
+      }
+    })
+
+    it('should not preview or mark as selected a range that would cross a disabled date', () => {
+      const { day, div } = create({ disabledDates: [new Date(2026, 7, 15)] })
+
+      day(10).click()
+      day(20).dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: div }))
+
+      expect(div.querySelectorAll('.range-hover').length).toEqual(0)
+      expect([...div.querySelectorAll('.calendar-cell[aria-selected="true"]')]).toEqual([day(10)])
+
+      day(14).dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: div }))
+
+      expect(div.querySelectorAll('.range-hover').length).toEqual(5)
+    })
+
+    it('should keep the tab stop on the focused cell when Escape drops the anchor', () => {
+      const { day } = create({ endDate: new Date(2026, 7, 5), startDate: new Date(2026, 7, 1) })
+
+      day(20).focus()
+      day(20).click()
+      day(25).focus()
+      keydown(day(25), 'Escape')
+
+      expect(day(25).tabIndex).toEqual(0)
+      expect(day(1).tabIndex).toEqual(-1)
+    })
+
+    it('should drop the anchor on Escape, handle the key and show the range again', () => {
+      const { calendar, day, div } = create({ endDate: new Date(2026, 7, 20), startDate: new Date(2026, 7, 10) })
+
+      day(5).focus()
+      day(5).click()
+      const event = keydown(day(5), 'Escape')
+
+      expect(event.defaultPrevented).toBeTrue()
+      expect(calendar._anchorDate).toBeNull()
+      expect([...div.querySelectorAll('.calendar-cell.selected')]).toEqual([day(10), day(20)])
+      expect(keydown(day(5), 'Escape').defaultPrevented).toBeFalse()
+    })
+
+    it('should drop the anchor on Escape from a navigation button', () => {
+      const { calendar, day, div } = create({})
+
+      day(5).click()
+      const next = div.querySelector('.btn-next')
+      next.focus()
+
+      expect(keydown(next, 'Escape').defaultPrevented).toBeTrue()
+      expect(calendar._anchorDate).toBeNull()
+    })
+
+    it('should keep the anchor across a page turn and pick the range in another month', () => {
+      const { calendar, day, div } = create({})
+
+      day(25).click()
+      div.querySelector('.btn-next').click()
+      day(3, 8).click()
+
+      expect([calendar._startDate, calendar._endDate]).toEqual([new Date(2026, 7, 25), new Date(2026, 8, 3)])
+    })
+
+    it('should drop the anchor when a setter writes a date or the end mode, and keep it for the shown month', () => {
+      const { calendar, day } = create({ startDate: new Date(2026, 7, 10) })
+
+      for (const write of [
+        () => calendar.setStartDate(new Date(2026, 7, 11)),
+        () => calendar.setEndDate(null),
+        () => calendar.setRange(new Date(2026, 7, 10), null),
+        () => calendar.setSelectEndDate(true),
+        () => calendar.setSelectEndDate(false)
+      ]) {
+        day(5).click()
+        write()
+
+        expect(calendar._anchorDate).toBeNull()
+      }
+
+      day(5).click()
+      calendar.setCalendarDate(new Date(2026, 8, 1))
+
+      expect(calendar._anchorDate).toEqual(new Date(2026, 7, 5))
+    })
+
+    it('should drop on refresh an anchor that a disabledDates function now disables, and keep one it does not', () => {
+      let disabled = null
+      const { calendar, day } = create({ disabledDates: date => disabled !== null && date.getTime() === disabled.getTime() })
+
+      day(5).click()
+      calendar.refresh()
+
+      expect(calendar._anchorDate).toEqual(new Date(2026, 7, 5))
+
+      disabled = new Date(2026, 7, 5)
+      calendar.refresh()
+
+      expect(calendar._anchorDate).toBeNull()
+    })
+
+    it('should describe the tab stop with the end prompt while a range is being picked, and only where it can end the range', () => {
+      const { day, div } = create({ disabledDates: [new Date(2026, 7, 15)] })
+      const prompt = div.querySelector('.calendar').children[3]
+      const described = () => [...div.querySelectorAll(`[aria-describedby="${prompt.id}"]`)]
+
+      expect(prompt.textContent).toEqual('Pick the end of the range')
+      expect(described()).toEqual([])
+
+      day(10).focus()
+      day(10).click()
+
+      expect(described()).toEqual([day(10)])
+
+      day(20).focus()
+
+      expect(described()).toEqual([])
+
+      day(12).focus()
+
+      expect(described()).toEqual([day(12)])
+
+      day(12).click()
+
+      expect(described()).toEqual([])
+    })
+
+    it('should describe in end mode only the dates from the start on', () => {
+      const { day, div } = create({ endDate: new Date(2026, 7, 20), selectEndDate: true, startDate: new Date(2026, 7, 10) })
+      const prompt = div.querySelector('.calendar').children[3]
+
+      day(5).focus()
+
+      expect(day(5).hasAttribute('aria-describedby')).toBeFalse()
+
+      day(15).focus()
+
+      expect(day(15).getAttribute('aria-describedby')).toEqual(prompt.id)
+    })
+
+    it('should describe the tab stop of each panel, and a week row in week selection', () => {
+      const { day, div } = create({ calendars: 2 })
+      const prompts = [...div.querySelectorAll('.calendar')].map(panel => panel.children[3].id)
+
+      day(10).focus()
+      day(10).click()
+
+      expect([...div.querySelectorAll('[aria-describedby]')].map(element => element.getAttribute('aria-describedby'))).toEqual(prompts)
+
+      const weeks = create({ selectionType: 'week' })
+      const row = date => weeks.div.querySelector(`td[data-coreui-date="${new Date(2026, 7, date).toDateString()}"]`).closest('tr')
+
+      row(10).focus()
+      row(10).click()
+
+      expect(row(10).getAttribute('aria-describedby')).toEqual(weeks.div.querySelector('.calendar').children[3].id)
+    })
+
+    it('should leave the prompt out when ariaPickRangeEndLabel is empty', () => {
+      const { day, div } = create({ ariaPickRangeEndLabel: '' })
+
+      day(10).focus()
+      day(10).click()
+
+      expect(div.querySelector('[aria-describedby]:not(table)')).toBeNull()
+    })
+
+    it('should put the tab stop on the end in end mode, and on the start otherwise', () => {
+      const ends = { endDate: new Date(2026, 7, 20), startDate: new Date(2026, 7, 10) }
+      const endMode = create({ ...ends, selectEndDate: true })
+
+      expect(endMode.div.querySelector('td[tabindex="0"]')).toBe(endMode.day(20))
+
+      const startMode = create(ends)
+
+      expect(startMode.div.querySelector('td[tabindex="0"]')).toBe(startMode.day(10))
+    })
+
+    it('should not preview or describe dates before the start in end mode', () => {
+      const { day, div } = create({ endDate: new Date(2026, 7, 20), selectEndDate: true, startDate: new Date(2026, 7, 10) })
+
+      day(5).dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: div }))
+
+      expect(div.querySelectorAll('.range-hover').length).toEqual(0)
+      expect(div.querySelectorAll('.calendar-cell.range').length).toEqual(11)
+
+      day(14).dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: div }))
+
+      expect(div.querySelectorAll('.range-hover').length).toEqual(5)
+    })
+  })
+
   describe('range selection', () => {
-    it('should set startDate on first click in range mode', () => {
+    it('should keep the value on the first click in range mode and hold the date as the anchor', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
+      const events = []
       const calendar = new Calendar(div, {
         range: true,
-        calendarDate: new Date(2023, 5, 1)
+        calendarDate: new Date(2023, 5, 1),
+        startDate: new Date(2023, 5, 1),
+        endDate: new Date(2023, 5, 3)
       })
 
-      const date = new Date(2023, 5, 10)
-      calendar._selectDate(date)
+      for (const name of ['startDateChange', 'endDateChange', 'selectEndChange']) {
+        div.addEventListener(`${name}.coreui.calendar`, () => events.push(name))
+      }
 
-      expect(calendar._startDate).not.toBeNull()
-      expect(calendar._selectEndDate).toBeTrue()
+      calendar._selectDate(new Date(2023, 5, 10))
+
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 1))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 3))
+      expect(calendar._anchorDate).toEqual(new Date(2023, 5, 10))
+      expect(calendar._selectEndDate).toBeFalse()
+      expect(events).toEqual([])
     })
 
     it('should set endDate on second click in range mode', () => {
@@ -2001,7 +2235,7 @@ describe('Calendar', () => {
       expect(calendar._endDate).not.toBeNull()
     })
 
-    it('should reset when selectEndDate is true and date < startDate', () => {
+    it('should sort a range whose second date comes before the anchor', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
@@ -2010,17 +2244,31 @@ describe('Calendar', () => {
         calendarDate: new Date(2023, 5, 1)
       })
 
-      // Select start date
       calendar._selectDate(new Date(2023, 5, 15))
-      // Now selectEndDate should be true, select a date before startDate
       calendar._selectDate(new Date(2023, 5, 5))
 
-      // startDate should be reset to the earlier date, endDate should be null
-      expect(calendar._startDate.getDate()).toEqual(5)
-      expect(calendar._endDate).toBeNull()
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 5))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 15))
+      expect(calendar._anchorDate).toBeNull()
     })
 
-    it('should reset when selectEndDate is false and date > endDate', () => {
+    it('should give a one-day range when the second date is the anchor', () => {
+      fixtureEl.innerHTML = '<div></div>'
+
+      const div = fixtureEl.querySelector('div')
+      const calendar = new Calendar(div, {
+        range: true,
+        calendarDate: new Date(2023, 5, 1)
+      })
+
+      calendar._selectDate(new Date(2023, 5, 15))
+      calendar._selectDate(new Date(2023, 5, 15))
+
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 15))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 15))
+    })
+
+    it('should start a new range from a date after the end instead of moving the start', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
@@ -2032,35 +2280,70 @@ describe('Calendar', () => {
         selectEndDate: false
       })
 
-      // Select a date after endDate while selectEndDate is false
       calendar._selectDate(new Date(2023, 5, 25))
 
-      // Should set startDate to the new date and clear endDate
-      expect(calendar._startDate.getDate()).toEqual(25)
-      expect(calendar._endDate).toBeNull()
-      expect(calendar._selectEndDate).toBeTrue()
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 10))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 20))
+      expect(calendar._anchorDate).toEqual(new Date(2023, 5, 25))
     })
 
-    it('should clear both dates if disableDateInRange is detected when selecting end date', () => {
+    it('should change only the end in end mode and hold a date before the start as a new anchor', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
+      const events = []
       const calendar = new Calendar(div, {
         range: true,
         calendarDate: new Date(2023, 5, 1),
+        startDate: new Date(2023, 5, 10),
+        endDate: new Date(2023, 5, 20),
+        selectEndDate: true
+      })
+
+      div.addEventListener('selectEndChange.coreui.calendar', event => events.push(event.value))
+
+      calendar._selectDate(new Date(2023, 5, 5))
+
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 10))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 20))
+      expect(calendar._anchorDate).toEqual(new Date(2023, 5, 5))
+      expect(events).toEqual([false])
+
+      calendar.setSelectEndDate(true)
+      calendar._selectDate(new Date(2023, 5, 25))
+
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 10))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 25))
+      expect(calendar._anchorDate).toBeNull()
+      expect(events).toEqual([false, false])
+    })
+
+    it('should hold the second date as a new anchor when the range would cross a disabled date', () => {
+      fixtureEl.innerHTML = '<div></div>'
+
+      const div = fixtureEl.querySelector('div')
+      const events = []
+      const calendar = new Calendar(div, {
+        range: true,
+        calendarDate: new Date(2023, 5, 1),
+        startDate: new Date(2023, 5, 1),
+        endDate: new Date(2023, 5, 2),
         disabledDates: [new Date(2023, 5, 15)]
       })
 
-      // Select start date before disabled date
+      div.addEventListener('startDateChange.coreui.calendar', () => events.push('start'))
+      div.addEventListener('endDateChange.coreui.calendar', () => events.push('end'))
+
       calendar._selectDate(new Date(2023, 5, 10))
-      // Select end date after disabled date (should detect disabled in range)
       calendar._selectDate(new Date(2023, 5, 20))
 
-      expect(calendar._startDate).toBeNull()
-      expect(calendar._endDate).toBeNull()
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 1))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 2))
+      expect(calendar._anchorDate).toEqual(new Date(2023, 5, 20))
+      expect(events).toEqual([])
     })
 
-    it('should clear both dates if disableDateInRange is detected when selecting start date', () => {
+    it('should hold a date before the start as a new anchor in end mode when the range would cross a disabled date', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
@@ -2068,19 +2351,17 @@ describe('Calendar', () => {
         range: true,
         calendarDate: new Date(2023, 5, 1),
         startDate: new Date(2023, 5, 10),
-        endDate: new Date(2023, 5, 25),
-        selectEndDate: false,
-        disabledDates: [new Date(2023, 5, 8)]
+        endDate: new Date(2023, 5, 12),
+        selectEndDate: true,
+        disabledDates: [new Date(2023, 5, 15)]
       })
 
-      // Select a start date that has a disabled date in range between it and endDate
-      calendar._selectDate(new Date(2023, 5, 5))
+      calendar._selectDate(new Date(2023, 5, 20))
 
-      // Because disabled date 8 is between 5 and the current endDate (25)
-      // the code checks isDisableDateInRange(date, this._endDate, ...)
-      // If there's a disabled date in range, both are cleared
-      expect(calendar._startDate).toBeNull()
-      expect(calendar._endDate).toBeNull()
+      expect(calendar._startDate).toEqual(new Date(2023, 5, 10))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 12))
+      expect(calendar._anchorDate).toEqual(new Date(2023, 5, 20))
+      expect(calendar._selectEndDate).toBeFalse()
     })
 
     it('should keep the end of a range across a disabled date with allowDisabledDatesInRange', () => {
@@ -2101,7 +2382,7 @@ describe('Calendar', () => {
       expect(calendar._endDate).toEqual(new Date(2023, 5, 20))
     })
 
-    it('should keep a start picked across a disabled date with allowDisabledDatesInRange', () => {
+    it('should pick a range across a disabled date with allowDisabledDatesInRange from an anchor after the end', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
@@ -2111,14 +2392,14 @@ describe('Calendar', () => {
         calendarDate: new Date(2023, 5, 1),
         startDate: new Date(2023, 5, 10),
         endDate: new Date(2023, 5, 25),
-        selectEndDate: false,
         disabledDates: [new Date(2023, 5, 8)]
       })
 
+      calendar._selectDate(new Date(2023, 5, 12))
       calendar._selectDate(new Date(2023, 5, 5))
 
       expect(calendar._startDate).toEqual(new Date(2023, 5, 5))
-      expect(calendar._endDate).toEqual(new Date(2023, 5, 25))
+      expect(calendar._endDate).toEqual(new Date(2023, 5, 12))
     })
 
     it('should leave a disabled date in the middle of a range disabled and not selected', () => {
@@ -2909,6 +3190,7 @@ describe('Calendar', () => {
       expect(panels[1].querySelector('table').hasAttribute('aria-describedby')).toBeFalse()
 
       panels[0].querySelector(`[data-coreui-date="${new Date(2026, 7, 3).toDateString()}"]`).click()
+      panels[0].querySelector(`[data-coreui-date="${new Date(2026, 7, 4).toDateString()}"]`).click()
 
       expect(panels[0].querySelector('table').hasAttribute('aria-describedby')).toBeFalse()
       expect(panels[1].querySelector('table').hasAttribute('aria-describedby')).toBeTrue()
@@ -3186,9 +3468,10 @@ describe('Calendar', () => {
         })
 
         clickWithFocus(first.querySelector(`[data-coreui-date="${new Date(2026, 7, 3).toDateString()}"]`))
+        clickWithFocus(first.querySelector(`[data-coreui-date="${new Date(2026, 7, 3).toDateString()}"]`))
         vi.advanceTimersByTime(110)
 
-        expect(messages()).toEqual(['September 2026, Nothing on this page can be picked'])
+        expect(messages()).toEqual(['Selected date: Monday, August 3, 2026', 'September 2026, Nothing on this page can be picked'])
       })
 
       it('should announce the date a click picks', () => {
@@ -3236,7 +3519,7 @@ describe('Calendar', () => {
         expect(messages()).toEqual(['Selected range: Monday, August 3, 2026 to Friday, August 7, 2026'])
       })
 
-      it('should announce the range a new start makes with the end it keeps', () => {
+      it('should announce nothing for the first date of a new range while a range is set', () => {
         const div = renderCalendar({ range: true })
         const day = date => div.querySelector(`[data-coreui-date="${date.toDateString()}"]`)
 
@@ -3246,7 +3529,7 @@ describe('Calendar', () => {
         day(new Date(2026, 7, 1)).click()
         vi.advanceTimersByTime(110)
 
-        expect(messages()).toEqual(['Selected range: Saturday, August 1, 2026 to Friday, August 7, 2026'])
+        expect(messages()).toEqual([])
       })
 
       it('should announce a range completed by picking its start second', () => {
@@ -3275,16 +3558,17 @@ describe('Calendar', () => {
         expect(messages()).toEqual(['Selected date: Monday, August 3, 2026'])
       })
 
-      it('should cancel a range message that was not read yet when a pick starts a new range', () => {
+      it('should cancel a range message that was not read yet when a newer range is picked', () => {
         const div = renderCalendar({ range: true })
         const day = date => div.querySelector(`[data-coreui-date="${date.toDateString()}"]`)
 
         day(new Date(2026, 7, 3)).click()
         day(new Date(2026, 7, 7)).click()
         day(new Date(2026, 7, 10)).click()
+        day(new Date(2026, 7, 12)).click()
         vi.advanceTimersByTime(110)
 
-        expect(messages()).toEqual([])
+        expect(messages()).toEqual(['Selected range: Monday, August 10, 2026 to Wednesday, August 12, 2026'])
       })
 
       it('should not announce a range pick that clears both ends', () => {
@@ -4681,7 +4965,7 @@ describe('Calendar', () => {
       expect(records.length).toEqual(0)
     })
 
-    it('should preview the range back to the end date while the start is picked again', () => {
+    it('should not preview a range back to the end date before a first date is picked', () => {
       fixtureEl.innerHTML = '<div></div>'
       const div = fixtureEl.querySelector('div')
       new Calendar(div, { // eslint-disable-line no-new
@@ -4694,7 +4978,7 @@ describe('Calendar', () => {
       const cell = div.querySelector(`[data-coreui-date="${new Date(2023, 5, 5).toDateString()}"]`)
       cell.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: div }))
 
-      expect(div.querySelectorAll('.calendar-cell.range-hover').length).toEqual(21)
+      expect(div.querySelectorAll('.calendar-cell.range-hover').length).toEqual(0)
     })
 
     it('should preview the range on hover without moving the tab stop', async () => {
@@ -4741,7 +5025,7 @@ describe('Calendar', () => {
       expect(div.querySelectorAll('.range-hover').length).toEqual(0)
     })
 
-    it('should clear the range preview once a start is picked while the end is set', () => {
+    it('should preview the range from the anchor, hide the old range meanwhile, and clear the preview once the range is picked', () => {
       fixtureEl.innerHTML = '<div></div>'
       const div = fixtureEl.querySelector('div')
       new Calendar(div, { // eslint-disable-line no-new
@@ -4750,15 +5034,20 @@ describe('Calendar', () => {
         range: true,
         startDate: new Date(2023, 5, 10)
       })
-      const start = () => div.querySelector(`[data-coreui-date="${new Date(2023, 5, 5).toDateString()}"]`)
+      const day = date => div.querySelector(`[data-coreui-date="${new Date(2023, 5, date).toDateString()}"]`)
 
-      start().dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: div }))
+      day(5).click()
+      day(12).dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: div }))
 
-      expect(div.querySelectorAll('.calendar-cell.range-hover').length).toEqual(21)
+      expect(div.querySelectorAll('.calendar-cell.range-hover').length).toEqual(8)
+      expect(div.querySelectorAll('.calendar-cell.range').length).toEqual(0)
+      expect([...div.querySelectorAll('.calendar-cell.selected')]).toEqual([day(5)])
+      expect(div.querySelectorAll('.calendar-cell[aria-selected="true"]').length).toEqual(8)
 
-      start().click()
+      day(12).click()
 
       expect(div.querySelectorAll('.range-hover').length).toEqual(0)
+      expect([...div.querySelectorAll('.calendar-cell.selected')]).toEqual([day(5), day(12)])
     })
 
     it('should clear the range preview once a date is picked with Enter', () => {
@@ -5282,6 +5571,7 @@ describe('Calendar', () => {
       div.addEventListener('startDateChange.coreui.calendar', event => picked.push(event.dateObject))
 
       div.querySelector(`[data-coreui-date="${new Date(2026, 8, 1).toDateString()}"]`).click()
+      div.querySelector(`[data-coreui-date="${new Date(2026, 10, 1).toDateString()}"]`).click()
 
       expect(picked).toEqual([new Date(2026, 8, 1)])
     })
@@ -5346,7 +5636,7 @@ describe('Calendar', () => {
       expect(rows[3].classList).not.toContain('range-hover')
     })
 
-    it('should apply range-hover class with endDate hover (selectEndDate false)', () => {
+    it('should not apply range-hover class next to the end while no anchor is set (selectEndDate false)', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
@@ -5360,7 +5650,7 @@ describe('Calendar', () => {
       calendar._hoverDate = new Date(2023, 5, 10)
       calendar._updateClassNamesAndAriaLabels()
       const rangeHoverCells = div.querySelectorAll('.calendar-cell.range-hover')
-      expect(rangeHoverCells.length).toBeGreaterThan(0)
+      expect(rangeHoverCells.length).toEqual(0)
     })
   })
 
@@ -6190,19 +6480,24 @@ describe('Calendar', () => {
       expect(listener).toHaveBeenCalled()
     })
 
-    it('should emit `endDateChange.coreui.calendar` when the end date is set', () => {
+    it('should report both ends once a range is picked, the start first, with the whole range written', () => {
       fixtureEl.innerHTML = '<div></div>'
       const div = fixtureEl.querySelector('div')
-      const calendar = new Calendar(div)
-      const listener = jasmine.createSpy('listener')
+      const events = []
+      const calendar = new Calendar(div, {
+        calendarDate: new Date(2026, 9, 1), endDate: new Date(2026, 9, 20), range: true, startDate: new Date(2026, 9, 10)
+      })
+      div.addEventListener('startDateChange.coreui.calendar', event => events.push(['start', event.dateObject, calendar._endDate]))
+      div.addEventListener('endDateChange.coreui.calendar', event => events.push(['end', event.dateObject]))
 
-      div.addEventListener('endDateChange.coreui.calendar', listener)
-      calendar._setEndDate(new Date())
+      const cell = day => div.querySelector(`td.current[data-coreui-date="${new Date(2026, 9, day).toDateString()}"]`)
+      cell(5).click()
+      cell(20).click()
 
-      expect(listener).toHaveBeenCalled()
+      expect(events).toEqual([['start', new Date(2026, 9, 5), new Date(2026, 9, 20)], ['end', new Date(2026, 9, 20)]])
     })
 
-    it('should not report a date that stays empty when a range starts over', () => {
+    it('should report nothing for the first date of a range and both ends for the second', () => {
       fixtureEl.innerHTML = '<div></div>'
       const div = fixtureEl.querySelector('div')
       const events = []
@@ -6212,12 +6507,15 @@ describe('Calendar', () => {
 
       const cell = day => div.querySelector(`td.current[data-coreui-date="${new Date(2026, 9, day).toDateString()}"]`)
       cell(10).click()
+
+      expect(events).toEqual([])
+
       cell(5).click()
 
-      expect(events).toEqual([['start', new Date(2026, 9, 10)], ['start', new Date(2026, 9, 5)]])
+      expect(events).toEqual([['start', new Date(2026, 9, 5)], ['end', new Date(2026, 9, 10)]])
     })
 
-    it('should not report a start that stays empty when a range across a disabled day is cleared', () => {
+    it('should report nothing for a first date picked while the range it replaces crosses a disabled day', () => {
       fixtureEl.innerHTML = '<div></div>'
       const div = fixtureEl.querySelector('div')
       const events = []
@@ -6229,7 +6527,7 @@ describe('Calendar', () => {
 
       div.querySelector(`td.current[data-coreui-date="${new Date(2026, 9, 10).toDateString()}"]`).click()
 
-      expect(events).toEqual([['end', null]])
+      expect(events).toEqual([])
     })
 
     it('should keep a range whose end has a time of day when the day after the end is disabled', () => {
@@ -6243,8 +6541,9 @@ describe('Calendar', () => {
       div.addEventListener('endDateChange.coreui.calendar', event => events.push(['end', event.dateObject]))
 
       div.querySelector(`td.current[data-coreui-date="${new Date(2026, 6, 1).toDateString()}"]`).click()
+      div.querySelector(`td.current[data-coreui-date="${new Date(2026, 6, 3).toDateString()}"]`).click()
 
-      expect(events).toEqual([['start', new Date(2026, 6, 1)]])
+      expect(events).toEqual([['start', new Date(2026, 6, 1)], ['end', new Date(2026, 6, 3, 18)]])
     })
 
     it('should report a day picked again', () => {
@@ -6997,8 +7296,9 @@ describe('Calendar', () => {
         startDate: '2026W36'
       })
       before.querySelector(`td[data-coreui-date="${new Date(2026, 8, 17).toDateString()}"]`).closest('tr').click()
+      before.querySelector(`td[data-coreui-date="${new Date(2026, 8, 18).toDateString()}"]`).closest('tr').click()
 
-      expect(events).toEqual([['start', '2026W38']])
+      expect(events).toEqual([['start', '2026W38'], ['end', '2026W38']])
 
       new Calendar(after, { // eslint-disable-line no-new
         calendarDate: new Date(2026, 8, 1),
@@ -7009,10 +7309,10 @@ describe('Calendar', () => {
       })
       after.querySelector(`td[data-coreui-date="${new Date(2026, 8, 16).toDateString()}"]`).closest('tr').click()
 
-      expect(events).toEqual([['start', '2026W38'], ['end', '2026W38']])
+      expect(events).toEqual([['start', '2026W38'], ['end', '2026W38'], ['start', '2026W38'], ['end', '2026W38']])
     })
 
-    it('should keep a range of weeks across a week that holds a disabled day, and drop one across a disabled week', () => {
+    it('should keep a range of weeks across a week that holds a disabled day, and hold the second week as a new anchor across a disabled week', () => {
       fixtureEl.innerHTML = '<div></div><div></div>'
 
       const events = []
@@ -7033,10 +7333,10 @@ describe('Calendar', () => {
         row(div, 17).click()
       }
 
-      expect(events).toEqual([['start', '2026W36'], ['end', '2026W38'], ['start', '2026W36'], ['start', null]])
+      expect(events).toEqual([['start', '2026W36'], ['end', '2026W38']])
     })
 
-    it('should keep the end of a range of weeks when a start is picked across a week that holds a disabled day', () => {
+    it('should pick a range of weeks across a week that holds a disabled day from a first week before the end', () => {
       fixtureEl.innerHTML = '<div></div>'
 
       const div = fixtureEl.querySelector('div')
@@ -7051,8 +7351,9 @@ describe('Calendar', () => {
         selectionType: 'week'
       })
       div.querySelector(`td[data-coreui-date="${new Date(2026, 8, 3).toDateString()}"]`).closest('tr').click()
+      div.querySelector(`td[data-coreui-date="${new Date(2026, 8, 17).toDateString()}"]`).closest('tr').click()
 
-      expect(events).toEqual([['start', '2026W36']])
+      expect(events).toEqual([['start', '2026W36'], ['end', '2026W38']])
     })
 
     it('should preview a range up to a week whose Monday is disabled', () => {
@@ -7127,18 +7428,6 @@ describe('Calendar', () => {
 
       calendar._setStartDate(null)
       expect(calendar._startDate).toBeNull()
-    })
-
-    it('should handle null endDate in _setEndDate', () => {
-      fixtureEl.innerHTML = '<div></div>'
-
-      const div = fixtureEl.querySelector('div')
-      const calendar = new Calendar(div, {
-        endDate: new Date(2023, 5, 20)
-      })
-
-      calendar._setEndDate(null)
-      expect(calendar._endDate).toBeNull()
     })
   })
 

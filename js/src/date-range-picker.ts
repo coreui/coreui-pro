@@ -12,6 +12,7 @@ import DateRangeInput, { type DateRangeInputConfig } from './date-range-input.js
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
+import { containsFocus } from './util/focus.js'
 import type { ValidationState } from './util/form-validation.js'
 import {
   formatSelectionRangeName, getDateBySelectionType, isSameDateAs, type SelectionTypes
@@ -271,30 +272,16 @@ class DateRangePicker extends PickerBase {
   }
 
   _setSelectEndDate(value: boolean): void {
-    if (this._selectEndDate === value) {
+    if (this._selectEndDate === value && !this._calendar?._anchorDate) {
       return
     }
 
     this._selectEndDate = value
     this._calendar?.setSelectEndDate(value)
-    this._syncPickMessages()
   }
 
-  _pickMessages(): Pick<CalendarConfig, 'ariaSelectedDateAnnouncement' | 'ariaSelectedRangeAnnouncement'> {
-    if (!this._footerTemplate && this._toggleElement && this._selectEndDate && this.getStartDate()) {
-      return { ariaSelectedDateAnnouncement: '', ariaSelectedRangeAnnouncement: '' }
-    }
-
-    const {
-      ariaSelectedDateAnnouncement = Calendar.Default.ariaSelectedDateAnnouncement,
-      ariaSelectedRangeAnnouncement = Calendar.Default.ariaSelectedRangeAnnouncement
-    } = this._forwardConfig(Calendar, {}, this._config.calendarOptions)
-
-    return { ariaSelectedDateAnnouncement, ariaSelectedRangeAnnouncement }
-  }
-
-  _syncPickMessages(): void {
-    queueMicrotask(() => this._calendar?._setAnnouncements(this._pickMessages()))
+  _pickMessages(): Pick<CalendarConfig, 'ariaSelectedDateAnnouncement' | 'ariaSelectedRangeAnnouncement'> | null {
+    return !this._footerTemplate && this._toggleElement ? { ariaSelectedDateAnnouncement: '', ariaSelectedRangeAnnouncement: '' } : null
   }
 
   _showRange(): void {
@@ -334,7 +321,6 @@ class DateRangePicker extends PickerBase {
 
     EventHandler.on(inputGroup, DateRangeInput.eventName('startDateChange'), (event: any) => {
       this._nameToggle()
-      this._syncPickMessages()
 
       if (this._calendar && !isSameDateAs(this._calendar._startDate, event.date)) {
         this._calendar.setStartDate(event.date)
@@ -363,11 +349,22 @@ class DateRangePicker extends PickerBase {
   }
 
   override _onPopupShow(): void {
+    if (containsFocus(this._input.getEndElement())) {
+      this._setSelectEndDate(true)
+    }
+
+    const end = this._selectEndDate ? this.getEndDate() : null
+
     if (this._calendar) {
+      if (end) {
+        this._calendar.setCalendarDate(end)
+      }
+
       return
     }
 
     this._calendar = new Calendar(this._calendarElement, this._forwardConfig(Calendar, {
+      ...(end && { calendarDate: end }),
       calendars: this._config.calendars,
       endDate: this.getEndDate(),
       locale: this._config.locale,
@@ -381,20 +378,23 @@ class DateRangePicker extends PickerBase {
 
     EventHandler.on(this._calendar._element, 'selectEndChange.coreui.calendar', event => {
       this._selectEndDate = event.value
-      this._syncPickMessages()
     })
 
     EventHandler.on(this._calendar._element, 'startDateChange.coreui.calendar', event => {
-      this._input.setRange(event.dateObject, this.getEndDate(), true)
+      this._input.setRange(event.dateObject, this._calendar._endDate, true)
     })
 
     EventHandler.on(this._calendar._element, 'endDateChange.coreui.calendar', event => {
-      this._input.setRange(this.getStartDate(), event.dateObject, true)
+      this._input.setRange(this._calendar._startDate, event.dateObject, true)
 
       if (this.getEndDate() && this.getStartDate() && !this._footerTemplate) {
         this.hide()
       }
     })
+  }
+
+  override _onPopupHide(): void {
+    this._setSelectEndDate(false)
   }
 
   _nameToggle(): void {
@@ -422,8 +422,10 @@ class DateRangePicker extends PickerBase {
       this._setSelectEndDate(false)
     })
 
-    EventHandler.on(this._input.getEndElement(), eventName, () => {
-      this._setSelectEndDate(true)
+    EventHandler.on(this._frameElement, this.constructor.eventName('click'), (event: any) => {
+      if (this._input._getHostChild(this._input.getEndElement()).contains(event.target)) {
+        this._setSelectEndDate(true)
+      }
     })
   }
 

@@ -14,9 +14,14 @@ import dateRangePickerAcrossDisabled from './snippets/date-range-picker-across-d
 ### Days
 
 Two masked fields share one input-group frame; the calendar spans two months and
-owns the range mechanics — pick a start day and the selection advances to the
-end date automatically. Focusing the end field switches the calendar to
-end-date selection, the way clicking the end input does in v1.
+owns the range mechanics. Pick two dates, in either order, and the range takes
+them; until the second one the range stays as it was, and closing the popup
+keeps it. Clicking the end field, or opening the popup from it with
+<kbd>Alt</kbd> + <kbd>Arrow Down</kbd> or <kbd>F4</kbd>, opens the calendars on
+the end date and makes the next date from the start on set only the end;
+moving focus to it with <kbd>Tab</kbd> does not, and without a start the next
+date begins a range. `startDateChange` and `endDateChange` report only the end
+that changed.
 
 <Example pro code={`<div class="row">
     <div class="col-lg-7 mb-4">
@@ -307,11 +312,11 @@ forwarded to both fields.
 
 ## Accessibility
 
-The fields and the popup answer to the [same keys as the date picker](/forms/date-picker/#keyboard-support): <kbd>Alt</kbd> (<kbd>Option</kbd> on macOS) + <kbd>Arrow Down</kbd> or <kbd>F4</kbd> opens the calendars, <kbd>Escape</kbd> closes them and returns focus, and arrows, <kbd>Home</kbd> / <kbd>End</kbd>, and <kbd>Page Down</kbd> / <kbd>Page Up</kbd> (with <kbd>Shift</kbd> for years) move the focused date.
+The fields and the popup answer to the [same keys as the date picker](/forms/date-picker/#keyboard-support): <kbd>Alt</kbd> (<kbd>Option</kbd> on macOS) + <kbd>Arrow Down</kbd> or <kbd>F4</kbd> opens the calendars, <kbd>Escape</kbd> closes them and returns focus (after the first date of a range, the first <kbd>Escape</kbd> drops that date and shows the range again, and the next one closes them), and arrows, <kbd>Home</kbd> / <kbd>End</kbd>, and <kbd>Page Down</kbd> / <kbd>Page Up</kbd> (with <kbd>Shift</kbd> for years) move the focused date.
 
 The picker element is a `role="group"`, so an `aria-labelledby` on it, pointing at the visible label as the example on this page does, names the pair of fields, and an `aria-describedby` on it moves to both fields. Clicking that label, or a `<label for>` pointing at the element, moves focus to the first empty section of the start date.
 
-The toggle's name ends with the range the picker holds, written by the locale (`Toggle calendar, Thursday, August 20 – Sunday, August 23, 2026`), so a screen reader reads the picked range when the popup closes and focus goes back to the toggle. A live message would be lost at that moment, so the calendar does not announce the pick of the end that closes the popup. A pick that leaves the popup open, such as a new start that keeps the end or any pick with a footer, is announced through `ariaSelectedRangeAnnouncement`, and so is every pick without a toggle (`pickerIcon: false`).
+The toggle's name ends with the range the picker holds, written by the locale (`Toggle calendar, Thursday, August 20 – Sunday, August 23, 2026`), so a screen reader reads the picked range when the popup closes and focus goes back to the toggle. A live message would be lost at that moment, so the calendar does not announce the pick of the end that closes the popup. A range picked with a footer, which leaves the popup open, is announced through `ariaSelectedRangeAnnouncement`, and so is every range without a toggle (`pickerIcon: false`). The first date of a range is not announced; the cell that can end the range carries `ariaPickRangeEndLabel` as its description, as in the [calendar](/components/calendar/#accessibility).
 
 ## Usage
 
