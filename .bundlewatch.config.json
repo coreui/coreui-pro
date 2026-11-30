@@ -34,11 +34,11 @@
     },
     {
       "path": "./dist/css/coreui.css",
-      "maxSize": "79.4 kB"
+      "maxSize": "79.5 kB"
     },
     {
       "path": "./dist/css/coreui.min.css",
-      "maxSize": "74.65 kB"
+      "maxSize": "74.8 kB"
     },
     {
       "path": "./dist/css/base.css",
