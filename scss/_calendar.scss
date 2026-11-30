@@ -2,6 +2,7 @@
 @use "layout/breakpoints" as *;
 @use "mixins/border-radius" as *;
 @use "mixins/focus-ring" as *;
+@use "mixins/forced-colors" as *;
 @use "mixins/tokens" as *;
 @use "mixins/transition" as *;
 @use "config" as *;
@@ -11,7 +12,7 @@
 
 $calendar-tokens: () !default;
 
-// stylelint-disable scss/dollar-variable-default
+// stylelint-disable custom-property-no-missing-var-function, scss/dollar-variable-default
 
 // scss-docs-start calendar-tokens
 $calendar-tokens: defaults(
@@ -70,6 +71,18 @@ $calendar-tokens: defaults(
 
     font-weight: initial;
     isolation: isolate;
+
+    @include forced-colors() {
+      --#{$prefix}calendar-cell-disabled-color: GrayText;
+      --#{$prefix}calendar-cell-selected-adjacent-color: HighlightText;
+      --#{$prefix}calendar-cell-selected-adjacent-bg: Highlight;
+      --#{$prefix}calendar-cell-selected-adjacent-hover-bg: Highlight;
+      --#{$prefix}primary-bg-muted: transparent;
+      --#{$prefix}theme-bg: Highlight;
+      --#{$prefix}theme-contrast: HighlightText;
+      --#{$prefix}theme-hover: Highlight;
+      --#{$prefix}theme-focus-ring: CanvasText;
+    }
 
     table {
       width: calc(var(--#{$prefix}calendar-table-cell-size) * 7);
@@ -213,6 +226,16 @@ $calendar-tokens: defaults(
         height: 100%;
         content: "";
         background: var(--#{$prefix}theme-bg-subtle, var(--#{$prefix}calendar-cell-range-bg));
+
+        @include forced-colors() {
+          border-block: var(--#{$prefix}border-width) solid;
+        }
+      }
+    }
+
+    &.range.range-hover .calendar-cell-inner::after {
+      @include forced-colors() {
+        border-block: 0;
       }
     }
 
@@ -230,6 +253,12 @@ $calendar-tokens: defaults(
       }
     }
 
+    &.selected:not(th) .calendar-cell-inner {
+      @include forced-colors() {
+        forced-color-adjust: none;
+      }
+    }
+
     &.selected:not(th, .next, .previous) .calendar-cell-inner {
       color: var(--#{$prefix}theme-contrast, var(--#{$prefix}calendar-cell-selected-color));
       background-color: var(--#{$prefix}theme-bg, var(--#{$prefix}calendar-cell-selected-bg));
@@ -243,6 +272,16 @@ $calendar-tokens: defaults(
 
     &.today .calendar-cell-inner {
       color: var(--#{$prefix}calendar-cell-today-color);
+
+      @include forced-colors() {
+        text-decoration: underline;
+      }
+    }
+
+    &.today:is(.disabled, .next, .previous) .calendar-cell-inner {
+      @include forced-colors() {
+        color: GrayText;
+      }
     }
   }
 
