@@ -65,6 +65,14 @@ const OUTLINED = [
   ['a vertical rule', '<div style="display: flex; height: 2rem"><div class="vr" id="part"></div></div>']
 ]
 
+const SEGMENTED = [
+  ['a segmented progress', '<div class="progress progress-segmented" id="part" style="--cui-progress-segments: 10"><div class="progress-bar" style="width: 40%">40%</div></div>'],
+  ['a white segmented progress', '<div class="progress progress-segmented progress-white" id="part" style="--cui-progress-segments: 10"><div class="progress-bar" style="width: 40%">40%</div></div>'],
+  ['a segmented stacked progress', '<div class="progress-stacked progress-segmented" id="part" style="--cui-progress-segments: 10"><div class="progress" style="width: 40%"><div class="progress-bar">40%</div></div></div>'],
+  ['a segmented progress with a .bg-* bar', '<div class="progress progress-segmented" id="part" style="--cui-progress-segments: 10"><div class="progress-bar bg-success" style="width: 40%">40%</div></div>'],
+  ['a segmented progress with a gradient bar', '<div class="progress progress-segmented" id="part" style="--cui-progress-segments: 10; --cui-progress-bar-bg-image: linear-gradient(to right, #e6412c, #ffe25a)"><div class="progress-bar" style="width: 40%">40%</div></div>']
+]
+
 const MASKED = [
   ['a close button', '<button type="button" class="btn-close" id="part" aria-label="Close"></button>'],
   ['a carousel previous icon', '<span class="carousel-control-prev-icon" id="part"></span>'],
@@ -397,6 +405,25 @@ describe('forced colors indicators', () => {
     expect(getComputedStyle(host.querySelector('.progress-bar')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
   })
 
+  for (const [name, html] of SEGMENTED) {
+    it(`should draw the empty segments of ${name} as two CanvasText lines and fill the bar with Highlight without an outline in forced colors`, async () => {
+      await forceColors()
+      mount(html)
+      const track = getComputedStyle(host.querySelector('#part'))
+      const bar = getComputedStyle(host.querySelector('.progress-bar'))
+      const line = resolved('color', 'CanvasText')
+      const canvas = resolved('background-color', 'Canvas')
+
+      expect(track.forcedColorAdjust).toBe('none')
+      expect(track.backgroundImage).toBe(`linear-gradient(${line} min(1px, 25%), ${canvas} 0px, ${canvas} calc(100% - min(1px, 25%)), ${line} 0px)`)
+      expect(bar.forcedColorAdjust).toBe('auto')
+      expect(bar.backgroundColor).toBe(resolved('background-color', 'Highlight'))
+      expect(bar.backgroundImage).toBe('none')
+      expect(bar.color).toBe(line)
+      expect(bar.outlineStyle).toBe('none')
+    })
+  }
+
   it('should give the active step and a completed connector Highlight, and leave pending ones in CanvasText, in forced colors', async () => {
     await forceColors()
     mount(STEPPER_THREE)
@@ -511,6 +538,14 @@ describe('forced colors indicators', () => {
     expect(getComputedStyle(host.querySelector('.calendar-cell.today .calendar-cell-inner')).textDecorationLine).toBe('none')
     calendar.dispose()
     host.remove()
+
+    for (const [, html] of SEGMENTED) {
+      mount(html)
+      const track = getComputedStyle(host.querySelector('#part'))
+      expect(track.forcedColorAdjust).toBe('auto')
+      expect(track.backgroundImage).toBe('none')
+      host.remove()
+    }
 
     mount('<div class="popover bs-popover-top show"><div class="popover-arrow"></div></div>')
     expect(getComputedStyle(host.querySelector('.popover-arrow'), '::after').display).toBe('block')

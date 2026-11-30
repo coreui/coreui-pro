@@ -148,6 +148,22 @@ $progress-segmented-tokens: defaults(
     --#{$prefix}progress-box-shadow: none;
     --#{$prefix}progress-segment-pitch: calc((100% + #{$gap}) / var(--cui-progress-segments-fit, var(--cui-progress-segments)));
 
+    @include forced-colors() {
+      $line: min(var(--#{$prefix}border-width), 25%);
+
+      forced-color-adjust: none;
+      background: linear-gradient(CanvasText #{$line}, Canvas 0 calc(100% - #{$line}), CanvasText 0);
+
+      > * {
+        forced-color-adjust: auto;
+      }
+
+      .progress-bar {
+        background-color: Highlight !important; // stylelint-disable-line declaration-no-important
+        outline: 0;
+      }
+    }
+
     // One tile per segment: a rounded rectangle from two crossed bars plus a circle in each corner,
     // intersected with the segment's box so a corner wider than the segment is cut off at the gap
     // instead of spilling into it. The trailing gap of the last tile is what the element's edge clips.
