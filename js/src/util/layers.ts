@@ -47,6 +47,26 @@ interface LayerState {
 // eslint-disable-next-line unicorn/prefer-keyboard-event-key -- Safari reports an IME composition only as keyCode 229
 export const isComposingKey = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229
 
+/**
+ * Tells whether an Escape that reached a dialog is the dialog's to decide: nothing handled it, it
+ * ends no input method composition, the first dialog on its path (if any) is this one, and it does not
+ * clear a search field with text or close an open popover inside the dialog.
+ *
+ * @param event - The keydown
+ * @param dialog - The dialog the keydown reached
+ * @returns `true` when the dialog closes or refuses on this Escape
+ */
+export const isDialogEscape = (event: KeyboardEvent, dialog: Element): boolean => {
+  const path = event.composedPath()
+  const [target] = path
+  const owner = path.find(node => node instanceof HTMLDialogElement)
+
+  return event.key === 'Escape' && !event.defaultPrevented && !isComposingKey(event) &&
+    (owner === undefined || owner === dialog) &&
+    (!(target instanceof HTMLInputElement && target.type === 'search') || target.value === '') &&
+    !dialog.querySelector(':popover-open:not([popover="manual"])')
+}
+
 const STATE_KEY = Symbol.for('coreui.layers')
 
 /**

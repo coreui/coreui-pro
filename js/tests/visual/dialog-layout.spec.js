@@ -305,7 +305,7 @@ describe('dialog layout', () => {
     })
   }
 
-  it('should refuse the first Escape on a modal with keyboard false and let a repeated one close it', async () => {
+  it('should keep a modal with keyboard false open on a repeated Escape', async () => {
     const element = mount('<dialog class="modal modal-instant" data-coreui-backdrop="static" data-coreui-keyboard="false"><div class="modal-body"><button type="button">Inside</button></div></dialog>')
     const trigger = document.createElement('button')
     trigger.type = 'button'
@@ -324,7 +324,7 @@ describe('dialog layout', () => {
     await userEvent.keyboard('{Escape}')
     await nextFrames()
 
-    expect(element.open).toBeFalse()
+    expect(element.open).toBeTrue()
   })
 
   it('should close a .modal from where its opening got to', async () => {

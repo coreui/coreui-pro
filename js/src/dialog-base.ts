@@ -16,7 +16,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { holdAnnouncements } from './util/announce.js'
 import { containsFocus, deepActiveElement, focusDialog } from './util/focus.js'
 import {
-  isComposingKey, registerLayer, rememberFocusOrigin, returnFocus, unregisterLayer, type LayerEntry
+  isDialogEscape, registerLayer, rememberFocusOrigin, returnFocus, unregisterLayer, type LayerEntry
 } from './util/layers.js'
 import { executeAfterTransition } from './util/index.js'
 import { unwrapLegacyShell } from './util/legacy-markup.js'
@@ -408,15 +408,24 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
 
     EventHandler.on(this._element, 'close', this._closeHandler)
 
-    // Escape for non-modal dialogs — native cancel doesn't fire for show()
     EventHandler.on(this._element, `keydown${eventKey}`, event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || isComposingKey(event as unknown as KeyboardEvent) || this._openedAsModal) {
+      if (!isDialogEscape(event as unknown as KeyboardEvent, this._element) || (this._openedAsModal && this._config.keyboard)) {
         return
       }
 
+      // The browser can dispatch a native cancel event that cannot be prevented.
+      // Prevent the keydown to stop that close request when keyboard is false.
       event.preventDefault()
 
-      if (event.repeat || !this._config.keyboard) {
+      if (event.repeat) {
+        return
+      }
+
+      if (!this._config.keyboard) {
+        if (this._openedAsModal) {
+          this._triggerBackdropTransition()
+        }
+
         return
       }
 

@@ -1,3 +1,4 @@
+import { userEvent } from 'vitest/browser'
 import Data from '../../src/dom/data.js'
 import EventHandler from '../../src/dom/event-handler.js'
 import Drawer from '../../src/drawer.js'
@@ -194,6 +195,30 @@ describe('Drawer', () => {
 
         drawer.show()
       })
+    })
+
+    it('should stay open on every Escape with keyboard = false', async () => {
+      fixtureEl.innerHTML = '<dialog class="drawer drawer-instant"><button type="button">Inside</button></dialog>'
+
+      const drawerEl = fixtureEl.querySelector('.drawer')
+      const drawer = new Drawer(drawerEl, { keyboard: false })
+      const hidePrevented = jasmine.createSpy('hidePrevented')
+      const hidden = jasmine.createSpy('hidden')
+      drawerEl.addEventListener('hidePrevented.coreui.drawer', hidePrevented)
+      drawerEl.addEventListener('hidden.coreui.drawer', hidden)
+
+      drawer.show()
+      drawerEl.querySelector('button').focus()
+
+      await userEvent.keyboard('{Escape}{Escape}{Escape}')
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(drawerEl.open).toBeTrue()
+      expect(hidePrevented).toHaveBeenCalledTimes(3)
+      expect(hidden).not.toHaveBeenCalled()
     })
 
     it('should not hide if user clicks on static backdrop', () => {
