@@ -1,6 +1,7 @@
 import { userEvent } from 'vitest/browser'
 import Autocomplete from '../../src/autocomplete.js'
 import Dialog from '../../src/dialog.js'
+import EventHandler from '../../src/dom/event-handler.js'
 import Form from '../../src/form.js'
 import {
   clearFixture, createEvent, getFixture, jQueryMock
@@ -4160,6 +4161,18 @@ describe('Autocomplete', () => {
   })
 
   describe('dispose', () => {
+    it('should keep the keyup listeners of the page when it was never opened', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const spy = jasmine.createSpy('keyup')
+      EventHandler.on(document, 'keyup', spy)
+
+      new Autocomplete(fixtureEl.querySelector('.autocomplete'), { options: [] }).dispose()
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' }))
+      EventHandler.off(document, 'keyup', spy)
+
+      expect(spy).toHaveBeenCalledTimes(1)
+    })
+
     it('should leave validation classes from the markup and remove its own', () => {
       fixtureEl.innerHTML = '<div class="autocomplete is-valid"></div>'
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')

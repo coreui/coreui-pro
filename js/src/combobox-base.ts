@@ -21,6 +21,7 @@ import { resolvePopupContainer } from './util/popup.js'
 import { escapeHtml, sanitizeByConfig, SVGAllowlist } from './util/sanitizer.js'
 import { type SelectionStore } from './util/selection-state.js'
 import { executeAfterTransition, getElement, writeAttribute } from './util/index.js'
+import type { ComponentConfig } from './util/config.js'
 
 /**
  * Internal shared engine for the combobox-pattern components (Combobox,
@@ -74,7 +75,12 @@ class ComboboxBase extends BaseComponent {
   protected declare _floatingCleanup: (() => void) | null
   protected declare _anchoredPosition: ReturnType<typeof createAnchoredPosition> | null
   protected declare _layerEntry: LayerEntry | undefined
-  protected declare _tabOutListener: ((event: any) => void) | undefined
+  protected declare _tabOutListener: (event: any) => void
+
+  constructor(element?: string | Element | null, config?: ComponentConfig | null) {
+    super(element, config)
+    this._tabOutListener = (event: any) => this._hideOnTabOut(event)
+  }
 
   // Show / hide lifecycle — one event contract for every combobox surface.
   // Subclasses adjust behavior through the hooks below, never by overriding
@@ -96,7 +102,6 @@ class ComboboxBase extends BaseComponent {
     }
 
     registerLayer(this._getLayer())
-    this._tabOutListener ??= (event: any) => this._hideOnTabOut(event)
     EventHandler.on(document, 'keyup', this._tabOutListener)
 
     const showTarget = this._getShowTarget()

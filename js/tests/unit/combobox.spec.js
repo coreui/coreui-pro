@@ -1,5 +1,6 @@
 import Combobox from '../../src/combobox.js'
 import Dropdown from '../../src/dropdown.js'
+import EventHandler from '../../src/dom/event-handler.js'
 import { updateValidationState } from '../../src/util/form-validation.js'
 import { CARET_ICON } from '../../src/util/icons.js'
 import { DefaultAllowlist } from '../../src/util/sanitizer.js'
@@ -2456,6 +2457,29 @@ describe('Combobox', () => {
   })
 
   describe('dispose', () => {
+    it('should remove its keyup listener from the document after it closes', () => {
+      const combobox = new Combobox(setMarkup())
+      combobox.show()
+      combobox.hide()
+      const spy = spyOn(combobox, '_hideOnTabOut')
+
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' }))
+
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('should keep the keyup listeners of the page when it was never opened', () => {
+      const toggle = setMarkup()
+      const spy = jasmine.createSpy('keyup')
+      EventHandler.on(document, 'keyup', spy)
+
+      new Combobox(toggle).dispose()
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' }))
+      EventHandler.off(document, 'keyup', spy)
+
+      expect(spy).toHaveBeenCalledTimes(1)
+    })
+
     it('should put the panel back and remove the value field', () => {
       const toggle = setMarkup()
       const combobox = new Combobox(toggle, { name: 'country' })
