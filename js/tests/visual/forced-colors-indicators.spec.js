@@ -9,6 +9,7 @@
 import { cdp, page, userEvent } from 'vitest/browser'
 // eslint-disable-next-line import/no-unassigned-import
 import '../../../scss/coreui.scss'
+import Calendar from '../../src/calendar.js'
 import Rating from '../../src/rating.js'
 import Stepper from '../../src/stepper.js'
 
@@ -234,6 +235,161 @@ describe('forced colors indicators', () => {
     rating.dispose()
   })
 
+  describe('calendar in forced colors', () => {
+    let calendars = []
+
+    const calendar = options => {
+      const element = document.createElement('div')
+      host.append(element)
+      calendars.push(new Calendar(element, options))
+      return element
+    }
+
+    const inner = (element, selector) => element.querySelector(`${selector} .calendar-cell-inner`)
+
+    const RANGE = {
+      calendarDate: new Date(2026, 10, 1),
+      disabledDates: [new Date(2026, 10, 20)],
+      endDate: new Date(2026, 10, 14),
+      range: true,
+      startDate: new Date(2026, 10, 10)
+    }
+
+    beforeEach(async () => {
+      await forceColors()
+      mount('')
+    })
+
+    afterEach(() => {
+      for (const instance of calendars) {
+        instance.dispose()
+      }
+
+      calendars = []
+    })
+
+    it('should pair Highlight with HighlightText on a selected day and draw the range as lines', () => {
+      const element = calendar(RANGE)
+      const selected = getComputedStyle(inner(element, '.calendar-cell.selected'))
+      const band = getComputedStyle(inner(element, '.calendar-cell.range:not(.selected)'), '::after')
+
+      expect(selected.backgroundColor).toBe(resolved('background-color', 'Highlight'))
+      expect(selected.color).toBe(resolved('color', 'HighlightText'))
+      expect(selected.getPropertyValue('--cui-theme-contrast').trim()).toBe('HighlightText')
+      expect(selected.forcedColorAdjust).toBe('none')
+      expect(band.borderTopStyle).toBe('solid')
+      expect(band.borderBottomStyle).toBe('solid')
+      expect(band.backgroundColor).not.toBe(resolved('background-color', 'Highlight'))
+    })
+
+    it('should give a selected day Highlight and a CanvasText focus ring in a themed calendar', async () => {
+      host.className = 'theme-success'
+      const element = calendar(RANGE)
+      element.querySelector('.calendar-cell.selected').focus()
+      await userEvent.keyboard('{ArrowRight}{ArrowLeft}')
+      const focused = element.querySelector('.calendar-cell:focus .calendar-cell-inner')
+
+      expect(getComputedStyle(focused).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+      expect(getComputedStyle(focused).outlineColor).toBe(resolved('outline-color', 'CanvasText'))
+    })
+
+    it('should keep a selected day Highlight under the pointer', async () => {
+      const element = calendar(RANGE)
+
+      await userEvent.hover(element.querySelector('.calendar-cell.selected'))
+
+      expect(getComputedStyle(inner(element, '.calendar-cell.selected')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+    })
+
+    it('should keep a selected week Highlight under the pointer', async () => {
+      const element = calendar({ calendarDate: new Date(2026, 10, 1), selectionType: 'week', startDate: new Date(2026, 10, 11) })
+      const row = element.querySelector('.calendar-row.selected')
+
+      await userEvent.hover(row)
+
+      expect(getComputedStyle(row.querySelector('.calendar-cell-inner')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+    })
+
+    it('should draw the focus ring of a selected day in CanvasText', async () => {
+      const element = calendar(RANGE)
+      element.querySelector('.calendar-cell.selected').focus()
+      await userEvent.keyboard('{ArrowRight}{ArrowLeft}')
+      const focused = element.querySelector('.calendar-cell:focus')
+
+      expect(focused.classList.contains('selected')).toBeTrue()
+      expect(getComputedStyle(focused.querySelector('.calendar-cell-inner')).outlineColor).toBe(resolved('outline-color', 'CanvasText'))
+    })
+
+    it('should give a selected adjacent day Highlight', () => {
+      const element = calendar({
+        calendarDate: new Date(2026, 10, 1),
+        endDate: new Date(2026, 11, 2),
+        range: true,
+        selectAdjacentDays: true,
+        showAdjacentDays: true,
+        startDate: new Date(2026, 10, 25)
+      })
+
+      expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+      expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).getPropertyValue('--cui-calendar-cell-selected-adjacent-color').trim()).toBe('HighlightText')
+    })
+
+    it('should keep a selected adjacent day Highlight under the pointer', async () => {
+      const element = calendar({
+        calendarDate: new Date(2026, 10, 1),
+        endDate: new Date(2026, 11, 2),
+        range: true,
+        selectAdjacentDays: true,
+        showAdjacentDays: true,
+        startDate: new Date(2026, 10, 25)
+      })
+
+      await userEvent.hover(element.querySelector('.calendar-cell.next.selected'))
+
+      expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+    })
+
+    it('should keep the range lines visible on a day under the pointer', async () => {
+      const element = calendar(RANGE)
+      const day = element.querySelector('.calendar-cell.range:not(.selected)')
+
+      await userEvent.hover(day)
+
+      expect(getComputedStyle(day.querySelector('.calendar-cell-inner')).backgroundColor).toMatch(/, 0\)$/)
+      expect(getComputedStyle(day.querySelector('.calendar-cell-inner'), '::after').borderTopStyle).toBe('solid')
+    })
+
+    it('should leave only the dashed preview where it overlaps the committed range', async () => {
+      const element = calendar({
+        ...RANGE, disabledDates: [], endDate: new Date(2026, 10, 20), selectEndDate: true
+      })
+
+      await userEvent.hover(element.querySelector(`[data-coreui-date="${new Date(2026, 10, 15).toDateString()}"]`))
+
+      const overlap = element.querySelector('.calendar-cell.range.range-hover:not(.selected) .calendar-cell-inner')
+      const outside = [...element.querySelectorAll('.calendar-cell.range:not(.range-hover):not(.selected) .calendar-cell-inner')].at(-1)
+
+      expect(getComputedStyle(overlap, '::after').borderTopStyle).toBe('none')
+      expect(getComputedStyle(outside, '::after').borderTopStyle).toBe('solid')
+    })
+
+    it('should give disabled and adjacent days GrayText, also a disabled today', () => {
+      const element = calendar(RANGE)
+      const today = calendar({ calendarDate: new Date(), minDate: new Date(Date.now() + 86_400_000) })
+
+      expect(getComputedStyle(inner(element, '.calendar-cell.disabled:not(.previous, .next)')).color).toBe(resolved('color', 'GrayText'))
+      expect(getComputedStyle(inner(element, '.calendar-cell.previous')).color).toBe(resolved('color', 'GrayText'))
+      expect(getComputedStyle(inner(element, '.calendar-cell.next')).color).toBe(resolved('color', 'GrayText'))
+      expect(getComputedStyle(inner(today, '.calendar-cell.today.disabled')).color).toBe(resolved('color', 'GrayText'))
+    })
+
+    it('should underline today', () => {
+      const element = calendar({})
+
+      expect(getComputedStyle(inner(element, '.calendar-cell.today')).textDecorationLine).toBe('underline')
+    })
+  })
+
   it('should paint a white progress bar with Highlight in forced colors', async () => {
     await forceColors()
     mount('<div class="progress progress-white"><div class="progress-bar" style="width: 50%"></div></div>')
@@ -349,6 +505,12 @@ describe('forced colors indicators', () => {
       expect(getComputedStyle(host.querySelector('#part')).outlineStyle).toBe('none')
       host.remove()
     }
+
+    mount('<div></div>')
+    const calendar = new Calendar(host.firstElementChild)
+    expect(getComputedStyle(host.querySelector('.calendar-cell.today .calendar-cell-inner')).textDecorationLine).toBe('none')
+    calendar.dispose()
+    host.remove()
 
     mount('<div class="popover bs-popover-top show"><div class="popover-arrow"></div></div>')
     expect(getComputedStyle(host.querySelector('.popover-arrow'), '::after').display).toBe('block')
