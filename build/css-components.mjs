@@ -38,6 +38,7 @@ const renders = {
   'range-slider': ['forms/form-range', 'tooltip'],
   rating: ['tooltip'],
   sidebar: ['transitions'],
+  'smart-table': ['layout/grid', 'content/tables'],
   'time-picker': ['forms/floating-labels', 'forms/form-control', 'forms/form-control-group', 'forms/form-date-time', 'popup'],
   toaster: ['buttons', 'close'],
   transfer: ['list-box', 'buttons', 'icon']
@@ -105,6 +106,7 @@ const groups = [
   { name: 'range-slider', modules: ['range-slider'] },
   { name: 'rating', modules: ['rating'] },
   { name: 'sidebar', modules: ['sidebar'] },
+  { name: 'smart-table', modules: ['smart-table'] },
   { name: 'spinner', modules: ['spinner'] },
   { name: 'stepper', modules: ['stepper'] },
   { name: 'time-picker', modules: ['time-picker'] },

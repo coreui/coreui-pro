@@ -1,0 +1,38 @@
+@use "config" as *;
+
+@layer components {
+  .smart-table-toolbar {
+    margin-block: var(--#{$prefix}spacer-3);
+  }
+
+  .smart-table-filter {
+    margin-block-end: var(--#{$prefix}spacer-3);
+  }
+
+  .smart-table-content {
+    position: relative;
+  }
+
+  .smart-table-items-per-page {
+    margin-inline-start: auto;
+  }
+
+  .smart-table-sort-icon {
+    float: inline-end;
+    margin-inline-end: var(--#{$prefix}spacer-1);
+  }
+
+  .smart-table-sort-icon-neutral {
+    opacity: .25;
+  }
+
+  .smart-table-details-spacer {
+    padding: 0;
+    border-block-end-width: 0;
+  }
+
+  .smart-table-details {
+    padding: 0;
+    border: 0;
+  }
+}
