@@ -1,3 +1,4 @@
+import { userEvent } from 'vitest/browser'
 import ContextMenu from '../../src/context-menu.js'
 import DatePicker from '../../src/date-picker.js'
 import Data from '../../src/dom/data.js'
@@ -855,6 +856,178 @@ describe('Dialog', () => {
 
         dialog.show()
       })
+    })
+
+    it('should keep a modal dialog open and bounce on every Escape with keyboard = false', async () => {
+      fixtureEl.innerHTML = '<dialog class="dialog dialog-instant"><button type="button">Inside</button></dialog>'
+
+      const dialogEl = fixtureEl.querySelector('.dialog')
+      const dialog = new Dialog(dialogEl, { keyboard: false })
+      const hidePrevented = jasmine.createSpy('hidePrevented')
+      const hidden = jasmine.createSpy('hidden')
+      dialogEl.addEventListener('hidePrevented.coreui.dialog', hidePrevented)
+      dialogEl.addEventListener('hidden.coreui.dialog', hidden)
+
+      dialog.show()
+      dialogEl.querySelector('button').focus()
+
+      await userEvent.keyboard('{Escape}{Escape}{Escape}')
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(dialogEl.open).toBeTrue()
+      expect(hidePrevented).toHaveBeenCalledTimes(3)
+      expect(hidden).not.toHaveBeenCalled()
+    })
+
+    it('should not bounce on a repeated Escape with keyboard = false', () => {
+      fixtureEl.innerHTML = '<dialog class="dialog dialog-instant"></dialog>'
+
+      const dialogEl = fixtureEl.querySelector('.dialog')
+      const dialog = new Dialog(dialogEl, { keyboard: false })
+      const hidePrevented = jasmine.createSpy('hidePrevented')
+      dialogEl.addEventListener('hidePrevented.coreui.dialog', hidePrevented)
+
+      dialog.show()
+
+      const keydown = new KeyboardEvent('keydown', {
+        key: 'Escape', repeat: true, bubbles: true, cancelable: true
+      })
+      dialogEl.dispatchEvent(keydown)
+
+      expect(keydown.defaultPrevented).toBeTrue()
+      expect(hidePrevented).not.toHaveBeenCalled()
+    })
+
+    it('should leave an Escape handled inside the dialog alone with keyboard = false', () => {
+      fixtureEl.innerHTML = '<dialog class="dialog dialog-instant"><input type="text"></dialog>'
+
+      const dialogEl = fixtureEl.querySelector('.dialog')
+      const dialog = new Dialog(dialogEl, { keyboard: false })
+      const hidePrevented = jasmine.createSpy('hidePrevented')
+      dialogEl.addEventListener('hidePrevented.coreui.dialog', hidePrevented)
+      dialogEl.querySelector('input').addEventListener('keydown', event => event.preventDefault())
+
+      dialog.show()
+      dialogEl.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+
+      expect(hidePrevented).not.toHaveBeenCalled()
+    })
+
+    it('should let Escape clear a search field or close a popover inside a dialog with keyboard = false', async () => {
+      fixtureEl.innerHTML = [
+        '<dialog class="dialog dialog-instant"><input type="search" value="abc">',
+        '<div popover id="pop"><button type="button">In</button></div></dialog>'
+      ].join('')
+
+      const dialogEl = fixtureEl.querySelector('.dialog')
+      const dialog = new Dialog(dialogEl, { keyboard: false })
+      const hidePrevented = jasmine.createSpy('hidePrevented')
+      dialogEl.addEventListener('hidePrevented.coreui.dialog', hidePrevented)
+      const search = dialogEl.querySelector('input')
+      const popover = dialogEl.querySelector('#pop')
+
+      dialog.show()
+      search.focus()
+      await userEvent.keyboard('{Escape}')
+
+      expect(search.value).toEqual('')
+
+      popover.showPopover()
+      popover.querySelector('button').focus()
+      await userEvent.keyboard('{Escape}')
+
+      expect(popover.matches(':popover-open')).toBeFalse()
+      expect(hidePrevented).not.toHaveBeenCalled()
+      expect(dialogEl.open).toBeTrue()
+    })
+
+    it('should let Escape clear a search field before it closes a non-modal dialog', async () => {
+      fixtureEl.innerHTML = '<dialog class="dialog dialog-instant"><input type="search" value="abc"></dialog>'
+
+      const dialogEl = fixtureEl.querySelector('.dialog')
+      const dialog = new Dialog(dialogEl, { modal: false })
+      const search = dialogEl.querySelector('input')
+      const hidden = new Promise(resolve => {
+        dialogEl.addEventListener('hidden.coreui.dialog', resolve)
+      })
+
+      dialog.show()
+      search.focus()
+      await userEvent.keyboard('{Escape}')
+
+      expect(search.value).toEqual('')
+      expect(dialogEl.open).toBeTrue()
+
+      await userEvent.keyboard('{Escape}')
+      await hidden
+
+      expect(dialogEl.open).toBeFalse()
+    })
+
+    it('should leave the Escape keydown to the browser in a modal dialog with keyboard = true', () => {
+      fixtureEl.innerHTML = '<dialog class="dialog dialog-instant"><button type="button">Inside</button></dialog>'
+
+      const dialogEl = fixtureEl.querySelector('.dialog')
+      const dialog = new Dialog(dialogEl)
+
+      dialog.show()
+
+      const keydown = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      dialogEl.querySelector('button').dispatchEvent(keydown)
+
+      expect(keydown.defaultPrevented).toBeFalse()
+      expect(dialogEl.open).toBeTrue()
+    })
+
+    it('should keep a non-modal dialog open on an Escape from a dialog nested inside it', () => {
+      fixtureEl.innerHTML = [
+        '<dialog class="dialog dialog-instant" id="outer">',
+        '  <dialog class="dialog dialog-instant" id="inner"><button type="button">Inside</button></dialog>',
+        '</dialog>'
+      ].join('')
+
+      const outerEl = fixtureEl.querySelector('#outer')
+      const outer = new Dialog(outerEl, { modal: false })
+      const hide = spyOn(outer, 'hide').and.callThrough()
+
+      outer.show()
+      outerEl.querySelector('#inner').show()
+      outerEl.querySelector('#inner button').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+
+      expect(hide).not.toHaveBeenCalled()
+      expect(outerEl.open).toBeTrue()
+    })
+
+    it('should let Escape close a dialog nested inside one with keyboard = false', async () => {
+      fixtureEl.innerHTML = [
+        '<dialog class="dialog dialog-instant" id="outer">',
+        '  <dialog class="dialog dialog-instant" id="inner"><button type="button">Inside</button></dialog>',
+        '</dialog>'
+      ].join('')
+
+      const outerEl = fixtureEl.querySelector('#outer')
+      const innerEl = fixtureEl.querySelector('#inner')
+      const outer = new Dialog(outerEl, { keyboard: false })
+      const inner = new Dialog(innerEl)
+      const outerHidePrevented = jasmine.createSpy('hidePrevented')
+      outerEl.addEventListener('hidePrevented.coreui.dialog', outerHidePrevented)
+      const innerHidden = new Promise(resolve => {
+        innerEl.addEventListener('hidden.coreui.dialog', resolve)
+      })
+
+      outer.show()
+      inner.show()
+      innerEl.querySelector('button').focus()
+
+      await userEvent.keyboard('{Escape}')
+      await innerHidden
+
+      expect(innerEl.open).toBeFalse()
+      expect(outerEl.open).toBeTrue()
+      expect(outerHidePrevented).not.toHaveBeenCalled()
     })
   })
 

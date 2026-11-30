@@ -1,5 +1,5 @@
 import {
-  closeLayersIn, getLayerAnchorFor, getLayerFocusTargetFor, handleEscape, isComposingKey, isInDescendantParts, reanchorLayer,
+  closeLayersIn, getLayerAnchorFor, getLayerFocusTargetFor, handleEscape, isComposingKey, isDialogEscape, isInDescendantParts, reanchorLayer,
   registerLayer, rememberFocusOrigin, returnFocus, settleClick, unregisterLayer
 } from '../../../src/util/layers.js'
 import { trackPress } from '../../../src/util/press.js'
@@ -1058,6 +1058,83 @@ describe('layers', () => {
       expect(isComposingKey(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true }))).toBeTrue()
       expect(isComposingKey(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 229 }))).toBeTrue()
       expect(isComposingKey(new KeyboardEvent('keydown', { key: 'Escape' }))).toBeFalse()
+    })
+  })
+
+  describe('isDialogEscape', () => {
+    const decide = (target, dialog, init = {}, before = () => {}) => {
+      let result
+      const listener = event => {
+        result = isDialogEscape(event, dialog)
+      }
+
+      dialog.addEventListener('keydown', listener)
+      const event = new KeyboardEvent('keydown', {
+        bubbles: true, cancelable: true, composed: true, key: 'Escape', ...init
+      })
+      before(event)
+      target.dispatchEvent(event)
+      dialog.removeEventListener('keydown', listener)
+      return result
+    }
+
+    it('should give the dialog an Escape that nothing inside it acts on', () => {
+      fixtureEl.innerHTML = '<dialog open><button type="button">Inside</button><input type="search"></dialog>'
+      const dialog = fixtureEl.querySelector('dialog')
+
+      expect(decide(dialog.querySelector('button'), dialog)).toBeTrue()
+      expect(decide(dialog.querySelector('input'), dialog)).toBeTrue()
+    })
+
+    it('should leave another key, a handled Escape and one that ends a composition', () => {
+      fixtureEl.innerHTML = '<dialog open><button type="button">Inside</button></dialog>'
+      const dialog = fixtureEl.querySelector('dialog')
+      const button = dialog.querySelector('button')
+
+      expect(decide(button, dialog, { key: 'Enter' })).toBeFalse()
+      expect(decide(button, dialog, {}, event => event.preventDefault())).toBeFalse()
+      expect(decide(button, dialog, { isComposing: true })).toBeFalse()
+    })
+
+    it('should leave an Escape from another dialog inside, also across a shadow root', () => {
+      fixtureEl.innerHTML = '<dialog open><dialog open><button type="button">Inner</button></dialog><div></div></dialog>'
+      const dialog = fixtureEl.querySelector('dialog')
+      const host = dialog.querySelector('div')
+      host.attachShadow({ mode: 'open' }).innerHTML = '<dialog open><button type="button">Shadow</button></dialog>'
+
+      expect(decide(dialog.querySelector('dialog button'), dialog)).toBeFalse()
+      expect(decide(host.shadowRoot.querySelector('button'), dialog)).toBeFalse()
+    })
+
+    it('should give the dialog an Escape from outside every dialog that a framework hands to it', () => {
+      fixtureEl.innerHTML = '<dialog open></dialog><div><button type="button">Portal</button></div>'
+      const dialog = fixtureEl.querySelector('dialog')
+      let result
+      const listener = event => {
+        result = isDialogEscape(event, dialog)
+      }
+
+      document.addEventListener('keydown', listener)
+      fixtureEl.querySelector('div button').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
+      document.removeEventListener('keydown', listener)
+
+      expect(result).toBeTrue()
+    })
+
+    it('should leave an Escape that clears a search field or closes a popover inside', () => {
+      fixtureEl.innerHTML = [
+        '<dialog open><input type="search" value="abc">',
+        '<div popover="manual" id="manual">Manual</div><div popover id="auto"><button type="button">In</button></div></dialog>'
+      ].join('')
+      const dialog = fixtureEl.querySelector('dialog')
+
+      expect(decide(dialog.querySelector('input'), dialog)).toBeFalse()
+
+      dialog.querySelector('#manual').showPopover()
+      expect(decide(dialog, dialog)).toBeTrue()
+
+      dialog.querySelector('#auto').showPopover()
+      expect(decide(dialog.querySelector('#auto button'), dialog)).toBeFalse()
     })
   })
 })
