@@ -2421,7 +2421,7 @@ state of each step itself. See [Stepper](/components/stepper/).
 | `.stepper-step-connector` | removed: the step draws the line |
 | `.active` on the start step's button | `aria-current="step"` on the button, or on the `li` of a step without a button |
 | horizontal by default, `.stepper-vertical` for vertical | the same, with `.stepper-vertical` on the list |
-| label beside the indicator by default, `.stepper-step.vertical` puts it under | label under the circle by default, `.stepper-inline` on the list puts it beside |
+| label beside the indicator by default, `.stepper-step.vertical` puts it under | label beside the circle by default, `.stepper-stacked` on the list puts it under; each step is as wide as its label and the lines take the free room, where v5 gave the steps equal widths |
 
 - **Steps are not clickable by default.** A step is clickable when its label
   is a `.stepper-button`; a step with only text gets a `.stepper-label` and no

@@ -55,10 +55,14 @@ $stepper-tokens: defaults(
     text-align: start;
 
     &::after {
+      position: absolute;
       inset-block-start: calc(50% + var(--#{$prefix}stepper-size) * .5 + var(--#{$prefix}stepper-track-gap));
       inset-inline-start: calc((var(--#{$prefix}stepper-size) * .5) - (var(--#{$prefix}stepper-track-size) * .5));
+      grid-area: auto;
       width: var(--#{$prefix}stepper-track-size);
+      min-width: 0;
       height: calc(100% + var(--#{$prefix}stepper-gap) - var(--#{$prefix}stepper-size) - var(--#{$prefix}stepper-track-gap) * 2);
+      margin-inline-start: 0;
     }
 
     &.align-items-start::after {
@@ -116,9 +120,7 @@ $stepper-tokens: defaults(
 
   .stepper,
   .stepper-steps {
-    display: inline-grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
+    display: flex;
     gap: var(--#{$prefix}stepper-gap);
     padding-inline-start: 0;
     list-style-type: "";
@@ -143,15 +145,19 @@ $stepper-tokens: defaults(
   .stepper-item {
     position: relative;
     display: grid;
-    grid-template-rows: var(--#{$prefix}stepper-size) auto;
-    grid-template-columns: auto;
+    flex: 1 1 auto;
+    grid-template-columns: var(--#{$prefix}stepper-size) auto 1fr;
     gap: var(--#{$prefix}stepper-text-gap);
-    align-items: start;
-    justify-items: center;
+    align-items: center;
+    justify-items: start;
     color: var(--#{$prefix}stepper-label-color);
-    text-align: center;
+    text-align: start;
     text-decoration: none;
     counter-increment: stepper;
+
+    &:last-child {
+      flex-grow: 0;
+    }
 
     // The counter
     &::before {
@@ -179,11 +185,12 @@ $stepper-tokens: defaults(
 
     // Connecting lines
     &::after {
-      position: absolute;
-      inset-block-start: calc((var(--#{$prefix}stepper-size) * .5) - (var(--#{$prefix}stepper-track-size) * .5));
-      inset-inline-start: calc(50% + var(--#{$prefix}stepper-size) * .5 + var(--#{$prefix}stepper-track-gap));
-      width: calc(100% + var(--#{$prefix}stepper-gap) - var(--#{$prefix}stepper-size) - var(--#{$prefix}stepper-track-gap) * 2);
+      grid-row: 1;
+      grid-column: 3;
+      justify-self: stretch;
+      min-width: var(--#{$prefix}stepper-gap);
       height: var(--#{$prefix}stepper-track-size);
+      margin-inline-start: var(--#{$prefix}stepper-track-gap);
       pointer-events: none;
       content: "";
       background-color: var(--#{$prefix}stepper-bg);
@@ -239,17 +246,18 @@ $stepper-tokens: defaults(
   .stepper-label {
     position: relative;
     display: flex;
-    grid-row: 1 / -1;
-    grid-column: 1 / -1;
-    align-items: start;
+    grid-row: 1;
+    grid-column: 1 / 3;
+    align-items: center;
     align-self: stretch;
-    justify-content: center;
+    justify-content: start;
     justify-self: stretch;
     min-height: var(--#{$prefix}stepper-size);
-    padding: calc(var(--#{$prefix}stepper-size) + var(--#{$prefix}stepper-text-gap)) 0 0;
+    padding: 0;
+    padding-inline-start: calc(var(--#{$prefix}stepper-size) + var(--#{$prefix}stepper-text-gap));
     font: inherit;
     color: inherit;
-    text-align: center;
+    text-align: start;
   }
 
   .stepper-button {
@@ -268,6 +276,7 @@ $stepper-tokens: defaults(
 
   .stepper-label {
     display: block;
+    padding-block: calc((var(--#{$prefix}stepper-size) - 1lh) * .5);
 
     &:focus {
       outline: 0;
@@ -285,13 +294,14 @@ $stepper-tokens: defaults(
 
   .stepper-indicator {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: calc(50% - var(--#{$prefix}stepper-size) * .5);
+    inset-block-start: 50%;
+    inset-inline-start: 0;
     z-index: 2;
     display: grid;
     place-items: center;
     width: var(--#{$prefix}stepper-size);
     height: var(--#{$prefix}stepper-size);
+    margin-block-start: calc(var(--#{$prefix}stepper-size) * -.5);
     color: var(--#{$prefix}stepper-color);
     pointer-events: none;
   }
@@ -310,70 +320,63 @@ $stepper-tokens: defaults(
 
   .stepper-item.complete > :is(.stepper-button, .stepper-label)::before {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: calc(50% - var(--#{$prefix}stepper-size) * .5);
+    inset-block-start: 50%;
+    inset-inline-start: 0;
     z-index: 2;
     width: var(--#{$prefix}stepper-size);
     height: var(--#{$prefix}stepper-size);
+    margin-block-start: calc(var(--#{$prefix}stepper-size) * -.5);
     pointer-events: none;
     content: "";
     background-color: var(--#{$prefix}theme-contrast, var(--#{$prefix}stepper-active-color));
     mask: var(--#{$prefix}stepper-complete-icon) center / var(--#{$prefix}stepper-complete-icon-size) no-repeat;
   }
 
-  .stepper-vertical {
-    @include stepper-vertical();
-  }
-
-  // scss-docs-start stepper-inline
-  .stepper-inline {
-    display: flex;
-    gap: var(--#{$prefix}stepper-gap);
+  // scss-docs-start stepper-stacked
+  .stepper-stacked {
+    display: inline-grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
 
     .stepper-item {
-      flex: 1 1 0;
-      grid-template-rows: auto;
-      grid-template-columns: var(--#{$prefix}stepper-size) auto 1fr;
-      align-items: center;
-      justify-items: start;
-      text-align: start;
-
-      &:last-child {
-        flex: 0 0 auto;
-      }
+      grid-template-rows: var(--#{$prefix}stepper-size) auto;
+      grid-template-columns: auto;
+      align-items: start;
+      justify-items: center;
+      text-align: center;
 
       &::after {
-        position: static;
-        grid-row: 1;
-        grid-column: 3;
-        align-self: center;
-        justify-self: stretch;
-        width: auto;
-        min-width: var(--#{$prefix}stepper-gap);
-        height: var(--#{$prefix}stepper-track-size);
-        margin-inline-start: var(--#{$prefix}stepper-track-gap);
+        position: absolute;
+        inset-block-start: calc((var(--#{$prefix}stepper-size) * .5) - (var(--#{$prefix}stepper-track-size) * .5));
+        inset-inline-start: calc(50% + var(--#{$prefix}stepper-size) * .5 + var(--#{$prefix}stepper-track-gap));
+        width: calc(100% + var(--#{$prefix}stepper-gap) - var(--#{$prefix}stepper-size) - var(--#{$prefix}stepper-track-gap) * 2);
+        min-width: 0;
+        margin-inline-start: 0;
       }
     }
 
     .stepper-button,
     .stepper-label {
-      grid-row: 1;
-      grid-column: 1 / 3;
-      align-items: center;
-      justify-content: start;
-      padding: 0;
-      padding-inline-start: calc(var(--#{$prefix}stepper-size) + var(--#{$prefix}stepper-text-gap));
-      text-align: start;
+      grid-row: 1 / -1;
+      grid-column: 1 / -1;
+      align-items: start;
+      justify-content: center;
+      padding: calc(var(--#{$prefix}stepper-size) + var(--#{$prefix}stepper-text-gap)) 0 0;
+      text-align: center;
     }
 
     .stepper-indicator,
     .stepper-item.complete > :is(.stepper-button, .stepper-label)::before {
-      inset-block-start: 50%;
-      inset-inline-start: 0;
-      margin-block-start: calc(var(--#{$prefix}stepper-size) * -.5);
+      inset-block-start: 0;
+      inset-inline-start: calc(50% - var(--#{$prefix}stepper-size) * .5);
+      margin-block-start: 0;
     }
   }
-  // scss-docs-end stepper-inline
+  // scss-docs-end stepper-stacked
+
+  .stepper-vertical {
+    @include stepper-vertical();
+  }
 
   // scss-docs-start stepper-overflow
   .stepper-overflow {

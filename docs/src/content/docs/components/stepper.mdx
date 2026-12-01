@@ -18,8 +18,8 @@ The stepper shows where the user is in a sequence of steps. Use it on its own as
 
 ## How it works
 
-- The stepper is built with CSS Grid on an `<ol>`. Each `.stepper-item` draws its number in a circle and the line to the next step, so the markup holds only the labels.
-- Steps sit in a row by default, each label under its circle. `.stepper-vertical` on the list stacks them, and `.stepper-inline` puts each label beside its circle.
+- The stepper is an `<ol>`. Each `.stepper-item` draws its number in a circle and the line to the next step, so the markup holds only the labels.
+- Steps sit in a row by default, each label beside its circle and the line after the label. `.stepper-vertical` on the list puts the steps in a column, and `.stepper-stacked` puts each label under its circle.
 - `.active` fills the circle of a step and colors the line between two `.active` steps.
 - With the plugin, the stepper is a `.stepper` element that holds a `.stepper-steps` list, and the plugin writes the state of every step: `.complete` (a check mark) on the steps before the current one, `.active` on those and the current one, and `aria-current="step"` on the current one.
 - The stepper is a navigation. It does not validate forms: it asks your page before each step forward through the [`beforeStepChange`](#checking-a-step-before-moving-on) option.
@@ -39,7 +39,7 @@ A list of steps, without JavaScript. Mark the steps the user reached with `.acti
 
 ### Vertical
 
-Add `.stepper-vertical` to the list to stack the steps, with each label beside its circle.
+Add `.stepper-vertical` to the list to put the steps in a column, with each label beside its circle.
 
 <Example code={`<ol class="stepper stepper-vertical">
     <li class="stepper-item active">Create account</li>
@@ -133,15 +133,15 @@ A step can hold more than a label, such as a description or a badge. In a vertic
 
 ### Alignment
 
-The stepper is an inline grid, so [text alignment utilities](/utilities/text-alignment/) on its parent align it. `.w-100` stretches the steps over the full width.
+A stepper fills the width of its parent. With `.stepper-stacked` it is an inline grid as wide as its steps, so [text alignment utilities](/utilities/text-alignment/) on its parent align it, and `.w-100` stretches the steps over the full width.
 
-<Example class="text-center" code={`<ol class="stepper">
+<Example class="text-center" code={`<ol class="stepper stepper-stacked">
     <li class="stepper-item active" aria-current="step">Create account</li>
     <li class="stepper-item">Update profile</li>
     <li class="stepper-item">Finish</li>
   </ol>`} />
 
-<Example code={`<ol class="stepper w-100">
+<Example code={`<ol class="stepper stepper-stacked w-100">
     <li class="stepper-item active" aria-current="step">Create account</li>
     <li class="stepper-item">Update profile</li>
     <li class="stepper-item">Finish</li>
@@ -221,12 +221,12 @@ Put the label of each step in a `.stepper-button`. In linear mode the user can o
     </div>
   </div>`} />
 
-### Inline labels
+### Labels under the circles
 
-Add `.stepper-inline` to the list to put each label beside its circle, with the line after the label.
+Add `.stepper-stacked` to the list to put each label under its circle, with the line between the circles.
 
 <Example pro code={`<div class="stepper" data-coreui-stepper>
-    <ol class="stepper-steps stepper-inline" aria-label="Checkout">
+    <ol class="stepper-steps stepper-stacked" aria-label="Checkout">
       <li class="stepper-item"><button type="button" class="stepper-button">Account</button></li>
       <li class="stepper-item"><button type="button" class="stepper-button" aria-current="step">Shipping</button></li>
       <li class="stepper-item"><button type="button" class="stepper-button">Payment</button></li>

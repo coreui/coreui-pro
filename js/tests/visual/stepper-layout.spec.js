@@ -1,5 +1,6 @@
 // eslint-disable-next-line import/no-unassigned-import
 import '../../../scss/coreui.scss'
+import { page } from 'vitest/browser'
 import Stepper from '../../src/stepper.js'
 
 describe('Stepper layout with the stylesheet', () => {
@@ -48,8 +49,48 @@ describe('Stepper layout with the stylesheet', () => {
     }
   }
 
-  it('should start a horizontal line after the circle and end it before the next one', () => {
-    mount(plugin(''))
+  const linePixels = async item => {
+    const list = item.parentElement
+    list.style.setProperty('--cui-stepper-transition', 'none')
+    list.style.setProperty('--cui-stepper-bg', 'rgb(255, 0, 0)')
+    const image = new Image()
+    image.src = `data:image/png;base64,${await page.screenshot({ element: list, save: false })}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    const context = canvas.getContext('2d')
+    context.drawImage(image, 0, 0)
+    const { data } = context.getImageData(0, 0, image.width, image.height)
+    const listRect = list.getBoundingClientRect()
+    const scale = image.width / listRect.width
+    const columns = new Set()
+    const rows = new Set()
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index] > 200 && data[index + 1] < 60 && data[index + 2] < 60) {
+        columns.add((index / 4) % image.width)
+        rows.add(Math.floor((index / 4) / image.width))
+      }
+    }
+
+    const itemRect = item.getBoundingClientRect()
+    const offset = itemRect.left - listRect.left
+    const left = Math.min(...columns)
+    let right = left
+    while (columns.has(right + 1)) {
+      right++
+    }
+
+    return {
+      left: (left / scale) - offset,
+      right: ((right + 1) / scale) - offset,
+      top: (Math.min(...rows) / scale) - (itemRect.top - listRect.top),
+      bottom: ((Math.max(...rows) + 1) / scale) - (itemRect.top - listRect.top)
+    }
+  }
+
+  it('should put the label under the circle with .stepper-stacked and start the line after the circle', async () => {
+    mount(plugin('stepper-stacked', { current: 1 }))
     stepper = new Stepper(container.querySelector('.stepper'))
     const [first, second] = container.querySelectorAll('.stepper-item')
     const { rect, size } = circle(first)
@@ -58,9 +99,22 @@ describe('Stepper layout with the stylesheet', () => {
 
     const trackGap = Number.parseFloat(getComputedStyle(first).getPropertyValue('--cui-stepper-track-gap')) * 16
 
+    const range = document.createRange()
+    range.selectNodeContents(first.querySelector('.stepper-button'))
+
+    expect(range.getBoundingClientRect().top).toBeGreaterThanOrEqual(rect.top + size)
+    expect(line.top).toBeCloseTo((size - line.height) / 2, 0)
+    const pixels = await linePixels(first)
+
     expect(trackGap).toBeGreaterThan(0)
-    expect(rect.left + line.left).toBeCloseTo(rect.left + ((rect.width + size) / 2) + trackGap, 0)
+    expect(pixels.left).toBeCloseTo(((rect.width + size) / 2) + trackGap, 0)
     expect(rect.left + line.left + line.width).toBeCloseTo(nextLeft - trackGap, 0)
+  })
+
+  it('should not draw a line over the next circle in .stepper-stacked when the labels are narrower than the circles', () => {
+    mount('<ol class="stepper stepper-stacked"><li class="stepper-item">A</li><li class="stepper-item">B</li><li class="stepper-item">C</li></ol>')
+
+    expect(lineBox(container.querySelector('.stepper-item')).width).toBeCloseTo(0, 0)
   })
 
   it('should put the steps in a row by default and in a column with .stepper-vertical', () => {
@@ -76,6 +130,25 @@ describe('Stepper layout with the stylesheet', () => {
     const textGap = Number.parseFloat(getComputedStyle(top).columnGap)
 
     expect(range.getBoundingClientRect().left).toBeCloseTo(top.getBoundingClientRect().left + circle(top).size + textGap, 0)
+  })
+
+  it('should draw a vertical line as wide as the track in the middle of the circle, also beside an open step content', async () => {
+    mount([
+      '<div class="stepper"><ol class="stepper-steps stepper-vertical">',
+      '<li class="stepper-item"><button type="button" class="stepper-button" aria-current="step">One</button><div class="stepper-step-content"><p>Body</p><p>Body</p></div></li>',
+      '<li class="stepper-item"><button type="button" class="stepper-button">Two</button></li>',
+      '</ol></div>'
+    ].join(''))
+    stepper = new Stepper(container.querySelector('.stepper'))
+    const [first] = container.querySelectorAll('.stepper-item')
+    const { size } = circle(first)
+    const track = Number.parseFloat(getComputedStyle(first).getPropertyValue('--cui-stepper-track-size')) * 16
+    const line = await linePixels(first)
+
+    expect(first.querySelector('.stepper-step-content')).toHaveClass('show')
+    expect(track).toBeGreaterThan(0)
+    expect(line.left).toBeCloseTo((size - track) / 2, 0)
+    expect(line.right - line.left).toBeCloseTo(track, 0)
   })
 
   it('should start a vertical line under the circle, also with align-items-start', () => {
@@ -123,16 +196,27 @@ describe('Stepper layout with the stylesheet', () => {
     expect(Number.parseFloat(getComputedStyle(button, '::before').top)).toBeCloseTo(0, 0)
   })
 
-  it('should not stretch a step of .stepper-inline to make room for a vertical line', () => {
-    mount(plugin('stepper-inline'))
+  it('should size each step to its label and give the extra room to the lines', () => {
+    mount('<ol class="stepper"><li class="stepper-item">A</li><li class="stepper-item">Confirm your email address</li><li class="stepper-item">B</li></ol>', 520)
+    const [first, second] = container.querySelectorAll('.stepper-item')
+    const range = document.createRange()
+    range.selectNodeContents(second)
+    const line = item => Number.parseFloat(getComputedStyle(item, '::after').width)
+
+    expect(range.getClientRects()).toHaveSize(1)
+    expect(line(first)).toBeCloseTo(line(second), 0)
+  })
+
+  it('should not stretch a step to make room for a vertical line', () => {
+    mount(plugin(''))
     stepper = new Stepper(container.querySelector('.stepper'))
     const [first] = container.querySelectorAll('.stepper-item')
 
     expect(first.getBoundingClientRect().height).toBeCloseTo(circle(first).size, 0)
   })
 
-  it('should put the label beside the circle and the line after the label in .stepper-inline', () => {
-    mount(plugin('stepper-inline'))
+  it('should put the label beside the circle and the line after the label by default', async () => {
+    mount(plugin('', { current: 1 }))
     stepper = new Stepper(container.querySelector('.stepper'))
     const [first] = container.querySelectorAll('.stepper-item')
     const button = first.querySelector('.stepper-button')
@@ -143,13 +227,60 @@ describe('Stepper layout with the stylesheet', () => {
 
     expect(text.left).toBeGreaterThanOrEqual(rect.left + size)
     expect(Math.abs((text.top + (text.height / 2)) - (rect.top + (size / 2)))).toBeLessThan(4)
-    const itemStyle = getComputedStyle(first)
-    const [, labelColumn] = itemStyle.gridTemplateColumns.split(' ').map(Number.parseFloat)
-    const columnGap = Number.parseFloat(itemStyle.columnGap)
-    const lineStart = rect.left + size + columnGap + labelColumn + columnGap + Number.parseFloat(getComputedStyle(first, '::after').marginInlineStart)
+    const style = getComputedStyle(first)
+    const rem = name => Number.parseFloat(style.getPropertyValue(name)) * 16
+    const line = await linePixels(first)
 
-    expect(getComputedStyle(first, '::after').gridColumnStart).toBe('3')
-    expect(lineStart).toBeGreaterThan(text.right)
+    expect(line.left).toBeCloseTo(text.right - rect.left + Number.parseFloat(style.columnGap) + rem('--cui-stepper-track-gap'), 0)
+    expect((line.top + line.bottom) / 2).toBeCloseTo(size / 2, 0)
+    expect(line.bottom - line.top).toBeCloseTo(rem('--cui-stepper-track-size'), 0)
+  })
+
+  it('should center the label of a step without a button on its circle', () => {
+    mount(plugin('', { buttons: false }))
+    stepper = new Stepper(container.querySelector('.stepper'))
+    const [first] = container.querySelectorAll('.stepper-item')
+    const range = document.createRange()
+    range.selectNodeContents(first.querySelector('.stepper-label'))
+    const text = range.getClientRects()[0]
+    const { rect, size } = circle(first)
+
+    expect(text.top + (text.height / 2)).toBeCloseTo(rect.top + (size / 2), 0)
+  })
+
+  it('should keep the line at least as long as the stepper gap and end the last step at the end of the row', () => {
+    mount('<ol class="stepper"><li class="stepper-item">Create account</li><li class="stepper-item">Confirm email</li><li class="stepper-item">Finish</li></ol>', 360)
+    const list = container.querySelector('.stepper')
+    const items = [...list.querySelectorAll('.stepper-item')]
+    const gap = Number.parseFloat(getComputedStyle(items[0]).getPropertyValue('--cui-stepper-gap')) * 16
+
+    expect(Number.parseFloat(getComputedStyle(items[0], '::after').width)).toBeGreaterThanOrEqual(gap - 0.5)
+    container.style.width = '900px'
+    const range = document.createRange()
+    range.selectNodeContents(items.at(-1))
+
+    expect(list.getBoundingClientRect().right - range.getBoundingClientRect().right).toBeLessThanOrEqual(Number.parseFloat(getComputedStyle(items.at(-1)).columnGap) + 0.5)
+  })
+
+  it('should wrap the last label too when the row runs out of room', () => {
+    mount('<ol class="stepper"><li class="stepper-item">Billing</li><li class="stepper-item">Shipping</li><li class="stepper-item">Confirm your email address</li></ol>', 320)
+    const range = document.createRange()
+    range.selectNodeContents(container.querySelectorAll('.stepper-item')[2])
+
+    expect(range.getClientRects().length).toBeGreaterThan(1)
+  })
+
+  it('should scroll a stepper in .stepper-overflow instead of wrapping its labels', () => {
+    mount('<div class="stepper-overflow"><ol class="stepper"><li class="stepper-item">Create account</li><li class="stepper-item">Verify email address</li><li class="stepper-item">Complete profile setup</li></ol></div>', 320)
+    const overflow = container.querySelector('.stepper-overflow')
+
+    expect(overflow.scrollWidth).toBeGreaterThan(overflow.clientWidth)
+    for (const item of overflow.querySelectorAll('.stepper-item')) {
+      const range = document.createRange()
+      range.selectNodeContents(item)
+
+      expect(range.getClientRects()).toHaveSize(1)
+    }
   })
 
   it('should fill reached upstream steps and color the line only between consecutive .active steps', () => {
@@ -212,7 +343,7 @@ describe('Stepper layout with the stylesheet', () => {
 
   it('should read aria-orientation of the tab list from its layout', () => {
     const panes = '<div class="stepper-content"><div class="stepper-pane">One</div><div class="stepper-pane">Two</div><div class="stepper-pane">Three</div></div></div>'
-    mount(['', 'stepper-vertical', 'stepper-inline'].map(listClass => plugin(listClass).replace('</ol></div>', `</ol>${panes}`)).join(''))
+    mount(['', 'stepper-vertical', 'stepper-stacked'].map(listClass => plugin(listClass).replace('</ol></div>', `</ol>${panes}`)).join(''))
     const steppers = [...container.querySelectorAll('.stepper')].map(element => new Stepper(element))
     const orientation = [...container.querySelectorAll('.stepper-steps')].map(list => list.getAttribute('aria-orientation'))
 
