@@ -3561,8 +3561,10 @@ describe('Menu', () => {
       target.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Tab', shiftKey }))
     }
 
+    const menuMarkup = nestedMarkup.replace('<div class="menu">', '<div class="menu" role="menu">')
+
     it('should announce every submenu trigger as a menu popup before it opens', () => {
-      fixtureEl.innerHTML = nestedMarkup
+      fixtureEl.innerHTML = menuMarkup
 
       const trigger = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
       const levelOne = fixtureEl.querySelector('#l1')
@@ -3580,7 +3582,7 @@ describe('Menu', () => {
     })
 
     it('should leave a submenu wrapper without a nested menu alone and write the expanded state itself', () => {
-      fixtureEl.innerHTML = nestedMarkup.replace('<a id="root"', '<div class="submenu"><button id="lone" class="menu-item" type="button">Lone</button></div><a id="root"').replace('<button id="l2" class="menu-item" type="button">', '<button id="l2" class="menu-item" type="button" aria-expanded="true">')
+      fixtureEl.innerHTML = menuMarkup.replace('<a id="root"', '<div class="submenu"><button id="lone" class="menu-item" type="button">Lone</button></div><a id="root"').replace('<button id="l2" class="menu-item" type="button">', '<button id="l2" class="menu-item" type="button" aria-expanded="true">')
 
       // eslint-disable-next-line no-new
       new Menu(fixtureEl.querySelector('[data-coreui-toggle="menu"]'))
@@ -3590,7 +3592,7 @@ describe('Menu', () => {
     })
 
     it('should keep the menu popup value when a submenu opens and closes', () => {
-      fixtureEl.innerHTML = nestedMarkup
+      fixtureEl.innerHTML = menuMarkup
 
       const trigger = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
       const levelOne = fixtureEl.querySelector('#l1')
@@ -3603,6 +3605,29 @@ describe('Menu', () => {
 
       levelOne.click()
       expect(levelOne.getAttribute('aria-haspopup')).toEqual('menu')
+      expect(levelOne.getAttribute('aria-expanded')).toEqual('false')
+    })
+
+    it('should write only the expanded state on submenu triggers of a panel without role="menu"', () => {
+      fixtureEl.innerHTML = nestedMarkup
+
+      const trigger = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+      const levelOne = fixtureEl.querySelector('#l1')
+      const levelTwo = fixtureEl.querySelector('#l2')
+      const instance = new Menu(trigger)
+
+      for (const submenuTrigger of [levelOne, levelTwo]) {
+        expect(submenuTrigger.hasAttribute('aria-haspopup')).toBeFalse()
+        expect(submenuTrigger.getAttribute('aria-expanded')).toEqual('false')
+      }
+
+      instance.show()
+      levelOne.click()
+      expect(levelOne.hasAttribute('aria-haspopup')).toBeFalse()
+      expect(levelOne.getAttribute('aria-expanded')).toEqual('true')
+
+      levelOne.click()
+      expect(levelOne.hasAttribute('aria-haspopup')).toBeFalse()
       expect(levelOne.getAttribute('aria-expanded')).toEqual('false')
     })
 

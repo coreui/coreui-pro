@@ -1144,7 +1144,10 @@ class Menu extends BaseComponent {
         continue
       }
 
-      trigger.setAttribute('aria-haspopup', 'menu')
+      if (this._isMenu) {
+        trigger.setAttribute('aria-haspopup', 'menu')
+      }
+
       trigger.setAttribute('aria-expanded', String(this._openSubmenus.has(submenu)))
     }
   }
@@ -1163,7 +1166,10 @@ class Menu extends BaseComponent {
     }
 
     trigger.setAttribute('aria-expanded', 'true')
-    trigger.setAttribute('aria-haspopup', 'menu')
+
+    if (this._isMenu) {
+      trigger.setAttribute('aria-haspopup', 'menu')
+    }
 
     if (stacked) {
       this._scrollPositions.set(submenu, this._menu.scrollTop)
