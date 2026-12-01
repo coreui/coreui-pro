@@ -3543,6 +3543,12 @@ field behind that kept submitting.
   matched from outside at all: the value it pairs with, `--cui-nav-link-padding-y`,
   is declared on `.navbar-nav`, which is `.navbar-text`'s sibling and therefore
   invisible to it. Both are declared on `.navbar` now, at their current values.
+- **`.navbar-nav-scroll` reads `--cui-navbar-nav-scroll-height`.** The old
+  `--cui-scroll-height` had no component prefix and was never declared, only read.
+  The new token is declared on `.navbar-nav-scroll` with
+  `var(--cui-scroll-height, 75vh)` as its value, so an inline
+  `--cui-scroll-height` on that element still works until v7; rename it when you
+  touch the markup.
 - **An expanded navbar flattens a `.drawer`, not just an `.offcanvas`.** The
   reset that turns the collapsed panel back into an inline nav named `.offcanvas`
   only, so a `.drawer` inside a `.navbar-expand-*` stayed a fixed side panel over
