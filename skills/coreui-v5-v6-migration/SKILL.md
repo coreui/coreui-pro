@@ -168,12 +168,13 @@ The `dark` and `light` theme colors are gone. Rename `-dark` to `-inverse` and `
 | `.link-offset-{n}`, `.link-offset-{n}-hover` | `.underline-offset-{n}`, `.underline-offset-{n}-hover` |
 | `.link-underline-{color}` | `.underline-{color}` |
 | `.link-underline-opacity-{n}`, `-hover` | `.underline-opacity-{n}`, `.underline-opacity-{n}-hover` (steps of ten; for `25` and `75` pick the step on either side, `0` has no counterpart) |
-| `.link-body-emphasis` | `.text-body-emphasis` |
+| `.link-body-emphasis` | `.fg-emphasis-inverse` |
 | `.text-muted` | `.fg-2` |
-| `.text-high-emphasis`, `.text-medium-emphasis`, `.text-disabled` | `.text-body`, `.fg-2`, `.fg-3` |
+| `.text-high-emphasis`, `.text-medium-emphasis`, `.text-disabled` | `.fg-body`, `.fg-2`, `.fg-3` |
 | `.text-black-50`, `.text-white-50` | `.fg-black.fg-opacity-50`, `.fg-white.fg-opacity-50` |
 | `.bg-body-secondary`, `.bg-body-tertiary` | `.bg-3`, `.bg-2` (old names deprecated) |
 | `.text-body-secondary`, `.text-body-tertiary` | `.fg-2`, `.fg-3` (old names deprecated) |
+| `.text-body-emphasis` | `.fg-emphasis-inverse` (old name deprecated) |
 | `.text-{color}`, `.text-{color}-emphasis` | `.fg-{color}`, `.fg-emphasis-{color}` (old names deprecated) |
 | `.bg-{color}-subtle`, `.border-{color}-subtle` | `.bg-subtle-{color}`, `.border-subtle-{color}` (old names deprecated) |
 | `.text-opacity-{n}`, `.link-opacity-{n}` | `.fg-opacity-{n}`, `.link-{n}` with `n` in steps of 10 (old names deprecated) |
