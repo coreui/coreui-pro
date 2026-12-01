@@ -843,6 +843,97 @@ describe('Sidebar', () => {
       expect(Sidebar.getInstance('#first')).toBeInstanceOf(Sidebar)
       expect(Sidebar.getInstance('#second')).toBeInstanceOf(Sidebar)
     })
+
+    it('should open the targeted sidebar modally on mobile and return the focus to the trigger', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#sidebar">Open</button>',
+        `<dialog class="sidebar" id="sidebar" style="${MOBILE}"><button type="button">Close</button></dialog>`
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('[data-coreui-toggle="sidebar"]')
+      const shown = eventWithin(sidebarEl, 'shown.coreui.sidebar')
+
+      document.activeElement?.blur()
+      trigger.click()
+
+      expect(await shown).toBeTrue()
+      expect(sidebarEl.matches(':modal')).toBeTrue()
+      expect(sidebarEl.contains(document.activeElement)).toBeTrue()
+
+      await Sidebar.getInstance(sidebarEl).hide()
+
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('should toggle the hide class of the targeted sidebar on desktop', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#sidebar">Toggle</button>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('[data-coreui-toggle="sidebar"]')
+      const hidden = eventWithin(sidebarEl, 'hidden.coreui.sidebar')
+
+      trigger.click()
+
+      expect(await hidden).toBeTrue()
+      expect(sidebarEl.classList.contains('hide')).toBeTrue()
+      expect(sidebarEl.open).toBeFalse()
+
+      const shown = eventWithin(sidebarEl, 'shown.coreui.sidebar')
+
+      trigger.click()
+
+      expect(await shown).toBeTrue()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+    })
+
+    it('should prevent the default of a link trigger', () => {
+      fixtureEl.innerHTML = [
+        '<a href="#sidebar" data-coreui-toggle="sidebar">Toggle</a>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const trigger = fixtureEl.querySelector('a')
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+
+      trigger.dispatchEvent(event)
+
+      expect(event.defaultPrevented).toBeTrue()
+    })
+
+    it('should ignore a disabled trigger', () => {
+      fixtureEl.innerHTML = [
+        '<a href="#sidebar" class="disabled" data-coreui-toggle="sidebar">Toggle</a>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const spyToggle = spyOn(Sidebar.prototype, 'toggle')
+
+      fixtureEl.querySelector('a').click()
+
+      expect(spyToggle).not.toHaveBeenCalled()
+    })
+
+    it('should toggle from a click on an element inside the trigger', () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#sidebar"><span>Toggle</span></button>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const trigger = fixtureEl.querySelector('button')
+      const spyToggle = spyOn(Sidebar.prototype, 'toggle')
+
+      fixtureEl.querySelector('span').click()
+
+      expect(spyToggle).toHaveBeenCalledWith(trigger)
+    })
+
+    it('should ignore a trigger without a target', () => {
+      fixtureEl.innerHTML = '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#missing">Toggle</button>'
+      const spyToggle = spyOn(Sidebar.prototype, 'toggle')
+
+      fixtureEl.querySelector('button').click()
+
+      expect(spyToggle).not.toHaveBeenCalled()
+    })
   })
 
   describe('edge cases', () => {

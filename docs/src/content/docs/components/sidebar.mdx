@@ -14,7 +14,7 @@ import { getData } from '@coreui/astro-docs/data'
 
 Here's what you need to know before getting started with the sidebar:
 
-- Sidebar is a `<dialog class="sidebar">`. Below the `lg` breakpoint it is closed by default and opens over the page as a modal dialog: focus moves inside, the rest of the page is inert, Escape and a click on the backdrop close it, and focus returns to the control that opened it. Open it with `show()` or `toggle()`; it closes with `hide()`, its close button or a link in its navigation.
+- Sidebar is a `<dialog class="sidebar">`. Below the `lg` breakpoint it is closed by default and opens over the page as a modal dialog: focus moves inside, the rest of the page is inert, Escape and a click on the backdrop close it, and focus returns to the control that opened it. Open it with a button carrying `data-coreui-toggle="sidebar"` and `data-coreui-target`, or with `show()` or `toggle()`; it closes with `hide()`, its close button or a link in its navigation.
 - From `lg` up the sidebar sits in the page layout and is shown by default. Add `.hide` to the `.sidebar` to start it hidden; `show()`, `hide()` and `toggle()` show and hide it there.
 - Put a close button with `data-coreui-close="sidebar"` in the header for the mobile dialog; with the rest of the page inert, it is how a screen reader user leaves the sidebar.
 - Wrap `.sidebar-nav` in `<nav class="d-contents" aria-label="…">`, so the navigation is a named landmark in both layouts; `.d-contents` keeps the list in the sidebar's column, where it scrolls.
@@ -35,7 +35,8 @@ Sidebar come with built-in support for a handful of sub-components. Choose from 
 
 Below is a more complete sidebar example shown by default on desktop devices. It combines several optional features in a single demo, including narrow visibility helpers, tree navigation, nested groups, a custom group indicator, badges, and a footer menu.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar border-end h-100" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end h-100" id="sidebarExample" aria-label="Sidebar">
     <div class="sidebar-header position-relative">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" class="d-sidebar-narrow-none" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -188,7 +189,8 @@ Add the `.sidebar-narrow` class to make the sidebar narrow.
 
 Use `.d-sidebar-narrow` to show content only in the narrow state and `.d-sidebar-narrow-none` to hide content in the narrow state. They supersede the brand-specific helpers `.sidebar-brand-full`, `.sidebar-brand-narrow` and `.d-narrow-none`, which are deprecated but still work — prefer the `.d-sidebar-narrow*` names in new markup.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar sidebar-narrow border-end" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarNarrowExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-narrow border-end" id="sidebarNarrowExample" aria-label="Sidebar">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Signet" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 102 115">
@@ -198,6 +200,7 @@ Use `.d-sidebar-narrow` to show content only in the narrow state and `.d-sidebar
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav">
@@ -231,7 +234,8 @@ Add the `.sidebar-narrow-unfoldable` class to make the sidebar narrow with unfol
 
 Use `.d-sidebar-narrow-unfoldable` and `.d-sidebar-narrow-unfoldable-none` to control content visibility for unfoldable sidebars.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar sidebar-narrow-unfoldable border-end" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarUnfoldableExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-narrow-unfoldable border-end" id="sidebarUnfoldableExample" aria-label="Sidebar">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" class="d-sidebar-narrow-none" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -251,6 +255,7 @@ Use `.d-sidebar-narrow-unfoldable` and `.d-sidebar-narrow-unfoldable-none` to co
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav">
@@ -310,7 +315,11 @@ Use the sidebar visibility helpers to swap content between regular, narrow, and 
 
 The default width is `--cui-sidebar-width`. Add `.sidebar-sm`, `.sidebar-lg` or `.sidebar-xl` for the other widths from the `$sidebar-widths` map; each class also sets the space the sidebar reserves for the content next to it, so the layout follows the width.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar sidebar-lg border-end" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarSizeExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-lg border-end" id="sidebarSizeExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav" data-coreui-navigation>
         <li class="nav-item">
@@ -366,7 +375,11 @@ Add `.compact` to `.sidebar-nav` to reduce the vertical padding of links across 
 
 Use `.compact` on `.sidebar-nav` to make the entire navigation denser, or on `.nav-group-items` to compact only a nested section.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar border-end" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarCompactExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarCompactExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav compact">
         <li class="nav-title">Compact nav</li>
@@ -401,7 +414,11 @@ Use `.compact` on `.sidebar-nav` to make the entire navigation denser, or on `.n
 
 Add the `.sidebar-nav-tree` class to `.sidebar-nav` to render nested groups as a tree. Nested `.nav-group-items` get connector lines automatically, making deeper navigation levels easier to scan.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar border-end" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarTreeExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarTreeExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav sidebar-nav-tree" data-coreui-navigation>
         <li class="nav-item nav-group show">
@@ -441,7 +458,11 @@ Add the `.sidebar-nav-tree` class to `.sidebar-nav` to render nested groups as a
 
 By default, `.nav-group-toggle` renders its own indicator with a pseudo-element. No additional markup is required.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar border-end" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarIndicatorExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarIndicatorExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav" data-coreui-navigation>
         <li class="nav-item nav-group show">
@@ -467,7 +488,11 @@ To replace the default indicator, add a `.nav-group-toggle-indicator` element in
 
 Use `.show` and `.hide` inside `.nav-group-toggle-indicator` to control which icon is visible when the group is expanded or collapsed.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar border-end" aria-label="Sidebar">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarCustomIndicatorExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarCustomIndicatorExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav" data-coreui-navigation>
         <li class="nav-item nav-group show">
@@ -512,7 +537,8 @@ Use `.show` and `.hide` inside `.nav-group-toggle-indicator` to control which ic
 
 A sidebar follows the page's color scheme. `.sidebar-dark` and `.sidebar-light` pin it to one scheme whatever the page uses — the same switch as `data-coreui-theme="dark"` or `"light"` on the element — so a dark navigation column can sit on a light page.
 
-<Example class="p-0 rounded-bottom-0 overflow-hidden" code={`<dialog class="sidebar sidebar-dark border-end" aria-label="Sidebar">
+<Example class="p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarDarkExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-dark border-end" id="sidebarDarkExample" aria-label="Sidebar">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -526,6 +552,7 @@ A sidebar follows the page's color scheme. `.sidebar-dark` and `.sidebar-light` 
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav">
@@ -571,7 +598,7 @@ A sidebar follows the page's color scheme. `.sidebar-dark` and `.sidebar-light` 
       </ul>
     </nav>
     <div class="sidebar-footer border-top d-flex">
-      <button class="sidebar-toggler" type="button" aria-label="Toggle the narrow sidebar"></button>
+      <button class="sidebar-toggler d-none d-lg-block" type="button" aria-label="Toggle the narrow sidebar"></button>
     </div>
   </dialog>`} />
 
@@ -579,7 +606,8 @@ A sidebar follows the page's color scheme. `.sidebar-dark` and `.sidebar-light` 
 
 Add a [`.theme-{color}` class](/customize/components/#theme-variants) to the sidebar and it paints its surface, text, icons and the hover and active links from that color's slots — the background from `--cui-theme-bg`, the text from `--cui-theme-contrast`, the hovered and active links from `--cui-theme-hover` and `--cui-theme-active`. Combine it with a scheme class when the color needs a fixed scheme.
 
-<Example class="p-0 rounded-bottom-0 overflow-hidden d-flex flex-wrap" code={getData('theme-colors').map((c) => `<dialog class="sidebar theme-${c.name} border-end border-bottom" aria-label="${c.title} sidebar" style="--cui-sidebar-width: 13rem">
+<Example class="p-0 rounded-bottom-0 overflow-hidden d-flex flex-wrap" code={getData('theme-colors').map((c) => `<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebar-${c.name}">Toggle ${c.title.toLowerCase()} sidebar</button>
+  <dialog class="sidebar theme-${c.name} border-end border-bottom" id="sidebar-${c.name}" aria-label="${c.title} sidebar" style="--cui-sidebar-width: 13rem">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -593,6 +621,7 @@ Add a [`.theme-{color}` class](/customize/components/#theme-variants) to the sid
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav">
@@ -638,7 +667,7 @@ Add a [`.theme-{color}` class](/customize/components/#theme-variants) to the sid
       </ul>
     </nav>
     <div class="sidebar-footer border-top d-flex">
-      <button class="sidebar-toggler" type="button" aria-label="Toggle the narrow sidebar"></button>
+      <button class="sidebar-toggler d-none d-lg-block" type="button" aria-label="Toggle the narrow sidebar"></button>
     </div>
   </dialog>`)} />
 
@@ -650,6 +679,20 @@ By default placement for sidebar components is on the left of the viewport, but 
 - `.sidebar-end` places sidebar on the right of the viewport
 
 ## JavaScript behavior
+
+### Via data attributes
+
+Add `data-coreui-toggle="sidebar"` along with a `data-coreui-target` or `href` to a button to toggle a sidebar: below `lg` and for `.sidebar-overlaid` it opens the sidebar as a modal dialog and returns focus to the button on close, and from `lg` up it shows and hides the sidebar in the layout. Close the dialog from within with `data-coreui-close="sidebar"`. A button that stays visible from `lg` up is a disclosure for the sidebar in the layout: give it `aria-controls` and keep its `aria-expanded` in sync from the `shown.coreui.sidebar` and `hidden.coreui.sidebar` events. Every example on this page opens this way below `lg`, with a button hidden from `lg` up.
+
+```html
+<button type="button" class="btn-solid theme-primary" data-coreui-toggle="sidebar" data-coreui-target="#sidebar">
+  Toggle sidebar
+</button>
+
+<dialog class="sidebar" id="sidebar" aria-label="Sidebar">
+  ...
+</dialog>
+```
 
 ### Methods
 

@@ -3032,6 +3032,10 @@ field behind that kept submitting.
   **`.show` no longer opens the mobile sidebar.** The open state is the
   dialog's `[open]`, set by `show()`; an `open` attribute in the markup would
   open it without the modal behaviour, so a sidebar starts closed below `lg`.
+- **Open it from a button without writing JavaScript.** `data-coreui-toggle="sidebar"`
+  with `data-coreui-target` or `href` toggles the sidebar it points to: the
+  modal dialog below `lg`, the layout state from `lg` up. It replaces an
+  `onclick` that called `toggle()` on the instance.
 - **Add a close button.** With the page inert, `data-coreui-close="sidebar"` in
   `.sidebar-header` is how a screen reader user leaves the mobile sidebar. Hide
   the narrow and unfoldable toggles below `lg` and give them an `aria-label`.

@@ -10,7 +10,8 @@ import { onDocumentReady } from './util/component-functions.js'
 import type { ComponentConfig } from './util/config.js'
 import EventHandler from './dom/event-handler.js'
 import Manipulator from './dom/manipulator.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import SelectorEngine from './dom/selector-engine.js'
+import { defineJQueryPlugin, isDisabled, jQueryDispatch } from './util/index.js'
 import { resolveDialogElement } from './util/legacy-markup.js'
 
 /**
@@ -45,6 +46,7 @@ const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
 
 const SELECTOR_DATA_CLOSE = '[data-coreui-close="sidebar"]'
 const SELECTOR_DATA_TOGGLE = '[data-coreui-toggle="narrow"], [data-coreui-toggle="unfoldable"]'
+const SELECTOR_DATA_TOGGLE_SIDEBAR = '[data-coreui-toggle="sidebar"]'
 const SELECTOR_NAV_LINK = '.nav-link:not(.nav-group-toggle, .disabled)'
 
 const SELECTOR_SIDEBAR = '.sidebar'
@@ -295,6 +297,23 @@ class Sidebar extends DialogBase {
  * Data Api implementation
  * ------------------------------------------------------------------------
  */
+
+EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_DATA_TOGGLE_SIDEBAR, event => {
+  const trigger = event.delegateTarget as HTMLElement
+  const target = SelectorEngine.getElementFromSelector(trigger)
+
+  if (!target) {
+    return
+  }
+
+  if (['A', 'AREA'].includes(trigger.tagName)) {
+    event.preventDefault()
+  }
+
+  if (!isDisabled(trigger)) {
+    Sidebar.getOrCreateInstance(target).toggle(trigger)
+  }
+})
 
 onDocumentReady(window, EVENT_LOAD_DATA_API, () => {
   for (const element of Array.from(document.querySelectorAll(SELECTOR_SIDEBAR))) {
