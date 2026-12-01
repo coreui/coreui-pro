@@ -887,6 +887,38 @@ describe('Stepper', () => {
       expect(element.querySelector('.stepper-label')).toBeNull()
       expect(items[0].textContent).toEqual('Step 1')
     })
+
+    it('should leave the host with the elements of its markup after dispose, finished or not', () => {
+      for (const options of [{}, { buttons: false }, { buttons: [1], contents: true }, { actions: true }]) {
+        for (const finish of [false, true]) {
+          fixtureEl.innerHTML = steps(options)
+          const element = fixtureEl.querySelector('.stepper')
+          const before = element.querySelectorAll('*').length
+          const stepper = new Stepper(element, { linear: false })
+
+          stepper.showStep(3)
+
+          if (finish) {
+            stepper.finish()
+          }
+
+          stepper.dispose()
+
+          expect(element.querySelectorAll('*').length).toEqual(before)
+        }
+      }
+    })
+
+    it('should leave a step with an indicator as it was written', () => {
+      fixtureEl.innerHTML = '<div class="stepper" data-coreui-stepper><ol class="stepper-steps"><li class="stepper-item" aria-current="step"><span class="stepper-indicator">A</span>Step 1</li><li class="stepper-item"><span class="stepper-indicator">B</span>Step 2</li></ol></div>'
+      const element = fixtureEl.querySelector('.stepper')
+      const nodes = item => [...item.childNodes].map(node => node.nodeName)
+      const before = [...element.querySelectorAll('.stepper-item')].map(item => nodes(item))
+
+      new Stepper(element).dispose()
+
+      expect([...element.querySelectorAll('.stepper-item')].map(item => nodes(item))).toEqual(before)
+    })
   })
 
   describe('jQueryInterface', () => {
