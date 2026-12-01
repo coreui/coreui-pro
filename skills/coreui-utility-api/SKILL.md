@@ -280,7 +280,7 @@ CoreUI writes variants into the class name: the breakpoint and `print` as an inf
    <img class="opacity-50 opacity-100-hover" src="…" alt="…">
    ```
 
-3. Default groups with variants: `display` is responsive and print (`.d-md-flex`, `.d-print-none`). Spacing, flex, grid, gap, `float`, `object-fit`, `order` and `text-align` are responsive. `link`, `link-opacity` and the `underline-*` groups have `state: hover` (`.link-opacity-50-hover`).
+3. Default groups with variants: `display` is responsive and print (`.d-md-flex`, `.d-print-none`). Spacing, flex, grid, gap, `float`, `object-fit`, `order` and `text-align` are responsive. `link`, the deprecated `link-opacity` and the `underline-*` groups have `state: hover` (`.link-50-hover`).
 4. Each variant multiplies the output. A responsive group is written six times. Enable variants per group, not globally.
 
 ---

@@ -4836,8 +4836,9 @@ background is too dark for any text to clear 75 against it.
   ```
 
   Upstream v6 carries no rgb triplets either. The opacity utilities
-  (`.text-opacity-50`, `.bg-opacity-25`, `.link-opacity-75`) are unchanged —
-  they now scale the token through `calc(var(--cui-bg-opacity) * 100%)`.
+  (`.fg-opacity-50`, `.bg-opacity-20`, `.link-70`) keep working without
+  them — they mix the color with `transparent` through `color-mix()`; their
+  v5 names are covered under the color utility renames below.
 - **The elevation system is gone**: `$elevations`, `$enable-elevations`,
   `$elevation-base-color`, the `elevation()` mixin and the `.elevation-*`
   utilities. It was disabled by default (`$enable-elevations: false`), so the
@@ -4949,8 +4950,8 @@ and every value is a slot of it.
   in `$theme-colors`; `$theme-colors-text` and `$theme-colors-border-subtle`
   are gone with the other per-slot maps, and `theme-color-refs("fg-emphasis")`
   returns the slot's token for every color. **No class names
-  change** — `.text-primary-emphasis` and `.border-primary-subtle` take their
-  suffix from the utility definition, not from the token.
+  change** — `.fg-emphasis-primary` and `.border-subtle-primary` take their
+  names from the utility definition, not from the token.
 - **`form-validation-state()` takes `$theme` where it took `$color`**, and the
   variables moved from `scss/_config.scss` into the partials that use them
   alongside `$form-text-*` and `$form-feedback-*`.
@@ -6527,7 +6528,7 @@ Bootstrap deprecated in 5.0 and removes in 6:
 | --- | --- |
 | `.text-high-emphasis`, `.text-medium-emphasis` | `.fg-body`, `.fg-2` |
 | `.text-disabled` | `.fg-3` |
-| `.text-high-emphasis-inverse`, `.text-medium-emphasis-inverse`, `.text-disabled-inverse` | `.text-white` with an opacity utility |
+| `.text-high-emphasis-inverse`, `.text-medium-emphasis-inverse`, `.text-disabled-inverse` | `.fg-white` with an `.fg-opacity-{n}` utility |
 | `.text-muted` | `.fg-2` |
 | `.text-black-50`, `.text-white-50` | `.fg-black.fg-opacity-50`, `.fg-white.fg-opacity-50` |
 

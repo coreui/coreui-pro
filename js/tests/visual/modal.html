@@ -201,7 +201,7 @@
 
       function reportFirefoxTestResult(result) {
         if (!firefoxTestDone) {
-          ffBugTestResult.classList.add(result ? 'text-success' : 'text-danger')
+          ffBugTestResult.classList.add(result ? 'fg-success' : 'fg-danger')
           ffBugTestResult.textContent = result ? 'PASS' : 'FAIL'
         }
       }
