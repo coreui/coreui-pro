@@ -4356,7 +4356,7 @@ Multi Select's option indicators moved with it — they render as a decorative
   `currentColor`, so it follows the theme unless you name one with
   `.underline-{color}`.
 
-  `.link-body-emphasis` becomes `.text-body-emphasis`.
+  `.link-body-emphasis` becomes `.fg-emphasis-inverse`.
 
   The removed classes also computed their `:hover` color in Sass, which froze it
   at build time — overriding `--cui-primary` at runtime never reached the hover
@@ -5692,8 +5692,10 @@ Two consequences for the tokens:
   recolors them. `$gray-base` fed the alpha blends and is removed.
   Override the `$fg-*` knobs or the `--cui-fg-*` tokens to keep the
   previous rendering.
-- **`.text-body` and `.text-body-emphasis` are unaffected** — they are not
-  ordinal, any more than `.text-primary` is.
+- **`.text-body` and `.text-body-emphasis` are not renamed onto the ladder** —
+  they are not ordinal, any more than `.text-primary` is. Like the other
+  `.text-*` spellings they are deprecated aliases: write `.fg-body` and
+  `.fg-emphasis-inverse`.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **The Sass knobs follow the ladder.** The `$theme-fgs` and `$theme-bgs`
   maps (`"body"`, `"1"` … `"4"`) replace `$body-color`, `$body-bg`,
@@ -6718,7 +6720,7 @@ markup.
 
   These v5 spellings **still ship as deprecated aliases** and render the same,
   so existing markup is unaffected until v7: `.text-{color}`,
-  `.text-{color}-emphasis`, `.text-body`, `.text-black`, `.text-white`,
+  `.text-{color}-emphasis`, `.text-body`, `.text-body-emphasis`, `.text-black`, `.text-white`,
   `.text-reset`, `.text-body-secondary`, `.text-body-tertiary`,
   `.bg-{color}-subtle`, `.bg-{color}-muted`,
   `.border-{color}-subtle`, `.text-opacity-*`, `.link-opacity-*(-hover)`, the

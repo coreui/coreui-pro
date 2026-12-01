@@ -87,7 +87,7 @@ Just like the `.link-{percentage}-hover` utilities, `.underline-offset` and `.un
 
 Give a link a theme color with a [`.theme-*`](/customize/theme/) class. Reboot resolves a link's color from `--cui-theme-fg`, which every theme class sets, so the link follows the theme rather than needing a class of its own.
 
-<Example code={[...getData('theme-colors').map((c) => `<p><a href="#" class="theme-${c.name} underline-offset-2 underline underline-opacity-20 underline-opacity-100-hover">${c.title} link</a></p>`), ``, `<p><a href="#" class="text-body-emphasis underline-offset-2 underline underline-opacity-30 underline-opacity-70-hover">Emphasis link</a></p>`]} />
+<Example code={[...getData('theme-colors').map((c) => `<p><a href="#" class="theme-${c.name} underline-offset-2 underline underline-opacity-20 underline-opacity-100-hover">${c.title} link</a></p>`), ``, `<p><a href="#" class="fg-emphasis-inverse underline-offset-2 underline underline-opacity-30 underline-opacity-70-hover">Emphasis link</a></p>`]} />
 
 `.underline` here carries the underline color, which defaults to `currentColor` — so it follows the theme too, and the `.underline-opacity-{percentage}` utilities have something to fade. Name a color with `.underline-{color}` to break that pairing deliberately.
 
