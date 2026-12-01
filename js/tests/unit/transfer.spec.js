@@ -1087,6 +1087,30 @@ describe('Transfer', () => {
       expect(el.querySelectorAll('.list-box-options')).toHaveSize(0)
     })
 
+    it('should remove the checkbox indicators from both lists, also on options it moved', () => {
+      const el = setMarkup()
+      const transfer = new Transfer(el)
+
+      transfer.moveToTarget(['one'])
+
+      expect(el.querySelectorAll('.list-box-option-indicator')).toHaveSize(6)
+
+      transfer.dispose()
+
+      expect(option(el, 'target', 'one')).not.toBeNull()
+      expect(el.querySelector('.list-box-option-indicator')).toBeNull()
+    })
+
+    it('should keep the chevrons it wrote into the empty move buttons', () => {
+      const el = setMarkup()
+
+      new Transfer(el).dispose()
+
+      for (const button of el.querySelectorAll('[data-coreui-transfer-move]')) {
+        expect(button.querySelector('svg')).not.toBeNull()
+      }
+    })
+
     it('should destroy both list boxes', () => {
       const el = setMarkup()
       const transfer = new Transfer(el)

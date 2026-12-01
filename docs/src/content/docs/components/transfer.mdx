@@ -385,7 +385,7 @@ const transfer = new coreui.Transfer('#myTransfer', {
 
 | Method | Description |
 | --- | --- |
-| `dispose` | Destroys the transfer and both list boxes, and removes the option containers it created. |
+| `dispose` | Destroys the transfer and both list boxes, and removes the option containers and checkbox indicators they created. The titles and chevrons written into empty buttons stay. |
 | `getInstance` | Static method which allows you to get the transfer instance associated to a DOM element, you can use it like this: `coreui.Transfer.getInstance(element)`. |
 | `getOptions()` | The options array both lists were built from. |
 | `getOrCreateInstance` | Static method which returns a transfer instance associated to a DOM element or creates a new one in case it wasn't initialized. You can use it like this: `coreui.Transfer.getOrCreateInstance(element)`. |

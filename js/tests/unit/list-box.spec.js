@@ -1577,6 +1577,32 @@ describe('ListBox', () => {
   })
 
   describe('dispose', () => {
+    it('should remove the checkbox indicators it added to the options, the section labels and the select all button', () => {
+      const el = setMarkup('', [
+        '<div class="list-box-section">',
+        '<div class="list-box-section-label">Veggies</div>',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '<div class="list-box-option" data-coreui-value="tomato">Tomato</div>',
+        '</div>'
+      ], selectAllMarkup)
+      const elements = el.querySelectorAll('*').length
+      const listBox = new ListBox(el, { indicator: 'checkbox', sectionsSelectable: true, selectionMode: 'multiple' })
+
+      expect(el.querySelectorAll('.list-box-option-indicator')).toHaveSize(4)
+
+      listBox.dispose()
+
+      expect(el.querySelectorAll('*').length).toEqual(elements)
+    })
+
+    it('should leave the indicators alone when it did not add any', () => {
+      const el = setMarkup('', ['<div class="list-box-option" data-coreui-value="a"><span class="check list-box-option-indicator"></span>A</div>'])
+
+      new ListBox(el).dispose()
+
+      expect(el.querySelectorAll('.list-box-option-indicator')).toHaveSize(1)
+    })
+
     it('should remove the header, counter, search field and list it built', () => {
       fixtureEl.innerHTML = '<div class="list-box"></div>'
       const el = fixtureEl.querySelector('.list-box')
