@@ -87,6 +87,21 @@ $navbar-nav-tokens: defaults(
 
 // stylelint-enable scss/dollar-variable-default
 
+$navbar-nav-scroll-tokens: () !default;
+
+// stylelint-disable scss/dollar-variable-default
+
+// scss-docs-start navbar-nav-scroll-tokens
+$navbar-nav-scroll-tokens: defaults(
+  (
+    --#{$prefix}navbar-nav-scroll-height: var(--#{$prefix}scroll-height, 75vh),
+  ),
+  $navbar-nav-scroll-tokens
+);
+// scss-docs-end navbar-nav-scroll-tokens
+
+// stylelint-enable scss/dollar-variable-default
+
 $navbar-dark-tokens: () !default;
 
 // stylelint-disable scss/dollar-variable-default
@@ -282,7 +297,9 @@ $navbar-dark-tokens: defaults(
   }
 
   .navbar-nav-scroll {
-    max-height: var(--#{$prefix}scroll-height, 75vh);
+    @include tokens($navbar-nav-scroll-tokens);
+
+    max-height: var(--#{$prefix}navbar-nav-scroll-height);
     overflow-y: auto;
   }
 

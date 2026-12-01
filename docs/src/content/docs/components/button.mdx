@@ -59,9 +59,9 @@ Add `.btn-icon` for a button that holds nothing but an icon. It drops the paddin
 
 <Example code={[`<button type="button" class="btn-solid theme-primary btn-icon btn-sm"><span class="cil-contrast"></span></button>`, `<button type="button" class="btn-solid theme-primary btn-icon"><span class="cil-contrast"></span></button>`, `<button type="button" class="btn-solid theme-primary btn-icon btn-lg"><span class="cil-contrast"></span></button>`]} />
 
-## Disable text wrapping
+## Text wrapping
 
-If you don't want the button text to wrap, you can add the `.text-nowrap` class to the button, or set `--cui-btn-white-space: nowrap` on it. In Sass, `$btn-white-space: nowrap` disables text wrapping for every button.
+Button labels don't wrap: `--cui-btn-white-space` is `nowrap`, so a long label makes the button wider. To let a label wrap, set `--cui-btn-white-space: normal` on the button. The token is declared on `.btn`, so set it on the button itself; an ancestor does not reach it. A dropdown toggle keeps its label on one line: `.dropdown-toggle` sets `white-space: nowrap` itself. For every button, pass the token map to Sass: `$button-tokens: (--cui-btn-white-space: normal)` in the `with ()` of your `@use`.
 
 ## Button tags
 
