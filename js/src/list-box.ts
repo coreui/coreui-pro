@@ -499,6 +499,12 @@ class ListBox extends BaseComponent {
       node.remove()
     }
 
+    if (this._config.indicator === INDICATOR_CHECKBOX) {
+      for (const indicator of SelectorEngine.find(SELECTOR_OPTION_INDICATOR, this._element)) {
+        indicator.remove()
+      }
+    }
+
     EventHandler.off(this._list, EVENT_KEY)
 
     if (this._field) {
