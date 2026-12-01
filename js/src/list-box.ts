@@ -570,7 +570,7 @@ class ListBox extends BaseComponent {
     const spinner = document.createElement('span')
 
     region.className = CLASS_NAME_LOADING_REGION
-    spinner.className = 'spinner-border spinner-border-sm'
+    spinner.className = 'spinner-border spinner-sm'
     spinner.setAttribute('aria-hidden', 'true')
     region.append(spinner, this._config.loadingLabel)
 

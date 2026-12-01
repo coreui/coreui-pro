@@ -2723,6 +2723,8 @@ describe('ListBox', () => {
       expect(region.previousElementSibling).toBe(list(el))
       expect(region.textContent).toEqual('Loading…')
       expect(region.querySelector('.spinner-border').getAttribute('aria-hidden')).toEqual('true')
+      expect(region.querySelector('.spinner-border').classList).toContain('spinner-sm')
+      expect(region.querySelector('.spinner-border').classList).not.toContain('spinner-border-sm')
       expect(region.hidden).toBeTrue()
 
       listBox.setLoading(true)

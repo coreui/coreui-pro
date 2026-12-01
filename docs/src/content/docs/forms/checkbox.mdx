@@ -174,7 +174,7 @@ Visually, these checkbox toggle buttons are identical to the [button plugin togg
 
 The v5 spelling — `.form-check` wrapping a `.form-check-input` and a `.form-check-label`, with `.form-check-inline` — still works and lays out exactly as it did; it is an alias of the new controls now rather than a second implementation. It ships in the opt-in [`coreui-legacy.css`](/getting-started/install/#v5-compatibility-css) rather than in `coreui.css`, and is removed in v7.
 
-`.form-check-reverse` is **gone**. It right-flushed the label and the control as a pair, and it was never the settings row — label on the left, control on the right — people reach for. That row is `justify-content: space-between` on the field.
+`.form-check-reverse` is **gone**. To put the control after the label, add `.d-flex.flex-row-reverse.flex-wrap` to the field and `.col` to the label, or to the `.form-field-content` that wraps a label and its description: the control sits at the end edge, a long label wraps beside it, and a validation message wraps below.
 
 <Example code={`<div class="form-check">
     <input class="form-check-input" type="checkbox" value="" id="deprecatedCheck" checked>
