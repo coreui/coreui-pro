@@ -1333,9 +1333,10 @@ check, radio, carousel and toggler icons already work:
   and `none` is no longer a valid value: a menu with `--cui-menu-max-height: none` loses the height
   limit and runs off the screen. Use a length, or `100dvh` for no limit of its own.
 - **Submenu triggers announce their submenu from the start.** The plugin writes
-  `aria-haspopup="menu"` and `aria-expanded="false"` on every submenu trigger when the menu is
-  initialized. Before, a trigger got `aria-haspopup="true"` and `aria-expanded` only once its
-  submenu had opened.
+  `aria-expanded="false"` on every submenu trigger when the menu is initialized, and
+  `aria-haspopup="menu"` too when the panel has `role="menu"`. Before, a trigger got
+  `aria-haspopup="true"` and `aria-expanded` only once its submenu had opened. A panel without
+  `role="menu"` is a list of links or content, so its submenu triggers carry no `aria-haspopup`.
 - **<kbd>Tab</kbd> closes the submenus it leaves.** Moving focus with <kbd>Tab</kbd> inside an
   open menu closes every open submenu that does not hold the new focus.
 - **`role="menu"` on the panel makes Menu and Dropdown a menu of commands.** The plugin reads the
