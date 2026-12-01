@@ -3010,6 +3010,12 @@ field behind that kept submitting.
   carries the mix and `--cui-sidebar-backdrop-blur` the blur, and
   `--cui-sidebar-backdrop-opacity` (`.5`, the old fade target) is gone. The
   `.backdrop-*` helpers work on the sidebar too.
+- **A closed sidebar leaves the tab order.** Off-canvas on mobile, `.hide` on
+  desktop and a closed `.sidebar-overlaid` are `visibility: hidden` once they
+  have slid out; their links used to take focus off-screen and stayed in the
+  accessibility tree. `--cui-sidebar-transition` ends in `visibility .15s`; an
+  override gives `visibility` the same duration as the slide, or the
+  sidebar disappears before it has slid out.
 - **`.sidebar-narrow` gets its bottom padding back.** It read
   `--cui-sidebar-toggler-height` from a token declared on the toggler, a
   descendant, so the padding silently fell to 0; the token is declared on

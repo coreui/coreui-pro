@@ -37,7 +37,7 @@ $sidebar-tokens: defaults(
     --#{$prefix}sidebar-padding-y: #{$sidebar-padding-y},
     --#{$prefix}sidebar-color: var(--#{$prefix}fg-body),
     --#{$prefix}sidebar-brand-color: var(--#{$prefix}fg-body),
-    --#{$prefix}sidebar-transition: #{margin-left .15s, margin-right .15s, box-shadow .075s, transform .15s, width .15s, z-index 0s ease .15s},
+    --#{$prefix}sidebar-transition: #{margin-left .15s, margin-right .15s, box-shadow .075s, transform .15s, width .15s, z-index 0s ease .15s, visibility .15s},
     --#{$prefix}sidebar-toggler-height: .5rem,
   ),
   $sidebar-tokens
@@ -128,6 +128,8 @@ $sidebar-backdrop-tokens: defaults(
       }
 
       &.hide {
+        visibility: hidden;
+
         &:not(.sidebar-end) {
           margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-width));
         }
@@ -145,6 +147,10 @@ $sidebar-backdrop-tokens: defaults(
       top: 0;
       bottom: 0;
       z-index: var(--#{$prefix}sidebar-zindex);
+
+      &:not(.show) {
+        visibility: hidden;
+      }
 
       &:not(.sidebar-end) {
         inset-inline-start: 0;
@@ -182,6 +188,10 @@ $sidebar-backdrop-tokens: defaults(
   .sidebar-overlaid {
     @include tokens($sidebar-overlaid-tokens);
     @extend .sidebar-fixed;
+
+    &:not(.show) {
+      visibility: hidden;
+    }
 
     &:not(.sidebar-end) {
       margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-width));

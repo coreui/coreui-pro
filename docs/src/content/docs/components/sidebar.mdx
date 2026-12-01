@@ -678,6 +678,7 @@ mySidebar.addEventListener('hidden.coreui.sidebar', event => {
 
 - Use a `<nav>` or give the sidebar an `aria-label` that names the navigation.
 - A navigation group toggle gets `aria-expanded`, kept in sync as the group opens and closes. Use a `<button>` or a link for the toggle so it takes focus.
+- A closed sidebar (off-canvas on mobile, `.hide` on desktop, a closed `.sidebar-overlaid`) is `visibility: hidden` once it has slid out, so its links leave the tab order and screen readers skip it. If you override `--cui-sidebar-transition`, give `visibility` the same duration as the slide, or the sidebar disappears before it has slid out.
 
 ## Customizing
 
