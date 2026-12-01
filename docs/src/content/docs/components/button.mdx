@@ -61,7 +61,7 @@ Add `.btn-icon` for a button that holds nothing but an icon. It drops the paddin
 
 ## Text wrapping
 
-Button labels don't wrap: `--cui-btn-white-space` is `nowrap`, so a long label makes the button wider. To let a label wrap, set `--cui-btn-white-space: normal` on the button. The token is declared on `.btn`, so set it on the button itself; an ancestor does not reach it. For every button, pass the token map to Sass: `$button-tokens: (--cui-btn-white-space: normal)` in the `with ()` of your `@use`.
+Button labels don't wrap: `--cui-btn-white-space` is `nowrap`, so a long label makes the button wider. To let a label wrap, set `--cui-btn-white-space: normal` on the button. The token is declared on `.btn`, so set it on the button itself; an ancestor does not reach it. A dropdown toggle keeps its label on one line: `.dropdown-toggle` sets `white-space: nowrap` itself. For every button, pass the token map to Sass: `$button-tokens: (--cui-btn-white-space: normal)` in the `with ()` of your `@use`.
 
 ## Button tags
 
