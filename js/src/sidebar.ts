@@ -5,14 +5,13 @@
  * --------------------------------------------------------------------------
  */
 
-import BaseComponent from './base-component.js'
+import DialogBase from './dialog-base.js'
 import { onDocumentReady } from './util/component-functions.js'
 import type { ComponentConfig } from './util/config.js'
 import EventHandler from './dom/event-handler.js'
 import Manipulator from './dom/manipulator.js'
 import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
-import Backdrop from './util/backdrop.js'
-import { lockScroll, unlockScroll } from './util/scroll-lock.js'
+import { resolveDialogElement } from './util/legacy-markup.js'
 
 /**
  * ------------------------------------------------------------------------
@@ -29,9 +28,9 @@ const Default = {}
 
 const DefaultType = {}
 
-const CLASS_NAME_BACKDROP = 'sidebar-backdrop'
+const ATTRIBUTES_NAME = ['aria-label', 'aria-labelledby', 'aria-describedby']
+
 const CLASS_NAME_HIDE = 'hide'
-const CLASS_NAME_SHOW = 'show'
 const CLASS_NAME_SIDEBAR_NARROW = 'sidebar-narrow'
 const CLASS_NAME_SIDEBAR_OVERLAID = 'sidebar-overlaid'
 const CLASS_NAME_SIDEBAR_NARROW_UNFOLDABLE = 'sidebar-narrow-unfoldable'
@@ -46,6 +45,7 @@ const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
 
 const SELECTOR_DATA_CLOSE = '[data-coreui-close="sidebar"]'
 const SELECTOR_DATA_TOGGLE = '[data-coreui-toggle="narrow"], [data-coreui-toggle="unfoldable"]'
+const SELECTOR_NAV_LINK = '.nav-link:not(.nav-group-toggle, .disabled)'
 
 const SELECTOR_SIDEBAR = '.sidebar'
 
@@ -55,34 +55,37 @@ const SELECTOR_SIDEBAR = '.sidebar'
  * ------------------------------------------------------------------------
  */
 
-class Sidebar extends BaseComponent {
-  protected declare _show: boolean
-  protected declare _mobile: boolean
-  protected declare _overlaid: boolean
+class Sidebar extends DialogBase {
   protected declare _narrow: boolean
   protected declare _unfoldable: boolean
-  protected declare _backdrop: Backdrop
-  protected declare _clickOutHandler: (event: Event) => void
+  protected declare _closingInline: boolean
+  protected declare _mobile: boolean
+  protected declare _names: Array<[string, string | null]> | null
   protected declare _resizeHandler: () => void
 
   constructor(element?: string | Element | null, config?: ComponentConfig | null) {
-    super(element)
+    super(resolveDialogElement(element, NAME), config)
 
-    this._config = this._getConfig(config)
-    this._show = this._isVisible()
+    this._narrow = this._element.classList.contains(CLASS_NAME_SIDEBAR_NARROW)
+    this._unfoldable = this._element.classList.contains(CLASS_NAME_SIDEBAR_NARROW_UNFOLDABLE)
+    this._closingInline = false
     this._mobile = this._isMobile()
-    this._overlaid = this._isOverlaid()
-    this._narrow = this._isNarrow()
-    this._unfoldable = this._isUnfoldable()
-    this._backdrop = this._initializeBackDrop()
-    this._clickOutHandler = event => this._clickOutListener(event)
+    this._names = null
     this._resizeHandler = () => {
-      if (this._isMobile() && this._isVisible()) {
-        this.hide()
-        this._backdrop = this._initializeBackDrop()
+      const mobile = this._isMobile()
+
+      if (mobile !== this._mobile) {
+        this._mobile = mobile
+
+        if (this._element.open) {
+          this._closeInline()
+        }
       }
+
+      this._syncSemantics()
     }
 
+    this._syncSemantics()
     this._addEventListeners()
   }
 
@@ -102,70 +105,25 @@ class Sidebar extends BaseComponent {
 
   // Public
 
-  async show(): Promise<void> {
-    EventHandler.trigger(this._element, EVENT_SHOW)
-
-    if (this._element.classList.contains(CLASS_NAME_HIDE)) {
-      this._element.classList.remove(CLASS_NAME_HIDE)
+  override show(relatedTarget?: HTMLElement | null): Promise<void> {
+    if (!this._isOverlay()) {
+      return this._collapse(false)
     }
 
-    if (this._overlaid) {
-      this._element.classList.add(CLASS_NAME_SHOW)
-    }
-
-    if (this._isMobile()) {
-      this._element.classList.add(CLASS_NAME_SHOW)
-      this._backdrop.show()
-      lockScroll(this._element)
-    }
-
-    const complete = () => {
-      if (this._isVisible() === true) {
-        this._show = true
-        if (this._isMobile() || this._isOverlaid()) {
-          this._addClickOutListener()
-        }
-
-        EventHandler.trigger(this._element, EVENT_SHOWN)
-      }
-    }
-
-    await this._queueCallback(complete, this._element, true)
+    this._syncSemantics(true)
+    return super.show(relatedTarget)
   }
 
-  async hide(): Promise<void> {
-    EventHandler.trigger(this._element, EVENT_HIDE)
-
-    if (this._element.classList.contains(CLASS_NAME_SHOW)) {
-      this._element.classList.remove(CLASS_NAME_SHOW)
-    }
-
-    if (this._isMobile()) {
-      this._backdrop.hide()
-    }
-
-    unlockScroll(this._element)
-
-    if (!this._isMobile() && !this._overlaid) {
-      this._element.classList.add(CLASS_NAME_HIDE)
-    }
-
-    const complete = () => {
-      if (this._isVisible() === false) {
-        this._show = false
-        if (this._isMobile() || this._isOverlaid()) {
-          this._removeClickOutListener()
-        }
-
-        EventHandler.trigger(this._element, EVENT_HIDDEN)
-      }
-    }
-
-    await this._queueCallback(complete, this._element, true)
+  override hide(): Promise<void> {
+    return this._element.open || this._isOverlay() ? super.hide() : this._collapse(true)
   }
 
-  toggle(): Promise<void> {
-    return this._isVisible() ? this.hide() : this.show()
+  override toggle(relatedTarget?: HTMLElement | null): Promise<void> {
+    if (this._isOverlay()) {
+      return this._toggleOpens(relatedTarget) ? this.show(relatedTarget) : this.hide()
+    }
+
+    return this._collapse(!this._element.classList.contains(CLASS_NAME_HIDE))
   }
 
   narrow(): void {
@@ -196,7 +154,7 @@ class Sidebar extends BaseComponent {
     }
   }
 
-  toggleNarrow(): any {
+  toggleNarrow(): void {
     if (this._narrow) {
       this.reset()
       return
@@ -205,7 +163,7 @@ class Sidebar extends BaseComponent {
     this.narrow()
   }
 
-  toggleUnfoldable(): any {
+  toggleUnfoldable(): void {
     if (this._unfoldable) {
       this.reset()
       return
@@ -215,75 +173,87 @@ class Sidebar extends BaseComponent {
   }
 
   override dispose(): void {
-    unlockScroll(this._element)
-    this._backdrop.dispose()
-    this._removeClickOutListener()
     EventHandler.off(window, EVENT_RESIZE, this._resizeHandler)
 
     super.dispose()
   }
 
+  // Protected
+
+  override _getConfig(config?: ComponentConfig | null): ComponentConfig {
+    return { ...super._getConfig(config), backdrop: true, keyboard: true }
+  }
+
+  protected override _onAfterHide(): void {
+    this._closingInline = false
+  }
+
+  protected override _isAnimated(): boolean {
+    return !this._closingInline
+  }
+
+  protected override _shouldDeferClose(): boolean {
+    return this._isAnimated()
+  }
+
   // Private
 
-  _initializeBackDrop(): any {
-    return new Backdrop({
-      className: CLASS_NAME_BACKDROP,
-      isVisible: this._isMobile(),
-      isAnimated: true,
-      rootElement: this._element.parentNode,
-      clickCallback: () => this.hide()
-    })
+  _isMobile(): boolean {
+    return Boolean(getComputedStyle(this._element).getPropertyValue('--cui-is-mobile'))
   }
 
-  _isMobile(): any {
-    return Boolean(window.getComputedStyle(this._element, null).getPropertyValue('--cui-is-mobile'))
+  _isOverlay(): boolean {
+    return this._isMobile() || this._element.classList.contains(CLASS_NAME_SIDEBAR_OVERLAID)
   }
 
-  _isNarrow(): any {
-    return this._element.classList.contains(CLASS_NAME_SIDEBAR_NARROW)
+  async _collapse(collapse: boolean): Promise<void> {
+    if (this._element.classList.contains(CLASS_NAME_HIDE) === collapse || EventHandler.trigger(this._element, collapse ? EVENT_HIDE : EVENT_SHOW).defaultPrevented) {
+      return
+    }
+
+    this._element.classList.toggle(CLASS_NAME_HIDE, collapse)
+
+    await this._queueCallback(() => {
+      EventHandler.trigger(this._element, collapse ? EVENT_HIDDEN : EVENT_SHOWN)
+    }, this._element, true)
   }
 
-  _isOverlaid(): any {
-    return this._element.classList.contains(CLASS_NAME_SIDEBAR_OVERLAID)
-  }
+  _closeInline(): void {
+    const active = document.activeElement as HTMLElement | null
 
-  _isUnfoldable(): any {
-    return this._element.classList.contains(CLASS_NAME_SIDEBAR_NARROW_UNFOLDABLE)
-  }
+    if (!this._canHide()) {
+      return
+    }
 
-  _isVisible(): any {
-    const rect = this._element.getBoundingClientRect()
-    return (
-      rect.top >= 0 && rect.left >= 0 && Math.floor(rect.bottom) <= (window.innerHeight || document.documentElement.clientHeight) && Math.floor(rect.right) <= (window.innerWidth || document.documentElement.clientWidth)
-    )
-  }
+    this._closingInline = !this._isOverlay()
+    this._hide()
 
-  _clickOutListener(event: any): void {
-    if ((event.target as HTMLElement).closest(SELECTOR_SIDEBAR) === null) {
-      event.preventDefault()
-      event.stopPropagation()
-      this.hide()
+    if (active && this._element.contains(active) && !this._isOverlay() && !this._element.classList.contains(CLASS_NAME_HIDE)) {
+      active.focus({ preventScroll: true })
     }
   }
 
-  _addClickOutListener(): void {
-    EventHandler.on(document, EVENT_CLICK_DATA_API, this._clickOutHandler)
+  _syncSemantics(overlay: boolean = this._element.open || this._isOverlay()): void {
+    if (!overlay && !this._names) {
+      this._names = ATTRIBUTES_NAME.map(name => [name, this._element.getAttribute(name)])
+      for (const name of ATTRIBUTES_NAME) {
+        this._element.removeAttribute(name)
+      }
+
+      this._element.setAttribute('role', 'presentation')
+    } else if (overlay && this._names) {
+      for (const [name, value] of this._names) {
+        if (value !== null) {
+          this._element.setAttribute(name, value)
+        }
+      }
+
+      this._names = null
+      this._element.removeAttribute('role')
+    }
   }
 
-  _removeClickOutListener(): void {
-    EventHandler.off(document, EVENT_CLICK_DATA_API, this._clickOutHandler)
-  }
-
-  // Sidebar navigation
   _addEventListeners(): void {
-    if (this._mobile && this._show) {
-      this._addClickOutListener()
-    }
-
-    if (this._overlaid && this._show) {
-      this._addClickOutListener()
-    }
-
     EventHandler.on(this._element, EVENT_CLICK_DATA_API, SELECTOR_DATA_TOGGLE, event => {
       event.preventDefault()
       const toggle = Manipulator.getDataAttribute((event.target as HTMLElement).closest(SELECTOR_DATA_TOGGLE)!, 'toggle')
@@ -300,6 +270,14 @@ class Sidebar extends BaseComponent {
     EventHandler.on(this._element, EVENT_CLICK_DATA_API, SELECTOR_DATA_CLOSE, event => {
       event.preventDefault()
       this.hide()
+    })
+
+    EventHandler.on(this._element, EVENT_CLICK_DATA_API, SELECTOR_NAV_LINK, event => {
+      const { altKey, button, ctrlKey, metaKey, shiftKey } = event as MouseEvent
+
+      if (this._element.open && !(button || altKey || ctrlKey || metaKey || shiftKey)) {
+        this.hide()
+      }
     })
 
     EventHandler.on(window, EVENT_RESIZE, this._resizeHandler)
@@ -327,7 +305,6 @@ onDocumentReady(window, EVENT_LOAD_DATA_API, () => {
 /**
  * ------------------------------------------------------------------------
  * jQuery
- * ------------------------------------------------------------------------
  */
 
 defineJQueryPlugin(Sidebar)

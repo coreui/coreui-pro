@@ -21,9 +21,9 @@ JavaScript adds and removes a small, fixed set of classes; `.fade` and `.transit
 
 | Class | Meaning |
 | --- | --- |
-| `.show` | The component is shown; its absence is the hidden state. Used by collapse, menu, toast, tooltip, popover, sidebar and the tab pane. |
+| `.show` | The component is shown; its absence is the hidden state. Used by collapse, menu, toast, tooltip, popover, sidebar navigation groups and the tab pane. |
 | `.collapsing` | Present only while a collapse animates its height or width. Added when the transition starts, removed when it ends. |
-| `.hiding` | Present only while an exit transition plays, on the components that have to survive their own exit: dialog, drawer, modal, offcanvas and the alert. Those are visible without `.show`, so dropping it is not enough to mark the outgoing state. |
+| `.hiding` | Present only while an exit transition plays, on the components that have to survive their own exit: dialog, drawer, modal, offcanvas, the sidebar dialog and the alert. Those are visible without `.show`, so dropping it is not enough to mark the outgoing state. |
 | `.active` | The shown state for a tab pane, where it also marks the selected pane. |
 | `.fade` | The fade itself, for your own markup and for the components that animate only when asked. The alert and the tab pane take it from your markup; the tooltip and popover add it themselves unless `animation` is off. |
 | `.transition-size` | The box itself rather than the opacity: an element with it collapses as it leaves and grows as it arrives. Opt-in, on your own markup, and only where the browser can interpolate a size — see [size animations](#size-animations). |

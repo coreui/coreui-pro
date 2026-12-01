@@ -37,7 +37,7 @@ $sidebar-tokens: defaults(
     --#{$prefix}sidebar-padding-y: #{$sidebar-padding-y},
     --#{$prefix}sidebar-color: var(--#{$prefix}fg-body),
     --#{$prefix}sidebar-brand-color: var(--#{$prefix}fg-body),
-    --#{$prefix}sidebar-transition: #{margin-left .15s, margin-right .15s, box-shadow .075s, transform .15s, width .15s, z-index 0s ease .15s, visibility .15s},
+    --#{$prefix}sidebar-transition: #{margin-left .15s, margin-right .15s, box-shadow .075s, transform .15s, width .15s, z-index 0s ease .15s},
     --#{$prefix}sidebar-toggler-height: .5rem,
   ),
   $sidebar-tokens
@@ -77,7 +77,6 @@ $sidebar-toggler-tokens: defaults(
 $sidebar-backdrop-tokens: () !default;
 $sidebar-backdrop-tokens: defaults(
   (
-    --#{$prefix}sidebar-backdrop-zindex: var(--#{$prefix}z-sidebar-backdrop),
     --#{$prefix}sidebar-backdrop-bg: color-mix(in oklch, var(--#{$prefix}backdrop-color) var(--#{$prefix}backdrop-opacity), transparent),
     --#{$prefix}sidebar-backdrop-blur: var(--#{$prefix}backdrop-blur),
   ),
@@ -100,16 +99,25 @@ $sidebar-backdrop-tokens: defaults(
 @layer components {
   .sidebar {
     @include tokens($sidebar-tokens);
+    @include tokens($sidebar-backdrop-tokens);
 
     position: relative;
+    inset: auto;
     display: flex;
     flex: 0 0 var(--#{$prefix}sidebar-width);
     flex-direction: column;
     // put the nav on the left
     order: -1;
     width: var(--#{$prefix}sidebar-width);
+    max-width: none;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
     color: var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-color));
     background: var(--#{$prefix}theme-bg, var(--#{$prefix}sidebar-bg));
+    border: 0;
     box-shadow: none;
     @include transition(var(--#{$prefix}sidebar-transition));
 
@@ -122,6 +130,10 @@ $sidebar-backdrop-tokens: defaults(
       margin-inline-end: 0;
     }
 
+    &::backdrop {
+      background-color: transparent;
+    }
+
     @include media-breakpoint-up($mobile-breakpoint) {
       &:not(.hide, .sidebar-narrow, .sidebar-narrow-unfoldable, .sidebar-overlaid) {
         @include sidebar-occupy($sidebar-width);
@@ -129,6 +141,7 @@ $sidebar-backdrop-tokens: defaults(
 
       &.hide {
         visibility: hidden;
+        @include transition(var(--#{$prefix}sidebar-transition), visibility .15s);
 
         &:not(.sidebar-end) {
           margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-width));
@@ -148,14 +161,15 @@ $sidebar-backdrop-tokens: defaults(
       bottom: 0;
       z-index: var(--#{$prefix}sidebar-zindex);
 
-      &:not(.show) {
+      &:not([open]) {
         visibility: hidden;
       }
 
       &:not(.sidebar-end) {
         inset-inline-start: 0;
 
-        &:not(.show) {
+        &:not([open]),
+        &.hiding {
           margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-width));
         }
       }
@@ -163,9 +177,21 @@ $sidebar-backdrop-tokens: defaults(
       &.sidebar-end {
         inset-inline-end: 0;
 
-        &:not(.show) {
+        &:not([open]),
+        &.hiding {
           margin-inline-end: calc(-1 * var(--#{$prefix}sidebar-width));
         }
+      }
+
+      &::backdrop {
+        background-color: var(--#{$prefix}sidebar-backdrop-bg);
+        backdrop-filter: blur(var(--#{$prefix}sidebar-backdrop-blur));
+        @include backdrop-transitions(.15s, ease);
+      }
+
+      &.hiding::backdrop {
+        background-color: transparent;
+        backdrop-filter: blur(0);
       }
     }
   }
@@ -189,7 +215,7 @@ $sidebar-backdrop-tokens: defaults(
     @include tokens($sidebar-overlaid-tokens);
     @extend .sidebar-fixed;
 
-    &:not(.show) {
+    &:not([open]) {
       visibility: hidden;
     }
 
@@ -201,9 +227,11 @@ $sidebar-backdrop-tokens: defaults(
       margin-inline-end: calc(-1 * var(--#{$prefix}sidebar-width));
     }
 
-    &.show {
+    &[open] {
       box-shadow: var(--#{$prefix}sidebar-overlaid-box-shadow);
+    }
 
+    &[open]:not(.hiding) {
       &:not(.sidebar-end) {
         margin-inline-start: 0;
       }
@@ -311,11 +339,10 @@ $sidebar-backdrop-tokens: defaults(
     }
   }
 
-  .sidebar-backdrop {
-    @include tokens($sidebar-backdrop-tokens);
-
-    @include media-breakpoint-down($mobile-breakpoint) {
-      @include overlay-backdrop(var(--#{$prefix}sidebar-backdrop-zindex), var(--#{$prefix}sidebar-backdrop-bg), 1, var(--#{$prefix}sidebar-backdrop-blur));
+  @starting-style {
+    .sidebar[open]::backdrop {
+      background-color: transparent;
+      backdrop-filter: blur(0);
     }
   }
 
