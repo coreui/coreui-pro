@@ -3462,16 +3462,15 @@ field behind that kept submitting.
   (`--cui-spacer-3`). Drop the `me-*` utilities that carried the spacing in
   v5, or they now add to the gap.
 
-  It is still a token, so the old behaviour is one declaration away — on a single
-  button, on a theme, or globally:
+  It is still a token, so the old behaviour is one declaration away on the button:
 
   ```css
   .btn-that-wraps { --cui-btn-white-space: normal; }
-  :root { --cui-btn-white-space: normal; }
   ```
 
-  In Sass, `$btn-white-space: normal`. The token is declared on `.btn` itself, so
-  an override has to reach the button — setting it on an ancestor is not enough.
+  For every button, pass `$button-tokens: (--cui-btn-white-space: normal)` in the
+  `with ()` of your Sass `@use`. The token is declared on `.btn` itself, so an
+  override has to reach the button — setting it on an ancestor is not enough.
 
   Look at rows that hold several buttons: a flex row without `.flex-wrap` grows
   wider now instead of taller, so add it where the group should break onto a
