@@ -382,7 +382,7 @@ Focus that stays on **Next** does not tell a screen reader that the step changed
 
 ## Checking a step before moving on
 
-The stepper does not look into its steps. Before every step forward and before finishing, it calls the `beforeStepChange` function you give it with `{ from, to, finish }`: the number of the step the user leaves, the number of the step they go to (`null` when finishing) and whether this is the finish. Return `false` to stay on the step; any other value lets the user go on. Going back, `reset()` and `update()` do not call it.
+The stepper does not look into its steps. Before every step forward and before finishing, it calls the `beforeStepChange` function you give it with `{ from, to, finish }`: the number of the step the user leaves, the number of the step they go to (`null` when finishing) and whether this is the finish. Return `false` to stay on the step; any other value lets the user go on. Going back, `reset()` and `update()` do not call it. A refused step does not move focus or announce anything, so tell the user why: move focus to the cause, as the form examples below do, or announce it with [`announce()`](/accessibility/screen-readers/#announcing-messages).
 
 The function runs synchronously. To check a step on the server, do it in your own **Next** button and call `next()` once the answer comes, and let `beforeStepChange` pass only a step that button has checked.
 
