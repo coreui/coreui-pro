@@ -5,7 +5,7 @@ description: "Learn how and why we build nearly all our components responsively 
 
 ## Base classes
 
-CoreUI for Bootstrap's components are largely built with a base-modifier nomenclature. We group as many shared properties as possible into a base class, like `.btn`, and then group individual styles for each variant into modifier classes, like `.btn-primary` or `.btn-success`.
+CoreUI for Bootstrap's components are largely built with a base-modifier nomenclature. We group as many shared properties as possible into a base class, like `.btn`, and then group individual styles for each variant into modifier classes, like `.btn-outline` or `.btn-sm`.
 
 To build our modifier classes, we use Sass's `@each` loops to iterate over a Sass map. This is especially helpful for generating variants of a component by our `$theme-colors` and creating responsive variants for each breakpoint. As you customize these Sass maps and recompile, you'll automatically see your changes reflected in these loops.
 
@@ -67,7 +67,7 @@ Because the theme tokens are plain CSS variables, you can also scope a theme to 
 }
 ```
 
-Where a classic color class still exists — `.btn-primary`, `.alert-success` — it is generated from the same theme tokens, so both APIs stay pixel-identical. The badge is the exception: it has no `.badge-{color}` spelling, and `.theme-{color}` is the only way to color it.
+Where a classic color class still exists — `.btn-primary`, `.alert-success`, deprecated and shipped in `coreui-legacy.css` — it is generated from the same theme tokens, so both APIs stay pixel-identical. The badge is the exception: it has no `.badge-{color}` spelling, and `.theme-{color}` is the only way to color it.
 
 ### Building a themeable component
 

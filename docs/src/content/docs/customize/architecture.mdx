@@ -89,7 +89,7 @@ Components do not read colors directly — they read them through `--cui-theme-*
 }
 ```
 
-When no theme class is present, the slot is unset and the fallback applies. A theme class — `.alert-danger`, `.theme-primary` — fills the slots for its subtree, and every component inside follows the theme without owning a single state rule:
+When no theme class is present, the slot is unset and the fallback applies. A theme class such as `.theme-primary` fills the slots for its subtree, and every component inside follows the theme without owning a single state rule:
 
 ```css
 .theme-danger {

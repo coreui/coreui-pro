@@ -158,7 +158,7 @@ A color modifier is now a variant class plus a `.theme-{color}` class. The v5 cl
 
 ### `dark` and `light` are `inverse` and `secondary`
 
-The `dark` and `light` theme colors are gone. Rename `-dark` to `-inverse` and `-light` to `-secondary` in `bg`, `text`, `border`, `btn`, `btn-outline`, `btn-ghost`, `alert`, `callout`, `chip`, `list-group-item`, `table`, `focus-ring`, `shadow` and `underline` classes, and in their `-subtle` and `-emphasis` forms (`.bg-dark-subtle` becomes `.bg-inverse-subtle`, `.text-dark-emphasis` becomes `.text-inverse-emphasis`). `.navbar-dark`, `.dropdown-menu-dark`, `.sidebar-dark` and `.fw-light` keep their names. Where `.bg-light` meant a neutral panel, use `.bg-3` or `.bg-4`. Where `.bg-dark` meant a dark area, set `data-coreui-theme="dark"` on the container.
+The `dark` and `light` theme colors are gone. Rename `-dark` to `-inverse` and `-light` to `-secondary` in `bg`, `text`, `border`, `btn`, `btn-outline`, `btn-ghost`, `alert`, `callout`, `chip`, `list-group-item`, `table`, `focus-ring`, `shadow` and `underline` classes, and in their `-subtle` and `-emphasis` forms, then write the v6 spelling of the result from the tables in this skill: `.text-dark` becomes `.fg-inverse`, `.text-dark-emphasis` becomes `.fg-emphasis-inverse`, `.bg-dark-subtle` becomes `.bg-subtle-inverse`, `.border-light-subtle` becomes `.border-subtle-secondary`, `.btn-dark` becomes `.btn-solid.theme-inverse`. `.navbar-dark`, `.dropdown-menu-dark`, `.sidebar-dark` and `.fw-light` keep their names. Where `.bg-light` meant a neutral panel, use `.bg-3` or `.bg-4`. Where `.bg-dark` meant a dark area, set `data-coreui-theme="dark"` on the container.
 
 ### Utility renames
 
