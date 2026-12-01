@@ -3618,11 +3618,14 @@ which is now what the disabled toggle reads, through
 
 <span class="badge fg-emphasis-danger bg-subtle-danger">Removed</span>
 **`.form-check-reverse` is gone.** It right-flushed the label and the control as
-a pair — which `order` utilities express directly — and it was never the settings
-row (label on the left, control on the right) that people actually reach for;
-that one is `justify-content: space-between`. The React and Vue `reverse` prop
-still emits the class and therefore stops having an effect; it is retired with
-those components in the framework editions.
+a pair. Put `.d-flex.flex-row-reverse.flex-wrap` on the field and `.col` on the
+label, or on the `.form-field-content` that wraps a label and its description:
+the control sits at the end edge, a long label wraps beside it, and a validation
+message wraps below. Without `.col`, a label longer than the row drops below the
+control. The field is a grid that puts the control in the first column, so
+`justify-content` alone moves nothing and `order` utilities drop the control to
+a second row. The React and Vue `reverse` prop is removed; their migration
+guides give the class to pass on the component instead.
 
 What replaces the wrapper's modifiers:
 
@@ -3631,7 +3634,7 @@ What replaces the wrapper's modifiers:
 | `.form-check` (layout) | [`.form-field`](/forms/field/), or nothing if you only need the control |
 | `.form-check-label` | a plain `<label>` |
 | `.form-check-inline` | a flex row: `.d-flex.gap-4` |
-| `.form-check-reverse` | `justify-content: space-between` on the field, or `order` utilities to swap the pair |
+| `.form-check-reverse` | `.d-flex.flex-row-reverse.flex-wrap` on the field and `.col` on the label or its `.form-field-content` |
 | `.form-switch-lg` / `-xl` | `.switch-lg` / `.switch-xl` |
 
 **The switch is sized by one token, and gains `.switch-sm`.** `--cui-switch-width`

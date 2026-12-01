@@ -245,7 +245,8 @@ CoreUI v6 follows the Bootstrap 5 to 6 changes, with three exceptions: responsiv
    | `.spinner-border-sm` | `.spinner-border.spinner-sm` |
    | `.form-select` | `.form-control` on the `<select>` (`.form-select` is a deprecated alias) |
    | `.btn-close-white` | Remove it; the icon follows the text `color` |
-   | `.card-link`, `.card-header-pills`, `.has-validation`, `.form-check-reverse` | Remove them |
+   | `.card-link`, `.card-header-pills`, `.has-validation` | Remove them |
+   | `.form-check-reverse` | `.d-flex.flex-row-reverse.flex-wrap` on the field, `.col` on the label or its `.form-field-content` |
 
    `.display-1` to `.display-3` have no matching stop. Set `font-size` yourself.
 

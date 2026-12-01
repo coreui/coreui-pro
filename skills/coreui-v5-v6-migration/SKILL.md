@@ -332,7 +332,7 @@ The control class moves onto the `<input>`, and the wrapper becomes `.form-field
 | `.form-switch` wrapper plus `.form-check-input` | `.switch` on the input, with `role="switch"` |
 | `.form-check-label` | a plain `<label>` |
 | `.form-check-inline` | a `.d-flex.gap-4` row around the fields |
-| `.form-check-reverse` | removed; use `order` utilities or `justify-content-between` |
+| `.form-check-reverse` | removed; use `.d-flex.flex-row-reverse.flex-wrap` on the field and `.col` on the label or its `.form-field-content` |
 
 ```html
 <!-- v5 -->
@@ -722,7 +722,7 @@ All library CSS is in cascade layers and utilities no longer carry `!important`.
 | `.card-header-pills` | none; delete it |
 | `.btn-close-white` | none; delete it |
 | `.sidebar-body`, `.sidebar-form` | none; delete the class |
-| `.form-check-reverse` | `order` utilities or `justify-content-between` |
+| `.form-check-reverse` | `.d-flex.flex-row-reverse.flex-wrap` on the field, `.col` on the label or its `.form-field-content` |
 | `.ratio` wrapper | ratio class on the element (Step 3) |
 | `.link-{color}` | `.theme-{color}.underline` |
 | `.elevation-*` | `.shadow-sm`, `.shadow`, `.shadow-lg` |
