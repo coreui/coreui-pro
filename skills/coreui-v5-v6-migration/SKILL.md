@@ -170,7 +170,7 @@ The `dark` and `light` theme colors are gone. Rename `-dark` to `-inverse` and `
 | `.link-underline-opacity-{n}`, `-hover` | `.underline-opacity-{n}`, `.underline-opacity-{n}-hover` (steps of ten; for `25` and `75` pick the step on either side, `0` has no counterpart) |
 | `.link-body-emphasis` | `.fg-emphasis-inverse` |
 | `.text-muted` | `.fg-2` |
-| `.text-high-emphasis`, `.text-medium-emphasis`, `.text-disabled` | `.text-body`, `.fg-2`, `.fg-3` |
+| `.text-high-emphasis`, `.text-medium-emphasis`, `.text-disabled` | `.fg-body`, `.fg-2`, `.fg-3` |
 | `.text-black-50`, `.text-white-50` | `.fg-black.fg-opacity-50`, `.fg-white.fg-opacity-50` |
 | `.bg-body-secondary`, `.bg-body-tertiary` | `.bg-3`, `.bg-2` (old names deprecated) |
 | `.text-body-secondary`, `.text-body-tertiary` | `.fg-2`, `.fg-3` (old names deprecated) |
