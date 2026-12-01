@@ -8255,6 +8255,18 @@ describe('MultiSelect', () => {
   })
 
   describe('dispose', () => {
+    it('should keep the keyup listeners of the page when it was never opened', () => {
+      fixtureEl.innerHTML = '<select multiple><option value="1">One</option></select>'
+      const spy = jasmine.createSpy('keyup')
+      EventHandler.on(document, 'keyup', spy)
+
+      new MultiSelect(fixtureEl.querySelector('select')).dispose()
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' }))
+      EventHandler.off(document, 'keyup', spy)
+
+      expect(spy).toHaveBeenCalledTimes(1)
+    })
+
     it('should leave the disabled state to the option, not a class or the disabled attribute on the select', () => {
       fixtureEl.innerHTML = '<select class="disabled" multiple disabled><option value="1">One</option></select>'
       const select = fixtureEl.querySelector('select')
