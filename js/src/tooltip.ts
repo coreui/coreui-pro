@@ -31,6 +31,7 @@ import {
 import {
   defineJQueryPlugin, execute, executeAfterTransition, findShadowRoot, getElement, getUID, isRTL, jQueryDispatch, noop, writeAttribute, writeOwnIds
 } from './util/index.js'
+import { listenTouchMouseover } from './util/touch-mouseover.js'
 import { DefaultAllowlist, type SanitizerAllowList } from './util/sanitizer.js'
 import { followPointerIntent, type Point } from './util/safe-triangle.js'
 import TemplateFactory, { type TemplateContentEntry } from './util/template-factory.js'
@@ -193,6 +194,7 @@ class Tooltip extends BaseComponent {
   protected declare _anchor: HTMLElement
   protected declare _described: Element | null
   protected declare _focusedAnchor: HTMLElement | null
+  protected declare _stopTouchMouseover: () => void
   protected declare _switchTimeout: number
   protected declare _exitPoint: Point | null
   protected declare _intent: (() => void) | null
@@ -236,6 +238,7 @@ class Tooltip extends BaseComponent {
     this._anchor = this._element as HTMLElement
     this._described = null
     this._focusedAnchor = null
+    this._stopTouchMouseover = noop
     this._switchTimeout = 0
     this._exitPoint = null
     this._intent = null
@@ -298,6 +301,7 @@ class Tooltip extends BaseComponent {
 
   override dispose(): void {
     this._clearTimeout()
+    this._stopTouchMouseover()
     clearTimeout(this._switchTimeout)
     this._stopIntent()
 
@@ -380,11 +384,8 @@ class Tooltip extends BaseComponent {
     // empty mouseover listeners to the body's immediate children;
     // only needed because of broken event delegation on iOS
     // https://www.quirksmode.org/blog/archives/2014/02/mouse_event_bub.html
-    if ('ontouchstart' in document.documentElement) {
-      for (const element of document.body.children) {
-        EventHandler.on(element, 'mouseover', noop)
-      }
-    }
+    this._stopTouchMouseover()
+    this._stopTouchMouseover = listenTouchMouseover()
 
     const complete = () => {
       this._triggerEvent(EVENT_SHOWN)
@@ -425,11 +426,7 @@ class Tooltip extends BaseComponent {
 
     // If this is a touch-enabled device we remove the extra
     // empty mouseover listeners we added for iOS support
-    if ('ontouchstart' in document.documentElement) {
-      for (const element of document.body.children) {
-        EventHandler.off(element, 'mouseover', noop)
-      }
-    }
+    this._stopTouchMouseover()
 
     this._activeTrigger[TRIGGER_CLICK] = false
     this._activeTrigger[TRIGGER_FOCUS] = false

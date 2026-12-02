@@ -18,8 +18,9 @@ import {
   handleEscape, registerLayer, unregisterLayer, type LayerEntry, type LayerReason
 } from './layers.js'
 import { isOpeningF4 } from './list-navigation.js'
+import { listenTouchMouseover } from './touch-mouseover.js'
 import {
-  execute, getElement, getTransitionDurationFromElement, isDisabled, isVisible
+  execute, getElement, getTransitionDurationFromElement, isDisabled, isVisible, noop
 } from './index.js'
 
 /**
@@ -146,7 +147,7 @@ class Popup extends Config {
   protected declare _hiding: boolean
   protected declare _previouslyFocused: HTMLElement | null
   protected declare _layer: LayerEntry
-  protected declare _touchListener: any
+  protected declare _stopTouchMouseover: () => void
   protected declare _contentKeydownListener: any
   protected declare _anchorKeydownListener: any
   protected declare _focustrap: FocusTrap | null
@@ -178,7 +179,7 @@ class Popup extends Config {
       parts: () => [this._anchor, this._content]
     }
 
-    this._touchListener = () => {}
+    this._stopTouchMouseover = noop
     this._contentKeydownListener = null
     this._anchorKeydownListener = null
     this._revealPending = false
@@ -498,26 +499,16 @@ class Popup extends Config {
 
   _addDismissListeners(): void {
     this._contentKeydownListener = (event: KeyboardEvent) => handleEscape(event, this._layer)
-    this._listenTouch(true)
+    this._stopTouchMouseover = listenTouchMouseover()
     EventHandler.on(this._content!, EVENT_KEYDOWN, this._contentKeydownListener)
     EventHandler.on(this._anchor!, EVENT_KEYDOWN, this._contentKeydownListener)
   }
 
   _removeDismissListeners(): void {
-    this._listenTouch(false)
+    this._stopTouchMouseover()
     EventHandler.off(this._content, EVENT_KEYDOWN, this._contentKeydownListener)
     EventHandler.off(this._anchor, EVENT_KEYDOWN, this._contentKeydownListener)
     this._contentKeydownListener = null
-  }
-
-  _listenTouch(on: boolean): void {
-    const method = on ? 'addEventListener' : 'removeEventListener'
-
-    if ('ontouchstart' in document.documentElement) {
-      for (const element of document.body.children) {
-        element[method]('mouseover', this._touchListener)
-      }
-    }
   }
 }
 

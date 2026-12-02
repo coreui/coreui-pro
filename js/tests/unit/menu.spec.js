@@ -252,12 +252,15 @@ describe('Menu', () => {
       document.documentElement.ontouchstart = noop
       const first = new Menu(fixtureEl.querySelector('#first'), { autoClose: false })
       const second = new Menu(fixtureEl.querySelector('#second'), { autoClose: false })
+      const spyAdd = spyOn(EventHandler, 'on').and.callThrough()
+      const added = () => spyAdd.calls.allArgs().filter(([, type]) => type === 'mouseover')
 
       try {
         await first.show()
+        const firstHandler = added()[0][2]
         await second.show()
-        const firstHandler = first._touchMouseover
-        const handler = second._touchMouseover
+        const handler = added().at(-1)[2]
+        expect(firstHandler).not.toBe(handler)
         const spyOff = spyOn(EventHandler, 'off').and.callThrough()
         const removedFromSecond = () => spyOff.calls.allArgs().filter(([, type, callable]) => type === 'mouseover' && callable === handler)
 
@@ -270,6 +273,26 @@ describe('Menu', () => {
         second.dispose()
 
         expect(removedFromSecond().length).toBe(document.body.children.length)
+      } finally {
+        document.documentElement.ontouchstart = defaultValueOnTouchStart
+      }
+    })
+
+    it('should not add the mobile listeners for a menu in a navbar', async () => {
+      fixtureEl.innerHTML = [
+        '<ul class="navbar-nav">',
+        '  <li class="nav-item"><button class="btn" data-coreui-toggle="menu">Menu</button><div class="menu"><a class="menu-item" href="#">A</a></div></li>',
+        '</ul>'
+      ].join('')
+      const defaultValueOnTouchStart = document.documentElement.ontouchstart
+      document.documentElement.ontouchstart = noop
+      const menu = new Menu(fixtureEl.querySelector('[data-coreui-toggle="menu"]'))
+      const spy = spyOn(EventHandler, 'on').and.callThrough()
+
+      try {
+        await menu.show()
+
+        expect(spy.calls.allArgs().filter(([, type]) => type === 'mouseover')).toEqual([])
       } finally {
         document.documentElement.ontouchstart = defaultValueOnTouchStart
       }
