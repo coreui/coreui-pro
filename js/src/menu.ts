@@ -105,12 +105,14 @@ type MenuConfig = {
   loopFocus: boolean
   menu: Element | null
   offset: FloatingOffsetOption
-  placement: string | null
+  placement: string
   reference: string | Element | { getBoundingClientRect: () => DOMRect }
   strategy: 'absolute' | 'fixed'
   submenuDelay: number
   submenuTrigger: 'both' | 'click' | 'hover'
 }
+
+type MenuSettings = Omit<MenuConfig, 'placement'> & { placement: string | null }
 
 const Default: MenuConfig = {
   ariaBackLabel: 'Back to {label}',
@@ -157,7 +159,7 @@ class Menu extends BaseComponent {
   static _openInstances: Set<Menu> = new Set<Menu>()
   static _engineMenus: WeakSet<Element> = new WeakSet<Element>()
   static _exiting: WeakMap<Element, Menu> = new WeakMap<Element, Menu>()
-  protected declare _config: MenuConfig
+  protected declare _config: MenuSettings
   protected declare _disabledItems: WeakSet<Element>
   protected declare _floatingCleanup: (() => void) | null
   protected declare _mediaQueryListeners: BreakpointListener[]
@@ -283,7 +285,7 @@ class Menu extends BaseComponent {
     return '.menu-item:not(.disabled):not(:disabled)'
   }
 
-  static override get Default(): MenuConfig {
+  static override get Default(): MenuSettings {
     return Default
   }
 
@@ -1760,4 +1762,4 @@ EventHandler.on(document, EVENT_CLICK_DATA_API, Menu.SELECTOR_DATA_TOGGLE, event
 defineJQueryPlugin(Menu)
 
 export default Menu
-export type { MenuConfig }
+export type { MenuConfig, MenuSettings }

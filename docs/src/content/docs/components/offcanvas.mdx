@@ -285,7 +285,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `backdrop` | boolean or the string `static` | `true` | Shows the native `::backdrop` while the Bootstrap offcanvas is open. Alternatively, specify `static` for a backdrop that doesn't close the offcanvas component when clicked, or `false` to visually suppress it. A click counts only when it lands on the backdrop, outside the offcanvas's box: both the press and the release for a pointer, the click itself otherwise. Selecting text in the offcanvas and releasing the button over the backdrop, or clicking the offcanvas's border, does nothing. |
+| `backdrop` | boolean, `'static'` | `true` | Shows the native `::backdrop` while the Bootstrap offcanvas is open. Alternatively, specify `static` for a backdrop that doesn't close the offcanvas component when clicked, or `false` to visually suppress it. A click counts only when it lands on the backdrop, outside the offcanvas's box: both the press and the release for a pointer, the click itself otherwise. Selecting text in the offcanvas and releasing the button over the backdrop, or clicking the offcanvas's border, does nothing. |
 | `keyboard` | boolean | `true` | Closes the offcanvas when the escape key is pressed. With `false`, no Escape closes it; one that clears a search field or closes a popover inside it does only that. Give such a dialog a visible close button, because keyboard and screen reader users lose Escape as a way out. |
 | `scroll` | boolean | `false` | Allows page scrolling while the offcanvas is open; with `backdrop: false` the offcanvas then opens non-modally, keeping the rest of the page interactive.
 

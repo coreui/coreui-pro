@@ -166,7 +166,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 `hiddenUntilFound` | boolean | `false` | Hides the collapsed content with [`hidden="until-found"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/hidden) instead of taking it out of the layout, so find-in-page can search it and reveal it. |
-`parent` | selector, jQuery object, DOM element | `null` | If parent is provided, then all collapsible elements under the specified parent will be closed when this collapsible item is shown. (similar to traditional accordion behavior - this is dependent on the `card` class). The attribute has to be set on the target collapsible area. |
+`parent` | string, element, null | `null` | A selector, an element or a jQuery object. If parent is provided, then all first-level collapsible elements under the specified parent will be closed when this collapsible item is shown. The attribute has to be set on the target collapsible area. |
 
 ### Methods
 

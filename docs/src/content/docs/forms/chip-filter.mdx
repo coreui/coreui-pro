@@ -113,15 +113,15 @@ Options can be passed using data attributes or JavaScript. To do this, append an
 | --- | --- | --- | --- |
 | `chipClassName` | string, function, null | `null` | CSS class(es) added to chips created through `add`. A function receives the chip value and returns the class string. |
 | `disabled` | boolean | `false` | Disables interactions and focus for the chips. |
-| `id` | string \| null | `null` | Sets the `id` of the filter, which a `<label for>` can point at. |
+| `id` | string, null | `null` | Sets the `id` of the filter, which a `<label for>` can point at. |
 | `maxChips` | number, null | `null` | Maximum number of chips allowed. `null` means no limit. |
-| `name` | string \| null | `null` | Name for the generated hidden field. Without a name the selection is not submitted. |
+| `name` | string, null | `null` | Name for the generated hidden field. Without a name the selection is not submitted. |
 | `required` | boolean | `false` | Makes the hidden field required and marks the listbox `aria-required`. |
 | `selectedIcon` | string | SVG | HTML string used as the check icon on selected chips. |
 | `selectionMode` | string | `'multiple'` | Selection behavior: `'multiple'` allows several selected chips, `'single'` keeps at most one. |
 | `typeahead` | boolean | `true` | Moves focus to the chip whose value starts with the typed characters. |
 | `unique` | boolean | `false` | Prevents adding a chip whose value already exists. |
-| `validationState` | string \| null | `null` | The state the filter shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. |
+| `validationState` | string, null | `null` | The state the filter shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. |
 
 ### Methods
 

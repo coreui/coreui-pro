@@ -38,6 +38,12 @@ describe('Navigation', () => {
       expect(Navigation.Default.groupsAutoCollapse).toBe(true)
     })
 
+    it('should throw a TypeError when groupsAutoCollapse is a string', () => {
+      fixtureEl.innerHTML = '<ul class="sidebar-nav" data-coreui-groups-auto-collapse="False"></ul>'
+
+      expect(() => new Navigation(fixtureEl.querySelector('ul'))).toThrowError('NAVIGATION: Option "groupsAutoCollapse" provided type "string" but expected type "boolean".')
+    })
+
     it('should merge custom config with default', () => {
       fixtureEl.innerHTML = '<nav data-coreui-navigation></nav>'
       const navEl = fixtureEl.querySelector('nav')
@@ -180,6 +186,32 @@ describe('Navigation', () => {
   })
 
   describe('Event handling', () => {
+    for (const [value, othersOpen] of [['true', false], ['false', true]]) {
+      it(`should ${othersOpen ? 'leave the other group open' : 'close the other group'} with data-coreui-groups-auto-collapse="${value}"`, () => {
+        fixtureEl.innerHTML = `
+          <nav data-coreui-navigation data-coreui-groups-auto-collapse="${value}">
+            <div class="nav-group">
+              <a class="nav-group-toggle">First</a>
+              <div class="nav-group-items">Items</div>
+            </div>
+            <div class="nav-group">
+              <a class="nav-group-toggle">Second</a>
+              <div class="nav-group-items">Items</div>
+            </div>
+          </nav>
+        `
+        const navEl = fixtureEl.querySelector('nav')
+        const navigation = new Navigation(navEl) // eslint-disable-line no-unused-vars
+        const [first, second] = navEl.querySelectorAll('.nav-group')
+
+        first.querySelector('.nav-group-toggle').click()
+        second.querySelector('.nav-group-toggle').click()
+
+        expect(second.classList.contains('show')).toBe(true)
+        expect(first.classList.contains('show')).toBe(othersOpen)
+      })
+    }
+
     it('should handle nav-group-toggle clicks', () => {
       fixtureEl.innerHTML = `
         <nav data-coreui-navigation>
@@ -255,7 +287,7 @@ describe('Navigation', () => {
     it('should have correct DefaultType', () => {
       expect(Navigation.DefaultType).toEqual({
         activeLinksExact: 'boolean',
-        groupsAutoCollapse: '(string|boolean)'
+        groupsAutoCollapse: 'boolean'
       })
     })
   })

@@ -375,8 +375,8 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | --- | --- | --- | --- |
 | `rootMargin` | string, null | `null` | Raw override of the Intersection Observer [rootMargin](https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/rootMargin). When set it is passed to the observer as is and **takes precedence over `topMargin`** (for example `0px 0px -40%`). Leave it `null` to derive the activation line from `topMargin`. |
 | `smoothScroll` | boolean | `false` | Enables smooth scrolling when a user clicks on a link that refers to ScrollSpy observables. Once the scroll settles, the URL hash is updated and focus moves to the target section, unless the user has moved focus to another element in the meantime. |
-| `target` | string, DOM element | `null`  | Specifies element to apply Scrollspy plugin. |
-| `threshold` | array | `[0]` | Intersection Observer [threshold](https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/thresholds) values, at which fractions of a section's visibility the observer reports back. |
+| `target` | string, element, null | `null`  | Specifies element to apply Scrollspy plugin. `null`, or a selector that matches nothing, uses the `<body>`. |
+| `threshold` | array, string | `[0]` | Intersection Observer [threshold](https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/thresholds) values, at which fractions of a section's visibility the observer reports back. A comma-separated string works too; a single value in a data attribute needs the array form, `data-coreui-threshold="[0.5]"`. |
 | `topMargin` | string | `12%` | Position of the [activation line](#detection), measured from the top of the scroll container. Accepts a percentage of the container's height (`12%`) or pixels (`96px`, for example to sit below a sticky navbar). Ignored when `rootMargin` is set. |
 
 ### Methods

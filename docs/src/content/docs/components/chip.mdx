@@ -281,7 +281,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `allowList` | object | `SVGAllowlist` | Tags and attributes allowed in `removeIcon` and `selectedIcon`. The default list keeps the SVG markup the icons are drawn with. |
-| `ariaRemoveLabel` | string \| function | `'Remove'` | Names the remove button with the chip's text: a string has `{label}` replaced by it, or gets it appended when there is no `{label}` (`Remove React`); a function receives the text and returns the whole name. |
+| `ariaRemoveLabel` | string, function | `'Remove'` | Names the remove button with the chip's text: a string has `{label}` replaced by it, or gets it appended when there is no `{label}` (`Remove React`); a function receives the text and returns the whole name. |
 | `disabled` | boolean | `false` | Disables interactions and focus. |
 | `filter` | boolean | `false` | Shows a check icon while the chip is selected (filter chip). Implies `selectable`. |
 | `removable` | boolean | `false` | Adds a remove button (or enables removal if it exists in markup). Ignored on a `selectable` chip and on a chip that is a `<button>` or `<a href>`. |

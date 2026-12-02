@@ -5,7 +5,9 @@
  * Each component exported from `js/src/index.ts` whose `Default` carries keys
  * must list every one of them in the Options table of its docs page, so an
  * option added to the code without a row fails here instead of shipping
- * undocumented.
+ * undocumented. The Type column must name the value categories the option's
+ * config type takes, so the docs promise neither more nor less than the
+ * component accepts.
  * Copyright 2026 The CoreUI Authors
  * Copyright 2026 creativeLabs Łukasz Holeczek
  * Licensed under MIT (https://github.com/coreui/coreui/blob/main/LICENSE)
@@ -14,6 +16,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CATEGORIES, loadConfigTypes } from './component-config-types.mjs'
 import { effectiveKeys, readMaps } from './component-options.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -46,7 +49,23 @@ const pageOf = file => pages[file] ?? {
   heading: 'Options'
 }
 
-const documented = (page, heading) => {
+const literal = token => {
+  if (/^`'[^`]*'`$/.test(token)) {
+    return 'string'
+  }
+
+  if (/^(true|false|`true`|`false`)$/.test(token)) {
+    return 'boolean'
+  }
+
+  if (/^`-?\d+(\.\d+)?`$/.test(token)) {
+    return 'number'
+  }
+
+  return null
+}
+
+const optionRows = (page, heading) => {
   const lines = readFileSync(path.join(docsDir, page), 'utf8').split('\n')
   const start = lines.findIndex(line => new RegExp(`^#{2,4} ${heading}\\s*$`).test(line))
 
@@ -54,24 +73,40 @@ const documented = (page, heading) => {
     return null
   }
 
-  const names = new Set()
+  const rows = []
+  let header = []
+  let typed = false
 
-  for (const line of lines.slice(start + 1)) {
+  for (const [offset, line] of lines.slice(start + 1).entries()) {
     if (/^#{1,4} /.test(line)) {
       break
     }
 
-    if (line.includes('|')) {
-      const [cell] = line.replace(/^\s*\|/, '').split('|')
+    if (!line.includes('|')) {
+      typed = false
+      continue
+    }
 
-      for (const [, name] of cell.matchAll(/`([\w-]+)`/g)) {
-        names.add(name)
-      }
+    const cells = line.replace(/^\s*\|/, '').split(/(?<!\\)\|/).map(cell => cell.trim())
+
+    if (/^:?-+:?$/.test(cells[0])) {
+      typed = header[1] === 'Type'
+      continue
+    }
+
+    header = cells
+    const names = [...cells[0].matchAll(/`([\w-]+)`/g)].map(([, name]) => name)
+
+    if (names.length > 0) {
+      rows.push({ names, type: typed ? cells[1] : null, line: start + offset + 2 })
     }
   }
 
-  return names
+  return rows
 }
+
+const configTypes = loadConfigTypes(root)
+const exportName = new Map(configTypes.components.map(({ module, name }) => [module, name]))
 
 const plugins = [...readFileSync(path.join(root, 'js/src/index.ts'), 'utf8').matchAll(/^export \{ default as \w+ \} from '\.\/([\w-]+)\.js'/gm)]
   .map(match => match[1])
@@ -90,13 +125,14 @@ for (const file of plugins) {
   checked++
 
   const { page, heading } = pageOf(file)
-  const names = page ? documented(page, heading) : null
+  const rows = page ? optionRows(page, heading) : null
 
-  if (!names) {
+  if (!rows) {
     problems.push(`js/src/${file}.ts: no "${heading}" table found${page ? ` in ${page}` : ''}; map it in the pages table`)
     continue
   }
 
+  const names = new Set(rows.flatMap(row => row.names))
   const waiting = new Set([...pending[file]?.keys ?? [], ...inherited[file]?.keys ?? []])
   const missing = keys.filter(key => !names.has(key) && !waiting.has(key))
   const stale = [...waiting].filter(key => names.has(key) || !keys.includes(key))
@@ -107,6 +143,44 @@ for (const file of plugins) {
 
   if (stale.length > 0) {
     problems.push(`build/check-docs-options.mjs: ${stale.join(', ')} listed for ${file} are documented or gone; remove them`)
+  }
+
+  for (const { names: [key], type: cell, line } of rows) {
+    const type = cell !== null && keys.includes(key) ? configTypes.optionType(exportName.get(file), key) : null
+    const taken = type ? configTypes.categoriesOf(type) : null
+
+    if (!taken) {
+      continue
+    }
+
+    if (!cell) {
+      problems.push(`${page}:${line}: ${key} has no type; write the categories its config type takes: ${taken.join(', ')}`)
+      continue
+    }
+
+    const tokens = cell.split(',').map(token => token.trim())
+    const unknown = tokens.filter(token => !CATEGORIES.includes(token) && !literal(token))
+    const written = new Set(tokens.map(token => literal(token) ?? token))
+
+    if (unknown.length > 0) {
+      problems.push(`${page}:${line}: ${key} has the type ${unknown.join(', ')}; write ${CATEGORIES.join(', ')}, true, false or a quoted literal in backticks, separated by commas`)
+      continue
+    }
+
+    const undocumented = taken.filter(category => !written.has(category))
+    const untaken = [...written].filter(category => !taken.includes(category))
+
+    if (undocumented.length > 0 || untaken.length > 0) {
+      problems.push(`${page}:${line}: ${key} is documented as ${cell}, but its config type ${configTypes.typeToString(type)} takes ${taken.join(', ')}`)
+      continue
+    }
+
+    const values = tokens.flatMap(token => token.match(/^`'([^`]*)'`$/)?.slice(1) ?? []).toSorted()
+    const allowed = configTypes.literalsOf(type)
+
+    if (values.length > 0 && allowed && values.join(',') !== allowed.join(',')) {
+      problems.push(`${page}:${line}: ${key} lists ${values.map(value => `'${value}'`).join(', ')}, but its config type takes ${allowed.map(value => `'${value}'`).join(', ')}`)
+    }
   }
 }
 

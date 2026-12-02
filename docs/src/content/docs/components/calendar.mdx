@@ -387,7 +387,7 @@ Note that for security reasons the `sanitize`, `sanitizeFn`, and `allowList` opt
 | `calendarDate` | date, number, string, null | `null` | Default date of the component. |
 | `calendars` | number | `1` | The number of calendars that render on desktop devices. |
 | `dayFormat` | `'numeric'`, `'2-digit'` | `'numeric'` | Sets the format for days. Accepts a built-in format (`'numeric'` or `'2-digit'`) |
-| `disabledDates` | array, function, null | `null` | Specify the list of dates that cannot be selected. In week, month, quarter and year selection a period is disabled when every day of it is. |
+| `disabledDates` | array, date, function, null | `null` | A date, a list of dates or a matcher function that cannot be selected. In week, month, quarter and year selection a period is disabled when every day of it is. |
 | `endDate` | date, number, string, null | `null` | Initial selected to date (range). |
 | `firstDayOfWeek` | number | `1` | <p>Sets the day of start week.</p>  <ul><li>`0` - Sunday</li><li>`1` - Monday</li><li>`2` - Tuesday</li><li>`3` - Wednesday</li><li>`4` - Thursday</li><li>`5` - Friday</li><li>`6` - Saturday</li></ul> |
 | `locale` | string | `'default'` | Sets the default locale for components. If not set, it is inherited from the navigator.language. |
