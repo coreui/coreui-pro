@@ -1641,6 +1641,32 @@ describe('ContextMenu', () => {
       expect(document.activeElement).toEqual(second)
     })
 
+    it('should keep the focus on the element the keys were pressed on while show.coreui.context-menu runs', async () => {
+      fixtureEl.innerHTML = [
+        '<div>',
+        '  <div class="area" data-coreui-toggle="context-menu"><input id="field"></div>',
+        '  <div class="menu"><a class="menu-item" href="#">Item 1</a></div>',
+        '</div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const field = fixtureEl.querySelector('#field')
+      let activeOnShow = null
+      area.addEventListener('show.coreui.context-menu', () => {
+        activeOnShow = document.activeElement
+      })
+
+      const shown = whenShown(area, () => {})
+      field.focus()
+      field.dispatchEvent(new KeyboardEvent('keydown', {
+        bubbles: true, cancelable: true, key: 'F10', shiftKey: true
+      }))
+      await shown
+
+      expect(activeOnShow).toEqual(field)
+      expect(document.activeElement).toEqual(fixtureEl.querySelector('.menu-item'))
+    })
+
     it('should return the focus to the area, not the field that had it, after a right-click opened the menu', async () => {
       fixtureEl.innerHTML = [
         '<div>',
