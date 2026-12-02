@@ -429,6 +429,11 @@ export const a11yComponents = [
         note: 'Strength is carried by the text label, not by the bar colour alone; the segmented bar is aria-hidden because it only restates that label.'
       },
       {
+        criterion: '1.4.3',
+        status: 'built-in',
+        note: 'The level text takes the level\'s -fg-emphasis colour and the pending busyLabel text stays fully opaque. The visual spec password-strength-text checks both at 4.5:1 on the page background in the light and dark themes; this run sees only the docs example at rest.'
+      },
+      {
         criterion: '3.3.2',
         status: 'author',
         note: 'Pair the password field with a <label for> (shown in the docs examples).'

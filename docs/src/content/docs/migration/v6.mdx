@@ -2768,6 +2768,12 @@ now takes the level's `*-fg-emphasis` color from the new
 `$password-strength-levels`. `--cui-password-strength-color` therefore colors
 the segments only; restyle the text through the new map.
 
+While an asynchronous scorer is pending, the `busyLabel` text no longer fades:
+`--cui-password-strength-busy-opacity` (`.65` in 6.0.0-alpha.0) is gone, because
+the faded text fell to 2.7–2.8:1 on the page background. The text
+keeps `--cui-password-strength-suggestions-color` at full opacity; the label
+itself tells the pending state apart.
+
 #### Icons rendered by JavaScript
 
 - New components render their icons as **inline SVG on `currentColor`** (the
