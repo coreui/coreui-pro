@@ -710,7 +710,7 @@ export const a11yComponents = [
       {
         criterion: '4.1.2',
         status: 'partial',
-        note: 'The plugin adds role=tablist, tab and tabpanel, aria-selected, a roving tabindex and, when the tab has an id, aria-labelledby on its panel, where the markup lacks them. GAP: it does not add aria-controls, so give each tab one that points at its panel.'
+        note: 'The plugin adds role=tablist, tab, tabpanel and presentation on the element that wraps a tab, aria-selected, a roving tabindex and, when the tab has an id, aria-labelledby on its panel, where the markup lacks them. It does not add aria-controls: give each tab one that points at its panel.'
       },
       {
         criterion: '2.4.3',
