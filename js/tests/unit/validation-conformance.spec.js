@@ -394,7 +394,7 @@ const ADAPTERS = [
     changeEvents: t => [[t.root.querySelector('#field'), 'input.coreui.range-slider']],
     stateEvents: t => [[t.root.querySelector('#field'), 'change.coreui.range-slider']],
     changeFromCode: t => t.instance.setValue([30, 70]),
-    value: t => t.instance._values(),
+    value: t => [...t.instance._values],
     reconfigure: disableAndEnable,
     required: null,
     makeInvalid: t => t.root.querySelector('.form-range-input').setCustomValidity('Pick a higher budget.'),

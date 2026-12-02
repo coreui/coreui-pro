@@ -18,6 +18,7 @@ import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
 import {
   createTicks,
   createTooltip,
+  getInputBounds,
   getRatio,
   getStep,
   getTickLabel,
@@ -248,7 +249,8 @@ class Range extends BaseComponent {
   protected _createTicks(): void {
     this._ticks?.remove()
     this._ticks = null
-    this._tickPoints = getTickPoints(this._input!, this._config.ticks, this._config.list)
+    const input = this._input!
+    this._tickPoints = getTickPoints(getInputBounds(input), this._config.ticks, this._config.list ?? input.getAttribute('list'))
 
     if (this._tickPoints.length > 0) {
       this._ticks = createTicks(this._tickPoints, false)

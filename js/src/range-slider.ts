@@ -17,19 +17,25 @@ import {
   defineJQueryPlugin, getUID, isRTL, joinIds, jQueryDispatch
 } from './util/index.js'
 import {
-  constrainInput,
   createTicks,
   createTooltip,
-  getNearestInput,
-  getRatio,
+  getGrabOffset,
+  getKeyValue,
+  getNearestIndex,
   getRatioAt,
   getStackOrder,
-  getStep,
+  getStepSize,
+  getThumbBounds,
   getThumbSize,
   getTickLabel,
   getTickPoints,
+  getTrackRect,
   getValueText,
+  isOrdered,
+  normalizeValues,
+  sanitizeValue,
   setInputValue,
+  type RangeGrid,
   type RangeTick,
   type RangeTickPoint
 } from './util/range.js'
@@ -58,6 +64,7 @@ const HOST_ATTRIBUTES = ['aria-label', 'aria-labelledby', ATTRIBUTE_INVALID_FEED
 
 const CLASS_NAME_FORM_RANGE = 'form-range'
 const CLASS_NAME_FORM_RANGE_INPUT = 'form-range-input'
+const CLASS_NAME_FORM_RANGE_THUMB = 'form-range-thumb'
 const CLASS_NAME_FORM_RANGE_VERTICAL = 'form-range-vertical'
 const CLASS_NAME_TICKS_CLICKABLE = 'form-range-ticks-clickable'
 const CLASS_NAME_TOOLTIP_START = 'bs-tooltip-start'
@@ -65,9 +72,11 @@ const CLASS_NAME_TOOLTIP_TOP = 'bs-tooltip-top'
 
 const PROPERTY_FILL = '--cui-range-fill'
 const PROPERTY_FILL_START = '--cui-range-fill-start'
+const PROPERTY_THUMB_POSITION = '--cui-range-thumb-position'
 
 const SELECTOR_DATA_RANGE_SLIDER = '[data-coreui-range-slider]'
 const SELECTOR_INPUT = '.form-range-input'
+const SELECTOR_THUMB = '.form-range-thumb'
 const SELECTOR_TICK = '.form-range-tick'
 
 type RangeSliderConfig = {
@@ -94,10 +103,11 @@ type RangeSliderConfig = {
 }
 
 type RangeSliderPress = {
-  input: HTMLInputElement
+  grab: { x: number, y: number }
+  index: number
   pointerId: number
   rect: DOMRect
-  start: string
+  start: number
   thumb: number
 }
 
@@ -152,19 +162,20 @@ const DefaultType: Record<string, string> = {
  */
 
 class RangeSlider extends BaseComponent {
-  protected declare _changedValues: string[]
+  protected declare _changedValues: number[]
   protected declare _config: RangeSliderConfig
   protected declare _disabled: boolean
   protected declare _fieldsetWatch: HTMLElement
   protected declare _hostAttributes: Map<string, string>
   protected declare _inputs: HTMLInputElement[]
   protected declare _press: RangeSliderPress | null
-  protected declare _shownValues: string[]
   protected declare _startValues: number[]
+  protected declare _thumbs: HTMLElement[]
   protected declare _tickPoints: RangeTickPoint[]
   protected declare _ticks: HTMLElement | null
   protected declare _tooltips: HTMLElement[]
   protected declare _validation: FieldValidation
+  protected declare _values: number[]
   protected declare _wrapper: HTMLElement | null
   protected declare _onChange: (event: Event) => void
   protected declare _onInput: (event: Event) => void
@@ -180,12 +191,13 @@ class RangeSlider extends BaseComponent {
       return
     }
 
+    this._checkOrder(this._config.value as number[])
     this._changedValues = []
     this._disabled = this._config.disabled
     this._inputs = []
     this._press = null
-    this._shownValues = []
     this._startValues = [...this._config.value as number[]]
+    this._thumbs = []
     this._tickPoints = []
     this._ticks = null
     this._tooltips = []
@@ -197,6 +209,7 @@ class RangeSlider extends BaseComponent {
       pageDescribed: () => this._inputs,
       restore: () => this._restoreValue()
     })
+    this._values = []
     this._wrapper = null
     this._hostAttributes = new Map()
     this._readHostAttributes()
@@ -204,26 +217,17 @@ class RangeSlider extends BaseComponent {
     this._element.setAttribute('role', 'group')
 
     this._onInput = event => {
-      const input = event.target as HTMLInputElement
+      const index = this._inputs.indexOf(event.target as HTMLInputElement)
 
-      if (this._inputs.includes(input)) {
-        this._constrain(input)
-
-        if (!this._isChanged(this._shownValues)) {
-          return
-        }
-
-        this._update()
-        this._validation.update()
-        EventHandler.trigger(this._element, EVENT_INPUT, { value: this._values() })
+      if (index !== -1) {
+        this._setValue(index, Number(this._inputs[index].value))
       }
     }
 
     this._onChange = event => {
       if (this._inputs.includes(event.target as HTMLInputElement) && this._isChanged(this._changedValues)) {
-        this._update()
         this._setChangedValues()
-        EventHandler.trigger(this._element, EVENT_CHANGE, { value: this._values() })
+        EventHandler.trigger(this._element, EVENT_CHANGE, { value: [...this._values] })
       }
     }
 
@@ -265,6 +269,7 @@ class RangeSlider extends BaseComponent {
   setValue(value: RangeSliderConfig['value']): void {
     const values: number[] = this._normalizeValue(value)
     this._typeCheckConfig({ value: values }, { value: DefaultType.value })
+    this._checkOrder(values)
 
     if (values.length !== this._inputs.length) {
       const focused = this._inputs.findIndex(input => containsFocus(input))
@@ -276,15 +281,12 @@ class RangeSlider extends BaseComponent {
       return
     }
 
-    for (const [index, input] of this._inputs.entries()) {
-      input.value = `${values[index]}`
-    }
+    this._setValues(values, false)
 
     if (this._press) {
-      this._press.start = this._press.input.value
+      this._press.start = this._values[this._press.index]
     }
 
-    this._update()
     this._setChangedValues()
   }
 
@@ -325,26 +327,33 @@ class RangeSlider extends BaseComponent {
     this._wrapper = document.createElement('div')
     this._wrapper.className = CLASS_NAME_FORM_RANGE
     this._wrapper.classList.toggle(CLASS_NAME_FORM_RANGE_VERTICAL, vertical)
-    this._inputs = values.map((value, index) => this._createInput(index, value))
+    this._values = normalizeValues(values, this._grid())
+    this._inputs = this._values.map((value, index) => this._createInput(index, value))
+    this._thumbs = this._inputs.map(input => {
+      const thumb = document.createElement('div')
+      thumb.className = CLASS_NAME_FORM_RANGE_THUMB
+      thumb.append(input)
+      return thumb
+    })
 
     for (const [index, input] of this._inputs.entries()) {
       this._nameInput(input, index)
     }
 
-    this._wrapper.append(...this._inputs)
+    this._wrapper.append(...this._thumbs)
     this._element.append(this._wrapper)
 
     if (tooltips) {
       const placement = vertical ? CLASS_NAME_TOOLTIP_START : CLASS_NAME_TOOLTIP_TOP
 
-      for (const input of this._inputs) {
+      for (const thumb of this._thumbs) {
         const tooltip = createTooltip(placement, tooltipClass, tooltips === 'always')
-        input.after(tooltip)
+        thumb.after(tooltip)
         this._tooltips.push(tooltip)
       }
     }
 
-    this._tickPoints = this._inputs.length > 0 ? getTickPoints(this._inputs[0], this._config.ticks, this._config.list) : []
+    this._tickPoints = this._inputs.length > 0 ? getTickPoints(this._config, this._config.ticks, this._config.list) : []
 
     if (this._tickPoints.length > 0) {
       this._ticks = createTicks(this._tickPoints, vertical)
@@ -370,6 +379,7 @@ class RangeSlider extends BaseComponent {
 
     this._wrapper?.remove()
     this._inputs = []
+    this._thumbs = []
     this._tickPoints = []
     this._ticks = null
     this._tooltips = []
@@ -387,15 +397,12 @@ class RangeSlider extends BaseComponent {
   }
 
   _createInput(index: number, value: number): HTMLInputElement {
-    const { max, min, step, vertical } = this._config
+    const { step, vertical } = this._config
     const input = document.createElement('input')
     input.type = 'range'
     input.className = CLASS_NAME_FORM_RANGE_INPUT
-    input.min = `${min}`
-    input.max = `${max}`
     input.step = `${step}`
     input.defaultValue = `${this._startValues[index] ?? value}`
-    input.value = `${value}`
     input.disabled = this._disabled
 
     const name = Array.isArray(this._config.name) ?
@@ -484,35 +491,75 @@ class RangeSlider extends BaseComponent {
     this._ticks?.classList.toggle(CLASS_NAME_TICKS_CLICKABLE, this._config.clickableTicks && this._inputs.some(input => !input.matches(':disabled')))
   }
 
-  _values(): number[] {
-    return this._inputs.map(input => Number(input.value))
-  }
-
-  _isChanged(values: string[]): boolean {
-    return this._inputs.some((input, index) => input.value !== values[index])
+  _isChanged(values: number[]): boolean {
+    return values.length !== this._values.length || this._values.some((value, index) => value !== values[index])
   }
 
   _setChangedValues(): void {
-    this._changedValues = this._inputs.map(input => input.value)
+    this._changedValues = [...this._values]
   }
 
   _restoreValue(): void {
-    const isChanged = this._isChanged(this._shownValues)
+    if (this._setValues(this._startValues, false)) {
+      EventHandler.trigger(this._element, EVENT_CHANGE, { value: [...this._values] })
+    }
 
-    this._update()
     this._setChangedValues()
+  }
 
-    if (isChanged) {
-      EventHandler.trigger(this._element, EVENT_CHANGE, { value: this._values() })
+  _checkOrder(values: number[]): void {
+    if (!isOrdered(values, this._grid())) {
+      throw new TypeError(`${NAME.toUpperCase()}: Option "value" provided value "${values}" but expected values in ascending order, at least "distance" apart.`)
     }
   }
 
-  _update(): void {
-    const ratios = this._inputs.map(input => getRatio(input))
-    this._shownValues = this._inputs.map(input => input.value)
+  _grid(): RangeGrid {
+    const {
+      distance, max, min, step
+    } = this._config
 
-    if (this._config.track && this._inputs.length > 0) {
-      if (this._inputs.length > 1) {
+    return {
+      distance, max, min, step: step === 'any' ? step : getStepSize(step, min, max)
+    }
+  }
+
+  _ratio(value: number): number {
+    const { max, min } = this._config
+
+    return max > min ? (value - min) / (max - min) : 0
+  }
+
+  _setValue(index: number, value: number): boolean {
+    const grid = this._grid()
+    const { max, min } = getThumbBounds(this._values, index, grid)
+
+    return this._setValues(this._values.with(index, sanitizeValue(value, min, max, grid.step)), true)
+  }
+
+  _setValues(values: number[], byUser: boolean): boolean {
+    const next = normalizeValues(values, this._grid())
+    const isChanged = this._isChanged(next)
+    this._values = next
+    this._update()
+
+    if (byUser && isChanged) {
+      this._validation.update()
+      EventHandler.trigger(this._element, EVENT_INPUT, { value: [...this._values] })
+    }
+
+    return isChanged
+  }
+
+  _update(): void {
+    const {
+      max, min, step, tooltipsFormat, track
+    } = this._config
+    const grid = this._grid()
+    const stepSize = getStepSize(step, min, max)
+    const ratios = this._values.map(value => this._ratio(value))
+
+    if (track && this._values.length > 0) {
+      if (this._values.length > 1) {
         this._wrapper!.style.setProperty(PROPERTY_FILL_START, `${Math.min(...ratios)}`)
       }
 
@@ -520,8 +567,15 @@ class RangeSlider extends BaseComponent {
     }
 
     for (const [index, input] of this._inputs.entries()) {
-      const value = Number.parseFloat(input.value)
+      const value = this._values[index]
+      const bounds = getThumbBounds(this._values, index, grid)
+      const thumb = this._thumbs[index]
       const tooltip = this._tooltips[index]
+
+      input.min = `${bounds.min}`
+      input.max = `${bounds.max}`
+      setInputValue(input, value)
+      thumb.style.setProperty(PROPERTY_THUMB_POSITION, `${ratios[index]}`)
 
       const html = sanitizeByConfig(this._format(value), this._config)
 
@@ -530,8 +584,8 @@ class RangeSlider extends BaseComponent {
         tooltip.lastElementChild!.innerHTML = html
       }
 
-      const label = getTickLabel(this._tickPoints, value, getStep(input))
-      const text = getValueText(value, label, typeof this._config.tooltipsFormat === 'function' ? html : null)
+      const label = getTickLabel(this._tickPoints, value, stepSize)
+      const text = getValueText(value, label, typeof tooltipsFormat === 'function' ? html : null)
 
       if (text === null) {
         input.removeAttribute('aria-valuetext')
@@ -540,7 +594,7 @@ class RangeSlider extends BaseComponent {
       }
 
       if (this._inputs.length > 1) {
-        input.style.zIndex = `${getStackOrder(ratios[index], index, this._inputs.length)}`
+        thumb.style.zIndex = `${getStackOrder(ratios[index], index, this._inputs.length)}`
       }
     }
   }
@@ -549,52 +603,70 @@ class RangeSlider extends BaseComponent {
     return typeof this._config.tooltipsFormat === 'function' ? this._config.tooltipsFormat(value) : String(value)
   }
 
-  _constrain(input: HTMLInputElement): void {
-    const index = this._inputs.indexOf(input)
-    constrainInput(input, this._inputs[index - 1], this._inputs[index + 1], this._config.distance)
-  }
-
-  _setValue(input: HTMLInputElement, value: number): void {
-    const before = input.value
-    setInputValue(input, value)
-    this._constrain(input)
-
-    if (input.value !== before) {
-      input.dispatchEvent(new Event('input', { bubbles: true }))
+  _move(index: number, value: number): boolean {
+    if (!this._setValue(index, value)) {
+      return false
     }
+
+    this._inputs[index].dispatchEvent(new Event('input', { bubbles: true }))
+    return true
   }
 
   _keydown(event: KeyboardEvent): void {
-    const input = event.target as HTMLInputElement
+    const index = this._inputs.indexOf(event.target as HTMLInputElement)
 
-    if (!this._config.vertical || this._disabled || !this._inputs.includes(input) || !['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    if (this._disabled || index === -1) {
+      return
+    }
+
+    const {
+      max, min, step, vertical
+    } = this._config
+    const value = getKeyValue(event.key, this._values[index], {
+      bounds: getThumbBounds(this._values, index, this._grid()),
+      rtl: !vertical && isRTL(this._wrapper!),
+      span: max - min,
+      step: getStepSize(step, min, max)
+    })
+
+    if (value === null) {
       return
     }
 
     event.preventDefault()
 
-    const start = input.value
-    const step = getStep(input)
-    this._setValue(input, Number.parseFloat(input.value) + (event.key === 'ArrowRight' ? step : -step))
-
-    if (input.value !== start) {
-      input.dispatchEvent(new Event('change', { bubbles: true }))
+    if (this._move(index, value)) {
+      this._inputs[index].dispatchEvent(new Event('change', { bubbles: true }))
     }
   }
 
   _pointerDown(event: PointerEvent): void {
-    if (event.button !== 0 || this._press || this._inputs.length === 0) {
+    if (event.button !== 0 || this._press || this._inputs.length === 0 || this._inputs[0].matches(':disabled')) {
       return
     }
 
-    const rect = this._inputs[0].getBoundingClientRect()
-    const tick = (event.target as Element).closest?.(SELECTOR_TICK)
+    const { max, min, vertical } = this._config
+    const target = event.target as Element
+    const rect = getTrackRect(this._wrapper!)
+    const thumb = getThumbSize(this._wrapper!)
+    const rtl = isRTL(this._wrapper!)
+    const held = this._thumbs.indexOf(target.closest?.(SELECTOR_THUMB) as HTMLElement)
+
+    if (held !== -1) {
+      this._startPress(event, held, rect, thumb, getGrabOffset(event, rect, {
+        ratio: this._ratio(this._values[held]), rtl, size: thumb, vertical
+      }))
+      return
+    }
+
+    const tick = target.closest?.(SELECTOR_TICK)
 
     if (tick && this._ticks?.contains(tick)) {
       if (this._ticks.classList.contains(CLASS_NAME_TICKS_CLICKABLE)) {
         const value = Number(tick.getAttribute('data-coreui-value'))
-        const { max, min } = this._config
-        this._startPress(event, rect, (value - min) / ((max - min) || 1), value)
+        const index = this._nearestIndex(this._ratio(value))
+        this._startPress(event, index, rect, thumb, { x: 0, y: 0 })
+        this._move(index, value)
       }
 
       return
@@ -602,31 +674,29 @@ class RangeSlider extends BaseComponent {
 
     const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
 
-    if (event.target !== this._wrapper || this._inputs.length < 2 || !inside) {
+    if (event.target !== this._wrapper || !inside) {
       return
     }
 
-    this._startPress(event, rect)
+    const ratio = getRatioAt(event, rect, thumb, vertical, rtl)
+    const index = this._nearestIndex(ratio)
+    this._startPress(event, index, rect, thumb, { x: 0, y: 0 })
+    this._move(index, min + (ratio * (max - min)))
   }
 
-  _startPress(event: PointerEvent, rect: DOMRect, ratio?: number, value?: number): void {
-    const thumb = getThumbSize(this._wrapper!)
-    const at = ratio ?? getRatioAt(event, rect, thumb, this._config.vertical, isRTL(this._wrapper!))
-    const input = getNearestInput(this._inputs, at)
+  _nearestIndex(ratio: number): number {
+    return getNearestIndex(this._values.map(value => this._ratio(value)), ratio)
+  }
 
-    if (!input) {
-      return
-    }
-
+  _startPress(event: PointerEvent, index: number, rect: DOMRect, thumb: number, grab: RangeSliderPress['grab']): void {
     event.preventDefault()
     this._press = {
-      input, pointerId: event.pointerId, rect, start: input.value, thumb
+      grab, index, pointerId: event.pointerId, rect, start: this._values[index], thumb
     }
     EventHandler.on(document, EVENT_POINTERMOVE, this._onPointerMove)
     EventHandler.on(document, EVENT_POINTERUP, this._onPointerUp)
     EventHandler.on(document, EVENT_POINTERCANCEL, this._onPointerUp)
-    input.focus({ preventScroll: true })
-    this._setValue(input, value ?? (this._config.min + (at * (this._config.max - this._config.min))))
+    this._inputs[index].focus({ focusVisible: false, preventScroll: true })
   }
 
   _pointerMove(event: PointerEvent): void {
@@ -634,9 +704,13 @@ class RangeSlider extends BaseComponent {
       return
     }
 
-    const { input, rect, thumb } = this._press
-    const ratio = getRatioAt(event, rect, thumb, this._config.vertical, isRTL(this._wrapper!))
-    this._setValue(input, this._config.min + (ratio * (this._config.max - this._config.min)))
+    const {
+      grab, index, rect, thumb
+    } = this._press
+    const { max, min, vertical } = this._config
+    const point = { clientX: event.clientX - grab.x, clientY: event.clientY - grab.y }
+    const ratio = getRatioAt(point, rect, thumb, vertical, isRTL(this._wrapper!))
+    this._move(index, min + (ratio * (max - min)))
   }
 
   _pointerUp(event: PointerEvent): void {
@@ -644,11 +718,11 @@ class RangeSlider extends BaseComponent {
       return
     }
 
-    const { input, start } = this._press
+    const { index, start } = this._press
     this._releasePress()
 
-    if (input.value !== start) {
-      input.dispatchEvent(new Event('change', { bubbles: true }))
+    if (this._values[index] !== start) {
+      this._inputs[index].dispatchEvent(new Event('change', { bubbles: true }))
     }
   }
 

@@ -293,7 +293,8 @@ $form-range-tokens: defaults(
 
 // Same layer as `.tooltip { opacity: 0 }`, which would otherwise win over `forms` regardless of specificity.
 @layer components {
-  .form-range-input:is(:hover, :active, :focus-visible) + .form-range-tooltip {
+  .form-range-input:is(:hover, :active, :focus-visible) + .form-range-tooltip,
+  .form-range-thumb:is(:hover, :active, :has(> :focus)) + .form-range-tooltip {
     opacity: 1;
   }
 }

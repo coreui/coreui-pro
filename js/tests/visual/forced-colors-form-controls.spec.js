@@ -10,6 +10,7 @@
 import { cdp, userEvent } from 'vitest/browser'
 // eslint-disable-next-line import/no-unassigned-import
 import '../../../scss/coreui.scss'
+import RangeSlider from '../../src/range-slider.js'
 
 let host
 
@@ -178,6 +179,28 @@ describe('forced colors form controls', () => {
 
     expect(thumb['background-color']).not.toBe(resolved('background-color', 'Canvas'))
     expect(track['--cui-theme-bg']).toBe('Highlight')
+  })
+
+  it('should paint the thumbs of a range slider and leave its labels to the system colors in forced colors', async () => {
+    await forceColors()
+    host = document.createElement('div')
+    host.innerHTML = '<div></div>'
+    document.body.append(host)
+    const slider = new RangeSlider(host.firstElementChild, { ticks: ['Low', 'High'], tooltips: 'always', value: [25, 75] })
+    const wrapper = host.querySelector('.form-range')
+    const thumb = getComputedStyle(wrapper.querySelector('.form-range-thumb'))
+    const track = getComputedStyle(wrapper, '::before')
+    const tooltip = getComputedStyle(wrapper.querySelector('.tooltip-inner'))
+    const label = getComputedStyle(wrapper.querySelector('.form-range-tick-label'))
+
+    expect(thumb.forcedColorAdjust).toBe('none')
+    expect(thumb.backgroundColor).toBe(resolved('background-color', 'ButtonText'))
+    expect(track.forcedColorAdjust).toBe('none')
+    expect(track.outlineStyle).toBe('solid')
+    expect(getComputedStyle(wrapper).forcedColorAdjust).toBe('auto')
+    expect(tooltip.color).toBe(resolved('color', 'CanvasText'))
+    expect(label.color).toBe(resolved('color', 'CanvasText'))
+    slider.dispose()
   })
 
   it('should leave the controls alone outside forced colors', () => {

@@ -14,7 +14,7 @@ import rangeSliderCustomTooltips from './snippets/range-slider-custom-tooltips.j
 
 ## Overview
 
-The **Bootstrap 6 Range Slider** component allows users to select a value or range of values within a predefined range. It builds the markup of the [range](/forms/range/) from its options: a `<div class="form-range">` inside the element, with one native `.form-range-input` per handle, so it looks like a range and takes its tokens. The slider adds what the range does not have: several handles kept in order and `distance` apart on one track, a press on the track that moves the nearest handle, clickable ticks and a vertical orientation. Its options are one place to configure the handles, ticks, tooltips and orientation.
+The **Bootstrap 6 Range Slider** component allows users to select a value or range of values within a predefined range. It builds the markup of the [range](/forms/range/) from its options: a `<div class="form-range">` inside the element, with one `<div class="form-range-thumb">` per handle, so it looks like a range and takes its tokens. The `.form-range-thumb` draws the handle and holds a native `<input type="range" class="form-range-input">`, which takes the focus, the name and the value for the form and is what assistive technology reads; its `min` and `max` are the values the handle can reach between its neighbours. The slider adds what the range does not have: several handles kept in order and `distance` apart on one track, a press on the track that moves the nearest handle, clickable ticks and a vertical orientation. Its options are one place to configure the handles, ticks, tooltips and orientation.
 
 <Example pro code={`<div data-coreui-range-slider
        data-coreui-value="25,75"
@@ -49,7 +49,7 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 ## Multiple handles
 
-Enable multiple handles to allow the selection of a range or/and multiple values. The handles share one track, the band runs from the lowest handle to the highest, and each handle is a native range input, so dragging, the keyboard, touch, form submission and form reset work as they do for one. The handles stay in order, a press on the track moves the nearest one and it follows the pointer until it is released, and when two of them meet the one that can still move stays on top.
+Enable multiple handles to allow the selection of a range or/and multiple values. The handles share one track and the band runs from the lowest handle to the highest. Each handle holds a native range input, so form submission and form reset work as they do for one field. The handles stay in order and `distance` apart: each input's `min` and `max` are set by its neighbours, so a handle stops at its neighbour whether it is dragged, moved with the keyboard or set by assistive technology. A press on the track moves the nearest handle, a press on a handle picks it up where it was grabbed, and either follows the pointer until it is released; when two handles meet, the one that can still move stays on top.
 
 <Example pro code={`<div class="mb-4" data-coreui-range-slider data-coreui-value="20,40" data-coreui-aria-thumb-label='["Minimum price", "Maximum price"]'></div>
   <div class="mb-4" data-coreui-range-slider data-coreui-value="20,40,60" data-coreui-aria-thumb-label='["Checkpoint 1", "Checkpoint 2", "Checkpoint 3"]'></div>
@@ -258,7 +258,7 @@ Please note that for security reasons, the `sanitize`, `sanitizeFn`, and `allowL
 | `tooltipsFormat` | function, null | `null` | Provides a custom formatting function for tooltip values. |
 | `track` | boolean, `'fill'` | `'fill'` | Controls the visual representation of the slider's track. When set to `'fill'`, the track is dynamically filled based on the slider's value(s). Setting it to `false` disables the filled track. |
 | `validationState` | string, null | `null` | The validation state the page gives the slider: `'valid'`, `'invalid'` or a state added to `$validation-states`. See [Validation](#validation). |
-| `value` | array, number, string | `0` | Sets the initial value(s) of the slider, also as a comma-separated string. |
+| `value` | array, number, string | `0` | Sets the initial value(s) of the slider, also as a comma-separated string. The values go in ascending order, at least `distance` apart, or the constructor throws a `TypeError`; a value outside `min` and `max` or off the step grid is sanitized like a native range input. |
 | `vertical` | boolean | `false` | Rotates the slider to a vertical orientation. |
 
 ### Methods
@@ -271,16 +271,16 @@ Please note that for security reasons, the `sanitize`, `sanitizeFn`, and `allowL
 | `disable()` | Disables the slider. |
 | `enable()` | Enables the slider. |
 | `setValidationState(state)` | Gives the slider a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
-| `setValue(value)` | Sets the value of each handle without firing a change event. The handles, their tooltips and the focus stay; a value with another number of entries builds the handles again. |
+| `setValue(value)` | Sets the value of each handle without firing a change event. The handles, their tooltips and the focus stay; a value with another number of entries builds the handles again. Values out of order or closer than `distance` throw a `TypeError` and leave the handles as they were. |
 
 ### Events
 
 | Event | Description |
 | --- | --- |
-| `change.coreui.range-slider` | Fired when a handle's value changes and the user finishes interacting: on release of the pointer, and on every key press that moves a handle; also when a native form reset moves a handle. A key press that leaves a handle where it was, because its neighbour holds it in place, fires neither `input.coreui.range-slider` nor `change.coreui.range-slider`; the native events of the input still fire. The event's `value` holds the values of all handles as numbers. |
+| `change.coreui.range-slider` | Fired when a handle's value changes and the user finishes interacting: on release of the pointer, and on every key press that moves a handle; also when a native form reset moves a handle. A key press that leaves a handle where it was, because its neighbour holds it in place, fires no event, neither the native events of the input nor `input.coreui.range-slider` and `change.coreui.range-slider`. The event's `value` holds the values of all handles as numbers. |
 | `input.coreui.range-slider` | Fired continuously while a handle moves. The event's `value` holds the values of all handles as numbers. |
 
-A press on the track or on a clickable tick dispatches the native `input` event on the handle it moves, and `change` when the pointer is released, the way the browser does when a handle is dragged, so listeners on the inputs see the same events either way. A form reset puts the handles back on the values the slider was built with, not on ones a later `setValue()` gave; a handle that `setValue()` added goes back to the value it was added with.
+A drag, a press on the track or on a clickable tick and a key that moves a handle dispatch the native `input` event on the input of that handle, and `change` when the pointer is released or the key moved it, so listeners on the inputs see the events of a native range. A form reset puts the handles back on the values the slider was built with, not on ones a later `setValue()` gave; a handle that `setValue()` added goes back to the value it was added with.
 
 ```js
 const myRangeSlider = document.getElementById('myRangeSlider')
@@ -291,7 +291,18 @@ myRangeSlider.addEventListener('change.coreui.range-slider', event => {
 
 ## Accessibility
 
-Each handle is a native `<input type="range">`, so it is a slider with its value, minimum and maximum without any ARIA of its own, and the browser handles the keyboard: the arrow keys, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd> and <kbd>End</kbd>. In a vertical slider the handles carry `aria-orientation="vertical"`, and <kbd>→</kbd> increases the value in every browser, as <kbd>↑</kbd> does.
+Each handle holds a native `<input type="range">`, so it is a slider with its value, minimum and maximum without any ARIA of its own. The minimum and maximum of a handle are the values it can reach: the handle before it plus `distance`, and the handle after it minus `distance`, on the step grid of the slider. The input covers the handle, so a screen reader's cursor frames the handle, and the focus ring is drawn on the handle when the keyboard focuses it.
+
+The slider handles the keyboard itself, the same way in every browser:
+
+| Key | Action |
+| --- | --- |
+| <kbd>→</kbd> <kbd>↑</kbd> | Increase the value by one step. In a right-to-left page <kbd>←</kbd> increases a horizontal slider. |
+| <kbd>←</kbd> <kbd>↓</kbd> | Decrease the value by one step. In a right-to-left page <kbd>→</kbd> decreases a horizontal slider. |
+| <kbd>Page Up</kbd> <kbd>Page Down</kbd> | Increase or decrease the value by a tenth of the range, on the step grid and by at least one step. |
+| <kbd>Home</kbd> <kbd>End</kbd> | Move the handle to the lowest or the highest value it can reach. |
+
+In a vertical slider the handles carry `aria-orientation="vertical"`.
 
 The slider element is a `group`. Give it the name of the field, with `aria-labelledby` pointing at a visible label or with `aria-label`: a screen reader announces the group, "Budget", when the focus enters it, and then each handle by its own name, so it can tell the handles of one slider from another's. A single handle repeats the name of the group, since it has none of its own. The component moves `aria-describedby` onto every handle when it starts; a description the page sets on the slider element later stays there. Name the handles themselves with `ariaThumbLabel`: an array with one name per handle, a comma-separated string, or a function `(index, total) => string`. Without it, two handles are named "Minimum value" and "Maximum value" and more handles "Value 1", "Value 2" and so on. A single handle has no generated name: it takes the name of the group, followed by its `ariaThumbLabel` when it has one, and there is no `<label for>` to point at the generated input. A `role` written on the slider element is replaced with `group`. `dispose()` gives the slider element its description back, followed by any description the page has set on it since. While a handle sits on a labelled tick, its `aria-valuetext` adds the label to the value ("50, Medium", or the `tooltipsFormat` text followed by the label when they differ).
 
@@ -318,4 +329,4 @@ A vertical slider's height:
 
 <ScssDocs file="scss/_range-slider.scss" capture="form-range-vertical-tokens" />
 
-`--cui-range-fill-start` and `--cui-range-fill` are not tokens: the plugin writes them on the `.form-range` from the lowest and the highest handle, and the CSS draws the band between them.
+`--cui-range-fill-start` and `--cui-range-fill` are not tokens: the plugin writes them on the `.form-range` from the lowest and the highest handle, and the CSS draws the band between them. Nor is `--cui-range-thumb-position`, which the plugin writes on each `.form-range-thumb` (`0`–`1`) to place it on the track.

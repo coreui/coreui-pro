@@ -316,6 +316,23 @@
     }
   }
 
+  .form-range-input#{$range-without-error} {
+    @include form-validation-state-selector($state) {
+      @at-root .form-range-thumb:has(> :is(#{&})) {
+        --#{$prefix}theme-bg: var(--#{$prefix}#{$theme}-bg);
+        background: var(--#{$prefix}#{$theme}-bg);
+
+        &:has(> :focus-visible) {
+          @include focus-ring(true, $color: $focus-ring-color);
+        }
+      }
+
+      @at-root .form-range:has(> .form-range-thumb > :is(#{&}))::before {
+        --#{$prefix}theme-bg: var(--#{$prefix}#{$theme}-bg);
+      }
+    }
+  }
+
   .form-range:has(.form-range-input.is-#{$state}) {
     ~ #{$feedback} { display: block; }
   }

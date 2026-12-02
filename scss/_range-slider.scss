@@ -1,6 +1,7 @@
 @use "forms/form-range";
 @use "functions/defaults" as *;
-@use "mixins/box-shadow" as *;
+@use "mixins/focus-ring" as *;
+@use "mixins/forced-colors" as *;
 @use "mixins/ltr-rtl" as *;
 @use "mixins/tokens" as *;
 @use "config" as *;
@@ -67,48 +68,104 @@ $form-range-vertical-tokens: defaults(
     }
   }
 
-  .form-range-vertical > .form-range-input {
-    writing-mode: vertical-lr;
-    direction: rtl;
-  }
-
-  .form-range:has(> .form-range-input ~ .form-range-input) {
+  .form-range:has(> .form-range-thumb) {
     display: grid;
+    grid-template-rows: calc(var(--#{$prefix}range-thumb-height) + var(--#{$prefix}range-thumb-focus-ring-width) * 2);
     grid-template-columns: minmax(0, 1fr);
     touch-action: pan-y;
     cursor: var(--#{$prefix}range-track-cursor);
 
-    &:not(:has(> .form-range-input:enabled)) {
-      cursor: auto;
+    @include forced-colors() {
+      --#{$prefix}range-track-bg: Canvas;
+      --#{$prefix}range-track-fill-bg: Highlight;
+      --#{$prefix}range-track-disabled-bg: GrayText;
+      --#{$prefix}range-thumb-bg: ButtonText;
+      --#{$prefix}range-thumb-active-bg: Highlight;
+      --#{$prefix}range-thumb-disabled-bg: GrayText;
     }
 
-    > .form-range-input {
+    &::before {
       grid-area: 1 / 1;
-      pointer-events: none;
+      align-self: center;
+      content: "";
+      @include form-range.form-range-track();
 
-      &:not(:disabled) {
-        &::-webkit-slider-thumb { pointer-events: auto; }
-        &::-moz-range-thumb     { pointer-events: auto; }
+      @include forced-colors() {
+        --#{$prefix}theme-bg: var(--#{$prefix}range-track-fill-bg);
+        forced-color-adjust: none;
+        outline: 1px solid CanvasText;
       }
     }
 
-    > .form-range-input ~ .form-range-input {
-      &::-webkit-slider-runnable-track {
-        background: none;
-        @include box-shadow(none);
-      }
+    &:not(:has(> .form-range-thumb > :enabled)) {
+      cursor: auto;
 
-      &::-moz-range-track {
-        background: none;
-        @include box-shadow(none);
+      &::before {
+        --#{$prefix}theme-bg: var(--#{$prefix}range-track-disabled-bg);
+        cursor: auto;
       }
     }
   }
 
-  .form-range-vertical:has(> .form-range-input ~ .form-range-input) {
-    grid-template-columns: none;
+  .form-range-thumb {
+    position: relative;
+    inset-inline-start: calc(var(--cui-range-thumb-position, 0) * (100% - var(--#{$prefix}range-thumb-width)));
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-self: start;
+    @include form-range.form-range-thumb();
+
+    @include forced-colors() {
+      --#{$prefix}theme-bg: var(--#{$prefix}range-thumb-bg);
+      --#{$prefix}theme-bg-muted: var(--#{$prefix}range-thumb-active-bg);
+      --#{$prefix}theme-focus-ring: Highlight;
+      forced-color-adjust: none;
+    }
+
+    &:hover {
+      @include focus-ring(false, color-mix(in oklch, var(--#{$prefix}theme-focus-ring, var(--#{$prefix}focus-ring-color)), transparent));
+    }
+
+    &:has(> :focus-visible) {
+      @include focus-ring(true);
+    }
+
+    &:has(> :disabled) {
+      pointer-events: none;
+      background-color: var(--#{$prefix}range-thumb-disabled-bg);
+    }
+
+    > .form-range-input {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      margin: 0;
+      pointer-events: none;
+      opacity: 0;
+    }
+  }
+
+  .form-range-vertical:has(> .form-range-thumb) {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: calc(var(--#{$prefix}range-thumb-height) + var(--#{$prefix}range-thumb-focus-ring-width) * 2);
     grid-auto-flow: column;
     touch-action: pan-x;
+
+    &::before {
+      align-self: stretch;
+      justify-self: center;
+      writing-mode: vertical-lr;
+    }
+
+    > .form-range-thumb {
+      inset-inline-start: auto;
+      bottom: calc(var(--cui-range-thumb-position, 0) * (100% - var(--#{$prefix}range-thumb-width)));
+      align-self: end;
+      justify-self: center;
+      inline-size: var(--#{$prefix}range-thumb-height);
+      block-size: var(--#{$prefix}range-thumb-width);
+    }
   }
 
   .form-range-tooltip.bs-tooltip-start {
