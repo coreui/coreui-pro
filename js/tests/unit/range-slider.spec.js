@@ -482,7 +482,7 @@ describe('RangeSlider', () => {
       expect(low.value).toEqual('25')
     })
 
-    it('should place the tooltips at the start, or at the end in a right-to-left page', () => {
+    it('should place the tooltips at the start in both directions', () => {
       const { element } = mount({ value: [25, 75], vertical: true })
       for (const tooltip of element.querySelectorAll('.form-range-tooltip')) {
         expect(tooltip).toHaveClass('bs-tooltip-start')
@@ -493,7 +493,7 @@ describe('RangeSlider', () => {
       const rtl = fixtureEl.querySelector('#slider')
       new RangeSlider(rtl, { value: [25, 75], vertical: true }) // eslint-disable-line no-new
       for (const tooltip of rtl.querySelectorAll('.form-range-tooltip')) {
-        expect(tooltip).toHaveClass('bs-tooltip-end')
+        expect(tooltip).toHaveClass('bs-tooltip-start')
       }
     })
 

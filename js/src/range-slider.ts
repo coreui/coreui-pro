@@ -60,7 +60,6 @@ const CLASS_NAME_FORM_RANGE = 'form-range'
 const CLASS_NAME_FORM_RANGE_INPUT = 'form-range-input'
 const CLASS_NAME_FORM_RANGE_VERTICAL = 'form-range-vertical'
 const CLASS_NAME_TICKS_CLICKABLE = 'form-range-ticks-clickable'
-const CLASS_NAME_TOOLTIP_END = 'bs-tooltip-end'
 const CLASS_NAME_TOOLTIP_START = 'bs-tooltip-start'
 const CLASS_NAME_TOOLTIP_TOP = 'bs-tooltip-top'
 
@@ -327,9 +326,7 @@ class RangeSlider extends BaseComponent {
     this._element.append(this._wrapper)
 
     if (tooltips) {
-      const placement = vertical ?
-        (isRTL(this._wrapper) ? CLASS_NAME_TOOLTIP_END : CLASS_NAME_TOOLTIP_START) :
-        CLASS_NAME_TOOLTIP_TOP
+      const placement = vertical ? CLASS_NAME_TOOLTIP_START : CLASS_NAME_TOOLTIP_TOP
 
       for (const input of this._inputs) {
         const tooltip = createTooltip(placement, tooltipClass, tooltips === 'always')
