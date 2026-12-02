@@ -56,7 +56,7 @@ Below is a more complete sidebar example shown by default on desktop devices. It
           </g>
         </svg>
       </div>
-      <button class="btn-ghost btn-sm d-sidebar-narrow-none d-none d-lg-flex" type="button" data-coreui-toggle="unfoldable" aria-label="Unfold the sidebar on hover">
+      <button class="btn-ghost btn-sm d-sidebar-narrow-none d-none d-lg-flex" type="button" data-coreui-toggle="unfoldable" aria-label="Unfold the sidebar on hover and focus">
         <i class="icon icon-lg cil-sidebar-open d-sidebar-narrow-unfoldable"></i>
         <i class="icon icon-lg cil-sidebar-close d-sidebar-narrow-unfoldable-none"></i>
       </button>
@@ -230,7 +230,7 @@ Use `.d-sidebar-narrow` to show content only in the narrow state and `.d-sidebar
 
 ### Unfoldable sidebar
 
-Add the `.sidebar-narrow-unfoldable` class to make the sidebar narrow with unfoldable on hover.
+Add the `.sidebar-narrow-unfoldable` class to make the sidebar narrow. It unfolds while the pointer is over it and while keyboard focus is inside it, so a keyboard user reaches every link, including the items of an open group.
 
 Use `.d-sidebar-narrow-unfoldable` and `.d-sidebar-narrow-unfoldable-none` to control content visibility for unfoldable sidebars.
 
@@ -673,10 +673,7 @@ Add a [`.theme-{color}` class](/customize/components/#theme-variants) to the sid
 
 ## Placement
 
-By default placement for sidebar components is on the left of the viewport, but you can add one of the modifier classes below.
-
-- `.sidebar-start` places sidebar on the left of the viewport (shown above)
-- `.sidebar-end` places sidebar on the right of the viewport
+A sidebar sits at the start of the row by default: on the left in a left-to-right page, on the right in a right-to-left one. Add `.sidebar-end` to place it at the end.
 
 ## JavaScript behavior
 
@@ -774,8 +771,6 @@ Sidebars use local CSS variables on `.sidebar` (the mobile backdrop reads them o
 Sass variables set these defaults at build time and are removed in v7. The CSS variables above reach the same values without recompiling, and can be set on a single element.
 
 <ScssDocs file="scss/sidebar/_sidebar.scss" capture="sidebar-variables" />
-
-<ScssDocs file="scss/sidebar/_sidebar-nav.scss" capture="sidebar-nav-variables" />
 
 <ScssDocs file="scss/sidebar/_sidebar-narrow.scss" capture="sidebar-narrow-variables" />
 
