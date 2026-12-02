@@ -87,7 +87,7 @@ class Navigation extends BaseComponent {
     const currentUrl = String(window.location).split(/[?#]/)[0]
 
     for (const element of SelectorEngine.find<HTMLAnchorElement>(SELECTOR_NAV_LINK, this._element)) {
-      if (element.classList.contains(CLASS_NAME_NAV_GROUP_TOGGLE)) {
+      if (!element.href || element.classList.contains(CLASS_NAME_NAV_GROUP_TOGGLE)) {
         continue
       }
 

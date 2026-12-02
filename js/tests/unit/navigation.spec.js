@@ -178,6 +178,22 @@ describe('Navigation', () => {
       })
     }
 
+    for (const activeLinksExact of [true, false]) {
+      it(`should leave a link without href inactive when activeLinksExact is ${activeLinksExact}`, () => {
+        fixtureEl.innerHTML = `
+          <nav data-coreui-navigation>
+            <a class="nav-link disabled" aria-disabled="true">Disabled</a>
+          </nav>
+        `
+        const link = fixtureEl.querySelector('a')
+
+        new Navigation(fixtureEl.querySelector('nav'), { activeLinksExact }) // eslint-disable-line no-new
+
+        expect(link.classList.contains('active')).toBe(false)
+        expect(link.hasAttribute('aria-current')).toBe(false)
+      })
+    }
+
     it('should skip nav-group-toggle elements', () => {
       const currentUrl = window.location.href
       fixtureEl.innerHTML = `
