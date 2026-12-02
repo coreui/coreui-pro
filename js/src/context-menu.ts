@@ -9,6 +9,7 @@ import type { ReferenceElement } from '@floating-ui/dom'
 import EventHandler, { type CoreUIEvent } from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import Menu, { type MenuConfig } from './menu.js'
+import { getVisibleCenter } from './util/floating-ui.js'
 import { deepActiveElement, focusFirstUsable } from './util/focus.js'
 import {
   defineJQueryPlugin, isDisabled, jQueryDispatch
@@ -115,7 +116,7 @@ class ContextMenu extends Menu {
       const root = this._element.getRootNode() as Document | ShadowRoot
       const active = root.activeElement
       this._openedFrom = fromKeyboard && this._element.contains(active) ? [deepActiveElement(root), active].filter(element => element instanceof HTMLElement) : []
-      this._point = point ?? null
+      this._point = point ?? (this._openedFrom[0] ? getVisibleCenter(this._openedFrom[0]) ?? getVisibleCenter(this._element) : null)
     }
 
     this._openedBy = fromKeyboard ? 'key' : 'pointer'
