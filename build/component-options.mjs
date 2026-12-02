@@ -61,6 +61,104 @@ function importedFrom(sourceFile, binding) {
   return null
 }
 
+function namedImport(sourceFile, binding) {
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+      continue
+    }
+
+    const specifier = statement.moduleSpecifier.text
+    const bindings = statement.importClause?.namedBindings
+
+    if (!specifier.startsWith('.') || !bindings || !ts.isNamedImports(bindings)) {
+      continue
+    }
+
+    const element = bindings.elements.find(element => element.name.text === binding)
+
+    if (element) {
+      return {
+        file: path.resolve(path.dirname(sourceFile.fileName), specifier.replace(/\.js$/, '.ts')),
+        name: (element.propertyName ?? element.name).text
+      }
+    }
+  }
+
+  return null
+}
+
+const sourceFiles = new Map()
+
+function parse(file) {
+  if (!sourceFiles.has(file)) {
+    sourceFiles.set(file, ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2022, true))
+  }
+
+  return sourceFiles.get(file)
+}
+
+function constDeclaration(sourceFile, name) {
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) {
+      continue
+    }
+
+    const declaration = statement.declarationList.declarations.find(declaration => ts.isIdentifier(declaration.name) && declaration.name.text === name)
+
+    if (declaration) {
+      return declaration
+    }
+  }
+
+  return null
+}
+
+const keywordTypes = new Map([
+  [ts.SyntaxKind.BooleanKeyword, 'boolean'],
+  [ts.SyntaxKind.NumberKeyword, 'number'],
+  [ts.SyntaxKind.StringKeyword, 'string']
+])
+
+// Typed by the constant's value, or else by its annotation.
+function identifierType(node, seen) {
+  if (node.text === 'undefined') {
+    return 'undefined'
+  }
+
+  let sourceFile = node.getSourceFile()
+  let declaration = constDeclaration(sourceFile, node.text)
+
+  if (!declaration) {
+    const imported = namedImport(sourceFile, node.text)
+
+    if (!imported) {
+      return null
+    }
+
+    try {
+      sourceFile = parse(imported.file)
+    } catch {
+      return null
+    }
+
+    declaration = constDeclaration(sourceFile, imported.name)
+  }
+
+  if (!declaration || seen.has(declaration)) {
+    return null
+  }
+
+  seen.add(declaration)
+
+  const fromValue = declaration.initializer && valueType(unwrap(declaration.initializer), seen)
+
+  if (fromValue) {
+    return fromValue
+  }
+
+  return keywordTypes.get(declaration.type?.kind) ?? null
+}
+
 function typeNames(node) {
   const values = new Map()
 
@@ -86,9 +184,9 @@ function typeNames(node) {
   return values
 }
 
-// The runtime type each literal default carries, so it can be matched against
-// the component's own rule. A default that is not statically knowable (a call,
-// an imported constant) is left out rather than guessed.
+// The runtime type each default carries, so it can be matched against the
+// component's own rule. A default that is not statically knowable (a call, a
+// property read at runtime) is left out rather than guessed.
 function valueTypes(node) {
   const types = new Map()
 
@@ -109,7 +207,17 @@ function valueTypes(node) {
   return types
 }
 
-function valueType(node) {
+function valueType(node, seen = new Set()) {
+  if (ts.isIdentifier(node)) {
+    return identifierType(node, seen)
+  }
+
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const sides = [valueType(unwrap(node.left), seen), valueType(unwrap(node.right), seen)]
+
+    return sides.includes('string') ? 'string' : null
+  }
+
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node)) {
     return 'string'
   }
@@ -166,7 +274,7 @@ export function readMaps(file) {
       const name = declaration.name.text
       const { initializer } = declaration
 
-      if ((name === 'Default' || name === 'DefaultType') && ts.isObjectLiteralExpression(initializer)) {
+      if (/^([A-Z]\w*)?Default(Type)?$/.test(name) && ts.isObjectLiteralExpression(initializer)) {
         found[name] = {
           ...objectKeys(initializer, sourceFile),
           types: typeNames(initializer),
