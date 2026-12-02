@@ -1214,6 +1214,82 @@ describe('DatePicker', () => {
   })
 
   describe('selection types', () => {
+    const periods = [
+      ['week', '2025W10', new Date(2025, 2, 3), 'Week 10, 2025'],
+      ['month', '2025-03', new Date(2025, 2, 1), '03/2025'],
+      ['quarter', '2025Q2', new Date(2025, 3, 1), 'Q2 2025'],
+      ['year', '2025', new Date(2025, 0, 1), '2025']
+    ]
+
+    for (const [selectionType, value, date, text] of periods) {
+      it(`should read the ${selectionType} it reports as ${value} in date, setDate() and reset()`, () => {
+        const picker = buildPicker({ date: value, locale: 'en-US', selectionType })
+        const el = fixtureEl.querySelector('#picker')
+
+        expect(picker.getDate()).toEqual(date)
+        expect(getValueField(el).value).toEqual(text)
+
+        picker.setDate(null)
+        picker.setDate(value)
+
+        expect(picker.getDate()).toEqual(date)
+
+        picker.setDate(null)
+        picker.reset()
+
+        expect(picker.getDate()).toEqual(date)
+
+        picker.setDate(null)
+        picker.getContext().setDate(value)
+
+        expect(picker.getDate()).toEqual(date)
+      })
+
+      it(`should limit the field by a ${selectionType} given as ${value} in minDate and in maxDate`, () => {
+        const later = new Date(2030, 0, 1)
+        const earlier = new Date(2020, 0, 1)
+        const atMin = buildPicker({ locale: 'en-US', minDate: value, selectionType })
+
+        expect(atMin.getContext().isDateSelectable(later)).toBeTrue()
+        expect(atMin.getContext().isDateSelectable(earlier)).toBeFalse()
+
+        const atMax = buildPicker({ locale: 'en-US', maxDate: value, selectionType })
+
+        expect(atMax.getContext().isDateSelectable(date)).toBeTrue()
+        expect(atMax.getContext().isDateSelectable(earlier)).toBeTrue()
+        expect(atMax.getContext().isDateSelectable(later)).toBeFalse()
+      })
+    }
+
+    it('should still read a day given in a period selection as its period', () => {
+      const picker = buildPicker({
+        date: '2025-03-15', locale: 'en-US', maxDate: '2025-06-30', selectionType: 'month'
+      })
+
+      expect(picker.getDate()).toEqual(new Date(2025, 2, 1))
+      expect(picker.getContext().isDateSelectable(new Date(2025, 8, 1))).toBeFalse()
+
+      picker.show()
+
+      expect(document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2025, 5, 1).toDateString()}"]`).getAttribute('aria-disabled')).not.toEqual('true')
+      expect(document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2025, 8, 1).toDateString()}"]`).getAttribute('aria-disabled')).toEqual('true')
+    })
+
+    it('should read a year written in markup, which reaches the config as a number', () => {
+      const picker = buildPicker({}, '<div id="picker" data-coreui-date="2025" data-coreui-locale="en-US" data-coreui-max-date="2027" data-coreui-selection-type="year"></div>')
+
+      expect(picker.getDate()).toEqual(new Date(2025, 0, 1))
+      expect(picker.getContext().isDateSelectable(new Date(2030, 0, 1))).toBeFalse()
+    })
+
+    it('should still reject a number outside year selection', () => {
+      for (const selectionType of ['day', 'month']) {
+        fixtureEl.innerHTML = `<div id="picker" data-coreui-date="2025" data-coreui-selection-type="${selectionType}"></div>`
+
+        expect(() => new DatePicker(fixtureEl.querySelector('#picker'))).toThrowError('DATE-PICKER: Option "date" provided type "number" but expected type "(date|string|null)".')
+      }
+    })
+
     it('should mask week selection like the native week input', () => {
       const picker = buildPicker({ locale: 'en-US', selectionType: 'week', date: new Date(2026, 6, 14) })
 

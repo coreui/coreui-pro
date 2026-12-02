@@ -213,17 +213,17 @@ class DateRangePicker extends PickerBase {
 
   setEndDate(endDate: Date | null): void {
     this._typeCheckConfig({ endDate }, { endDate: DefaultType.endDate })
-    this._applyRange(() => this._input.setEndDate(endDate))
+    this._applyRange(() => this._input.setEndDate(this._toDate(endDate)))
   }
 
   setRange(startDate: Date | null, endDate: Date | null): void {
     this._typeCheckConfig({ endDate, startDate }, { endDate: DefaultType.endDate, startDate: DefaultType.startDate })
-    this._applyRange(() => this._input.setRange(startDate, endDate))
+    this._applyRange(() => this._input.setRange(this._toDate(startDate), this._toDate(endDate)))
   }
 
   setStartDate(startDate: Date | null): void {
     this._typeCheckConfig({ startDate }, { startDate: DefaultType.startDate })
-    this._applyRange(() => this._input.setStartDate(startDate))
+    this._applyRange(() => this._input.setStartDate(this._toDate(startDate)))
   }
 
   clear(): void {
@@ -246,7 +246,7 @@ class DateRangePicker extends PickerBase {
       ...this._baseContext(),
       endDate: this.getEndDate(),
       isDateSelectable: (date: Date | null) => this._input.isDateSelectable(date),
-      setRange: (startDate: Date | null, endDate: Date | null) => this._applyRange(() => this._input.setRange(startDate, endDate, true)),
+      setRange: (startDate: Date | null, endDate: Date | null) => this._applyRange(() => this._input.setRange(this._toDate(startDate), this._toDate(endDate), true)),
       startDate: this.getStartDate()
     }
   }

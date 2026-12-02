@@ -374,6 +374,62 @@ describe('DateRangePicker', () => {
   })
 
   describe('selection types', () => {
+    const periods = [
+      ['week', '2025W10', '2025W12', new Date(2025, 2, 3), new Date(2025, 2, 17)],
+      ['month', '2025-03', '2025-05', new Date(2025, 2, 1), new Date(2025, 4, 1)],
+      ['quarter', '2025Q2', '2025Q4', new Date(2025, 3, 1), new Date(2025, 9, 1)],
+      ['year', '2025', '2027', new Date(2025, 0, 1), new Date(2027, 0, 1)]
+    ]
+
+    for (const [selectionType, start, end, startDate, endDate] of periods) {
+      it(`should read the ${selectionType}s it reports as ${start} and ${end} in the options, the setters and reset()`, () => {
+        const picker = buildPicker({
+          endDate: end, locale: 'en-US', selectionType, startDate: start
+        })
+
+        expect([picker.getStartDate(), picker.getEndDate()]).toEqual([startDate, endDate])
+
+        picker.setRange(null, null)
+        picker.setRange(start, end)
+
+        expect([picker.getStartDate(), picker.getEndDate()]).toEqual([startDate, endDate])
+
+        picker.setRange(null, null)
+        picker.setStartDate(start)
+        picker.setEndDate(end)
+
+        expect([picker.getStartDate(), picker.getEndDate()]).toEqual([startDate, endDate])
+
+        picker.setRange(null, null)
+        picker.reset()
+
+        expect([picker.getStartDate(), picker.getEndDate()]).toEqual([startDate, endDate])
+
+        picker.setRange(null, null)
+        picker.getContext().setRange(start, end)
+
+        expect([picker.getStartDate(), picker.getEndDate()]).toEqual([startDate, endDate])
+      })
+
+      it(`should limit the fields by ${selectionType}s given as ${start} and ${end} in minDate and maxDate`, () => {
+        const picker = buildPicker({
+          locale: 'en-US', maxDate: end, minDate: start, selectionType
+        })
+
+        expect(picker.getContext().isDateSelectable(startDate)).toBeTrue()
+        expect(picker.getContext().isDateSelectable(endDate)).toBeTrue()
+        expect(picker.getContext().isDateSelectable(new Date(2020, 0, 1))).toBeFalse()
+        expect(picker.getContext().isDateSelectable(new Date(2030, 0, 1))).toBeFalse()
+      })
+    }
+
+    it('should read years written in markup, which reach the config as numbers', () => {
+      const picker = buildPicker({}, '<div id="picker" data-coreui-end-date="2027" data-coreui-locale="en-US" data-coreui-min-date="2024" data-coreui-selection-type="year" data-coreui-start-date="2025"></div>')
+
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2025, 0, 1), new Date(2027, 0, 1)])
+      expect(picker.getContext().isDateSelectable(new Date(2020, 0, 1))).toBeFalse()
+    })
+
     it('should open a week range on the row of today', () => {
       const picker = buildPicker({ selectionType: 'week' })
       picker.show()

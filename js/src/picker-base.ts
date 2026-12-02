@@ -8,6 +8,7 @@
 import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
+import { convertToDateObject } from './util/calendar.js'
 import { getForwardedOptions } from './util/composite.js'
 import type { ComponentConfig } from './util/config.js'
 import FieldValidation from './util/field-validation.js'
@@ -133,6 +134,16 @@ abstract class PickerBase extends BaseComponent {
 
     this._config = this._getConfig({ ...this._config, ...config })
     this._validation.update()
+  }
+
+  override _configAfterMerge(config: ComponentConfig): ComponentConfig {
+    for (const key of ['date', 'endDate', 'maxDate', 'minDate', 'startDate']) {
+      if (key in config) {
+        config[key] = this._toDate(config[key], config)
+      }
+    }
+
+    return config
   }
 
   _createPopup(): void {
@@ -280,7 +291,7 @@ abstract class PickerBase extends BaseComponent {
     this._source = source
 
     try {
-      this._input.setDate(value, triggerChange)
+      this._input.setDate(this._toDate(value), triggerChange)
 
       if (this._element && this._source === source) {
         this._syncParts()
@@ -310,6 +321,10 @@ abstract class PickerBase extends BaseComponent {
     const forwarded = getForwardedOptions(Object.keys(Component.Default), this._config, this.constructor.Default, this._originalDefault())
 
     return { ...forwarded, ...overrides, ...extra }
+  }
+
+  _toDate(value: any, { locale, selectionType }: ComponentConfig = this._config): any {
+    return selectionType && selectionType !== 'day' ? convertToDateObject(value, selectionType, locale) ?? convertToDateObject(value, 'day', locale) ?? value : value
   }
 
   _baseContext(): Record<string, any> {

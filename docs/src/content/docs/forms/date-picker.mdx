@@ -85,11 +85,20 @@ localized label followed by the week and year sections (`Week 29, 2026`,
 `Tydzień 29, 2026`, …). The year is the ISO week-numbering year, which can
 differ from the calendar year around January 1st, and the reported `Date` is
 the Monday of the selected week. Prefer the ISO wire format in the field?
-Set `data-coreui-format="yyyy-Www"`.
+Set `data-coreui-format="yyyy-Www"`. `date` takes a week in the shape
+`formattedDate` reports it, `2026W11`.
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-5">
+    <div class="col-sm-6 col-lg-5 mb-4 mb-sm-0">
       <div
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="week"
+        data-coreui-show-week-number="true"
+        data-coreui-date-picker></div>
+    </div>
+    <div class="col-sm-6 col-lg-5">
+      <div
+        data-coreui-date="2026W11"
         data-coreui-locale="en-US"
         data-coreui-selection-type="week"
         data-coreui-show-week-number="true"
@@ -100,11 +109,19 @@ Set `data-coreui-format="yyyy-Www"`.
 ### Months
 
 Add `data-coreui-selection-type="month"` to select months. The field mask
-narrows to month and year automatically.
+narrows to month and year automatically. `date` takes a month in the shape
+`formattedDate` reports it, `2026-03`.
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-5">
+    <div class="col-sm-6 col-lg-5 mb-4 mb-sm-0">
       <div
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="month"
+        data-coreui-date-picker></div>
+    </div>
+    <div class="col-sm-6 col-lg-5">
+      <div
+        data-coreui-date="2026-03"
         data-coreui-locale="en-US"
         data-coreui-selection-type="month"
         data-coreui-date-picker></div>
@@ -116,11 +133,19 @@ narrows to month and year automatically.
 Add `data-coreui-selection-type="quarter"` to select quarters — the equivalent
 of the `<input type="quarter">` that HTML never shipped. The field mask narrows
 to a quarter and year section (`Q4 2026`), and the reported `Date` is the
-first day of the selected quarter.
+first day of the selected quarter. `date` takes a quarter in the shape
+`formattedDate` reports it, `2026Q1`.
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-5">
+    <div class="col-sm-6 col-lg-5 mb-4 mb-sm-0">
       <div
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="quarter"
+        data-coreui-date-picker></div>
+    </div>
+    <div class="col-sm-6 col-lg-5">
+      <div
+        data-coreui-date="2026Q1"
         data-coreui-locale="en-US"
         data-coreui-selection-type="quarter"
         data-coreui-date-picker></div>
@@ -130,11 +155,19 @@ first day of the selected quarter.
 ### Years
 
 Add `data-coreui-selection-type="year"` to select years. The field mask narrows
-to the year automatically.
+to the year automatically. `date` takes a year in the shape `formattedDate`
+reports it, `2026`.
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-5">
+    <div class="col-sm-6 col-lg-5 mb-4 mb-sm-0">
       <div
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="year"
+        data-coreui-date-picker></div>
+    </div>
+    <div class="col-sm-6 col-lg-5">
+      <div
+        data-coreui-date="2026"
         data-coreui-locale="en-US"
         data-coreui-selection-type="year"
         data-coreui-date-picker></div>
@@ -478,7 +511,7 @@ by the picker itself.
 | `cleaner` | boolean | `true` | Renders a button that clears the value. It appears only once the field holds one. |
 | `cleanerIcon` | string | cross SVG | Inline SVG of the generated cleaner (sanitized). Not used for a `data-coreui-picker-cleaner` you wrote. |
 | `container` | string, element, false | `false` | Teleport target for the dropdown. Inside a modal dialog it goes into the dialog instead, because the rest of the page is inert. |
-| `date` | date, string, null | `null` | Initial value. |
+| `date` | date, string, null | `null` | Initial value: a `Date`, a day string, or with `selectionType` other than `'day'` the shape `formattedDate` reports (`2026W11`, `2026-03`, `2026Q1`, `2026`). `minDate` and `maxDate` take the same shapes. |
 | `disabled` | boolean | `false` | Disables the field and the popup. |
 | `floatingLabel` | string, null | `null` | Renders a floating label over the field, which also becomes its accessible name. Not rendered for a `data-coreui-picker-field` you wrote, which only takes the name, and not even that when the field carries an `aria-label` of its own. An `aria-label` or `aria-labelledby` on the picker element names the field instead. |
 | `format` | function, string, null | `null` | Mask layout of the field: `null` derives it from the locale (or, for week, month, quarter and year selection, uses the matching default mask), a string is parsed as format tokens, a function receives the locale and returns the section layout. |
@@ -514,7 +547,7 @@ by the picker itself.
 | `hide` | Closes the popup. |
 | `reset` | Restores the initial value. |
 | `setValidationState(state)` | Gives the picker a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
-| `setDate` | Sets the value without firing `dateChange`. The open calendar, the time selection and the name of the toggle follow it. |
+| `setDate` | Sets the value without firing `dateChange`, in any shape `date` takes. The open calendar, the time selection and the name of the toggle follow it. |
 | `show` | Opens the popup. |
 | `today` | Sets today's date. |
 | `toggle` | Toggles the popup. |
