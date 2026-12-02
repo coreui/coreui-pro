@@ -92,16 +92,8 @@ const SelectorEngine = {
   },
 
   focusableChildren(element: Element): HTMLElement[] {
-    const focusables = [
-      'a[href]',
-      'button',
-      'input',
-      'textarea',
-      'select',
-      'details > summary:first-of-type',
-      '[tabindex]',
-      '[contenteditable="true"]'
-    ].map(selector => `${selector}:not([tabindex^="-"]):not([data-coreui-focus-guard])`).join(',')
+    const focusables = ':is(a[href], button, input, textarea, select, audio[controls], video[controls], details > summary:first-of-type, ' +
+      '[tabindex], [contenteditable=""], [contenteditable="true"]):not([tabindex^="-"], [data-coreui-focus-guard])'
 
     return this.find(focusables, element).filter(el => !isDisabled(el) && isVisible(el))
   },

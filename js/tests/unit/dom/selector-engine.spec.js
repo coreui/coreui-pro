@@ -186,6 +186,25 @@ describe('SelectorEngine', () => {
       expect(SelectorEngine.focusableChildren(fixtureEl)).toEqual(expectedElements)
     })
 
+    it('should return media with controls and editable regions, and leave frames out', () => {
+      fixtureEl.innerHTML = [
+        '<iframe srcdoc="lorem" width="40" height="20"></iframe>',
+        '<audio id="audio" controls></audio>',
+        '<audio></audio>',
+        '<video id="video" controls width="40" height="20"></video>',
+        '<video width="40" height="20"></video>',
+        '<div id="ce-bare" contenteditable>lorem</div>',
+        '<div id="ce-true" contenteditable="true">lorem</div>',
+        '<div contenteditable data-coreui-focus-guard>lorem</div>',
+        '<div contenteditable="plaintext-only">lorem</div>',
+        '<div contenteditable="false">lorem</div>'
+      ].join('')
+
+      expect(SelectorEngine.focusableChildren(fixtureEl).map(element => element.id)).toEqual([
+        'audio', 'video', 'ce-bare', 'ce-true'
+      ])
+    })
+
     it('should return any element with non negative tab index', () => {
       fixtureEl.innerHTML = [
         '<div tabindex>lorem</div>',

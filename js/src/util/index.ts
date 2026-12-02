@@ -111,6 +111,13 @@ const isVisible = (element: unknown): boolean => {
     element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible'
 }
 
+/**
+ * Checks whether an element is disabled: a missing element or a non-element node counts as disabled,
+ * then the `.disabled` class, the `disabled` property of a form control, or a `disabled` attribute
+ * other than `"false"`.
+ * @param element - The element to check
+ * @returns `true` when the element is disabled
+ */
 const isDisabled = (element: Element | null | undefined): boolean => {
   if (!element || element.nodeType !== Node.ELEMENT_NODE) {
     return true
