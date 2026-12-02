@@ -64,11 +64,22 @@ localized fixed label) — see the [date picker](/forms/date-picker/#weeks)
 note on the ISO week-numbering year.
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-7">
+    <div class="col-lg-7 mb-4">
       <div
         data-coreui-locale="en-US"
         data-coreui-selection-type="week"
         data-coreui-show-week-number="true"
+        data-coreui-date-range-picker></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-lg-7">
+      <div
+        data-coreui-end-date="2026W14"
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="week"
+        data-coreui-show-week-number="true"
+        data-coreui-start-date="2026W11"
         data-coreui-date-range-picker></div>
     </div>
   </div>`} />
@@ -76,10 +87,20 @@ note on the ISO week-numbering year.
 ### Months
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-7">
+    <div class="col-lg-7 mb-4">
       <div
         data-coreui-locale="en-US"
         data-coreui-selection-type="month"
+        data-coreui-date-range-picker></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-lg-7">
+      <div
+        data-coreui-end-date="2026-06"
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="month"
+        data-coreui-start-date="2026-03"
         data-coreui-date-range-picker></div>
     </div>
   </div>`} />
@@ -89,10 +110,20 @@ note on the ISO week-numbering year.
 The field masks narrow to quarter and year sections (`Q1 2026`).
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-7">
+    <div class="col-lg-7 mb-4">
       <div
         data-coreui-locale="en-US"
         data-coreui-selection-type="quarter"
+        data-coreui-date-range-picker></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-lg-7">
+      <div
+        data-coreui-end-date="2026Q3"
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="quarter"
+        data-coreui-start-date="2026Q1"
         data-coreui-date-range-picker></div>
     </div>
   </div>`} />
@@ -100,10 +131,20 @@ The field masks narrow to quarter and year sections (`Q1 2026`).
 ### Years
 
 <Example pro code={`<div class="row">
-    <div class="col-lg-7">
+    <div class="col-lg-7 mb-4">
       <div
         data-coreui-locale="en-US"
         data-coreui-selection-type="year"
+        data-coreui-date-range-picker></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-lg-7">
+      <div
+        data-coreui-end-date="2028"
+        data-coreui-locale="en-US"
+        data-coreui-selection-type="year"
+        data-coreui-start-date="2026"
         data-coreui-date-range-picker></div>
     </div>
   </div>`} />
@@ -380,7 +421,7 @@ and `selectEndDate` are set by the picker itself.
 | `separatorIcon` | string | arrow SVG | Inline SVG between the two fields (LTR). |
 | `separatorIconRtl` | string | mirrored arrow SVG | Inline SVG used when the picker renders in an RTL context. |
 | `size` | string, null | `null` | `'sm'` or `'lg'`. |
-| `startDate` | date, string, null | `null` | Initial start of the range. |
+| `startDate` | date, string, null | `null` | Initial start of the range: a `Date`, a day string, or with `selectionType` other than `'day'` the shape `formattedDate` reports (`2026W11`, `2026-03`, `2026Q1`, `2026`). `endDate`, `minDate` and `maxDate` take the same shapes. |
 | `startFloatingLabel` | string, null | `null` | Renders a floating label over the start field, which also becomes that field's accessible name. |
 | `startName` | string, null | `null` | Name of the start value input. Without it the start date is not submitted with the form. |
 | `valid` | boolean | `false` | Deprecated alias of `validationState: 'valid'`, ignored once `validationState` is set. |
@@ -402,7 +443,7 @@ and `selectEndDate` are set by the picker itself.
 | `setEndDate(date)` | Sets the end date and keeps the start, without an event. |
 | `setValidationState(state)` | Gives the picker a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 | `setStartDate(date)` | Sets the start date and keeps the end, without an event. |
-| `setRange` | Sets both ends without an event. The open calendar and the name of the toggle follow it. |
+| `setRange` | Sets both ends without an event, in any shape `startDate` takes; `setStartDate` and `setEndDate` take the same. The open calendar and the name of the toggle follow it. |
 | `show` | Opens the popup. |
 | `toggle` | Toggles the popup. |
 
