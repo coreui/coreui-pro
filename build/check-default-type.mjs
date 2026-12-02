@@ -30,41 +30,42 @@ const problems = []
 let checked = 0
 
 for (const file of files.toSorted()) {
-  const { Default, DefaultType } = readMaps(file)
-
-  if (!Default || !DefaultType) {
-    continue
-  }
-
-  checked++
-
+  const maps = readMaps(file)
   const relative = path.relative(root, file)
 
-  const defaultKeys = effectiveKeys(Default, 'Default')
-  const defaultTypeKeys = effectiveKeys(DefaultType, 'DefaultType')
+  for (const name of Object.keys(maps).filter(name => name.endsWith('Default') && maps[`${name}Type`])) {
+    checked++
+    checkPair(relative, name, maps[name], maps[`${name}Type`])
+  }
+}
+
+function checkPair(relative, name, Default, DefaultType) {
+  const typeName = `${name}Type`
+  const defaultKeys = effectiveKeys(Default, name)
+  const defaultTypeKeys = effectiveKeys(DefaultType, typeName)
+  const declaredTypes = effectiveEntries(DefaultType, typeName, 'types')
 
   const missingType = [...defaultKeys].filter(key => !defaultTypeKeys.has(key))
-  const missingDefault = [...defaultTypeKeys].filter(key => !defaultKeys.has(key))
+  const optional = key => name !== 'Default' && declaredTypes.get(key)?.includes('undefined')
+  const missingDefault = [...defaultTypeKeys].filter(key => !defaultKeys.has(key) && !optional(key))
 
   if (missingType.length > 0) {
-    problems.push(`${relative}: in Default but not in DefaultType — ${missingType.join(', ')}`)
+    problems.push(`${relative}: in ${name} but not in ${typeName} — ${missingType.join(', ')}`)
   }
 
   if (missingDefault.length > 0) {
-    problems.push(`${relative}: in DefaultType but not in Default — ${missingDefault.join(', ')}`)
+    problems.push(`${relative}: in ${typeName} but not in ${name} — ${missingDefault.join(', ')}`)
   }
 
   for (const [key, value] of DefaultType.types) {
     for (const type of value.replaceAll(/[()]/g, '').split('|')) {
       if (!KNOWN_TYPES.has(type.toLowerCase())) {
-        problems.push(`${relative}: DefaultType.${key} names an unknown type "${type}" in "${value}"`)
+        problems.push(`${relative}: ${typeName}.${key} names an unknown type "${type}" in "${value}"`)
       }
     }
   }
 
-  const declaredTypes = effectiveEntries(DefaultType, 'DefaultType', 'types')
-
-  for (const [key, type] of effectiveEntries(Default, 'Default', 'values')) {
+  for (const [key, type] of effectiveEntries(Default, name, 'values')) {
     const expected = declaredTypes.get(key)
 
     // An element cannot be written as a literal, so an option that expects one
@@ -75,15 +76,15 @@ for (const file of files.toSorted()) {
     }
 
     if (!new RegExp(expected).test(type)) {
-      problems.push(`${relative}: Default.${key} is "${type}" but DefaultType.${key} expects "${expected}"`)
+      problems.push(`${relative}: ${name}.${key} is "${type}" but ${typeName}.${key} expects "${expected}"`)
     }
   }
 }
 
 if (problems.length > 0) {
-  console.error(`Found ${problems.length} problem(s) in ${checked} component(s):\n`)
+  console.error(`Found ${problems.length} problem(s) in ${checked} pairs:\n`)
   console.error(problems.map(problem => `  ${problem}`).join('\n'))
   process.exit(1)
 }
 
-console.log(`Default and DefaultType agree in all ${checked} components.`)
+console.log(`Default and DefaultType agree in all ${checked} pairs.`)
