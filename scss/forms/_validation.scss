@@ -44,6 +44,7 @@
   $focus-ring-color: var(--#{$prefix}#{$theme}-focus-ring),
   $border-color: var(--#{$prefix}#{$theme}-fg)
 ) {
+  $feedback: ":is(.#{$state}-feedback, .#{$state}-tooltip)";
   $given: ".is-invalid";
   @if $state == "valid" {
     $given: form-validation-given-states();
@@ -113,8 +114,7 @@
   // Generic sibling feedback display — works for .form-control, .form-range,
   // and any element where feedback is a direct sibling.
   @include form-validation-state-selector($state) {
-    ~ .#{$state}-feedback,
-    ~ .#{$state}-tooltip {
+    ~ #{$feedback} {
       display: block;
     }
   }
@@ -216,23 +216,20 @@
   .form-field:has(:is(.check, .radio, .switch).is-#{$state}) {
     label { color: $color; }
 
-    .#{$state}-feedback,
-    .#{$state}-tooltip { display: block; }
+    #{$feedback} { display: block; }
   }
 
   @if $state == "invalid" {
     [data-coreui-validate] .form-field:has(:is(.check, .radio, .switch):user-invalid) {
       label { color: $color; }
 
-      .invalid-feedback,
-      .invalid-tooltip { display: block; }
+      #{$feedback} { display: block; }
     }
   } @else if $state == "valid" {
     [data-coreui-validate~="valid"] .form-field:not(:has(#{$given}, :user-invalid)):has(:is(.check, .radio, .switch):user-valid) {
       label { color: $color; }
 
-      .valid-feedback,
-      .valid-tooltip { display: block; }
+      #{$feedback} { display: block; }
     }
   }
 
@@ -250,27 +247,23 @@
   }
 
   .form-control-group:where(.is-#{$state}, :has(> .is-#{$state}), :has(> .form-floating > .is-#{$state})) {
-    ~ .#{$state}-feedback,
-    ~ .#{$state}-tooltip { display: block; }
+    ~ #{$feedback} { display: block; }
   }
 
   .form-field:where(:has(.form-control-group.is-#{$state}, .form-control-group > .is-#{$state}, .form-control-group > .form-floating > .is-#{$state})) {
-    .#{$state}-feedback,
-    .#{$state}-tooltip { display: block; }
+    #{$feedback} { display: block; }
   }
 
   @if $state == "invalid" {
     [data-coreui-validate] {
       .form-control-group:has(> :user-invalid),
       .form-control-group:has(> .form-floating > :user-invalid) {
-        ~ .invalid-feedback,
-        ~ .invalid-tooltip { display: block; }
+        ~ #{$feedback} { display: block; }
       }
 
       .form-field:has(.form-control-group > :user-invalid),
       .form-field:has(.form-control-group > .form-floating > :user-invalid) {
-        .invalid-feedback,
-        .invalid-tooltip { display: block; }
+        #{$feedback} { display: block; }
       }
     }
   } @else if $state == "valid" {
@@ -278,15 +271,13 @@
       .form-control-group#{$without-error}:has(> .form-control:user-valid),
       .form-control-group#{$without-error}:has(> .form-floating > .form-control:user-valid),
       .form-control-group:not(.chip-input)#{$without-error}:has(> select:user-valid) {
-        ~ .valid-feedback,
-        ~ .valid-tooltip { display: block; }
+        ~ #{$feedback} { display: block; }
       }
 
       .form-field:not(:has(#{$given}, :user-invalid)):has(.form-control-group > .form-control:user-valid),
       .form-field:not(:has(#{$given}, :user-invalid)):has(.form-control-group > .form-floating > .form-control:user-valid),
       .form-field:not(:has(#{$given}, :user-invalid)):has(.form-control-group:not(.chip-input) > select:user-valid) {
-        .valid-feedback,
-        .valid-tooltip { display: block; }
+        #{$feedback} { display: block; }
       }
     }
 
@@ -294,15 +285,13 @@
     #{selector.append(".form-control-group", $given)},
     .form-control-group:has(#{$given}),
     [data-coreui-validate] .form-control-group:has(:user-invalid) {
-      ~ .valid-feedback,
-      ~ .valid-tooltip { display: none; }
+      ~ #{$feedback} { display: none; }
     }
 
     .form-field:has(#{selector.append(".form-control-group", $given)}),
     .form-field:has(#{selector.nest(".form-control-group", $given)}),
     [data-coreui-validate] .form-field:has(.form-control-group :user-invalid) {
-      .valid-feedback,
-      .valid-tooltip { display: none; }
+      #{$feedback} { display: none; }
     }
   }
 
@@ -328,25 +317,21 @@
   }
 
   .form-range:has(.form-range-input.is-#{$state}) {
-    ~ .#{$state}-feedback,
-    ~ .#{$state}-tooltip { display: block; }
+    ~ #{$feedback} { display: block; }
   }
 
   // Floating label feedback follows the wrapper that contains the control.
   #{$floating}:has(> :where(.form-control, .form-select).is-#{$state}) {
-    ~ .#{$state}-feedback,
-    ~ .#{$state}-tooltip { display: block; }
+    ~ #{$feedback} { display: block; }
   }
 
   @if $state == "invalid" {
     [data-coreui-validate] #{$floating}:has(> :where(.form-control, .form-select):user-invalid) {
-      ~ .invalid-feedback,
-      ~ .invalid-tooltip { display: block; }
+      ~ #{$feedback} { display: block; }
     }
   } @else if $state == "valid" {
     [data-coreui-validate~="valid"] #{$floating}:has(> :where(.form-control, .form-select):user-valid) {
-      ~ .valid-feedback,
-      ~ .valid-tooltip { display: block; }
+      ~ #{$feedback} { display: block; }
     }
   }
 
@@ -357,30 +342,22 @@
   // Input group — feedback lives outside the input-group in the parent
   // .form-field, so we use :has() to toggle display.
   .form-field:where(:has(.input-group .form-control.is-#{$state}, .input-group .form-select.is-#{$state})) {
-    .#{$state}-feedback,
-    .#{$state}-tooltip { display: block; }
+    #{$feedback} { display: block; }
   }
 
   @if $state == "invalid" {
     [data-coreui-validate] .form-field:has(.input-group .form-control:user-invalid, .input-group .form-select:user-invalid) {
-      .invalid-feedback,
-      .invalid-tooltip { display: block; }
+      #{$feedback} { display: block; }
     }
   } @else if $state == "valid" {
     [data-coreui-validate~="valid"] .form-field:not(:has(#{$given}, :user-invalid)):has(.input-group .form-control:user-valid, .input-group .form-select:user-valid) {
-      .valid-feedback,
-      .valid-tooltip { display: block; }
+      #{$feedback} { display: block; }
     }
   }
 
   .input-group {
-    > .autocomplete:not(:focus-within),
-    > .date-picker:not(:focus-within),
-    > .time-picker:not(:focus-within),
-    > .multi-select:not(:focus-within),
-    > .form-control:not(:focus),
-    > .form-select:not(:focus),
-    > .form-floating:not(:focus-within) {
+    > :is(.autocomplete, .date-picker, .time-picker, .multi-select, .form-floating):not(:focus-within),
+    > :is(.form-control, .form-select):not(:focus) {
       @include form-validation-state-selector($state) {
         @if $state == "invalid" {
           z-index: 4;
@@ -402,23 +379,20 @@
   #{$otp-state} {
     @include otp-validation-state($border-color, $focus-ring-color);
 
-    ~ .#{$state}-feedback,
-    ~ .#{$state}-tooltip { display: block; }
+    ~ #{$feedback} { display: block; }
   }
 
   @if $state == "invalid" {
     [data-coreui-validate] .otp:has(> .otp-input:user-invalid) {
       @include otp-validation-state($border-color, $focus-ring-color);
 
-      ~ .invalid-feedback,
-      ~ .invalid-tooltip { display: block; }
+      ~ #{$feedback} { display: block; }
     }
   } @else if $state == "valid" {
     [data-coreui-validate~="valid"] .otp#{$without-error}:has(> .otp-input:user-valid) {
       @include otp-validation-state($border-color, $focus-ring-color);
 
-      ~ .valid-feedback,
-      ~ .valid-tooltip { display: block; }
+      ~ #{$feedback} { display: block; }
     }
   }
 }
