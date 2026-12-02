@@ -35,6 +35,7 @@ import type { ComponentConfig } from './util/config.js'
 import {
   defineJQueryPlugin, execute, getElement, getTransitionDurationFromElement, getUID, isDisabled, isElement, isRTL, isVisible, jQueryDispatch, noop
 } from './util/index.js'
+import { listenTouchMouseover } from './util/touch-mouseover.js'
 import {
   parseResponsivePlacement,
   getResponsivePlacement,
@@ -185,8 +186,7 @@ class Menu extends BaseComponent {
   protected declare _layer: LayerEntry
   protected declare _escapeListener: EventCallable
   protected declare _pendingHidden: Record<string, unknown> | null
-  protected declare _touchMouseover: () => void
-  protected declare _touchMouseoverTargets: Set<Element>
+  protected declare _stopTouchMouseover: () => void
   protected declare _backItems: Set<Element>
   protected declare _scrollPositions: Map<HTMLElement, number>
   protected declare _stacked: boolean
@@ -214,8 +214,7 @@ class Menu extends BaseComponent {
     this._disabledItems = new WeakSet()
     this._openedBy = null
     this._pendingHidden = null
-    this._touchMouseover = () => noop()
-    this._touchMouseoverTargets = new Set()
+    this._stopTouchMouseover = noop
     this._backItems = new Set()
     this._scrollPositions = new Map()
     this._stacked = false
@@ -323,11 +322,8 @@ class Menu extends BaseComponent {
     this._moveMenuToContainer()
     this._createFloating()
 
-    if ('ontouchstart' in document.documentElement && !this._parent.closest?.(SELECTOR_NAVBAR_NAV)) {
-      for (const element of document.body.children) {
-        EventHandler.on(element, 'mouseover', this._touchMouseover)
-        this._touchMouseoverTargets.add(element)
-      }
+    if (!this._parent.closest?.(SELECTOR_NAVBAR_NAV)) {
+      this._stopTouchMouseover = listenTouchMouseover()
     }
 
     this._menu.classList.add(CLASS_NAME_SHOW)
@@ -353,7 +349,7 @@ class Menu extends BaseComponent {
   }
 
   override dispose(): void {
-    this._removeTouchMouseoverListeners()
+    this._stopTouchMouseover()
 
     if (this._isShown()) {
       unregisterLayer(this._layer, 'parent')
@@ -427,7 +423,7 @@ class Menu extends BaseComponent {
     this._toggleEscapeListeners(false)
 
     this._closeAllSubmenus()
-    this._removeTouchMouseoverListeners()
+    this._stopTouchMouseover()
 
     this._menu.classList.remove(CLASS_NAME_SHOW)
     this._setShown(false)
@@ -443,14 +439,6 @@ class Menu extends BaseComponent {
     await this._queueCallback(() => {
       this._finishHide()
     }, this._menu, this._isAnimated(), 'opacity')
-  }
-
-  protected _removeTouchMouseoverListeners(): void {
-    for (const element of this._touchMouseoverTargets) {
-      EventHandler.off(element, 'mouseover', this._touchMouseover)
-    }
-
-    this._touchMouseoverTargets.clear()
   }
 
   protected _finishHide(): void {

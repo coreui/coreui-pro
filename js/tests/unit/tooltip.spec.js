@@ -646,13 +646,35 @@ describe('Tooltip', () => {
 
         tooltipEl.addEventListener('shown.coreui.tooltip', () => {
           expect(document.querySelector('.tooltip')).not.toBeNull()
-          expect(spy).toHaveBeenCalledWith(jasmine.any(Object), 'mouseover', noop)
+          expect(spy).toHaveBeenCalledWith(jasmine.any(Object), 'mouseover', jasmine.any(Function))
+          expect(spy.calls.allArgs().find(args => args[1] === 'mouseover')[2]).not.toBe(noop)
           document.documentElement.ontouchstart = undefined
           resolve()
         })
 
         tooltip.show()
       })
+    })
+
+    it('should not keep the mobile listeners of an earlier show when shown again', async () => {
+      fixtureEl.innerHTML = '<a href="#" rel="tooltip" title="Another tooltip"></a>'
+
+      const tooltip = new Tooltip(fixtureEl.querySelector('a'))
+      document.documentElement.ontouchstart = noop
+      const spyAdd = spyOn(EventHandler, 'on').and.callThrough()
+      const spyOff = spyOn(EventHandler, 'off').and.callThrough()
+      const listeners = spy => new Set(spy.calls.allArgs().filter(args => args[1] === 'mouseover').map(args => args[2]))
+
+      try {
+        await tooltip.show()
+        await tooltip.show()
+        tooltip.dispose()
+
+        expect(listeners(spyAdd).size).toBe(2)
+        expect(listeners(spyOff)).toEqual(listeners(spyAdd))
+      } finally {
+        document.documentElement.ontouchstart = undefined
+      }
     })
 
     it('should show a tooltip relative to placement option', () => {
@@ -1244,22 +1266,56 @@ describe('Tooltip', () => {
 
         const tooltipEl = fixtureEl.querySelector('a')
         const tooltip = new Tooltip(tooltipEl)
-        const spy = spyOn(EventHandler, 'off')
+        document.documentElement.ontouchstart = noop
+        const spyAdd = spyOn(EventHandler, 'on').and.callThrough()
+        const spy = spyOn(EventHandler, 'off').and.callThrough()
 
         tooltipEl.addEventListener('shown.coreui.tooltip', () => {
-          document.documentElement.ontouchstart = noop
           tooltip.hide()
         })
 
         tooltipEl.addEventListener('hidden.coreui.tooltip', () => {
+          const listener = spyAdd.calls.allArgs().find(args => args[1] === 'mouseover')[2]
+
           expect(document.querySelector('.tooltip')).toBeNull()
-          expect(spy).toHaveBeenCalledWith(jasmine.any(Object), 'mouseover', noop)
+          expect(spy).toHaveBeenCalledWith(jasmine.any(Object), 'mouseover', listener)
           document.documentElement.ontouchstart = undefined
           resolve()
         })
 
         tooltip.show()
       })
+    })
+
+    it('should keep the mobile listeners of a shown tooltip when another tooltip hides, and remove them on dispose', async () => {
+      fixtureEl.innerHTML = '<a href="#" title="One"></a><a href="#" title="Two"></a>'
+
+      const [firstEl, secondEl] = fixtureEl.querySelectorAll('a')
+      const first = new Tooltip(firstEl, { animation: false })
+      const second = new Tooltip(secondEl, { animation: false })
+      document.documentElement.ontouchstart = noop
+      const spyAdd = spyOn(EventHandler, 'on').and.callThrough()
+      const spyOff = spyOn(EventHandler, 'off').and.callThrough()
+      const mouseover = spy => spy.calls.allArgs().filter(args => args[1] === 'mouseover')
+
+      try {
+        await first.show()
+        const firstListener = mouseover(spyAdd)[0][2]
+        await second.show()
+        const secondListener = mouseover(spyAdd).at(-1)[2]
+
+        first.hide()
+
+        expect(firstListener).not.toBe(secondListener)
+        expect(mouseover(spyOff).length).toBeGreaterThan(0)
+        expect(mouseover(spyOff).every(args => args[2] === firstListener)).toBeTrue()
+
+        second.dispose()
+
+        expect(mouseover(spyOff).some(args => args[2] === secondListener)).toBeTrue()
+      } finally {
+        document.documentElement.ontouchstart = undefined
+      }
     })
 
     it('should hide a tooltip without animation', () => {

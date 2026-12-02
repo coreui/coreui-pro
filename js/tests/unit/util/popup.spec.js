@@ -869,15 +869,17 @@ describe('Popup', () => {
       const add = spyOn(child, 'addEventListener').and.callThrough()
       const remove = spyOn(child, 'removeEventListener').and.callThrough()
 
-      popup.show()
-      const [, listener] = add.calls.allArgs().find(([type]) => type === 'mouseover')
-      expect(listener).not.toBe(noop)
+      try {
+        popup.show()
+        const [, listener] = add.calls.allArgs().find(([type]) => type === 'mouseover')
+        expect(listener).not.toBe(noop)
 
-      popup.hide()
-      expect(remove).toHaveBeenCalledWith('mouseover', listener)
-      expect(remove.calls.allArgs().filter(([type]) => type === 'mouseover').length).toEqual(1)
-      EventHandler.off(child, 'mouseover', noop)
-      document.documentElement.ontouchstart = defaultValueOnTouchStart
+        popup.hide()
+        expect(remove.calls.allArgs().filter(([type]) => type === 'mouseover').map(args => args[1])).toEqual([listener])
+      } finally {
+        EventHandler.off(child, 'mouseover', noop)
+        document.documentElement.ontouchstart = defaultValueOnTouchStart
+      }
     })
 
     it('should still hide on an outside click while a modifier key repeats', () => {
