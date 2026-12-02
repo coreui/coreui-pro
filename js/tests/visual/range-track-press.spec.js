@@ -191,9 +191,30 @@ describe('range track press', () => {
     expect([second.left, second.top, second.height]).toEqual([first.left, first.top, first.height])
 
     for (const tooltip of element.querySelectorAll('.form-range-tooltip')) {
-      expect(tooltip).toHaveClass('bs-tooltip-end')
-      expect(tooltip.getBoundingClientRect().left).toBeGreaterThanOrEqual(first.right)
+      const box = tooltip.getBoundingClientRect()
+      expect(box.left).toBeGreaterThanOrEqual(first.right)
+      expect(tooltip.querySelector('.tooltip-arrow').getBoundingClientRect().left).toBeLessThan(box.left)
     }
+  })
+
+  it('points the arrow of a vertical tooltip at the range after the direction changes', () => {
+    const { element, inputs } = mount({ config: { tooltips: 'always' }, vertical: true })
+    const tooltip = element.querySelector('.form-range-tooltip')
+    const arrowSide = () => {
+      const input = inputs[0].getBoundingClientRect()
+      const box = tooltip.getBoundingClientRect()
+      const arrow = tooltip.querySelector('.tooltip-arrow').getBoundingClientRect()
+      return [box.left < input.left ? 'left' : 'right', arrow.left < box.left ? 'left' : 'right']
+    }
+
+    expect(arrowSide()).toEqual(['left', 'right'])
+
+    container.dir = 'rtl'
+    expect(arrowSide()).toEqual(['right', 'left'])
+    expect([getComputedStyle(tooltip).scale, getComputedStyle(tooltip.querySelector('.tooltip-inner')).scale]).toEqual(['-1 1', '-1 1'])
+
+    container.dir = 'ltr'
+    expect(arrowSide()).toEqual(['left', 'right'])
   })
 
   it('sizes a vertical range to the control, not to its container', () => {
