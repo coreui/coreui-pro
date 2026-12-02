@@ -154,6 +154,7 @@ $sidebar-backdrop-tokens: defaults(
       top: 0;
       bottom: 0;
       z-index: var(--#{$prefix}sidebar-zindex);
+      max-width: 100%;
 
       &:not([open]) {
         visibility: hidden;
@@ -330,6 +331,18 @@ $sidebar-backdrop-tokens: defaults(
 
     @include media-breakpoint-down($mobile-breakpoint) {
       display: none;
+    }
+  }
+
+  .sidebar-end .sidebar-toggler {
+    &::before {
+      transform: rotate(-180deg);
+    }
+
+    @include rtl() {
+      &::before {
+        transform: rotate(0deg);
+      }
     }
   }
 
