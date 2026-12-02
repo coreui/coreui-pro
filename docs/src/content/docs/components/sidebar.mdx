@@ -749,6 +749,8 @@ mySidebar.addEventListener('hidden.coreui.sidebar', event => {
 
 Sidebars use local CSS variables on `.sidebar` (the mobile backdrop reads them on `::backdrop`), `.sidebar-narrow`, `.sidebar-narrow-unfoldable`, and `.sidebar-nav` for enhanced real-time customization.
 
+`.sidebar-nav` pads itself with half of `--cui-sidebar-padding-x` and `--cui-sidebar-padding-y`, so setting them on `.sidebar` moves the navigation together with the header and the footer. From `lg` up, a narrow sidebar and a folded unfoldable one keep the horizontal navigation padding at half of `$sidebar-padding-x`, because they set `--cui-sidebar-padding-x` to `.5rem` for the footer; set `--cui-sidebar-nav-padding-x` on their `.sidebar-nav` to change it.
+
 <ScssDocs file="scss/sidebar/_sidebar.scss" capture="sidebar-tokens" />
 
 <ScssDocs file="scss/sidebar/_sidebar.scss" capture="sidebar-overlaid-tokens" />

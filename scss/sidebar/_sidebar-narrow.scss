@@ -51,6 +51,7 @@ $sidebar-narrow-unfoldable-tokens: defaults(
       .sidebar-nav {
         --#{$prefix}sidebar-nav-link-padding-x: #{.5rem};
         --#{$prefix}sidebar-nav-link-padding-y: #{.75rem};
+        --#{$prefix}sidebar-nav-padding-x: calc(#{$sidebar-padding-x} * .5);
       }
 
       .nav-link {

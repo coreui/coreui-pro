@@ -151,6 +151,51 @@ describe('sidebar styles', () => {
     })
   }
 
+  it('should take the navigation padding from the sidebar padding tokens and keep it in a narrow sidebar', async () => {
+    await page.viewport(1200, 800)
+    const element = mount('sidebar')
+    const nav = element.querySelector('.sidebar-nav')
+
+    expect(getComputedStyle(nav).paddingInlineStart).toBe('8px')
+    expect(getComputedStyle(nav).paddingTop).toBe('8px')
+
+    element.style.setProperty('--cui-sidebar-padding-x', '2.5rem')
+    element.style.setProperty('--cui-sidebar-padding-y', '2rem')
+
+    expect(getComputedStyle(nav).paddingInlineStart).toBe('20px')
+    expect(getComputedStyle(nav).paddingTop).toBe('16px')
+    expect(getComputedStyle(element.querySelector('.sidebar-header')).paddingInlineStart).toBe('40px')
+    expect(getComputedStyle(element.querySelector('.sidebar-footer')).paddingInlineStart).toBe('40px')
+    container.remove()
+
+    for (const className of ['sidebar sidebar-narrow', 'sidebar sidebar-narrow-unfoldable']) {
+      const folded = mount(className)
+
+      expect(getComputedStyle(folded.querySelector('.sidebar-nav')).paddingInlineStart).toBe('8px')
+      expect(folded.querySelector('.nav-icon').getBoundingClientRect().width).toBe(32)
+      container.remove()
+    }
+
+    document.documentElement.style.setProperty('--cui-spacer', '.75rem')
+
+    try {
+      for (const className of ['sidebar sidebar-narrow', 'sidebar sidebar-narrow-unfoldable']) {
+        const scaled = mount(className)
+
+        expect(getComputedStyle(scaled.querySelector('.sidebar-nav')).paddingInlineStart).toBe('6px')
+        container.remove()
+      }
+    } finally {
+      document.documentElement.style.removeProperty('--cui-spacer')
+    }
+
+    container = document.createElement('div')
+    container.innerHTML = '<ul class="sidebar-nav"><li class="nav-item"><a class="nav-link" href="#">Link</a></li></ul>'
+    document.body.append(container)
+
+    expect(getComputedStyle(container.querySelector('.sidebar-nav')).paddingInlineStart).toBe('8px')
+  })
+
   it('should keep the sidebar padding of a narrow sidebar opened on a phone', async () => {
     await page.viewport(800, 600)
     const narrow = mount('sidebar sidebar-narrow')
