@@ -741,6 +741,7 @@ mySidebar.addEventListener('hidden.coreui.sidebar', event => {
 - Name the dialog with `aria-label` or `aria-labelledby` on the `.sidebar`, and the navigation with a `<nav class="d-contents" aria-label="…">` around `.sidebar-nav`. From `lg` up the sidebar is part of the page: it gets `role="presentation"` and its own name is set aside until it opens as a dialog again, so screen readers announce the navigation, not a dialog.
 - A navigation group toggle gets `aria-expanded`, kept in sync as the group opens and closes. Use a `<button>` or a link for the toggle so it takes focus.
 - With `data-coreui-navigation`, every link the plugin marks active gets `aria-current="page"` when the navigation starts, so screen readers announce it as the current page; with `activeLinksExact: false` that includes a link whose `href` is a prefix of the address. The plugin does not follow route changes in a single-page app, and a link you mark `.active` in the markup, as the examples on this page do, needs its own `aria-current="page"`.
+- In forced colors mode the active link is outlined in the link color, because the tinted background that marks it is not drawn there, and a disabled link shows in `GrayText`.
 - A closed or hidden sidebar is `visibility: hidden`, so its links leave the tab order and screen readers skip it. A sidebar hidden with `.hide` stays visible for the `.15s` slide; if you lengthen the slide through `--cui-sidebar-transition`, give `.sidebar.hide` a `visibility` transition of the same length.
 
 ## Customizing

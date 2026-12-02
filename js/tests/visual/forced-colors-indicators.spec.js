@@ -201,6 +201,37 @@ describe('forced colors indicators', () => {
     })
   }
 
+  it('should outline the active sidebar link in forced colors and keep the focus ring on it', async () => {
+    mount('<ul class="sidebar-nav"><li class="nav-item"><a class="nav-link active" href="#" id="part">Active</a></li><li class="nav-item"><a class="nav-link" href="#" id="plain">Plain</a></li><li class="nav-item"><a class="nav-link disabled" role="link" aria-disabled="true" id="disabled">Disabled</a></li></ul>')
+    const active = host.querySelector('#part')
+    const plain = host.querySelector('#plain')
+    active.addEventListener('click', event => event.preventDefault())
+
+    expect(getComputedStyle(active).outlineStyle).toBe('none')
+
+    await forceColors()
+
+    const outlined = getComputedStyle(active)
+    expect(outlined.outlineStyle).toBe('solid')
+    expect(outlined.outlineWidth).toBe('1px')
+    expect(outlined.outlineOffset).toBe('-1px')
+    expect(outlined.outlineColor).toBe(resolved('color', 'LinkText'))
+    expect(outlined.outlineColor).toBe(outlined.color)
+    expect(getComputedStyle(plain).outlineStyle).toBe('none')
+    expect(getComputedStyle(host.querySelector('#disabled')).color).toBe(resolved('color', 'GrayText'))
+
+    await userEvent.click(active)
+
+    expect(active.matches(':focus:not(:focus-visible)')).toBeTrue()
+    expect(getComputedStyle(active).outlineWidth).toBe('1px')
+
+    await userEvent.keyboard('{Shift}')
+    active.focus()
+
+    expect(active.matches(':focus-visible')).toBeTrue()
+    expect(getComputedStyle(active).outlineWidth).toBe('4px')
+  })
+
   it('should paint the focused sidebar toggler with CanvasText in forced colors', async () => {
     const restore = await desktop()
     await forceColors()
