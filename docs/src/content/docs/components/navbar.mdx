@@ -292,6 +292,53 @@ Mix and match with other components and utilities as needed.
     </div>
   </nav>`} />
 
+## Dark navbar
+
+To make a navbar dark, add `data-coreui-theme="dark"` to the `.navbar` element. Everything inside follows the color mode, the drawer, its links and the menu included, so they need no color classes of their own.
+
+<Example code={`<nav class="navbar navbar-expand-md bg-1" data-coreui-theme="dark">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">Dark navbar</a>
+      <button class="navbar-toggler" type="button" data-coreui-toggle="drawer" data-coreui-target="#navbarDarkDrawer" aria-controls="navbarDarkDrawer" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <dialog class="drawer drawer-end" id="navbarDarkDrawer" aria-labelledby="navbarDarkDrawerLabel">
+        <div class="drawer-header">
+          <h5 class="drawer-title" id="navbarDarkDrawerLabel">Menu</h5>
+          <button type="button" class="btn-close" data-coreui-dismiss="drawer" aria-label="Close"></button>
+        </div>
+        <div class="drawer-body">
+          <ul class="navbar-nav me-auto mb-3 mb-md-0">
+            <li class="nav-item">
+              <a class="nav-link active" aria-current="page" href="#">Home</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">Link</a>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link" type="button" data-coreui-toggle="menu" aria-expanded="false">
+                Menu
+              </button>
+              <div class="menu">
+                <a class="menu-item" href="#">Action</a>
+                <a class="menu-item" href="#">Another action</a>
+                <hr class="menu-divider">
+                <a class="menu-item" href="#">Something else here</a>
+              </div>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link disabled" aria-disabled="true">Disabled</a>
+            </li>
+          </ul>
+          <form class="d-flex" role="search">
+            <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search">
+            <button class="btn-solid theme-secondary" type="submit">Search</button>
+          </form>
+        </div>
+      </dialog>
+    </div>
+  </nav>`} />
+
 ## Color schemes
 
 <Callout color="info">
@@ -650,7 +697,7 @@ To create an offcanvas navbar that expands into a normal navbar at a specific br
 </nav>
 ```
 
-When using offcanvas in a dark navbar, be aware that you may need to have a dark background on the offcanvas content to avoid the text becoming illegible. In the example below, we set `data-coreui-theme="dark"` on the `.navbar` and add `.bg-inverse` and `.fg-contrast-inverse` to the `.offcanvas` and `.dropdown-menu-dark` to `.dropdown-menu` for proper styling with a dark offcanvas. The close button takes the color it inherits, so it needs nothing.
+An offcanvas inside a dark navbar takes its color mode. In the example below, `data-coreui-theme="dark"` on the `.navbar` gives the offcanvas, its links, the dropdown and the close button their dark colors; they need no color classes of their own.
 
 <Example code={`<nav class="navbar bg-3 fixed-top" data-coreui-theme="dark">
     <div class="container-fluid">
@@ -658,7 +705,7 @@ When using offcanvas in a dark navbar, be aware that you may need to have a dark
       <button class="navbar-toggler" type="button" data-coreui-toggle="offcanvas" data-coreui-target="#offcanvasDarkNavbar" aria-controls="offcanvasDarkNavbar">
         <span class="navbar-toggler-icon"></span>
       </button>
-      <dialog class="offcanvas offcanvas-end bg-inverse fg-contrast-inverse" id="offcanvasDarkNavbar" aria-labelledby="offcanvasDarkNavbarLabel">
+      <dialog class="offcanvas offcanvas-end" id="offcanvasDarkNavbar" aria-labelledby="offcanvasDarkNavbarLabel">
         <div class="offcanvas-header">
           <h5 class="offcanvas-title" id="offcanvasDarkNavbarLabel">Dark offcanvas</h5>
           <button type="button" class="btn-close" data-coreui-dismiss="offcanvas" aria-label="Close"></button>
@@ -675,7 +722,7 @@ When using offcanvas in a dark navbar, be aware that you may need to have a dark
               <a class="nav-link dropdown-toggle" href="#" role="button" data-coreui-toggle="dropdown" aria-expanded="false">
                 Dropdown
               </a>
-              <ul class="dropdown-menu dropdown-menu-dark">
+              <ul class="dropdown-menu">
                 <li><a class="dropdown-item" href="#">Action</a></li>
                 <li><a class="dropdown-item" href="#">Another action</a></li>
                 <li>
