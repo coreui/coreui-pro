@@ -78,11 +78,22 @@ describe('password strength text', () => {
 
       expect(getComputedStyle(host.querySelector('.password-strength-segment')).backgroundColor).toEqual(resolve(`--cui-${name}-base`))
     })
-  })
 
-  it('dims the text while a check is running, whatever the level', () => {
-    mount('light', '4', 'password-strength-busy')
+    it.each(LEVELS)('reads the text at 4.5:1 or more while a check is running from level %s', level => {
+      mount(theme, level, 'password-strength-busy')
+      const text = host.querySelector('.password-strength-text')
+      const { color } = getComputedStyle(text)
+      let opacity = 1
 
-    expect(getComputedStyle(host.querySelector('.password-strength-text')).color).toEqual(resolve('--cui-password-strength-suggestions-color'))
+      for (let element = text; element !== host; element = element.parentElement) {
+        opacity *= Number(getComputedStyle(element).opacity)
+      }
+
+      const background = rgb(getComputedStyle(host).backgroundColor)
+      const seen = rgb(color).map((channel, index) => (channel * opacity) + (background[index] * (1 - opacity)))
+
+      expect(color).toEqual(resolve('--cui-password-strength-suggestions-color'))
+      expect(contrast(`rgb(${seen.join(',')})`, `rgb(${background.join(',')})`)).toBeGreaterThanOrEqual(4.5)
+    })
   })
 })
