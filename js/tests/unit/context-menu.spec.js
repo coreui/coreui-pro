@@ -1868,7 +1868,7 @@ describe('ContextMenu', () => {
       expect(ContextMenu.getInstance(area)._isShown()).toBeTrue()
     })
 
-    it('should open anchored to the trigger on Shift+F10 and on the Menu key', () => {
+    it('should open anchored to the trigger on Shift+F10 and on the Menu key when nothing in it holds the focus', () => {
       fixtureEl.innerHTML = markup()
 
       const area = fixtureEl.querySelector('.area')
@@ -1896,6 +1896,83 @@ describe('ContextMenu', () => {
 
       expect(menuKey.defaultPrevented).toBeTrue()
       expect(menu).toHaveClass('show')
+    })
+
+    it('should open at the visible centre of the element that holds the focus on Shift+F10', () => {
+      fixtureEl.innerHTML = [
+        '<div>',
+        '  <table class="area" tabindex="0" data-coreui-toggle="context-menu" style="position: fixed; top: 0; left: 0"><tbody>',
+        '    <tr><td style="height: 30px">Row 1</td></tr>',
+        '    <tr id="row" tabindex="0"><td style="height: 30px">Row 2</td></tr>',
+        '  </tbody></table>',
+        '  <div class="menu"><a class="menu-item" href="#">Item 1</a></div>',
+        '</div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const row = fixtureEl.querySelector('#row')
+      const shiftF10 = target => target.dispatchEvent(new KeyboardEvent('keydown', {
+        bubbles: true, cancelable: true, key: 'F10', shiftKey: true
+      }))
+
+      row.focus()
+      shiftF10(row)
+
+      const rect = row.getBoundingClientRect()
+      const contextMenu = ContextMenu.getInstance(area)
+      expect(contextMenu._point).toEqual({ x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 })
+      const { height, width, x, y } = contextMenu._getReferenceElement().getBoundingClientRect()
+      expect({
+        height, width, x, y
+      }).toEqual({ height: 0, width: 0, ...contextMenu._point })
+
+      contextMenu.hide()
+      area.focus()
+      shiftF10(area)
+
+      const areaRect = area.getBoundingClientRect()
+      expect(contextMenu._point).toEqual({ x: (areaRect.left + areaRect.right) / 2, y: (areaRect.top + areaRect.bottom) / 2 })
+    })
+
+    it('should open at the visible centre of the trigger on Shift+F10 when no part of the focused element is visible', () => {
+      fixtureEl.innerHTML = [
+        '<div class="area" tabindex="-1" data-coreui-toggle="context-menu" style="position: fixed; top: 0; left: 0; width: 200px; height: 40px; overflow: hidden">',
+        '  <div style="height: 100px"></div>',
+        '  <div id="row" tabindex="0" style="height: 20px">Row</div>',
+        '</div>',
+        '<div class="menu"><a class="menu-item" href="#">Item 1</a></div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const row = fixtureEl.querySelector('#row')
+
+      row.focus({ preventScroll: true })
+      area.scrollTop = 0
+      row.dispatchEvent(new KeyboardEvent('keydown', {
+        bubbles: true, cancelable: true, key: 'F10', shiftKey: true
+      }))
+
+      expect(ContextMenu.getInstance(area)._point).toEqual({ x: 100, y: 20 })
+    })
+
+    it('should anchor to the trigger on Shift+F10 when neither the focused element nor the trigger is visible', () => {
+      fixtureEl.innerHTML = [
+        '<div class="area" tabindex="-1" data-coreui-toggle="context-menu" style="position: fixed; top: -100px; left: 0; width: 200px; height: 40px; overflow: hidden">',
+        '  <div id="row" tabindex="0" style="height: 20px">Row</div>',
+        '</div>',
+        '<div class="menu"><a class="menu-item" href="#">Item 1</a></div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const row = fixtureEl.querySelector('#row')
+
+      row.focus({ preventScroll: true })
+      row.dispatchEvent(new KeyboardEvent('keydown', {
+        bubbles: true, cancelable: true, key: 'F10', shiftKey: true
+      }))
+
+      expect(ContextMenu.getInstance(area)._point).toBeNull()
+      expect(ContextMenu.getInstance(area)._getReferenceElement()).toEqual(area)
     })
 
     it('should ignore other keys and disabled triggers', () => {

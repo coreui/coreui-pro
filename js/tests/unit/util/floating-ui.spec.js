@@ -6,6 +6,7 @@ import {
   createAnchoredPosition,
   createBreakpointListeners,
   disposeBreakpointListeners,
+  getVisibleCenter,
   matchAnchorWidth,
   matchAvailableHeight
 } from '../../../src/util/floating-ui.js'
@@ -404,6 +405,82 @@ describe('FloatingUI Util', () => {
       const floating = await place(-50, 'top')
 
       expect(floating.style.maxHeight).toBe('0px')
+    })
+  })
+
+  describe('getVisibleCenter', () => {
+    let host
+
+    const render = html => {
+      host = document.createElement('div')
+      host.innerHTML = html
+      document.body.append(host)
+      return host.querySelector('#target')
+    }
+
+    afterEach(() => {
+      host?.remove()
+      host = null
+    })
+
+    it('should return the centre of an element that is wholly visible', () => {
+      const target = render('<div id="target" style="position: fixed; top: 10px; left: 20px; width: 100px; height: 40px"></div>')
+
+      expect(getVisibleCenter(target)).toEqual({ x: 70, y: 30 })
+    })
+
+    it('should return the centre of the part a scrolling ancestor leaves visible', () => {
+      const target = render([
+        '<div id="scroller" style="position: fixed; top: 0; left: 0; width: 200px; height: 100px; overflow: auto; border: 5px solid">',
+        '  <div style="height: 80px"></div>',
+        '  <div id="target" style="height: 200px"></div>',
+        '</div>'
+      ].join(''))
+      const scroller = host.querySelector('#scroller')
+      const { left, top } = scroller.getBoundingClientRect()
+      const visibleTop = target.getBoundingClientRect().top
+
+      expect(getVisibleCenter(target)).toEqual({
+        x: left + scroller.clientLeft + (scroller.clientWidth / 2),
+        y: (visibleTop + top + scroller.clientTop + scroller.clientHeight) / 2
+      })
+    })
+
+    it('should clip the element at the edge of the viewport', () => {
+      const target = render('<div id="target" style="position: fixed; top: -100px; left: 0; width: 100px; height: 140px"></div>')
+
+      expect(getVisibleCenter(target)).toEqual({ x: 50, y: 20 })
+    })
+
+    it('should not clip the element at the box of a body that only hides its overflow', () => {
+      const { body, documentElement } = document
+      const bodyStyle = body.style.cssText
+      const rootStyle = documentElement.style.cssText
+      documentElement.style.height = '100%'
+      body.style.height = '100%'
+      body.style.overflowX = 'hidden'
+      const target = render(`<div style="height: ${window.innerHeight * 3}px"></div><div id="target" style="position: fixed; top: 10px; left: 20px; width: 100px; height: 40px"></div>`)
+      window.scrollTo(0, window.innerHeight * 2)
+
+      try {
+        expect(window.scrollY).toBeGreaterThan(window.innerHeight)
+        expect(getVisibleCenter(target)).toEqual({ x: 70, y: 30 })
+      } finally {
+        window.scrollTo(0, 0)
+        body.style.cssText = bodyStyle
+        documentElement.style.cssText = rootStyle
+      }
+    })
+
+    it('should return null when a scrolling ancestor hides the whole element', () => {
+      const target = render([
+        '<div style="position: fixed; top: 0; left: 0; width: 200px; height: 100px; overflow: hidden">',
+        '  <div style="height: 300px"></div>',
+        '  <div id="target" style="height: 20px"></div>',
+        '</div>'
+      ].join(''))
+
+      expect(getVisibleCenter(target)).toBeNull()
     })
   })
 })

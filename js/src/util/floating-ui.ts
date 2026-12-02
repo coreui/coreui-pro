@@ -9,7 +9,7 @@
  */
 
 import {
-  autoUpdate, computePosition, flip, offset, shift, size, type Middleware
+  autoUpdate, computePosition, flip, getOverflowAncestors, offset, shift, size, type Middleware
 } from '@floating-ui/dom'
 
 /**
@@ -211,6 +211,42 @@ export const matchAvailableHeight = (): Middleware => size({
     })
   }
 })
+
+/**
+ * The centre of the part of an element that its overflow ancestors and the
+ * visual viewport leave visible, in viewport coordinates. The body is not
+ * treated as a clipping box, since its overflow usually belongs to the viewport.
+ *
+ * @param element - The element to measure.
+ * @returns The centre as `{ x, y }`, or `null` when no part of the element is visible.
+ */
+export const getVisibleCenter = (element: Element): { x: number, y: number } | null => {
+  let { bottom, left, right, top } = element.getBoundingClientRect()
+
+  for (const ancestor of getOverflowAncestors(element, [], false)) {
+    if (ancestor === element.ownerDocument.body) {
+      continue
+    }
+
+    let clip: DOMRect
+
+    if (ancestor instanceof Element) {
+      const box = ancestor.getBoundingClientRect()
+      clip = new DOMRect(box.left + ancestor.clientLeft, box.top + ancestor.clientTop, ancestor.clientWidth, ancestor.clientHeight)
+    } else if ('offsetLeft' in ancestor) {
+      clip = new DOMRect(ancestor.offsetLeft, ancestor.offsetTop, ancestor.width, ancestor.height)
+    } else {
+      continue
+    }
+
+    bottom = Math.min(bottom, clip.bottom)
+    left = Math.max(left, clip.left)
+    right = Math.min(right, clip.right)
+    top = Math.max(top, clip.top)
+  }
+
+  return right > left && bottom > top ? { x: (left + right) / 2, y: (top + bottom) / 2 } : null
+}
 
 /**
  * Positions a combobox-family panel under its field: bottom-start placement
