@@ -1,3 +1,4 @@
+import { userEvent } from 'vitest/browser'
 import EventHandler from '../../src/dom/event-handler.js'
 import Form from '../../src/form.js'
 import Range from '../../src/range.js'
@@ -636,6 +637,27 @@ describe('RangeSlider', () => {
 
       expect(inputsOf(element).map(input => input.value)).toEqual(['25', '75'])
     })
+
+    it('should report a change back to the value a form reset replaced', async () => {
+      fixtureEl.innerHTML = '<form><div id="slider"></div></form>'
+      const element = fixtureEl.querySelector('#slider')
+      new RangeSlider(element, { value: [25, 75] }) // eslint-disable-line no-new
+      const [low] = inputsOf(element)
+
+      move(low, 5)
+      low.dispatchEvent(createEvent('change', { bubbles: true }))
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      const values = []
+      element.addEventListener('change.coreui.range-slider', event => values.push(event.value))
+      move(low, 5)
+      low.dispatchEvent(createEvent('change', { bubbles: true }))
+
+      expect(values).toEqual([[5, 75]])
+    })
   })
 
   describe('value ownership', () => {
@@ -879,6 +901,67 @@ describe('RangeSlider', () => {
       move(inputsOf(element)[0], 30)
 
       expect(fired).toEqual([[30, 90]])
+    })
+
+    it('should not fire input or change when the neighbour holds the handle in place', () => {
+      const { element } = mount({ distance: 10, value: [65, 75] })
+      const fired = []
+      element.addEventListener('input.coreui.range-slider', event => fired.push(['input', event.value]))
+      element.addEventListener('change.coreui.range-slider', event => fired.push(['change', event.value]))
+
+      const [low] = inputsOf(element)
+      move(low, 66)
+      low.dispatchEvent(createEvent('change', { bubbles: true }))
+
+      expect(low.value).toEqual('65')
+      expect(fired).toEqual([])
+    })
+
+    it('should fire nothing for keys that leave a held handle in place, and both events for one that moves it', async () => {
+      const { element } = mount({ distance: 10, value: [65, 75] })
+      const fired = []
+      element.addEventListener('input.coreui.range-slider', event => fired.push(['input', event.value]))
+      element.addEventListener('change.coreui.range-slider', event => fired.push(['change', event.value]))
+
+      inputsOf(element)[0].focus()
+      await userEvent.keyboard('{ArrowRight}')
+      await userEvent.keyboard('{End}')
+
+      expect(fired).toEqual([])
+
+      await userEvent.keyboard('{ArrowLeft}')
+
+      expect(fired).toEqual([['input', [64, 75]], ['change', [64, 75]]])
+    })
+
+    it('should fire change once for a drag that moved the handle, and not for one that came back', () => {
+      const { element } = mount({ value: [20, 80] })
+      const fired = []
+      element.addEventListener('change.coreui.range-slider', event => fired.push(event.value))
+
+      const [low] = inputsOf(element)
+      move(low, 30)
+      move(low, 40)
+      low.dispatchEvent(createEvent('change', { bubbles: true }))
+      move(low, 50)
+      move(low, 40)
+      low.dispatchEvent(createEvent('change', { bubbles: true }))
+
+      expect(fired).toEqual([[40, 80]])
+    })
+
+    it('should report a change back to the value setValue replaced', () => {
+      const { element, rangeSlider } = mount({ value: [20, 80] })
+      rangeSlider.setValue([30, 80])
+
+      const fired = []
+      element.addEventListener('change.coreui.range-slider', event => fired.push(event.value))
+
+      const [low] = inputsOf(element)
+      move(low, 20)
+      low.dispatchEvent(createEvent('change', { bubbles: true }))
+
+      expect(fired).toEqual([[20, 80]])
     })
   })
 

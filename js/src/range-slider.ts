@@ -152,6 +152,7 @@ const DefaultType: Record<string, string> = {
  */
 
 class RangeSlider extends BaseComponent {
+  protected declare _changedValues: string[]
   protected declare _config: RangeSliderConfig
   protected declare _disabled: boolean
   protected declare _fieldsetWatch: HTMLElement
@@ -179,6 +180,7 @@ class RangeSlider extends BaseComponent {
       return
     }
 
+    this._changedValues = []
     this._disabled = this._config.disabled
     this._inputs = []
     this._press = null
@@ -206,6 +208,11 @@ class RangeSlider extends BaseComponent {
 
       if (this._inputs.includes(input)) {
         this._constrain(input)
+
+        if (!this._isChanged(this._shownValues)) {
+          return
+        }
+
         this._update()
         this._validation.update()
         EventHandler.trigger(this._element, EVENT_INPUT, { value: this._values() })
@@ -213,8 +220,9 @@ class RangeSlider extends BaseComponent {
     }
 
     this._onChange = event => {
-      if (this._inputs.includes(event.target as HTMLInputElement)) {
+      if (this._inputs.includes(event.target as HTMLInputElement) && this._isChanged(this._changedValues)) {
         this._update()
+        this._setChangedValues()
         EventHandler.trigger(this._element, EVENT_CHANGE, { value: this._values() })
       }
     }
@@ -277,6 +285,7 @@ class RangeSlider extends BaseComponent {
     }
 
     this._update()
+    this._setChangedValues()
   }
 
   override dispose(): void {
@@ -345,6 +354,7 @@ class RangeSlider extends BaseComponent {
 
     this._addEventListeners()
     this._update()
+    this._setChangedValues()
     this._validation.refresh()
   }
 
@@ -478,10 +488,19 @@ class RangeSlider extends BaseComponent {
     return this._inputs.map(input => Number(input.value))
   }
 
+  _isChanged(values: string[]): boolean {
+    return this._inputs.some((input, index) => input.value !== values[index])
+  }
+
+  _setChangedValues(): void {
+    this._changedValues = this._inputs.map(input => input.value)
+  }
+
   _restoreValue(): void {
-    const isChanged = this._inputs.some((input, index) => input.value !== this._shownValues[index])
+    const isChanged = this._isChanged(this._shownValues)
 
     this._update()
+    this._setChangedValues()
 
     if (isChanged) {
       EventHandler.trigger(this._element, EVENT_CHANGE, { value: this._values() })
