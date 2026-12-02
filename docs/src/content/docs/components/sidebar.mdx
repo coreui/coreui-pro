@@ -14,10 +14,10 @@ import { getData } from '@coreui/astro-docs/data'
 
 Here's what you need to know before getting started with the sidebar:
 
-- Sidebar requires a wrapping `.sidebar`.
-- Sidebar is hidden by default on mobile devices. Force it to be shown by adding `.show` to the `.sidebar`.
-- Sidebar is shown by default on desktop devices. Force it to be hidden by adding `.hide` to the `.sidebar`.
-- Ensure accessibility by using a `<nav>` element or, if using a more generic element such as a `<div>`, add a `role="navigation"` to `.sidebar-nav` to explicitly identify it as a landmark region for users of assistive technologies.
+- Sidebar is a `<dialog class="sidebar">`. Below the `lg` breakpoint it is closed by default and opens over the page as a modal dialog: focus moves inside, the rest of the page is inert, Escape and a click on the backdrop close it, and focus returns to the control that opened it. Open it with a button carrying `data-coreui-toggle="sidebar"` and `data-coreui-target`, or with `show()` or `toggle()`; it closes with `hide()`, its close button or a link in its navigation.
+- From `lg` up the sidebar sits in the page layout and is shown by default. Add `.hide` to the `.sidebar` to start it hidden; `show()`, `hide()` and `toggle()` show and hide it there.
+- Put a close button with `data-coreui-close="sidebar"` in the header for the mobile dialog; with the rest of the page inert, it is how a screen reader user leaves the sidebar.
+- Wrap `.sidebar-nav` in `<nav class="d-contents" aria-label="…">`, so the navigation is a named landmark in both layouts; `.d-contents` keeps the list in the sidebar's column, where it scrolls.
 
 Read on for an example and list of supported sub-components.
 
@@ -35,7 +35,8 @@ Sidebar come with built-in support for a handful of sub-components. Choose from 
 
 Below is a more complete sidebar example shown by default on desktop devices. It combines several optional features in a single demo, including narrow visibility helpers, tree navigation, nested groups, a custom group indicator, badges, and a footer menu.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar border-end h-100">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end h-100" id="sidebarExample" aria-label="Sidebar">
     <div class="sidebar-header position-relative">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" class="d-sidebar-narrow-none" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -55,99 +56,102 @@ Below is a more complete sidebar example shown by default on desktop devices. It
           </g>
         </svg>
       </div>
-      <button class="btn-ghost btn-sm d-sidebar-narrow-none d-flex" type="button" data-coreui-toggle="unfoldable">
+      <button class="btn-ghost btn-sm d-sidebar-narrow-none d-none d-lg-flex" type="button" data-coreui-toggle="unfoldable" aria-label="Unfold the sidebar on hover and focus">
         <i class="icon icon-lg cil-sidebar-open d-sidebar-narrow-unfoldable"></i>
         <i class="icon icon-lg cil-sidebar-close d-sidebar-narrow-unfoldable-none"></i>
       </button>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
-    <ul class="sidebar-nav sidebar-nav-tree" data-coreui-navigation>
-      <li class="nav-title">Nav Title</li>
-      <li class="nav-item">
-        <a class="nav-link active" href="#">
-          <i class="nav-icon cil-speedometer"></i> Nav item
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link disabled" href="#">
-          <i class="nav-icon cil-speedometer"></i> Nav item
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-layers"></i> With badge
-          <span class="badge theme-primary ms-auto">NEW</span>
-        </a>
-      </li>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-          <span class="nav-group-toggle-indicator">
-            <i class="icon icon-sm cil-minus show"></i>
-            <i class="icon icon-sm cil-plus hide"></i>
-          </span>
-        </a>
-        <ul class="nav-group-items compact">
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              Item
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              Item
-            </a>
-          </li>
-          <li class="nav-item nav-group show">
-            <a class="nav-link nav-group-toggle" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span>
-              Items group 2
-              <span class="nav-group-toggle-indicator">
-                <i class="icon icon-sm cil-minus show"></i>
-                <i class="icon icon-sm cil-plus hide"></i>
-              </span>
-            </a>
-            <ul class="nav-group-items">
-              <li class="nav-item">
-                <a class="nav-link" href="#">
-                  Item
-                </a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#">
-                  Item
-                </a>
-              </li>
-              <li class="nav-item nav-group">
-                <a class="nav-link nav-group-toggle" href="#">
-                  <span class="nav-icon"><span class="nav-icon-bullet"></span></span>
-                  Items group 3
-                  <span class="nav-group-toggle-indicator">
-                    <i class="icon icon-sm cil-minus show"></i>
-                    <i class="icon icon-sm cil-plus hide"></i>
-                  </span>
-                </a>
-                <ul class="nav-group-items">
-                  <li class="nav-item">
-                    <a class="nav-link" href="#">
-                      Item
-                    </a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link" href="#">
-                      Item
-                    </a>
-                  </li>
-                </ul>
-              </li>
-            </ul>
-          </li>
-        </ul>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="https://coreui.io">
-          <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
-      </li>
-    </ul>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav sidebar-nav-tree" data-coreui-navigation>
+        <li class="nav-title">Nav Title</li>
+        <li class="nav-item">
+          <a class="nav-link active" href="#">
+            <i class="nav-icon cil-speedometer"></i> Nav item
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link disabled" href="#">
+            <i class="nav-icon cil-speedometer"></i> Nav item
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-layers"></i> With badge
+            <span class="badge theme-primary ms-auto">NEW</span>
+          </a>
+        </li>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+            <span class="nav-group-toggle-indicator">
+              <i class="icon icon-sm cil-minus show"></i>
+              <i class="icon icon-sm cil-plus hide"></i>
+            </span>
+          </a>
+          <ul class="nav-group-items compact">
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                Item
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                Item
+              </a>
+            </li>
+            <li class="nav-item nav-group show">
+              <a class="nav-link nav-group-toggle" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span>
+                Items group 2
+                <span class="nav-group-toggle-indicator">
+                  <i class="icon icon-sm cil-minus show"></i>
+                  <i class="icon icon-sm cil-plus hide"></i>
+                </span>
+              </a>
+              <ul class="nav-group-items">
+                <li class="nav-item">
+                  <a class="nav-link" href="#">
+                    Item
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#">
+                    Item
+                  </a>
+                </li>
+                <li class="nav-item nav-group">
+                  <a class="nav-link nav-group-toggle" href="#">
+                    <span class="nav-icon"><span class="nav-icon-bullet"></span></span>
+                    Items group 3
+                    <span class="nav-group-toggle-indicator">
+                      <i class="icon icon-sm cil-minus show"></i>
+                      <i class="icon icon-sm cil-plus hide"></i>
+                    </span>
+                  </a>
+                  <ul class="nav-group-items">
+                    <li class="nav-item">
+                      <a class="nav-link" href="#">
+                        Item
+                      </a>
+                    </li>
+                    <li class="nav-item">
+                      <a class="nav-link" href="#">
+                        Item
+                      </a>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="https://coreui.io">
+            <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
+        </li>
+      </ul>
+    </nav>
     <div class="sidebar-footer">
       <a class="btn-ghost w-100 d-flex gap-3 p-1 align-items-center" href="#" role="button" data-coreui-toggle="menu" data-coreui-placement="end-end" aria-expanded="false">
         <div class="avatar avatar-md">
@@ -177,7 +181,7 @@ Below is a more complete sidebar example shown by default on desktop devices. It
         <a class="menu-item" href="#"><i class="menu-item-icon cil-account-logout"></i>Logout</a>
       </div>
     </div>
-  </div>`} />
+  </dialog>`} />
 
 ### Narrow sidebar
 
@@ -185,7 +189,8 @@ Add the `.sidebar-narrow` class to make the sidebar narrow.
 
 Use `.d-sidebar-narrow` to show content only in the narrow state and `.d-sidebar-narrow-none` to hide content in the narrow state. They supersede the brand-specific helpers `.sidebar-brand-full`, `.sidebar-brand-narrow` and `.d-narrow-none`, which are deprecated but still work — prefer the `.d-sidebar-narrow*` names in new markup.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar sidebar-narrow border-end">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarNarrowExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-narrow border-end" id="sidebarNarrowExample" aria-label="Sidebar">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Signet" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 102 115">
@@ -195,38 +200,42 @@ Use `.d-sidebar-narrow` to show content only in the narrow state and `.d-sidebar
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
-    <ul class="sidebar-nav">
-      <li class="nav-item">
-        <a class="nav-link" href="#" data-coreui-toggle="tooltip" data-coreui-placement="right" title="Nav item">
-          <i class="nav-icon cil-speedometer"></i>
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="#" data-coreui-toggle="tooltip" data-coreui-placement="right" title="Nav item">
-          <i class="nav-icon cil-speedometer"></i>
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="https://coreui.io" data-coreui-toggle="tooltip" data-coreui-placement="right" title="Download">
-          <i class="nav-icon cil-cloud-download"></i>
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="https://coreui.io/pricing/"  data-coreui-toggle="tooltip" data-coreui-placement="right" title="Get CoreUI PRO">
-          <i class="nav-icon cil-cart"></i>
-        </a>
-      </li>
-    </ul>
-  </div>`} />
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav">
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-coreui-toggle="tooltip" data-coreui-placement="right" title="Nav item">
+            <i class="nav-icon cil-speedometer"></i>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#" data-coreui-toggle="tooltip" data-coreui-placement="right" title="Nav item">
+            <i class="nav-icon cil-speedometer"></i>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="https://coreui.io" data-coreui-toggle="tooltip" data-coreui-placement="right" title="Download">
+            <i class="nav-icon cil-cloud-download"></i>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="https://coreui.io/pricing/"  data-coreui-toggle="tooltip" data-coreui-placement="right" title="Get CoreUI PRO">
+            <i class="nav-icon cil-cart"></i>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </dialog>`} />
 
 ### Unfoldable sidebar
 
-Add the `.sidebar-narrow-unfoldable` class to make the sidebar narrow with unfoldable on hover.
+Add the `.sidebar-narrow-unfoldable` class to make the sidebar narrow. It unfolds while the pointer is over it and while keyboard focus is inside it, so a keyboard user reaches every link, including the items of an open group.
 
 Use `.d-sidebar-narrow-unfoldable` and `.d-sidebar-narrow-unfoldable-none` to control content visibility for unfoldable sidebars.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar sidebar-narrow-unfoldable border-end">
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarUnfoldableExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-narrow-unfoldable border-end" id="sidebarUnfoldableExample" aria-label="Sidebar">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" class="d-sidebar-narrow-none" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -246,49 +255,52 @@ Use `.d-sidebar-narrow-unfoldable` and `.d-sidebar-narrow-unfoldable-none` to co
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
-    <ul class="sidebar-nav">
-      <li class="nav-title">Nav Title</li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-speedometer"></i> Nav item
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-speedometer"></i> With badge
-          <span class="badge theme-primary ms-auto">NEW</span>
-        </a>
-      </li>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
-            </a>
-          </li>
-        </ul>
-      </li>
-      <li class="nav-item mt-auto">
-        <a class="nav-link" href="https://coreui.io">
-          <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="https://coreui.io/pricing/">
-          <i class="nav-icon cil-layers"></i> Try CoreUI
-          <strong>PRO</strong>
-        </a>
-      </li>
-    </ul>
-  </div>`} />
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav">
+        <li class="nav-title">Nav Title</li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-speedometer"></i> Nav item
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-speedometer"></i> With badge
+            <span class="badge theme-primary ms-auto">NEW</span>
+          </a>
+        </li>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
+              </a>
+            </li>
+          </ul>
+        </li>
+        <li class="nav-item mt-auto">
+          <a class="nav-link" href="https://coreui.io">
+            <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="https://coreui.io/pricing/">
+            <i class="nav-icon cil-layers"></i> Try CoreUI
+            <strong>PRO</strong>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </dialog>`} />
 
 ### Narrow visibility helpers
 
@@ -303,20 +315,26 @@ Use the sidebar visibility helpers to swap content between regular, narrow, and 
 
 The default width is `--cui-sidebar-width`. Add `.sidebar-sm`, `.sidebar-lg` or `.sidebar-xl` for the other widths from the `$sidebar-widths` map; each class also sets the space the sidebar reserves for the content next to it, so the layout follows the width.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar sidebar-lg border-end">
-    <ul class="sidebar-nav" data-coreui-navigation>
-      <li class="nav-item">
-        <a class="nav-link active" href="#">
-          <i class="nav-icon cil-speedometer"></i> Dashboard
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-puzzle"></i> Components
-        </a>
-      </li>
-    </ul>
-  </div>`} />
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarSizeExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-lg border-end" id="sidebarSizeExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav" data-coreui-navigation>
+        <li class="nav-item">
+          <a class="nav-link active" href="#">
+            <i class="nav-icon cil-speedometer"></i> Dashboard
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-puzzle"></i> Components
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </dialog>`} />
 
 ## Navigation
 
@@ -357,94 +375,112 @@ Add `.compact` to `.sidebar-nav` to reduce the vertical padding of links across 
 
 Use `.compact` on `.sidebar-nav` to make the entire navigation denser, or on `.nav-group-items` to compact only a nested section.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar border-end">
-    <ul class="sidebar-nav compact">
-      <li class="nav-title">Compact nav</li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-speedometer"></i> Nav item
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-layers"></i> Nav item
-        </a>
-      </li>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-        </ul>
-      </li>
-    </ul>
-  </div>`} />
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarCompactExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarCompactExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav compact">
+        <li class="nav-title">Compact nav</li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-speedometer"></i> Nav item
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-layers"></i> Nav item
+          </a>
+        </li>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </dialog>`} />
 
 ### Tree navigation
 
 Add the `.sidebar-nav-tree` class to `.sidebar-nav` to render nested groups as a tree. Nested `.nav-group-items` get connector lines automatically, making deeper navigation levels easier to scan.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar border-end">
-    <ul class="sidebar-nav sidebar-nav-tree" data-coreui-navigation>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-folder"></i> Parent item
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Child item
-            </a>
-          </li>
-          <li class="nav-item nav-group show">
-            <a class="nav-link nav-group-toggle" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Nested group
-            </a>
-            <ul class="nav-group-items">
-              <li class="nav-item">
-                <a class="nav-link" href="#">
-                  <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Nested child
-                </a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="#">
-                  <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Nested child
-                </a>
-              </li>
-            </ul>
-          </li>
-        </ul>
-      </li>
-    </ul>
-  </div>`} />
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarTreeExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarTreeExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav sidebar-nav-tree" data-coreui-navigation>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-folder"></i> Parent item
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Child item
+              </a>
+            </li>
+            <li class="nav-item nav-group show">
+              <a class="nav-link nav-group-toggle" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Nested group
+              </a>
+              <ul class="nav-group-items">
+                <li class="nav-item">
+                  <a class="nav-link" href="#">
+                    <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Nested child
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#">
+                    <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Nested child
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </dialog>`} />
 
 ### Group indicator
 
 By default, `.nav-group-toggle` renders its own indicator with a pseudo-element. No additional markup is required.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar border-end">
-    <ul class="sidebar-nav" data-coreui-navigation>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-        </ul>
-      </li>
-    </ul>
-  </div>`} />
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarIndicatorExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarIndicatorExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav" data-coreui-navigation>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </dialog>`} />
 
 ### Custom group indicator
 
@@ -452,50 +488,57 @@ To replace the default indicator, add a `.nav-group-toggle-indicator` element in
 
 Use `.show` and `.hide` inside `.nav-group-toggle-indicator` to control which icon is visible when the group is expanded or collapsed.
 
-<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar border-end">
-    <ul class="sidebar-nav" data-coreui-navigation>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-          <span class="nav-group-toggle-indicator">
-            <i class="icon icon-sm cil-minus show"></i>
-            <i class="icon icon-sm cil-plus hide"></i>
-          </span>
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-        </ul>
-      </li>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-          <span class="nav-group-toggle-indicator">
-            <i class="icon icon-sm cil-chevron-circle-up-alt show"></i>
-            <i class="icon icon-sm cil-chevron-circle-down-alt hide"></i>
-          </span>
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">Items group item</a>
-          </li>
-        </ul>
-      </li>
-    </ul>
-  </div>`} />
+<Example class="bg-4 p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarCustomIndicatorExample">Toggle sidebar</button>
+  <dialog class="sidebar border-end" id="sidebarCustomIndicatorExample" aria-label="Sidebar">
+    <div class="sidebar-header justify-content-end d-lg-none">
+      <button class="btn-close" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
+    </div>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav" data-coreui-navigation>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+            <span class="nav-group-toggle-indicator">
+              <i class="icon icon-sm cil-minus show"></i>
+              <i class="icon icon-sm cil-plus hide"></i>
+            </span>
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+          </ul>
+        </li>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+            <span class="nav-group-toggle-indicator">
+              <i class="icon icon-sm cil-chevron-circle-up-alt show"></i>
+              <i class="icon icon-sm cil-chevron-circle-down-alt hide"></i>
+            </span>
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">Items group item</a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </dialog>`} />
 
 ## Color schemes
 
 A sidebar follows the page's color scheme. `.sidebar-dark` and `.sidebar-light` pin it to one scheme whatever the page uses — the same switch as `data-coreui-theme="dark"` or `"light"` on the element — so a dark navigation column can sit on a light page.
 
-<Example class="p-0 rounded-bottom-0 overflow-hidden" code={`<div class="sidebar sidebar-dark border-end">
+<Example class="p-0 rounded-bottom-0 overflow-hidden" code={`<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebarDarkExample">Toggle sidebar</button>
+  <dialog class="sidebar sidebar-dark border-end" id="sidebarDarkExample" aria-label="Sidebar">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -509,58 +552,62 @@ A sidebar follows the page's color scheme. `.sidebar-dark` and `.sidebar-light` 
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
-    <ul class="sidebar-nav">
-      <li class="nav-title">Nav Title</li>
-      <li class="nav-item">
-        <a class="nav-link active" href="#">
-          <i class="nav-icon cil-speedometer"></i> Nav item
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-speedometer"></i> With badge
-          <span class="badge theme-primary ms-auto">NEW</span>
-        </a>
-      </li>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
-            </a>
-          </li>
-        </ul>
-      </li>
-      <li class="nav-item mt-6">
-        <a class="nav-link" href="https://coreui.io">
-          <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="https://coreui.io/pricing/">
-          <i class="nav-icon cil-layers"></i> Try CoreUI
-          <strong>PRO</strong>
-        </a>
-      </li>
-    </ul>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav">
+        <li class="nav-title">Nav Title</li>
+        <li class="nav-item">
+          <a class="nav-link active" href="#">
+            <i class="nav-icon cil-speedometer"></i> Nav item
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-speedometer"></i> With badge
+            <span class="badge theme-primary ms-auto">NEW</span>
+          </a>
+        </li>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
+              </a>
+            </li>
+          </ul>
+        </li>
+        <li class="nav-item mt-6">
+          <a class="nav-link" href="https://coreui.io">
+            <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="https://coreui.io/pricing/">
+            <i class="nav-icon cil-layers"></i> Try CoreUI
+            <strong>PRO</strong>
+          </a>
+        </li>
+      </ul>
+    </nav>
     <div class="sidebar-footer border-top d-flex">
-      <button class="sidebar-toggler" type="button"></button>
+      <button class="sidebar-toggler d-none d-lg-block" type="button" aria-label="Toggle the narrow sidebar"></button>
     </div>
-  </div>`} />
+  </dialog>`} />
 
 ## Theme variants
 
 Add a [`.theme-{color}` class](/customize/components/#theme-variants) to the sidebar and it paints its surface, text, icons and the hover and active links from that color's slots — the background from `--cui-theme-bg`, the text from `--cui-theme-contrast`, the hovered and active links from `--cui-theme-hover` and `--cui-theme-active`. Combine it with a scheme class when the color needs a fixed scheme.
 
-<Example class="p-0 rounded-bottom-0 overflow-hidden d-flex flex-wrap" code={getData('theme-colors').map((c) => `<div class="sidebar theme-${c.name} border-end border-bottom" style="--cui-sidebar-width: 13rem">
+<Example class="p-0 rounded-bottom-0 overflow-hidden d-flex flex-wrap" code={getData('theme-colors').map((c) => `<button type="button" class="btn-solid theme-primary m-3 d-lg-none" data-coreui-toggle="sidebar" data-coreui-target="#sidebar-${c.name}">Toggle ${c.title.toLowerCase()} sidebar</button>
+  <dialog class="sidebar theme-${c.name} border-end border-bottom" id="sidebar-${c.name}" aria-label="${c.title} sidebar" style="--cui-sidebar-width: 13rem">
     <div class="sidebar-header">
       <div class="sidebar-brand">
         <svg role="img" aria-label="CoreUI Logo Full" width="88" height="32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 312 115">
@@ -574,61 +621,75 @@ Add a [`.theme-{color}` class](/customize/components/#theme-variants) to the sid
           </g>
         </svg>
       </div>
+      <button class="btn-close d-lg-none" type="button" data-coreui-close="sidebar" aria-label="Close"></button>
     </div>
-    <ul class="sidebar-nav">
-      <li class="nav-title">Nav Title</li>
-      <li class="nav-item">
-        <a class="nav-link active" href="#">
-          <i class="nav-icon cil-speedometer"></i> Nav item
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="#">
-          <i class="nav-icon cil-speedometer"></i> With badge
-          <span class="badge theme-inverse ms-auto">NEW</span>
-        </a>
-      </li>
-      <li class="nav-item nav-group show">
-        <a class="nav-link nav-group-toggle" href="#">
-          <i class="nav-icon cil-puzzle"></i> Items group
-        </a>
-        <ul class="nav-group-items">
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="#">
-              <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
-            </a>
-          </li>
-        </ul>
-      </li>
-      <li class="nav-item mt-6">
-        <a class="nav-link" href="https://coreui.io">
-          <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="https://coreui.io/pricing/">
-          <i class="nav-icon cil-layers"></i> Try CoreUI
-          <strong>PRO</strong>
-        </a>
-      </li>
-    </ul>
+    <nav class="d-contents" aria-label="Main">
+      <ul class="sidebar-nav">
+        <li class="nav-title">Nav Title</li>
+        <li class="nav-item">
+          <a class="nav-link active" href="#">
+            <i class="nav-icon cil-speedometer"></i> Nav item
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#">
+            <i class="nav-icon cil-speedometer"></i> With badge
+            <span class="badge theme-inverse ms-auto">NEW</span>
+          </a>
+        </li>
+        <li class="nav-item nav-group show">
+          <a class="nav-link nav-group-toggle" href="#">
+            <i class="nav-icon cil-puzzle"></i> Items group
+          </a>
+          <ul class="nav-group-items">
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="#">
+                <span class="nav-icon"><span class="nav-icon-bullet"></span></span> Items group item
+              </a>
+            </li>
+          </ul>
+        </li>
+        <li class="nav-item mt-6">
+          <a class="nav-link" href="https://coreui.io">
+            <i class="nav-icon cil-cloud-download"></i> Download CoreUI</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="https://coreui.io/pricing/">
+            <i class="nav-icon cil-layers"></i> Try CoreUI
+            <strong>PRO</strong>
+          </a>
+        </li>
+      </ul>
+    </nav>
     <div class="sidebar-footer border-top d-flex">
-      <button class="sidebar-toggler" type="button"></button>
+      <button class="sidebar-toggler d-none d-lg-block" type="button" aria-label="Toggle the narrow sidebar"></button>
     </div>
-  </div>`)} />
+  </dialog>`)} />
 
 ## Placement
 
-By default placement for sidebar components is on the left of the viewport, but you can add one of the modifier classes below.
-
-- `.sidebar-start` places sidebar on the left of the viewport (shown above)
-- `.sidebar-end` places sidebar on the right of the viewport
+A sidebar sits at the start of the row by default: on the left in a left-to-right page, on the right in a right-to-left one. Add `.sidebar-end` to place it at the end.
 
 ## JavaScript behavior
+
+### Via data attributes
+
+Add `data-coreui-toggle="sidebar"` along with a `data-coreui-target` or `href` to a button to toggle a sidebar: below `lg` and for `.sidebar-overlaid` it opens the sidebar as a modal dialog and returns focus to the button on close, and from `lg` up it shows and hides the sidebar in the layout. Close the dialog from within with `data-coreui-close="sidebar"`. A button that stays visible from `lg` up is a disclosure for the sidebar in the layout: give it `aria-controls` and keep its `aria-expanded` in sync from the `shown.coreui.sidebar` and `hidden.coreui.sidebar` events. Every example on this page opens this way below `lg`, with a button hidden from `lg` up.
+
+```html
+<button type="button" class="btn-solid theme-primary" data-coreui-toggle="sidebar" data-coreui-target="#sidebar">
+  Toggle sidebar
+</button>
+
+<dialog class="sidebar" id="sidebar" aria-label="Sidebar">
+  ...
+</dialog>
+```
 
 ### Methods
 
@@ -642,11 +703,11 @@ const sidebar = new coreui.Sidebar('#mySidebar')
 | --- | --- |
 | `getInstance()` | Static method that returns the sidebar instance associated with a DOM element. |
 | `getOrCreateInstance()` | Static method that returns the sidebar instance associated with a DOM element, or creates a new one. |
-| `hide()` | Hides the sidebar. |
+| `hide()` | Below `lg` and for `.sidebar-overlaid`, closes the sidebar dialog; from `lg` up, hides the sidebar in the layout (`.hide`). |
 | `narrow()` | Switches the sidebar to the narrow variant on desktop. |
 | `reset()` | Removes `sidebar-narrow` and `sidebar-narrow-unfoldable` from the sidebar on desktop. |
-| `show()` | Shows the sidebar. |
-| `toggle()` | Toggles the sidebar between visible and hidden states. |
+| `show()` | Below `lg` and for `.sidebar-overlaid`, opens the sidebar as a modal dialog; from `lg` up, shows the sidebar in the layout. Pass the button that opened it to return focus there on close. |
+| `toggle()` | Toggles the same state as `show()` and `hide()`. |
 | `toggleNarrow()` | Toggles the narrow variant on desktop. |
 | `toggleUnfoldable()` | Toggles the narrow-unfoldable variant on desktop. |
 | `unfoldable()` | Switches the sidebar to the narrow-unfoldable variant on desktop. |
@@ -676,14 +737,16 @@ mySidebar.addEventListener('hidden.coreui.sidebar', event => {
 
 ## Accessibility
 
-- Use a `<nav>` or give the sidebar an `aria-label` that names the navigation.
+- Below `lg` and for `.sidebar-overlaid` the sidebar is a modal dialog: focus moves to its first focusable element, Tab stays inside, the page behind is inert and Escape closes it. Keep a close button in `.sidebar-header`, and hide controls that do nothing on a phone, such as the narrow and unfoldable toggles, below `lg`, so focus lands on the close button.
+- Name the dialog with `aria-label` or `aria-labelledby` on the `.sidebar`, and the navigation with a `<nav class="d-contents" aria-label="…">` around `.sidebar-nav`. From `lg` up the sidebar is part of the page: it gets `role="presentation"` and its own name is set aside until it opens as a dialog again, so screen readers announce the navigation, not a dialog.
 - A navigation group toggle gets `aria-expanded`, kept in sync as the group opens and closes. Use a `<button>` or a link for the toggle so it takes focus.
+- A closed or hidden sidebar is `visibility: hidden`, so its links leave the tab order and screen readers skip it. A sidebar hidden with `.hide` stays visible for the `.15s` slide; if you lengthen the slide through `--cui-sidebar-transition`, give `.sidebar.hide` a `visibility` transition of the same length.
 
 ## Customizing
 
 ### CSS variables
 
-Sidebars use local CSS variables on `.sidebar`, `.sidebar-backdrop`, `.sidebar-narrow`, `.sidebar-narrow-unfoldable`, and `.sidebar-nav` for enhanced real-time customization.
+Sidebars use local CSS variables on `.sidebar` (the mobile backdrop reads them on `::backdrop`), `.sidebar-narrow`, `.sidebar-narrow-unfoldable`, and `.sidebar-nav` for enhanced real-time customization.
 
 <ScssDocs file="scss/sidebar/_sidebar.scss" capture="sidebar-tokens" />
 
@@ -701,6 +764,18 @@ Sidebars use local CSS variables on `.sidebar`, `.sidebar-backdrop`, `.sidebar-n
 
 <ScssDocs file="scss/sidebar/_sidebar.scss" capture="sidebar-backdrop-tokens" />
 
+#### Space for the content
+
+From the `lg` breakpoint up, a shown sidebar sets `--cui-sidebar-occupy-start` (or `--cui-sidebar-occupy-end` with `.sidebar-end`) on the elements that follow it in the markup, to the width it takes. The library does not read these variables; your layout does. A sidebar in a flex row already takes its own width, so read them only next to a sidebar that leaves the flow, with `.sidebar-fixed` or `.sidebar-narrow-unfoldable`:
+
+```css
+.wrapper {
+  padding-inline: var(--cui-sidebar-occupy-start, 0) var(--cui-sidebar-occupy-end, 0);
+}
+```
+
+The value comes from the sidebar's settings: `16rem` by default, `4rem` when narrow or unfoldable, and the `$sidebar-widths` map for `.sidebar-sm`, `.sidebar-lg` and `.sidebar-xl`. A hidden or overlaid sidebar sets nothing. The value is fixed when the stylesheet is built, because the sidebar's own `--cui-sidebar-width` does not reach its siblings. If you change `--cui-sidebar-width` at runtime, set the matching occupy variable on the content as well, or add the width to `$sidebar-widths` whose class sets both.
+
 ### Sass variables
 
 <DeprecatedIn version="6.0.0" />
@@ -708,8 +783,6 @@ Sidebars use local CSS variables on `.sidebar`, `.sidebar-backdrop`, `.sidebar-n
 Sass variables set these defaults at build time and are removed in v7. The CSS variables above reach the same values without recompiling, and can be set on a single element.
 
 <ScssDocs file="scss/sidebar/_sidebar.scss" capture="sidebar-variables" />
-
-<ScssDocs file="scss/sidebar/_sidebar-nav.scss" capture="sidebar-nav-variables" />
 
 <ScssDocs file="scss/sidebar/_sidebar-narrow.scss" capture="sidebar-narrow-variables" />
 

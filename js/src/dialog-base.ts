@@ -409,7 +409,7 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
     EventHandler.on(this._element, 'close', this._closeHandler)
 
     EventHandler.on(this._element, `keydown${eventKey}`, event => {
-      if (!isDialogEscape(event as unknown as KeyboardEvent, this._element) || (this._openedAsModal && this._config.keyboard)) {
+      if (!this._element.open || !isDialogEscape(event as unknown as KeyboardEvent, this._element) || (this._openedAsModal && this._config.keyboard)) {
         return
       }
 

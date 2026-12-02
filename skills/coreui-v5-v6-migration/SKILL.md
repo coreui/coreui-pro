@@ -466,7 +466,7 @@ A `.row` spaces its columns with `gap`, not with column padding and negative row
 - **Breadcrumb.** The bottom margin is gone. Add `.mb-5` where the page relied on it.
 - **Dropdown.** Replace `.dropdown-menu-{breakpoint}-{start|end}` with a responsive placement on the toggle, for example `data-coreui-placement="bottom-start lg:bottom-end"`. `.dropdown-menu-start` and `.dropdown-menu-end` stay.
 - **Chip.** Replace an `.active` class with `data-coreui-selected="true"` and a `.disabled` class with `data-coreui-disabled="true"`. The `.disabled` class no longer disables Chip, Chip Set, Chip Input, Autocomplete, Multi Select or Rating either: use the `disabled` option.
-- **Sidebar.** Delete `.sidebar-body` and `.sidebar-form` and keep their content. Prefer `.d-sidebar-narrow-none` over `.d-narrow-none` in new markup.
+- **Sidebar.** Change `<div class="sidebar …">` to `<dialog class="sidebar …">` (the plugin still converts a `<div>` at runtime, with a console warning, until v7). Below `lg` it opens as a modal dialog through `show()`/`toggle()` or a button with `data-coreui-toggle="sidebar" data-coreui-target="#…"`, which replaces an `onclick` that called `toggle()`: drop `.show` from markup that opened it, and add a `<button class="btn-close d-lg-none" data-coreui-close="sidebar" aria-label="Close">` to `.sidebar-header`. Hide the narrow and unfoldable toggles below `lg` (`d-none d-lg-flex`) and give every icon-only button an `aria-label`. Name the dialog with `aria-label` on the `.sidebar`, and wrap `.sidebar-nav` in `<nav class="d-contents" aria-label="…">` (a `<ul>` cannot take `role="navigation"`); a `<nav class="sidebar">` must move its landmark to that wrapper, because the sidebar is a dialog below `lg` and `role="presentation"` from `lg` up. Remove custom CSS on `.sidebar-backdrop` and the `.z-sidebar-backdrop` utility; restyle the backdrop through `--cui-sidebar-backdrop-bg` and `--cui-sidebar-backdrop-blur`. Delete `.sidebar-body` and `.sidebar-form` and keep their content. Prefer `.d-sidebar-narrow-none` over `.d-narrow-none` in new markup.
 
 ---
 
@@ -736,6 +736,8 @@ All library CSS is in cascade layers and utilities no longer carry `!important`.
 | `.carousel-dark` | `data-coreui-theme="dark"` on `.carousel` |
 | `.modal-dialog`, `.modal-content`, `.modal-dialog-centered` | `<dialog class="modal">` (Step 3) |
 | `.modal-backdrop`, `.offcanvas-backdrop` | the native `::backdrop` |
+| `.sidebar-backdrop` | the native `::backdrop` of `<dialog class="sidebar">` |
+| `.z-sidebar-backdrop` | none; delete it, the top layer stacks the sidebar dialog |
 | `.was-validated`, `.has-validation` | `data-coreui-validate` on the form, `.form-field` (Step 3) |
 | `.form-password-action-icon` | none; the plugin renders the icon |
 | `.accordion-button`, `.accordion-collapse` | `<details>` and `<summary>` (Step 3) |
@@ -752,7 +754,7 @@ All library CSS is in cascade layers and utilities no longer carry `!important`.
    grep -rnE '\$(grid-breakpoints|grid-gutter-width|variable-prefix|body-bg|body-color|border-radius|enable-rfs|enable-important-utilities|input-padding|btn-padding|h[1-6]-font-size|light|dark)\b' --include=*.scss .
    grep -rnE '@popperjs|popperConfig|data-popper-placement|\.rtl\.(min\.)?css|themes/bootstrap|bootstrap(\.bundle|\.esm)?(\.min)?\.js|js/src/.*\.js|index\.(esm|umd)\.js' .
    grep -rnE 'data-coreui-toggle="(autocomplete|calendar|date-picker|date-range-picker|time-picker|otp|range-slider|rating|stepper|password)"|data-coreui="navigation"|data-coreui-(ride|wrap|touch|animation|read-only)\b' .
-   grep -rnE 'modal-dialog|modal-content|modal-backdrop|offcanvas-backdrop|accordion-button|accordion-collapse|was-validated|needs-validation|has-validation|form-check|form-switch|form-password|btn-close-white' .
+   grep -rnE 'modal-dialog|modal-content|modal-backdrop|offcanvas-backdrop|z-sidebar-backdrop|sidebar-backdrop|accordion-button|accordion-collapse|was-validated|needs-validation|has-validation|form-check|form-switch|form-password|btn-close-white' .
    grep -rnE '\b(btn|btn-outline|btn-ghost|alert|callout|chip|list-group-item)-(primary|secondary|success|danger|warning|info|light|dark)\b' .
    grep -rnE '\b[a-z-]+-(xxl)\b|\b[a-z-]+-xxl-[a-z0-9-]+' .
    grep -rnE '\b(mw|mh)-100\b|link-(offset|underline|primary|secondary|success|danger|warning|info|light|dark|body-emphasis)|text-(muted|black-50|white-50|high-emphasis|medium-emphasis|disabled)\b|display-[1-6]|\blead\b|elevation-|-gradient\b|spinner-(border|grow)-sm|progress-(group|thin)|card-link|card-header-pills|(header|footer)-sticky|\bfooter\b|carousel-dark|\bcollapsed\b|chip-dismiss|form-select|form-multi-select' .

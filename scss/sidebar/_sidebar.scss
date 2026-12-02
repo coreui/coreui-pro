@@ -77,7 +77,6 @@ $sidebar-toggler-tokens: defaults(
 $sidebar-backdrop-tokens: () !default;
 $sidebar-backdrop-tokens: defaults(
   (
-    --#{$prefix}sidebar-backdrop-zindex: var(--#{$prefix}z-sidebar-backdrop),
     --#{$prefix}sidebar-backdrop-bg: color-mix(in oklch, var(--#{$prefix}backdrop-color) var(--#{$prefix}backdrop-opacity), transparent),
     --#{$prefix}sidebar-backdrop-blur: var(--#{$prefix}backdrop-blur),
   ),
@@ -100,26 +99,33 @@ $sidebar-backdrop-tokens: defaults(
 @layer components {
   .sidebar {
     @include tokens($sidebar-tokens);
+    @include tokens($sidebar-backdrop-tokens);
 
     position: relative;
+    inset: auto;
     display: flex;
     flex: 0 0 var(--#{$prefix}sidebar-width);
     flex-direction: column;
-    // put the nav on the left
     order: -1;
     width: var(--#{$prefix}sidebar-width);
+    max-width: none;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
     color: var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-color));
     background: var(--#{$prefix}theme-bg, var(--#{$prefix}sidebar-bg));
+    border: 0;
     box-shadow: none;
     @include transition(var(--#{$prefix}sidebar-transition));
 
-    &:not(.sidebar-end) {
-      margin-inline-start: 0;
-    }
-
     &.sidebar-end {
       order: 99;
-      margin-inline-end: 0;
+    }
+
+    &::backdrop {
+      background-color: transparent;
     }
 
     @include media-breakpoint-up($mobile-breakpoint) {
@@ -128,6 +134,9 @@ $sidebar-backdrop-tokens: defaults(
       }
 
       &.hide {
+        visibility: hidden;
+        @include transition(var(--#{$prefix}sidebar-transition), visibility .15s);
+
         &:not(.sidebar-end) {
           margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-width));
         }
@@ -145,11 +154,17 @@ $sidebar-backdrop-tokens: defaults(
       top: 0;
       bottom: 0;
       z-index: var(--#{$prefix}sidebar-zindex);
+      max-width: 100%;
+
+      &:not([open]) {
+        visibility: hidden;
+      }
 
       &:not(.sidebar-end) {
         inset-inline-start: 0;
 
-        &:not(.show) {
+        &:not([open]),
+        &.hiding {
           margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-width));
         }
       }
@@ -157,9 +172,21 @@ $sidebar-backdrop-tokens: defaults(
       &.sidebar-end {
         inset-inline-end: 0;
 
-        &:not(.show) {
+        &:not([open]),
+        &.hiding {
           margin-inline-end: calc(-1 * var(--#{$prefix}sidebar-width));
         }
+      }
+
+      &::backdrop {
+        background-color: var(--#{$prefix}sidebar-backdrop-bg);
+        backdrop-filter: blur(var(--#{$prefix}sidebar-backdrop-blur));
+        @include backdrop-transitions(.15s, ease);
+      }
+
+      &.hiding::backdrop {
+        background-color: transparent;
+        backdrop-filter: blur(0);
       }
     }
   }
@@ -183,6 +210,10 @@ $sidebar-backdrop-tokens: defaults(
     @include tokens($sidebar-overlaid-tokens);
     @extend .sidebar-fixed;
 
+    &:not([open]) {
+      visibility: hidden;
+    }
+
     &:not(.sidebar-end) {
       margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-width));
     }
@@ -191,9 +222,11 @@ $sidebar-backdrop-tokens: defaults(
       margin-inline-end: calc(-1 * var(--#{$prefix}sidebar-width));
     }
 
-    &.show {
+    &[open] {
       box-shadow: var(--#{$prefix}sidebar-overlaid-box-shadow);
+    }
 
+    &[open]:not(.hiding) {
       &:not(.sidebar-end) {
         margin-inline-start: 0;
       }
@@ -301,11 +334,22 @@ $sidebar-backdrop-tokens: defaults(
     }
   }
 
-  .sidebar-backdrop {
-    @include tokens($sidebar-backdrop-tokens);
+  .sidebar-end .sidebar-toggler {
+    &::before {
+      transform: rotate(-180deg);
+    }
 
-    @include media-breakpoint-down($mobile-breakpoint) {
-      @include overlay-backdrop(var(--#{$prefix}sidebar-backdrop-zindex), var(--#{$prefix}sidebar-backdrop-bg), 1, var(--#{$prefix}sidebar-backdrop-blur));
+    @include rtl() {
+      &::before {
+        transform: rotate(0deg);
+      }
+    }
+  }
+
+  @starting-style {
+    .sidebar[open]::backdrop {
+      background-color: transparent;
+      backdrop-filter: blur(0);
     }
   }
 

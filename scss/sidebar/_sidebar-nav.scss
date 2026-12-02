@@ -7,10 +7,6 @@
 @use "../config" as *;
 @use "sidebar" as *;
 
-// scss-docs-start sidebar-nav-variables
-
-// scss-docs-end sidebar-nav-variables
-
 // stylelint-disable custom-property-no-missing-var-function, scss/dollar-variable-default
 
 // scss-docs-start sidebar-nav-tokens
@@ -157,23 +153,27 @@ $sidebar-nav-tree-tokens: defaults(
 
         .nav-icon-bullet {
           background: var(--#{$prefix}sidebar-nav-link-active-icon-bullet-bg);
-          border-color: var(--#{$prefix}sidebar-nav-link-active-icon-bullet-border-color);
+          border-color: var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-link-active-icon-bullet-border-color));
         }
       }
 
       &.disabled {
-        color: var(--#{$prefix}sidebar-nav-link-disabled-color);
+        color: color-mix(in oklch, var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-link-disabled-color)) 60%, var(--#{$prefix}theme-bg, var(--#{$prefix}sidebar-nav-link-disabled-color)));
         pointer-events: none;
         cursor: not-allowed;
         background: transparent;
 
+        @include forced-colors() {
+          color: GrayText;
+        }
+
         .nav-icon {
-          color: var(--#{$prefix}sidebar-nav-link-disabled-icon-color);
+          color: color-mix(in oklch, var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-link-disabled-icon-color)) 60%, var(--#{$prefix}theme-bg, var(--#{$prefix}sidebar-nav-link-disabled-icon-color)));
         }
 
         .nav-icon-bullet {
           background: var(--#{$prefix}sidebar-nav-link-disabled-icon-bullet-bg);
-          border-color: var(--#{$prefix}sidebar-nav-link-disabled-icon-bullet-border-color);
+          border-color: color-mix(in oklch, var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-link-disabled-icon-bullet-border-color)) 60%, var(--#{$prefix}theme-bg, var(--#{$prefix}sidebar-nav-link-disabled-icon-bullet-border-color)));
         }
       }
 
@@ -189,7 +189,7 @@ $sidebar-nav-tree-tokens: defaults(
 
           .nav-icon-bullet {
             background: var(--#{$prefix}sidebar-nav-link-hover-icon-bullet-bg);
-            border-color: var(--#{$prefix}sidebar-nav-link-hover-icon-bullet-border-color);
+            border-color: var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-link-hover-icon-bullet-border-color));
           }
         }
       }
@@ -215,7 +215,7 @@ $sidebar-nav-tree-tokens: defaults(
       width: var(--#{$prefix}sidebar-nav-link-icon-bullet-size);
       height: var(--#{$prefix}sidebar-nav-link-icon-bullet-size);
       background: var(--#{$prefix}sidebar-nav-link-icon-bullet-bg);
-      border: var(--#{$prefix}sidebar-nav-link-icon-bullet-border-width) solid var(--#{$prefix}sidebar-nav-link-icon-bullet-border-color);
+      border: var(--#{$prefix}sidebar-nav-link-icon-bullet-border-width) solid var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-link-icon-bullet-border-color));
       @include border-radius(var(--#{$prefix}sidebar-nav-link-icon-bullet-border-radius));
     }
 
@@ -239,7 +239,7 @@ $sidebar-nav-tree-tokens: defaults(
         background: var(--#{$prefix}sidebar-nav-group-bg);
 
         .nav-group-toggle {
-          color: var(--#{$prefix}sidebar-nav-group-toggle-show-color);
+          color: var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-group-toggle-show-color));
         }
 
         > .nav-group-toggle:not(:has(.nav-group-toggle-indicator))::after {
@@ -367,7 +367,7 @@ $sidebar-nav-tree-tokens: defaults(
           z-index: -1;
           height: 100%;
           content: "";
-          border-inline-start: var(--#{$prefix}border-width) solid var(--#{$prefix}sidebar-nav-tree-group-border-color);
+          border-inline-start: var(--#{$prefix}border-width) solid color-mix(in oklch, var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-tree-group-border-color)) 60%, var(--#{$prefix}theme-bg, var(--#{$prefix}sidebar-nav-tree-group-border-color)));
         }
 
         // stylelint-disable-next-line selector-max-class

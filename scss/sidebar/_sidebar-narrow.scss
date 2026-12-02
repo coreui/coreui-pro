@@ -35,14 +35,13 @@ $sidebar-narrow-unfoldable-tokens: defaults(
 // stylelint-enable scss/dollar-variable-default
 
 @layer components {
-  .sidebar-narrow {
-    @include tokens($sidebar-narrow-tokens);
-
+  %sidebar-folded {
     @include media-breakpoint-up($mobile-breakpoint) {
+      @include tokens($sidebar-narrow-tokens);
+
       flex: 0 0 var(--#{$prefix}sidebar-narrow-width);
       width: var(--#{$prefix}sidebar-narrow-width);
       padding-bottom: var(--#{$prefix}sidebar-toggler-height);
-      overflow: visible;
 
       .sidebar-header {
         justify-content: center;
@@ -71,41 +70,35 @@ $sidebar-narrow-unfoldable-tokens: defaults(
         visibility: hidden;
         opacity: 0;
       }
-
-      .sidebar-toggler::before {
-        transform: rotate(-180deg);
-      }
-
-      .sidebar-toggler {
-        @include rtl() {
-          &::before {
-            transform: rotate(0deg);
-          }
-        }
-      }
-
-      &.sidebar-end .sidebar-toggler::before {
-        transform: rotate(0deg);
-      }
     }
+  }
+
+  .sidebar-narrow {
+    @extend %sidebar-folded;
   }
 
   .sidebar-narrow-unfoldable {
     @include tokens($sidebar-narrow-unfoldable-tokens);
     @extend .sidebar-fixed;
 
-    &:not(:hover) {
-      @extend .sidebar-narrow;
+    &:not(:hover, :focus-within:not(:focus:not(:focus-visible), :has(:focus:not(:focus-visible)))) {
+      @extend %sidebar-folded;
     }
 
-    &:hover {
+    &:hover,
+    &:focus-within:not(:focus:not(:focus-visible), :has(:focus:not(:focus-visible))) {
       box-shadow: var(--#{$prefix}sidebar-narrow-unfoldable-box-shadow);
+    }
+  }
 
-      .sidebar-toggler::before {
-        transform: rotate(-180deg);
-      }
-
+  .sidebar-narrow,
+  .sidebar-narrow-unfoldable {
+    @include media-breakpoint-up($mobile-breakpoint) {
       .sidebar-toggler {
+        &::before {
+          transform: rotate(-180deg);
+        }
+
         @include rtl() {
           &::before {
             transform: rotate(0deg);
@@ -113,24 +106,35 @@ $sidebar-narrow-unfoldable-tokens: defaults(
         }
       }
 
-      &.sidebar-end .sidebar-toggler::before {
-        transform: rotate(0deg);
-      }
-    }
-  }
+      &.sidebar-end .sidebar-toggler {
+        &::before {
+          transform: rotate(0deg);
+        }
 
-  .sidebar-narrow,
-  .sidebar-narrow-unfoldable {
-    @include media-breakpoint-up($mobile-breakpoint) {
-      &:not(.hide) {
+        @include rtl() {
+          &::before {
+            transform: rotate(-180deg);
+          }
+        }
+      }
+
+      &:not(.hide, .sidebar-overlaid) {
         @include sidebar-occupy($sidebar-narrow-width);
+      }
+
+      &.hide:not(.sidebar-end) {
+        margin-inline-start: calc(-1 * var(--#{$prefix}sidebar-narrow-width));
+      }
+
+      &.hide.sidebar-end {
+        margin-inline-end: calc(-1 * var(--#{$prefix}sidebar-narrow-width));
       }
     }
   }
 }
 
 @layer utilities {
-  .sidebar-narrow {
+  %sidebar-folded {
     @include media-breakpoint-up($mobile-breakpoint) {
       .d-narrow-none,
       .sidebar-brand-full,
@@ -140,9 +144,19 @@ $sidebar-narrow-unfoldable-tokens: defaults(
     }
   }
 
+  .sidebar-narrow,
+  .sidebar-narrow-unfoldable {
+    @include media-breakpoint-down($mobile-breakpoint) {
+      .sidebar-brand-narrow,
+      .d-sidebar-narrow {
+        display: none;
+      }
+    }
+  }
+
   .sidebar-narrow-unfoldable .d-sidebar-narrow-unfoldable-none,
-  .sidebar:not(.sidebar-narrow) .sidebar-brand-narrow,
-  .sidebar:not(.sidebar-narrow) .d-sidebar-narrow,
+  .sidebar:not(%sidebar-folded) .sidebar-brand-narrow,
+  .sidebar:not(%sidebar-folded) .d-sidebar-narrow,
   .sidebar:not(.sidebar-narrow-unfoldable) .d-sidebar-narrow-unfoldable {
     display: none;
   }

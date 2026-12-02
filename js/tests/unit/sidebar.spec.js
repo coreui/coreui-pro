@@ -1,6 +1,29 @@
+import { userEvent } from 'vitest/browser'
 import Sidebar from '../../src/sidebar.js'
-import EventHandler from '../../src/dom/event-handler.js'
 import { clearFixture, getFixture, jQueryMock } from '../helpers/fixture.js'
+
+const MOBILE = '--cui-is-mobile: true; width: 10px; height: 10px'
+
+const recordEvents = element => {
+  const events = []
+
+  for (const name of ['show', 'shown', 'hide', 'hidden']) {
+    element.addEventListener(`${name}.coreui.sidebar`, () => events.push(name))
+  }
+
+  return events
+}
+
+const eventWithin = (element, name, timeout = 500) => new Promise(resolve => {
+  const timer = setTimeout(() => resolve(false), timeout)
+  element.addEventListener(name, () => {
+    clearTimeout(timer)
+    resolve(true)
+  }, { once: true })
+})
+
+const isScrollLocked = () => document.documentElement.classList.contains('dialog-open') &&
+  document.documentElement.style.overflowY === 'hidden'
 
 describe('Sidebar', () => {
   let fixtureEl
@@ -10,10 +33,11 @@ describe('Sidebar', () => {
   })
 
   afterEach(() => {
+    for (const element of fixtureEl.querySelectorAll('.sidebar')) {
+      Sidebar.getInstance(element)?.dispose()
+    }
+
     clearFixture()
-    // Clean up any event listeners
-    EventHandler.off(document, 'click.coreui.sidebar.data-api')
-    EventHandler.off(window, 'resize')
   })
 
   describe('VERSION', () => {
@@ -42,682 +66,681 @@ describe('Sidebar', () => {
 
   describe('Constructor', () => {
     it('should create sidebar instance with CSS selector', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebar = new Sidebar('.sidebar')
 
       expect(sidebar._element).toEqual(fixtureEl.querySelector('.sidebar'))
     })
 
     it('should create sidebar instance with DOM element', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebarEl = fixtureEl.querySelector('.sidebar')
       const sidebar = new Sidebar(sidebarEl)
 
       expect(sidebar._element).toEqual(sidebarEl)
+      expect(Sidebar.getInstance(sidebarEl)).toEqual(sidebar)
     })
 
-    it('should initialize default config', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-
-      expect(sidebar._config).toEqual({})
-    })
-
-    it('should initialize instance properties', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-
-      expect(sidebar._show).toBeDefined()
-      expect(sidebar._mobile).toBeDefined()
-      expect(sidebar._overlaid).toBeDefined()
-      expect(sidebar._narrow).toBeDefined()
-      expect(sidebar._unfoldable).toBeDefined()
-      expect(sidebar._backdrop).toBeDefined()
-    })
-
-    it('should call initialization methods', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-
-      const spyInitializeBackDrop = spyOn(Sidebar.prototype, '_initializeBackDrop').and.returnValue({})
-      const spyAddEventListeners = spyOn(Sidebar.prototype, '_addEventListeners')
+    it('should not open the dialog on start, also on mobile', () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
 
       // eslint-disable-next-line no-new
-      new Sidebar('.sidebar')
+      new Sidebar(sidebarEl)
 
-      expect(spyInitializeBackDrop).toHaveBeenCalled()
-      expect(spyAddEventListeners).toHaveBeenCalled()
+      expect(sidebarEl.open).toBeFalse()
     })
   })
 
-  describe('show', () => {
-    it('should trigger show event', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      let showEventTriggered = false
+  describe('overlay (mobile)', () => {
+    it('should open the dialog modally on show with show and shown events', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
 
-      sidebar._element.addEventListener('show.coreui.sidebar', () => {
-        showEventTriggered = true
-      })
+      await sidebar.show()
 
-      sidebar.show()
-
-      expect(showEventTriggered).toBe(true)
+      expect(sidebarEl.open).toBeTrue()
+      expect(sidebarEl.matches(':modal')).toBeTrue()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(events).toEqual(['show', 'shown'])
     })
 
-    it('should remove hide class if present', () => {
-      fixtureEl.innerHTML = '<div class="sidebar hide"></div>'
+    it('should lock page scroll while open and release it on hide', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
       const sidebar = new Sidebar('.sidebar')
 
-      sidebar.show()
+      await sidebar.show()
 
-      expect(sidebar._element.classList.contains('hide')).toBe(false)
+      expect(isScrollLocked()).toBeTrue()
+
+      await sidebar.hide()
+
+      expect(isScrollLocked()).toBeFalse()
     })
 
-    it('should add show class for overlaid sidebar', () => {
-      fixtureEl.innerHTML = '<div class="sidebar sidebar-overlaid"></div>'
-      const sidebar = new Sidebar('.sidebar')
+    it('should close the dialog on hide with hide and hidden events', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
 
-      sidebar.show()
+      await sidebar.show()
+      const events = recordEvents(sidebarEl)
+      await sidebar.hide()
 
-      expect(sidebar._element.classList.contains('show')).toBe(true)
+      expect(sidebarEl.open).toBeFalse()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(events).toEqual(['hide', 'hidden'])
     })
 
-    it('should handle mobile sidebar show', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isMobile').and.returnValue(true)
-      const spyBackdropShow = spyOn(sidebar._backdrop, 'show')
+    it('should not add the hide class when hidden while already closed', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
 
-      sidebar.show()
+      await sidebar.hide()
 
-      expect(sidebar._element.classList.contains('show')).toBe(true)
-      expect(spyBackdropShow).toHaveBeenCalled()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(events).toEqual([])
     })
 
-    it('should trigger shown event and add click out listener when completed', () => {
-      return new Promise(resolve => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        spyOn(sidebar, '_isVisible').and.returnValue(true)
-        spyOn(sidebar, '_isMobile').and.returnValue(true)
-        const spyAddClickOutListener = spyOn(sidebar, '_addClickOutListener')
+    it('should alternate open and closed on toggle', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
 
-        sidebar._element.addEventListener('shown.coreui.sidebar', () => {
-          expect(sidebar._show).toBe(true)
-          expect(spyAddClickOutListener).toHaveBeenCalled()
-          resolve()
-        })
+      await sidebar.toggle()
 
-        sidebar.show()
-      })
+      expect(sidebarEl.open).toBeTrue()
+
+      await sidebar.toggle()
+
+      expect(sidebarEl.open).toBeFalse()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+    })
+
+    it('should not open when the show event is prevented', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      sidebarEl.addEventListener('show.coreui.sidebar', event => event.preventDefault())
+      await sidebar.show()
+
+      expect(sidebarEl.open).toBeFalse()
+    })
+
+    it('should open a .sidebar-overlaid sidebar modally on desktop', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar sidebar-overlaid"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      await sidebar.show()
+
+      expect(sidebarEl.matches(':modal')).toBeTrue()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+
+      await sidebar.toggle()
+
+      expect(sidebarEl.open).toBeFalse()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+    })
+
+    it('should close on Escape', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"><button type="button">Close</button></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const hidden = eventWithin(sidebarEl, 'hidden.coreui.sidebar')
+
+      await sidebar.show()
+      await userEvent.keyboard('{Escape}')
+      expect(await hidden).toBeTrue()
+
+      expect(sidebarEl.open).toBeFalse()
+    })
+
+    it('should close on a click on the backdrop', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      await sidebar.show()
+      const events = recordEvents(sidebarEl)
+      const hidden = eventWithin(sidebarEl, 'hidden.coreui.sidebar')
+      const { bottom, right } = sidebarEl.getBoundingClientRect()
+
+      sidebarEl.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: right + 5, clientY: bottom + 5 }))
+      expect(await hidden).toBeTrue()
+
+      expect(sidebarEl.open).toBeFalse()
+      expect(events).toEqual(['hide', 'hidden'])
+    })
+
+    it('should stay open on a click inside the panel', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      await sidebar.show()
+      const { left, top } = sidebarEl.getBoundingClientRect()
+
+      sidebarEl.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: left + 1, clientY: top + 1 }))
+
+      expect(sidebarEl.open).toBeTrue()
+    })
+
+    it('should close on a [data-coreui-close="sidebar"] click', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"><button type="button" data-coreui-close="sidebar">Close</button></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const hidden = eventWithin(sidebarEl, 'hidden.coreui.sidebar')
+
+      await sidebar.show()
+      sidebarEl.querySelector('button').click()
+      expect(await hidden).toBeTrue()
+
+      expect(sidebarEl.open).toBeFalse()
+    })
+
+    it('should close on a nav link click', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"><a class="nav-link" href="#">Link</a></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const hidden = eventWithin(sidebarEl, 'hidden.coreui.sidebar')
+
+      await sidebar.show()
+      sidebarEl.querySelector('.nav-link').click()
+      expect(await hidden).toBeTrue()
+
+      expect(sidebarEl.open).toBeFalse()
+    })
+
+    it('should stay open on a nav group toggle click', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"><a class="nav-link nav-group-toggle" href="#">Group</a></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
+
+      await sidebar.show()
+      sidebarEl.querySelector('.nav-link').click()
+
+      expect(sidebarEl.open).toBeTrue()
+      expect(events).toEqual(['show', 'shown'])
+    })
+
+    it('should return the focus to the trigger passed as relatedTarget', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" id="trigger">Open</button>',
+        `<dialog class="sidebar" style="${MOBILE}"><button type="button">Close</button></dialog>`
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('#trigger')
+      const sidebar = new Sidebar(sidebarEl)
+
+      document.activeElement?.blur()
+      await sidebar.show(trigger)
+
+      expect(sidebarEl.contains(document.activeElement)).toBeTrue()
+
+      await sidebar.hide()
+
+      expect(document.activeElement).toBe(trigger)
     })
   })
 
-  describe('hide', () => {
-    it('should trigger hide event', () => {
-      fixtureEl.innerHTML = '<div class="sidebar show"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      let hideEventTriggered = false
+  describe('desktop', () => {
+    it('should add the hide class on hide with hide and hidden events', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
+      const spyShowModal = spyOn(sidebarEl, 'showModal')
 
-      sidebar._element.addEventListener('hide.coreui.sidebar', () => {
-        hideEventTriggered = true
-      })
+      await sidebar.hide()
 
-      sidebar.hide()
-
-      expect(hideEventTriggered).toBe(true)
+      expect(sidebarEl.classList.contains('hide')).toBeTrue()
+      expect(sidebarEl.open).toBeFalse()
+      expect(spyShowModal).not.toHaveBeenCalled()
+      expect(events).toEqual(['hide', 'hidden'])
     })
 
-    it('should remove show class if present', () => {
-      fixtureEl.innerHTML = '<div class="sidebar show"></div>'
-      const sidebar = new Sidebar('.sidebar')
+    it('should remove the hide class on show with show and shown events, without opening the dialog', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar hide"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
+      const spyShowModal = spyOn(sidebarEl, 'showModal')
 
-      sidebar.hide()
+      await sidebar.show()
 
-      expect(sidebar._element.classList.contains('show')).toBe(false)
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(sidebarEl.open).toBeFalse()
+      expect(spyShowModal).not.toHaveBeenCalled()
+      expect(events).toEqual(['show', 'shown'])
     })
 
-    it('should handle mobile sidebar hide', () => {
-      fixtureEl.innerHTML = '<div class="sidebar show"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isMobile').and.returnValue(true)
-      const spyBackdropHide = spyOn(sidebar._backdrop, 'hide')
+    it('should fire no events when shown while already visible', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
 
-      sidebar.hide()
+      await sidebar.show()
 
-      expect(spyBackdropHide).toHaveBeenCalled()
+      expect(events).toEqual([])
     })
 
-    it('should add hide class for non-mobile non-overlaid sidebar', () => {
-      fixtureEl.innerHTML = '<div class="sidebar show"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isMobile').and.returnValue(false)
-      sidebar._overlaid = false
+    it('should alternate the hide class on toggle', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
 
-      sidebar.hide()
+      await sidebar.toggle()
 
-      expect(sidebar._element.classList.contains('hide')).toBe(true)
+      expect(sidebarEl.classList.contains('hide')).toBeTrue()
+
+      await sidebar.toggle()
+
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(sidebarEl.open).toBeFalse()
     })
 
-    it('should trigger hidden event and remove click out listener when completed', () => {
-      return new Promise(resolve => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        spyOn(sidebar, '_isVisible').and.returnValue(false)
-        spyOn(sidebar, '_isMobile').and.returnValue(true)
-        const spyRemoveClickOutListener = spyOn(sidebar, '_removeClickOutListener')
+    it('should keep the hide class when the show event is prevented', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar hide"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
 
-        sidebar._element.addEventListener('hidden.coreui.sidebar', () => {
-          expect(sidebar._show).toBe(false)
-          expect(spyRemoveClickOutListener).toHaveBeenCalled()
-          resolve()
-        })
+      sidebarEl.addEventListener('show.coreui.sidebar', event => event.preventDefault())
+      await sidebar.show()
 
-        sidebar.hide()
-      })
+      expect(sidebarEl.classList.contains('hide')).toBeTrue()
+      expect(events).toEqual(['show'])
+    })
+
+    it('should not add the hide class when the hide event is prevented', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
+
+      sidebarEl.addEventListener('hide.coreui.sidebar', event => event.preventDefault())
+      await sidebar.hide()
+
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(events).toEqual(['hide'])
+    })
+
+    it('should add the hide class on a [data-coreui-close="sidebar"] click', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"><button type="button" data-coreui-close="sidebar">Close</button></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
+      const hidden = eventWithin(sidebarEl, 'hidden.coreui.sidebar')
+
+      sidebarEl.querySelector('button').click()
+      expect(await hidden).toBeTrue()
+
+      expect(sidebarEl.classList.contains('hide')).toBeTrue()
+    })
+
+    it('should leave the panel alone on a nav link click', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"><a class="nav-link" href="#">Link</a></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
+
+      sidebarEl.querySelector('.nav-link').click()
+
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(events).toEqual([])
     })
   })
 
-  describe('toggle', () => {
-    it('should call hide when sidebar is visible', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isVisible').and.returnValue(true)
-      const spyHide = spyOn(sidebar, 'hide')
+  describe('threshold crossing', () => {
+    it('should close an open panel without animation, keep the hide class and the focus, and release scroll when the viewport stops being mobile', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" id="trigger">Open</button>',
+        `<dialog class="sidebar" style="${MOBILE}; display: block"><a class="nav-link" href="#">Link</a></dialog>`
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('#trigger')
+      const link = sidebarEl.querySelector('.nav-link')
+      const sidebar = new Sidebar(sidebarEl)
 
-      sidebar.toggle()
+      trigger.focus()
+      await sidebar.show(trigger)
+      link.focus()
+      const events = recordEvents(sidebarEl)
 
-      expect(spyHide).toHaveBeenCalled()
+      sidebarEl.style.removeProperty('--cui-is-mobile')
+      window.dispatchEvent(new Event('resize'))
+
+      expect(sidebarEl.open).toBeFalse()
+      expect(events).toEqual(['hide', 'hidden'])
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(isScrollLocked()).toBeFalse()
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(document.activeElement).toBe(link)
     })
 
-    it('should call show when sidebar is not visible', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isVisible').and.returnValue(false)
-      const spyShow = spyOn(sidebar, 'show')
+    it('should not open the panel when the viewport becomes mobile', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
 
-      sidebar.toggle()
+      sidebarEl.style.setProperty('--cui-is-mobile', 'true')
+      window.dispatchEvent(new Event('resize'))
 
-      expect(spyShow).toHaveBeenCalled()
+      expect(sidebarEl.open).toBeFalse()
+      expect(events).toEqual([])
+    })
+
+    it('should leave a closed panel alone when the viewport stops being mobile', () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
+
+      sidebarEl.style.removeProperty('--cui-is-mobile')
+      window.dispatchEvent(new Event('resize'))
+
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(events).toEqual([])
+    })
+
+    it('should close the dialog and restore page scroll when hidden after the viewport stopped being mobile', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      await sidebar.show()
+
+      expect(isScrollLocked()).toBeTrue()
+
+      sidebarEl.style.removeProperty('--cui-is-mobile')
+      await sidebar.hide()
+
+      expect(sidebarEl.open).toBeFalse()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(isScrollLocked()).toBeFalse()
+    })
+  })
+
+  describe('semantics', () => {
+    const NAMED = 'aria-label="Main" aria-labelledby="brand" aria-describedby="description"'
+
+    const expectNames = (element, present) => {
+      for (const [name, value] of [['aria-label', 'Main'], ['aria-labelledby', 'brand'], ['aria-describedby', 'description']]) {
+        expect(element.getAttribute(name)).toBe(present ? value : null)
+      }
+    }
+
+    it('should be presentational without a name on desktop', () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" ${NAMED}></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
+
+      expect(sidebarEl.getAttribute('role')).toBe('presentation')
+      expectNames(sidebarEl, false)
+    })
+
+    it('should keep its name and no role on mobile and when overlaid', () => {
+      fixtureEl.innerHTML = [
+        `<dialog class="sidebar" id="mobile" style="${MOBILE}" ${NAMED}></dialog>`,
+        `<dialog class="sidebar sidebar-overlaid" id="overlaid" ${NAMED}></dialog>`
+      ].join('')
+
+      for (const sidebarEl of fixtureEl.querySelectorAll('.sidebar')) {
+        // eslint-disable-next-line no-new
+        new Sidebar(sidebarEl)
+
+        expect(sidebarEl.hasAttribute('role')).toBeFalse()
+        expectNames(sidebarEl, true)
+      }
+    })
+
+    it('should restore the name and drop the role when shown as an overlay', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" ${NAMED}></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      sidebarEl.style.setProperty('--cui-is-mobile', 'true')
+      await sidebar.show()
+
+      expect(sidebarEl.open).toBeTrue()
+      expect(sidebarEl.hasAttribute('role')).toBeFalse()
+      expectNames(sidebarEl, true)
+    })
+
+    it('should follow the viewport across the threshold', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}" ${NAMED}></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      await sidebar.show()
+      sidebarEl.style.removeProperty('--cui-is-mobile')
+      window.dispatchEvent(new Event('resize'))
+
+      expect(sidebarEl.getAttribute('role')).toBe('presentation')
+      expectNames(sidebarEl, false)
+
+      sidebarEl.style.setProperty('--cui-is-mobile', 'true')
+      window.dispatchEvent(new Event('resize'))
+
+      expect(sidebarEl.hasAttribute('role')).toBeFalse()
+      expectNames(sidebarEl, true)
+    })
+
+    it('should not write names the page did not give', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar" aria-label="Main"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      sidebarEl.style.setProperty('--cui-is-mobile', 'true')
+      await sidebar.show()
+
+      expect(sidebarEl.getAttribute('aria-label')).toBe('Main')
+      expect(sidebarEl.hasAttribute('aria-labelledby')).toBeFalse()
+      expect(sidebarEl.hasAttribute('aria-describedby')).toBeFalse()
     })
   })
 
   describe('narrow', () => {
     it('should add narrow class when not mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isMobile').and.returnValue(false)
 
       sidebar.narrow()
 
-      expect(sidebar._element.classList.contains('sidebar-narrow')).toBe(true)
-      expect(sidebar._narrow).toBe(true)
+      expect(sidebar._element.classList.contains('sidebar-narrow')).toBeTrue()
     })
 
     it('should not add narrow class when mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
       const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isMobile').and.returnValue(true)
 
       sidebar.narrow()
 
-      expect(sidebar._element.classList.contains('sidebar-narrow')).toBe(false)
-      expect(sidebar._narrow).toBe(false)
+      expect(sidebar._element.classList.contains('sidebar-narrow')).toBeFalse()
     })
   })
 
   describe('unfoldable', () => {
     it('should add unfoldable class when not mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isMobile').and.returnValue(false)
 
       sidebar.unfoldable()
 
-      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBe(true)
-      expect(sidebar._unfoldable).toBe(true)
+      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBeTrue()
     })
 
     it('should not add unfoldable class when mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
       const sidebar = new Sidebar('.sidebar')
-      spyOn(sidebar, '_isMobile').and.returnValue(true)
 
       sidebar.unfoldable()
 
-      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBe(false)
-      expect(sidebar._unfoldable).toBe(false)
+      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBeFalse()
     })
   })
 
   describe('reset', () => {
-    it('should remove narrow class when not mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar sidebar-narrow"></div>'
+    it('should remove narrow and unfoldable classes taken from markup when not mobile', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar sidebar-narrow sidebar-narrow-unfoldable"></dialog>'
       const sidebar = new Sidebar('.sidebar')
-      sidebar._narrow = true
-      spyOn(sidebar, '_isMobile').and.returnValue(false)
 
       sidebar.reset()
 
-      expect(sidebar._element.classList.contains('sidebar-narrow')).toBe(false)
-      expect(sidebar._narrow).toBe(false)
-    })
-
-    it('should remove unfoldable class when not mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar sidebar-narrow-unfoldable"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      sidebar._unfoldable = true
-      spyOn(sidebar, '_isMobile').and.returnValue(false)
-
-      sidebar.reset()
-
-      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBe(false)
-      expect(sidebar._unfoldable).toBe(false)
+      expect(sidebar._element.classList.contains('sidebar-narrow')).toBeFalse()
+      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBeFalse()
     })
 
     it('should not reset when mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar sidebar-narrow"></div>'
+      fixtureEl.innerHTML = `<dialog class="sidebar sidebar-narrow" style="${MOBILE}"></dialog>`
       const sidebar = new Sidebar('.sidebar')
-      sidebar._narrow = true
-      spyOn(sidebar, '_isMobile').and.returnValue(true)
 
       sidebar.reset()
 
-      expect(sidebar._element.classList.contains('sidebar-narrow')).toBe(true)
-      expect(sidebar._narrow).toBe(true)
+      expect(sidebar._element.classList.contains('sidebar-narrow')).toBeTrue()
     })
   })
 
   describe('toggleNarrow', () => {
-    it('should call reset when narrow is true', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+    it('should alternate the narrow class', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebar = new Sidebar('.sidebar')
-      sidebar._narrow = true
-      const spyReset = spyOn(sidebar, 'reset')
 
       sidebar.toggleNarrow()
 
-      expect(spyReset).toHaveBeenCalled()
-    })
-
-    it('should call narrow when narrow is false', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      sidebar._narrow = false
-      const spyNarrow = spyOn(sidebar, 'narrow')
+      expect(sidebar._element.classList.contains('sidebar-narrow')).toBeTrue()
 
       sidebar.toggleNarrow()
 
-      expect(spyNarrow).toHaveBeenCalled()
+      expect(sidebar._element.classList.contains('sidebar-narrow')).toBeFalse()
     })
   })
 
   describe('toggleUnfoldable', () => {
-    it('should call reset when unfoldable is true', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+    it('should alternate the unfoldable class', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebar = new Sidebar('.sidebar')
-      sidebar._unfoldable = true
-      const spyReset = spyOn(sidebar, 'reset')
 
       sidebar.toggleUnfoldable()
 
-      expect(spyReset).toHaveBeenCalled()
-    })
-
-    it('should call unfoldable when unfoldable is false', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebar = new Sidebar('.sidebar')
-      sidebar._unfoldable = false
-      const spyUnfoldable = spyOn(sidebar, 'unfoldable')
+      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBeTrue()
 
       sidebar.toggleUnfoldable()
 
-      expect(spyUnfoldable).toHaveBeenCalled()
+      expect(sidebar._element.classList.contains('sidebar-narrow-unfoldable')).toBeFalse()
     })
   })
 
   describe('data-coreui-toggle', () => {
     it('should toggle narrow and prevent the default on a narrow toggler', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"><button type="button" data-coreui-toggle="narrow"></button></div>'
-      const sidebar = new Sidebar('.sidebar')
-      const spyToggleNarrow = spyOn(sidebar, 'toggleNarrow')
+      fixtureEl.innerHTML = '<dialog class="sidebar"><button type="button" data-coreui-toggle="narrow"><span>Narrow</span></button></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
       const event = new MouseEvent('click', { bubbles: true, cancelable: true })
 
-      fixtureEl.querySelector('button').dispatchEvent(event)
+      sidebarEl.querySelector('span').dispatchEvent(event)
 
-      expect(spyToggleNarrow).toHaveBeenCalled()
-      expect(event.defaultPrevented).toBe(true)
+      expect(sidebarEl.classList.contains('sidebar-narrow')).toBeTrue()
+      expect(event.defaultPrevented).toBeTrue()
     })
 
     it('should toggle unfoldable and prevent the default on an unfoldable toggler', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"><button type="button" data-coreui-toggle="unfoldable"></button></div>'
-      const sidebar = new Sidebar('.sidebar')
-      const spyToggleUnfoldable = spyOn(sidebar, 'toggleUnfoldable')
+      fixtureEl.innerHTML = '<dialog class="sidebar"><button type="button" data-coreui-toggle="unfoldable"></button></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
       const event = new MouseEvent('click', { bubbles: true, cancelable: true })
 
-      fixtureEl.querySelector('button').dispatchEvent(event)
+      sidebarEl.querySelector('button').dispatchEvent(event)
 
-      expect(spyToggleUnfoldable).toHaveBeenCalled()
-      expect(event.defaultPrevented).toBe(true)
+      expect(sidebarEl.classList.contains('sidebar-narrow-unfoldable')).toBeTrue()
+      expect(event.defaultPrevented).toBeTrue()
     })
 
     it('should leave the default of other togglers inside the sidebar alone', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"><a href="#" data-coreui-toggle="tooltip">Link</a></div>'
-      const sidebar = new Sidebar('.sidebar')
-      const spyToggleNarrow = spyOn(sidebar, 'toggleNarrow')
-      const spyToggleUnfoldable = spyOn(sidebar, 'toggleUnfoldable')
+      fixtureEl.innerHTML = '<dialog class="sidebar"><a href="#" data-coreui-toggle="tooltip">Link</a></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
       const event = new MouseEvent('click', { bubbles: true, cancelable: true })
 
-      fixtureEl.querySelector('a').dispatchEvent(event)
+      sidebarEl.querySelector('a').addEventListener('click', clickEvent => {
+        expect(clickEvent.defaultPrevented).toBeFalse()
+        clickEvent.preventDefault()
+      })
+      sidebarEl.querySelector('a').dispatchEvent(event)
 
-      expect(event.defaultPrevented).toBe(false)
-      expect(spyToggleNarrow).not.toHaveBeenCalled()
-      expect(spyToggleUnfoldable).not.toHaveBeenCalled()
+      expect(sidebarEl.classList.contains('sidebar-narrow')).toBeFalse()
+      expect(sidebarEl.classList.contains('sidebar-narrow-unfoldable')).toBeFalse()
     })
   })
 
-  describe('Private Methods', () => {
-    describe('_initializeBackDrop', () => {
-      it('should create backdrop with correct configuration', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
+  describe('legacy markup', () => {
+    const LEGACY = '<div class="sidebar sidebar-dark border-end" id="legacySidebar" data-coreui-theme="dark" style="--cui-sidebar-width: 13rem"><ul class="sidebar-nav"></ul></div>'
 
-        const backdrop = sidebar._initializeBackDrop()
+    const expectMigrated = dialogEl => {
+      expect(dialogEl).toBeInstanceOf(HTMLDialogElement)
+      expect(dialogEl.parentElement).toBe(fixtureEl)
+      expect(dialogEl.id).toBe('legacySidebar')
+      expect(dialogEl.getAttribute('data-coreui-theme')).toBe('dark')
+      expect([...dialogEl.classList]).toEqual(['sidebar', 'sidebar-dark', 'border-end'])
+      expect(dialogEl.style.getPropertyValue('--cui-sidebar-width').trim()).toBe('13rem')
+      expect(dialogEl.querySelector('.sidebar-nav')).not.toBeNull()
+      expect(fixtureEl.querySelector('div.sidebar')).toBeNull()
+    }
 
-        expect(backdrop).toBeDefined()
-        expect(typeof backdrop.show).toBe('function')
-        expect(typeof backdrop.hide).toBe('function')
-      })
+    it('should replace a v5 <div> with a <dialog> and warn', () => {
+      fixtureEl.innerHTML = LEGACY
+      const spyWarn = spyOn(console, 'warn')
+      const sidebar = new Sidebar(fixtureEl.querySelector('#legacySidebar'))
+
+      expectMigrated(sidebar._element)
+      expect(Sidebar.getInstance(sidebar._element)).toBe(sidebar)
+      expect(spyWarn).toHaveBeenCalledTimes(1)
     })
 
-    describe('_isMobile', () => {
-      it('should return true when --cui-is-mobile CSS variable is set', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        spyOn(window, 'getComputedStyle').and.returnValue({
-          getPropertyValue: () => 'true'
-        })
+    it('should replace a v5 <div> through the data api', async () => {
+      fixtureEl.innerHTML = LEGACY
+      const spyWarn = spyOn(console, 'warn')
 
-        expect(sidebar._isMobile()).toBe(true)
-      })
+      window.dispatchEvent(new Event('load'))
+      const dialogEl = fixtureEl.querySelector('#legacySidebar')
 
-      it('should return false when --cui-is-mobile CSS variable is not set', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        spyOn(window, 'getComputedStyle').and.returnValue({
-          getPropertyValue: () => ''
-        })
-
-        expect(sidebar._isMobile()).toBe(false)
-      })
-    })
-
-    describe('_isNarrow', () => {
-      it('should return true when sidebar has narrow class', () => {
-        fixtureEl.innerHTML = '<div class="sidebar sidebar-narrow"></div>'
-        const sidebar = new Sidebar('.sidebar')
-
-        expect(sidebar._isNarrow()).toBe(true)
-      })
-
-      it('should return false when sidebar does not have narrow class', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-
-        expect(sidebar._isNarrow()).toBe(false)
-      })
-    })
-
-    describe('_isOverlaid', () => {
-      it('should return true when sidebar has overlaid class', () => {
-        fixtureEl.innerHTML = '<div class="sidebar sidebar-overlaid"></div>'
-        const sidebar = new Sidebar('.sidebar')
-
-        expect(sidebar._isOverlaid()).toBe(true)
-      })
-
-      it('should return false when sidebar does not have overlaid class', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-
-        expect(sidebar._isOverlaid()).toBe(false)
-      })
-    })
-
-    describe('_isUnfoldable', () => {
-      it('should return true when sidebar has unfoldable class', () => {
-        fixtureEl.innerHTML = '<div class="sidebar sidebar-narrow-unfoldable"></div>'
-        const sidebar = new Sidebar('.sidebar')
-
-        expect(sidebar._isUnfoldable()).toBe(true)
-      })
-
-      it('should return false when sidebar does not have unfoldable class', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-
-        expect(sidebar._isUnfoldable()).toBe(false)
-      })
-    })
-
-    describe('_isVisible', () => {
-      it('should return true when sidebar is visible in viewport', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        spyOn(sidebar._element, 'getBoundingClientRect').and.returnValue({
-          top: 0,
-          left: 0,
-          bottom: 100,
-          right: 100
-        })
-
-        expect(sidebar._isVisible()).toBe(true)
-      })
-
-      it('should return false when sidebar is not visible in viewport', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        spyOn(sidebar._element, 'getBoundingClientRect').and.returnValue({
-          top: -100,
-          left: -100,
-          bottom: -50,
-          right: -50
-        })
-
-        expect(sidebar._isVisible()).toBe(false)
-      })
-    })
-
-    describe('_clickOutListener', () => {
-      it('should hide sidebar when clicking outside', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div><div class="outside"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        const outsideEl = fixtureEl.querySelector('.outside')
-        const spyHide = spyOn(sidebar, 'hide')
-        const mockEvent = {
-          target: outsideEl,
-          preventDefault: jasmine.createSpy('preventDefault'),
-          stopPropagation: jasmine.createSpy('stopPropagation')
-        }
-
-        sidebar._clickOutListener(mockEvent, sidebar)
-
-        expect(mockEvent.preventDefault).toHaveBeenCalled()
-        expect(mockEvent.stopPropagation).toHaveBeenCalled()
-        expect(spyHide).toHaveBeenCalled()
-      })
-
-      it('should not hide sidebar when clicking inside', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"><div class="inside"></div></div>'
-        const sidebar = new Sidebar('.sidebar')
-        const insideEl = fixtureEl.querySelector('.inside')
-        const spyHide = spyOn(sidebar, 'hide')
-        const mockEvent = {
-          target: insideEl,
-          preventDefault: jasmine.createSpy('preventDefault'),
-          stopPropagation: jasmine.createSpy('stopPropagation')
-        }
-
-        sidebar._clickOutListener(mockEvent, sidebar)
-
-        expect(mockEvent.preventDefault).not.toHaveBeenCalled()
-        expect(mockEvent.stopPropagation).not.toHaveBeenCalled()
-        expect(spyHide).not.toHaveBeenCalled()
-      })
-    })
-
-    describe('_removeClickOutListener', () => {
-      it('should keep the click out listener of another instance', () => {
-        fixtureEl.innerHTML = [
-          '<div class="sidebar first"></div>',
-          '<div class="sidebar second"></div>',
-          '<div class="outside"></div>'
-        ].join('')
-        const first = new Sidebar('.first')
-        const second = new Sidebar('.second')
-        const outsideEl = fixtureEl.querySelector('.outside')
-        const spyFirstHide = spyOn(first, 'hide')
-        const spySecondHide = spyOn(second, 'hide')
-
-        first._addClickOutListener()
-        second._addClickOutListener()
-        second._removeClickOutListener()
-        outsideEl.click()
-
-        expect(spyFirstHide).toHaveBeenCalled()
-        expect(spySecondHide).not.toHaveBeenCalled()
-      })
-    })
-
-    describe('_addEventListeners', () => {
-      it('should add click out listener for mobile visible sidebar', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        sidebar._mobile = true
-        sidebar._show = true
-        const spyAddClickOutListener = spyOn(sidebar, '_addClickOutListener')
-
-        sidebar._addEventListeners()
-
-        expect(spyAddClickOutListener).toHaveBeenCalled()
-      })
-
-      it('should add click out listener for overlaid visible sidebar', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        sidebar._overlaid = true
-        sidebar._show = true
-        const spyAddClickOutListener = spyOn(sidebar, '_addClickOutListener')
-
-        sidebar._addEventListeners()
-
-        expect(spyAddClickOutListener).toHaveBeenCalled()
-      })
-
-      it('should handle toggle narrow event', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"><button data-coreui-toggle="narrow">Toggle</button></div>'
-        const sidebar = new Sidebar('.sidebar')
-        const toggleBtn = fixtureEl.querySelector('button')
-        const spyToggleNarrow = spyOn(sidebar, 'toggleNarrow')
-
-        toggleBtn.click()
-
-        expect(spyToggleNarrow).toHaveBeenCalled()
-      })
-
-      it('should handle toggle unfoldable event', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"><button data-coreui-toggle="unfoldable">Toggle</button></div>'
-        const sidebar = new Sidebar('.sidebar')
-        const toggleBtn = fixtureEl.querySelector('button')
-        const spyToggleUnfoldable = spyOn(sidebar, 'toggleUnfoldable')
-
-        toggleBtn.click()
-
-        expect(spyToggleUnfoldable).toHaveBeenCalled()
-      })
-
-      it('should handle close event', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"><button data-coreui-close="sidebar">Close</button></div>'
-        const sidebar = new Sidebar('.sidebar')
-        const closeBtn = fixtureEl.querySelector('button')
-        const spyHide = spyOn(sidebar, 'hide')
-
-        closeBtn.click()
-
-        expect(spyHide).toHaveBeenCalled()
-      })
-
-      it('should handle window resize event for mobile visible sidebar', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebar = new Sidebar('.sidebar')
-        spyOn(sidebar, '_isMobile').and.returnValue(true)
-        spyOn(sidebar, '_isVisible').and.returnValue(true)
-        const spyHide = spyOn(sidebar, 'hide')
-        const spyInitializeBackDrop = spyOn(sidebar, '_initializeBackDrop').and.returnValue({})
-
-        const resizeEvent = new Event('resize')
-        window.dispatchEvent(resizeEvent)
-
-        expect(spyHide).toHaveBeenCalled()
-        expect(spyInitializeBackDrop).toHaveBeenCalled()
-      })
-    })
-  })
-
-  describe('Static Methods', () => {
-    describe('jQueryInterface', () => {
-      it('should create instance when jQuery is present', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebarEl = fixtureEl.querySelector('.sidebar')
-        jQueryMock.fn.sidebar = Sidebar.jQueryInterface
-        jQueryMock.elements = [sidebarEl]
-
-        jQueryMock.fn.sidebar.call(jQueryMock)
-
-        expect(Sidebar.getInstance(sidebarEl)).toBeInstanceOf(Sidebar)
-      })
-
-      it('should call a method by its name', () => {
-        fixtureEl.innerHTML = '<div class="sidebar"></div>'
-        const sidebarEl = fixtureEl.querySelector('.sidebar')
-        const spy = spyOn(new Sidebar(sidebarEl), 'show')
-
-        jQueryMock.fn.sidebar = Sidebar.jQueryInterface
-        jQueryMock.elements = [sidebarEl]
-        jQueryMock.fn.sidebar.call(jQueryMock, 'show')
-
-        expect(spy).toHaveBeenCalled()
-      })
-    })
-  })
-
-  describe('Data API', () => {
-    it('should initialize sidebar on elements with .sidebar class on window load', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
-      const sidebarEl = fixtureEl.querySelector('.sidebar')
-      const spyGetOrCreate = spyOn(Sidebar, 'getOrCreateInstance')
-
-      const loadEvent = new Event('load')
-      window.dispatchEvent(loadEvent)
-
-      expect(spyGetOrCreate).toHaveBeenCalledWith(sidebarEl)
+      expectMigrated(dialogEl)
+      expect(Sidebar.getInstance(dialogEl)).toBeInstanceOf(Sidebar)
+      expect(spyWarn).toHaveBeenCalledTimes(1)
     })
   })
 
   describe('dispose', () => {
     it('should drop its window resize listener', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebar = new Sidebar('.sidebar')
 
-      const el = fixtureEl.querySelector('.sidebar')
-      const sidebar = new Sidebar(el)
       sidebar.dispose()
 
-      // Watch the prototype and match on the receiver: `dispose()` nulls the
-      // instance's own properties (an instance spy would be wiped), and other
-      // sidebars in this file may still hold their own resize listeners.
-      const original = Sidebar.prototype._isMobile
+      const original = Sidebar.prototype._isOverlay
       let calledOnDisposedInstance = false
-      Sidebar.prototype._isMobile = function (...args) {
+      Sidebar.prototype._isOverlay = function (...args) {
         if (this === sidebar) {
           calledOnDisposedInstance = true
         }
@@ -728,28 +751,42 @@ describe('Sidebar', () => {
       try {
         window.dispatchEvent(new Event('resize'))
       } finally {
-        Sidebar.prototype._isMobile = original
+        Sidebar.prototype._isOverlay = original
       }
 
       expect(calledOnDisposedInstance).toBeFalse()
     })
 
-    it('should remove the click out listener', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div><input type="checkbox" class="outside">'
-      const sidebar = new Sidebar('.sidebar')
-      const outsideEl = fixtureEl.querySelector('.outside')
-      const spyHide = spyOn(sidebar, 'hide')
+    it('should close an open dialog, restore page scroll and drop the instance', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
 
-      sidebar._addClickOutListener()
+      await sidebar.show()
+
+      expect(isScrollLocked()).toBeTrue()
+
       sidebar.dispose()
-      outsideEl.click()
 
-      expect(spyHide).not.toHaveBeenCalled()
-      expect(outsideEl.checked).toBeTrue()
+      expect(sidebarEl.open).toBeFalse()
+      expect(isScrollLocked()).toBeFalse()
+      expect(Sidebar.getInstance(sidebarEl)).toBeNull()
+    })
+
+    it('should restore page scroll when disposed after the viewport stopped being mobile', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      await sidebar.show()
+      sidebarEl.style.removeProperty('--cui-is-mobile')
+      sidebar.dispose()
+
+      expect(isScrollLocked()).toBeFalse()
     })
 
     it('should keep the window load data api handler', () => {
-      fixtureEl.innerHTML = '<div class="sidebar"></div>'
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebarEl = fixtureEl.querySelector('.sidebar')
       const sidebar = new Sidebar(sidebarEl)
       const spyGetOrCreate = spyOn(Sidebar, 'getOrCreateInstance')
@@ -759,48 +796,257 @@ describe('Sidebar', () => {
 
       expect(spyGetOrCreate).toHaveBeenCalledWith(sidebarEl)
     })
+  })
 
-    it('should restore page scroll when hidden after the viewport stopped being mobile', async () => {
-      fixtureEl.innerHTML = '<div class="sidebar" style="--cui-is-mobile: true; position: fixed; top: 0; left: 0; width: 10px; height: 10px"></div>'
+  describe('jQueryInterface', () => {
+    it('should create instance when jQuery is present', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      jQueryMock.fn.sidebar = Sidebar.jQueryInterface
+      jQueryMock.elements = [sidebarEl]
+
+      jQueryMock.fn.sidebar.call(jQueryMock)
+
+      expect(Sidebar.getInstance(sidebarEl)).toBeInstanceOf(Sidebar)
+    })
+
+    it('should call a method by its name', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const spy = spyOn(new Sidebar(sidebarEl), 'show')
+
+      jQueryMock.fn.sidebar = Sidebar.jQueryInterface
+      jQueryMock.elements = [sidebarEl]
+      jQueryMock.fn.sidebar.call(jQueryMock, 'show')
+
+      expect(spy).toHaveBeenCalled()
+    })
+
+    it('should throw an error on an undefined method', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      jQueryMock.fn.sidebar = Sidebar.jQueryInterface
+      jQueryMock.elements = [sidebarEl]
+
+      expect(() => {
+        jQueryMock.fn.sidebar.call(jQueryMock, 'noMethod')
+      }).toThrowError(TypeError, 'No method named "noMethod"')
+    })
+  })
+
+  describe('Data API', () => {
+    it('should initialize every .sidebar on window load', () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar" id="first"></dialog><dialog class="sidebar" id="second"></dialog>'
+
+      window.dispatchEvent(new Event('load'))
+
+      expect(Sidebar.getInstance('#first')).toBeInstanceOf(Sidebar)
+      expect(Sidebar.getInstance('#second')).toBeInstanceOf(Sidebar)
+    })
+
+    it('should open the targeted sidebar modally on mobile and return the focus to the trigger', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#sidebar">Open</button>',
+        `<dialog class="sidebar" id="sidebar" style="${MOBILE}"><button type="button">Close</button></dialog>`
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('[data-coreui-toggle="sidebar"]')
+      const shown = eventWithin(sidebarEl, 'shown.coreui.sidebar')
+
+      document.activeElement?.blur()
+      trigger.click()
+
+      expect(await shown).toBeTrue()
+      expect(sidebarEl.matches(':modal')).toBeTrue()
+      expect(sidebarEl.contains(document.activeElement)).toBeTrue()
+
+      await Sidebar.getInstance(sidebarEl).hide()
+
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('should toggle the hide class of the targeted sidebar on desktop', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#sidebar">Toggle</button>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('[data-coreui-toggle="sidebar"]')
+      const hidden = eventWithin(sidebarEl, 'hidden.coreui.sidebar')
+
+      trigger.click()
+
+      expect(await hidden).toBeTrue()
+      expect(sidebarEl.classList.contains('hide')).toBeTrue()
+      expect(sidebarEl.open).toBeFalse()
+
+      const shown = eventWithin(sidebarEl, 'shown.coreui.sidebar')
+
+      trigger.click()
+
+      expect(await shown).toBeTrue()
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+    })
+
+    it('should prevent the default of a link trigger', () => {
+      fixtureEl.innerHTML = [
+        '<a href="#sidebar" data-coreui-toggle="sidebar">Toggle</a>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const trigger = fixtureEl.querySelector('a')
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+
+      trigger.dispatchEvent(event)
+
+      expect(event.defaultPrevented).toBeTrue()
+    })
+
+    it('should ignore a disabled trigger', () => {
+      fixtureEl.innerHTML = [
+        '<a href="#sidebar" class="disabled" data-coreui-toggle="sidebar">Toggle</a>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const spyToggle = spyOn(Sidebar.prototype, 'toggle')
+
+      fixtureEl.querySelector('a').click()
+
+      expect(spyToggle).not.toHaveBeenCalled()
+    })
+
+    it('should toggle from a click on an element inside the trigger', () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#sidebar"><span>Toggle</span></button>',
+        '<dialog class="sidebar" id="sidebar"></dialog>'
+      ].join('')
+      const trigger = fixtureEl.querySelector('button')
+      const spyToggle = spyOn(Sidebar.prototype, 'toggle')
+
+      fixtureEl.querySelector('span').click()
+
+      expect(spyToggle).toHaveBeenCalledWith(trigger)
+    })
+
+    it('should ignore a trigger without a target', () => {
+      fixtureEl.innerHTML = '<button type="button" data-coreui-toggle="sidebar" data-coreui-target="#missing">Toggle</button>'
+      const spyToggle = spyOn(Sidebar.prototype, 'toggle')
+
+      fixtureEl.querySelector('button').click()
+
+      expect(spyToggle).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('edge cases', () => {
+    const settle = () => new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
+
+    it('should not collapse a docked sidebar on Escape', async () => {
+      fixtureEl.innerHTML = '<dialog class="sidebar" style="display: block"><a class="nav-link" href="#">Link</a></dialog>'
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      // eslint-disable-next-line no-new
+      new Sidebar(sidebarEl)
+      const events = recordEvents(sidebarEl)
+      const link = sidebarEl.querySelector('.nav-link')
+
+      link.focus()
+      expect(document.activeElement).toBe(link)
+      await userEvent.keyboard('{Escape}')
+      await settle()
+
+      expect(sidebarEl.classList.contains('hide')).toBeFalse()
+      expect(events).toEqual([])
+    })
+
+    it('should close an open overlaid sidebar when the viewport becomes mobile and return focus to the opener', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" id="trigger">Open</button>',
+        '<dialog class="sidebar sidebar-overlaid" style="display: block"><a class="nav-link" href="#">Link</a></dialog>'
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('#trigger')
+      const sidebar = new Sidebar(sidebarEl)
+
+      trigger.focus()
+      await sidebar.show(trigger)
+      sidebarEl.querySelector('.nav-link').focus()
+
+      sidebarEl.style.setProperty('--cui-is-mobile', 'true')
+      window.dispatchEvent(new Event('resize'))
+      await settle()
+
+      expect(sidebarEl.open).toBeFalse()
+      expect(isScrollLocked()).toBeFalse()
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('should return focus to the opener when the widened sidebar stays hidden in the layout', async () => {
+      fixtureEl.innerHTML = [
+        '<button type="button" id="trigger">Open</button>',
+        `<dialog class="sidebar hide" style="${MOBILE}; display: block"><a class="nav-link" href="#">Link</a></dialog>`
+      ].join('')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const trigger = fixtureEl.querySelector('#trigger')
+      const sidebar = new Sidebar(sidebarEl)
+
+      trigger.focus()
+      await sidebar.show(trigger)
+      sidebarEl.querySelector('.nav-link').focus()
+
+      sidebarEl.style.removeProperty('--cui-is-mobile')
+      window.dispatchEvent(new Event('resize'))
+      await settle()
+
+      expect(sidebarEl.open).toBeFalse()
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('should keep animating later closes when a page prevents the threshold close', async () => {
+      fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}"></dialog>`
       const sidebarEl = fixtureEl.querySelector('.sidebar')
       const sidebar = new Sidebar(sidebarEl)
 
-      sidebar.show()
-
-      expect(document.documentElement.style.overflow).toBe('hidden')
+      await sidebar.show()
+      const prevent = event => event.preventDefault()
+      sidebarEl.addEventListener('hide.coreui.sidebar', prevent)
 
       sidebarEl.style.removeProperty('--cui-is-mobile')
-      await sidebar.hide()
+      window.dispatchEvent(new Event('resize'))
 
-      expect(document.documentElement.style.overflow).toBe('')
-      sidebar.dispose()
+      expect(sidebarEl.open).toBeTrue()
+      expect(sidebar._isAnimated()).toBeTrue()
+
+      sidebarEl.removeEventListener('hide.coreui.sidebar', prevent)
     })
 
-    it('should restore page scroll when disposed after the viewport stopped being mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar" style="--cui-is-mobile: true; position: fixed; top: 0; left: 0; width: 10px; height: 10px"></div>'
-      const sidebarEl = fixtureEl.querySelector('.sidebar')
-      const sidebar = new Sidebar(sidebarEl)
+    for (const [name, html, init] of [
+      ['a disabled link', '<a class="nav-link disabled" href="#">Link</a>', {}],
+      ['a link opened in a new tab', '<a class="nav-link" href="#">Link</a>', { ctrlKey: true }],
+      ['a middle click', '<a class="nav-link" href="#">Link</a>', { button: 1 }]
+    ]) {
+      it(`should stay open on ${name}`, async () => {
+        fixtureEl.innerHTML = `<dialog class="sidebar" style="${MOBILE}">${html}</dialog>`
+        const sidebarEl = fixtureEl.querySelector('.sidebar')
+        const sidebar = new Sidebar(sidebarEl)
+        await sidebar.show()
+        const events = recordEvents(sidebarEl)
 
-      sidebar.show()
-      sidebarEl.style.removeProperty('--cui-is-mobile')
-      sidebar.dispose()
+        sidebarEl.querySelector('.nav-link').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init }))
 
-      expect(document.documentElement.style.overflow).toBe('')
-    })
+        expect(events).toEqual([])
+        expect(sidebarEl.open).toBeTrue()
+      })
+    }
 
-    it('should drop the backdrop and restore page scroll when disposed while shown on mobile', () => {
-      fixtureEl.innerHTML = '<div class="sidebar" style="--cui-is-mobile: true; position: fixed; top: 0; left: 0; width: 10px; height: 10px"></div>'
-      const sidebar = new Sidebar(fixtureEl.querySelector('.sidebar'))
+    it('should resolve a reference to a replaced legacy sidebar to the same instance', () => {
+      spyOn(console, 'warn')
+      fixtureEl.innerHTML = '<div class="sidebar" id="legacy"></div>'
+      const legacyEl = fixtureEl.querySelector('#legacy')
+      const sidebar = new Sidebar(legacyEl)
 
-      sidebar.show()
-
-      expect(document.querySelector('.sidebar-backdrop')).not.toBeNull()
-      expect(document.documentElement.style.overflow).toBe('hidden')
-
-      sidebar.dispose()
-
-      expect(document.querySelector('.sidebar-backdrop')).toBeNull()
-      expect(document.documentElement.style.overflow).toBe('')
+      expect(Sidebar.getInstance(legacyEl)).toBe(sidebar)
+      expect(Sidebar.getOrCreateInstance(legacyEl)).toBe(sidebar)
+      expect(console.warn).toHaveBeenCalledTimes(1)
     })
   })
 })

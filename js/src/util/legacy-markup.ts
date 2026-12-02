@@ -8,7 +8,7 @@
 import { getElement } from './index.js'
 
 /**
- * Transitional v5 → v6 markup upgrade for Modal and Offcanvas, removed in v7.
+ * Transitional v5 → v6 markup upgrade for Modal, Offcanvas and Sidebar, removed in v7.
  *
  * v5 shipped both components as <div> structures; v6 renders them on the
  * native <dialog> element. When a component is instantiated on legacy markup,
@@ -19,10 +19,14 @@ import { getElement } from './index.js'
  * bubbling `*.coreui.*` events still reach listeners bound to it, and
  * constructing a component with the old reference resolves to the inner
  * <dialog>. Only selectors targeting the removed wrapper layers
- * (`.modal-dialog`, `.modal-content`) cannot be preserved.
+ * (`.modal-dialog`, `.modal-content`) cannot be preserved. A Sidebar is
+ * replaced instead, with its inline style: the page lays out its siblings
+ * from it (`.sidebar ~ *`), which a shell would break.
  */
 
 const ATTRIBUTE_SHELL = 'data-coreui-legacy-shell'
+
+const replaced = new WeakMap<Element, HTMLDialogElement>()
 
 // Dropped during migration: the native <dialog> provides the semantics, and
 // the stateful classes are replaced by the [open] attribute.
@@ -54,9 +58,10 @@ const migrateClasses = (dialog: HTMLDialogElement, element: Element): void => {
 
 const migrate = (element: HTMLElement, name: string): HTMLDialogElement => {
   const dialog = document.createElement('dialog')
+  const focused = element.contains(document.activeElement) ? document.activeElement as HTMLElement : null
 
   for (const attribute of element.attributes) {
-    if (!SKIPPED_ATTRIBUTES.has(attribute.name)) {
+    if (!SKIPPED_ATTRIBUTES.has(attribute.name) || (name === 'sidebar' && attribute.name === 'style')) {
       dialog.setAttribute(attribute.name, attribute.value)
     }
   }
@@ -85,13 +90,20 @@ const migrate = (element: HTMLElement, name: string): HTMLDialogElement => {
     dialog.append(...element.childNodes)
   }
 
-  while (element.attributes.length > 0) {
-    element.removeAttribute(element.attributes[0].name)
+  if (name === 'sidebar') {
+    element.replaceWith(dialog)
+    replaced.set(element, dialog)
+  } else {
+    while (element.attributes.length > 0) {
+      element.removeAttribute(element.attributes[0].name)
+    }
+
+    element.setAttribute(ATTRIBUTE_SHELL, name)
+    element.style.display = 'contents'
+    element.replaceChildren(dialog)
   }
 
-  element.setAttribute(ATTRIBUTE_SHELL, name)
-  element.style.display = 'contents'
-  element.replaceChildren(dialog)
+  focused?.focus({ preventScroll: true })
 
   // eslint-disable-next-line no-console
   console.warn(
@@ -107,6 +119,10 @@ const migrate = (element: HTMLElement, name: string): HTMLDialogElement => {
 /**
  * Unwraps a previously migrated shell without touching anything else — safe
  * for lookups (getInstance) that must not mutate the DOM.
+ *
+ * @param element - The element, or a selector for it, a consumer passed in.
+ * @param name - The component name the shell was built for (`modal`, `offcanvas`).
+ * @returns The <dialog> inside the shell, otherwise the resolved element.
  */
 const unwrapLegacyShell = (element: string | Element | null | undefined, name: string): Element | null => {
   const resolved = getElement(element)
@@ -115,19 +131,28 @@ const unwrapLegacyShell = (element: string | Element | null | undefined, name: s
     return resolved.querySelector('dialog')
   }
 
-  return resolved
+  return (resolved && replaced.get(resolved)) ?? resolved
 }
 
 /**
  * Resolves the element a dialog-based component should mount on. Returns the
  * element untouched when it is already a <dialog>; unwraps a previously
  * migrated shell; rebuilds legacy v5 markup.
+ *
+ * @param element - The element, or a selector for it, the component was created with.
+ * @param name - The component name (`modal`, `offcanvas`, `sidebar`).
+ * @returns The <dialog> to mount on, or the resolved element when it is not legacy markup.
  */
 const resolveDialogElement = (element: string | Element | null | undefined, name: string): Element | null => {
   const resolved = getElement(element)
 
   if (!resolved || resolved instanceof HTMLDialogElement) {
     return resolved
+  }
+
+  const migrated = replaced.get(resolved)
+  if (migrated) {
+    return migrated
   }
 
   if (resolved.getAttribute(ATTRIBUTE_SHELL) === name) {

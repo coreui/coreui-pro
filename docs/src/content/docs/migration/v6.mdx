@@ -232,7 +232,7 @@ The `util` modules are internal, but the package exports every file under `js/di
 
 Modal, Dialog, Offcanvas, Drawer and the Sidebar on mobile lock the page through one helper, `js/dist/util/scroll-lock.js`. It sets `overflow: hidden` on the root element, adds the `dialog-open` class to it, and gives the width of the scrollbar that disappears to padding on the root and to a margin on full-width `.fixed-top`, `.fixed-bottom` and `.is-fixed` elements. Add `.is-fixed` to a full-width fixed element of your own to have it compensated too. The stylesheet no longer has a `:root.dialog-open` rule or `scrollbar-gutter: stable`, so the lock does not depend on which stylesheets the page loads.
 
-`js/dist/util/scrollbar.js`, which locked `<body>` for the mobile Sidebar, is removed, and a deep import of it no longer resolves. In the per-file UMD builds, `js/dist/util/scroll-lock.js` registers as `ScrollLock`; load it after `js/dist/dom/selector-engine.js` and before `js/dist/dialog-base.js` and `js/dist/sidebar.js`.
+`js/dist/util/scrollbar.js`, which locked `<body>` for the mobile Sidebar, and `js/dist/util/backdrop.js`, which drew its backdrop element, are removed, and a deep import of either no longer resolves. In the per-file UMD builds, `js/dist/util/scroll-lock.js` registers as `ScrollLock`; load it after `js/dist/dom/selector-engine.js` and before `js/dist/dialog-base.js` and `js/dist/sidebar.js`. `js/dist/sidebar.js` now requires `js/dist/dialog-base.js` (`DialogBase`) and `js/dist/util/legacy-markup.js` (`LegacyMarkup`); load both before it.
 
 The root carries `dialog-open` while a modal dialog or the mobile Sidebar is open, so a page rule on `:root.dialog-open` now also applies while the Sidebar is open. Adding the class yourself no longer locks the page.
 
@@ -1515,7 +1515,7 @@ check, radio, carousel and toggler icons already work:
   the page color at 25%), and `.backdrop-scrim`, `.backdrop-translucent` and
   `.backdrop-none` swap them from the markup. `.dialog-no-backdrop` and
   `.drawer-no-backdrop` keep working. The sidebar's backdrop tokens are
-  `--cui-sidebar-backdrop-zindex/-bg/-opacity` now (were unprefixed
+  `--cui-sidebar-backdrop-bg/-blur` now (were unprefixed
   `--cui-backdrop-*`, which the new root tokens would have shadowed).
 
 - **New components: Dialog and Drawer** — the native-`<dialog>` popup and
@@ -3004,12 +3004,55 @@ field behind that kept submitting.
   styles beyond the sidebar's own padding. `.sidebar-self-hiding-*` had already
   gone in v6 — a sidebar that hides itself below a breakpoint is `hide()` from
   a resize handler, or the mobile mode the sidebar takes below `lg` on its own.
-- **The mobile backdrop reads the shared backdrop tokens.** `.sidebar-backdrop`
-  mixes `--cui-backdrop-color` at `--cui-backdrop-opacity` and blurs by
-  `--cui-backdrop-blur`, like the dialog and the drawer; `--cui-sidebar-backdrop-bg`
-  carries the mix and `--cui-sidebar-backdrop-blur` the blur, and
-  `--cui-sidebar-backdrop-opacity` (`.5`, the old fade target) is gone. The
-  `.backdrop-*` helpers work on the sidebar too.
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **The sidebar is a `<dialog class="sidebar">`.** Below `lg`, and for
+  `.sidebar-overlaid` at every width, `show()` opens it as a modal dialog:
+  focus moves inside, the page behind is inert and scroll-locked, Escape, a
+  click on the backdrop, the close button and a link in the navigation close
+  it, and focus returns to the control passed to `show()`. From `lg` up it
+  stays in the layout, shown or hidden with `.hide` as before, and gets
+  `role="presentation"` so screen readers announce its navigation rather than
+  a dialog. A `<nav class="sidebar">` loses its `navigation` landmark the same
+  way: the sidebar is a dialog below `lg` and `role="presentation"` from `lg`
+  up. Move the landmark and its `aria-label` to a
+  `<nav class="d-contents" aria-label="…">` around `.sidebar-nav`, and name
+  the dialog with `aria-label` on the `.sidebar`. A `<div class="sidebar">`
+  still works: the plugin replaces it with a `<dialog>` carrying its
+  attributes, classes and inline style, and warns in the console. A reference
+  to the old `<div>` still resolves to the sidebar through
+  `Sidebar.getInstance()` and `Sidebar.getOrCreateInstance()`, but the `<div>`
+  itself is no longer in the page: listeners bound to it no longer receive the
+  sidebar's events. Update the markup; the replacement is removed in v7.
+- **Crossing `lg` closes an open sidebar dialog.** When the viewport crosses
+  `lg` in either direction, an open sidebar dialog closes without its
+  animation, an open `.sidebar-overlaid` included, and fires
+  `hide.coreui.sidebar` and `hidden.coreui.sidebar`, unless a listener
+  prevents `hide.coreui.sidebar`. The layout state `.hide` is never touched.
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **`.show` no longer opens the mobile sidebar.** The open state is the
+  dialog's `[open]`, set by `show()`; an `open` attribute in the markup would
+  open it without the modal behaviour, so a sidebar starts closed below `lg`.
+- **Open it from a button without writing JavaScript.** `data-coreui-toggle="sidebar"`
+  with `data-coreui-target` or `href` toggles the sidebar it points to: the
+  modal dialog below `lg`, the layout state from `lg` up. It replaces an
+  `onclick` that called `toggle()` on the instance.
+- **Add a close button.** With the page inert, `data-coreui-close="sidebar"` in
+  `.sidebar-header` is how a screen reader user leaves the mobile sidebar. Hide
+  the narrow and unfoldable toggles below `lg` and give them an `aria-label`.
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **The mobile backdrop is the dialog's `::backdrop`.** The `.sidebar-backdrop`
+  element is gone. `--cui-sidebar-backdrop-bg` (a mix of `--cui-backdrop-color`
+  at `--cui-backdrop-opacity`) and `--cui-sidebar-backdrop-blur` sit on
+  `.sidebar` and paint `::backdrop`; `--cui-sidebar-backdrop-zindex`, the
+  `sidebar-backdrop` layer (`--cui-z-sidebar-backdrop`) and the
+  `.z-sidebar-backdrop` utility are removed, because the top layer stacks the
+  dialog above every `z-index`. From `lg` up an open `.sidebar-overlaid` has a
+  transparent backdrop; below `lg` it is dimmed like the mobile sidebar.
+- **A closed or hidden sidebar leaves the tab order.** A closed dialog and a
+  sidebar hidden with `.hide` are `visibility: hidden`, so their links no
+  longer take focus off-screen. `.hide` keeps the sidebar visible for its
+  `.15s` slide; a longer slide set through `--cui-sidebar-transition` needs a
+  matching `visibility` transition on `.sidebar.hide`.
 - **`.sidebar-narrow` gets its bottom padding back.** It read
   `--cui-sidebar-toggler-height` from a token declared on the toggler, a
   descendant, so the padding silently fell to 0; the token is declared on
