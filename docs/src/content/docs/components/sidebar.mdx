@@ -764,6 +764,18 @@ Sidebars use local CSS variables on `.sidebar` (the mobile backdrop reads them o
 
 <ScssDocs file="scss/sidebar/_sidebar.scss" capture="sidebar-backdrop-tokens" />
 
+#### Space for the content
+
+From the `lg` breakpoint up, a shown sidebar sets `--cui-sidebar-occupy-start` (or `--cui-sidebar-occupy-end` with `.sidebar-end`) on the elements that follow it in the markup, to the width it takes. The library does not read these variables; your layout does. A sidebar in a flex row already takes its own width, so read them only next to a sidebar that leaves the flow, with `.sidebar-fixed` or `.sidebar-narrow-unfoldable`:
+
+```css
+.wrapper {
+  padding-inline: var(--cui-sidebar-occupy-start, 0) var(--cui-sidebar-occupy-end, 0);
+}
+```
+
+The value comes from the sidebar's settings: `16rem` by default, `4rem` when narrow or unfoldable, and the `$sidebar-widths` map for `.sidebar-sm`, `.sidebar-lg` and `.sidebar-xl`. A hidden or overlaid sidebar sets nothing. The value is fixed when the stylesheet is built, because the sidebar's own `--cui-sidebar-width` does not reach its siblings. If you change `--cui-sidebar-width` at runtime, set the matching occupy variable on the content as well, or add the width to `$sidebar-widths` whose class sets both.
+
 ### Sass variables
 
 <DeprecatedIn version="6.0.0" />
