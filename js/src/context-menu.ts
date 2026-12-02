@@ -115,8 +115,8 @@ class ContextMenu extends Menu {
     if (!this._isShown()) {
       const root = this._element.getRootNode() as Document | ShadowRoot
       const active = root.activeElement
-      this._openedFrom = fromKeyboard && this._element.contains(active) ? [deepActiveElement(root), active].filter(element => element instanceof HTMLElement) : []
-      this._point = point ?? (this._openedFrom[0] ? getVisibleCenter(this._openedFrom[0]) ?? getVisibleCenter(this._element) : null)
+      this._openedFrom = this._element.contains(active) ? [deepActiveElement(root), active].filter(element => element instanceof HTMLElement) : []
+      this._point = point ?? (fromKeyboard && this._openedFrom[0] ? getVisibleCenter(this._openedFrom[0]) ?? getVisibleCenter(this._element) : null)
     }
 
     this._openedBy = fromKeyboard ? 'key' : 'pointer'
@@ -274,6 +274,7 @@ class ContextMenu extends Menu {
 
     const instance = ContextMenu.getOrCreateInstance(toggle)
     if (instance._isShown()) {
+      instance._openedFrom = []
       instance.hide()
     }
 
