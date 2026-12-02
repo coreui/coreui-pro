@@ -1,7 +1,5 @@
 @use "transition" as *;
 
-// The full-viewport scrim behind an overlay. Used by the sidebar; exported for
-// anything else that needs the same surface.
 @mixin overlay-backdrop($zindex, $backdrop-bg, $backdrop-opacity, $backdrop-blur: null) {
   position: fixed;
   inset: 0;

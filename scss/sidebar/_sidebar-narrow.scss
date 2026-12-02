@@ -42,7 +42,6 @@ $sidebar-narrow-unfoldable-tokens: defaults(
       flex: 0 0 var(--#{$prefix}sidebar-narrow-width);
       width: var(--#{$prefix}sidebar-narrow-width);
       padding-bottom: var(--#{$prefix}sidebar-toggler-height);
-      overflow: visible;
 
       .sidebar-header {
         justify-content: center;
