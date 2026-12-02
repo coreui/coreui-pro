@@ -1,7 +1,8 @@
 import {
-  containsFocus, deepActiveElement, focusDialog, focusFirstUsable, focusIfUsable, focusWithTemporaryTabindex, holdsFocusOrNone,
-  rootActiveElement
+  containsFocus, deepActiveElement, focusableChildren, focusDialog, focusFirstUsable, focusIfUsable, focusWithTemporaryTabindex,
+  holdsFocusOrNone, isDisabled, isVisible, rootActiveElement
 } from '../../../src/util/focus.js'
+import * as Util from '../../../src/util/index.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
 
 describe('Focus utilities', () => {
@@ -110,6 +111,26 @@ describe('Focus utilities', () => {
       shadow.querySelector('button').focus()
 
       expect(deepActiveElement(document)).toEqual(host)
+    })
+  })
+
+  describe('focusableChildren', () => {
+    it('should list the enabled, visible descendants a keyboard user reaches with Tab', () => {
+      fixtureEl.innerHTML = [
+        '<button id="first">first</button>',
+        '<button disabled>disabled</button>',
+        '<button style="display: none;">hidden</button>',
+        '<button tabindex="-1">skipped</button>',
+        '<video id="video" controls width="40" height="20"></video>',
+        '<div id="editable" contenteditable>lorem</div>'
+      ].join('')
+
+      expect(focusableChildren(fixtureEl).map(element => element.id)).toEqual(['first', 'video', 'editable'])
+    })
+
+    it('should give the same isDisabled and isVisible as the util index', () => {
+      expect(isDisabled).toBe(Util.isDisabled)
+      expect(isVisible).toBe(Util.isVisible)
     })
   })
 

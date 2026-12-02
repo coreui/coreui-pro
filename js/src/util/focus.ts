@@ -1,6 +1,8 @@
 import SelectorEngine from '../dom/selector-engine.js'
 import { isDisabled, isVisible } from './index.js'
 
+export { isDisabled, isVisible } from './index.js'
+
 /**
  * Returns the element holding the focus of the document or shadow root a node sits in. Inside a
  * shadow root that is the focused element there, where `document.activeElement` gives the host.
@@ -84,6 +86,17 @@ export const focusIfUsable = (element: HTMLElement | null | undefined, options?:
  */
 export const focusFirstUsable = (elements: (HTMLElement | null | undefined)[], options?: FocusOptions): HTMLElement | undefined =>
   elements.find((element): element is HTMLElement => focusIfUsable(element, options))
+
+/**
+ * Lists the focusable descendants of an element in document order: links with `href`, form
+ * controls, `audio` and `video` with controls, the first `summary` of a `details`, elements with a
+ * non-negative `tabindex` and `contenteditable` set to `""` or `"true"`, leaving out disabled and
+ * hidden ones. Frames are left out, so a focus trap or menu never sends the focus into one.
+ *
+ * @param element - The element to search in
+ * @returns The focusable descendants
+ */
+export const focusableChildren = (element: Element): HTMLElement[] => SelectorEngine.focusableChildren(element)
 
 /**
  * Moves the focus into an open dialog: to the element with `autofocus` inside it, else to the first
