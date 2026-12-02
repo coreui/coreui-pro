@@ -98,6 +98,7 @@ class Navigation extends BaseComponent {
       }
 
       element.classList.add(CLASS_NAME_ACTIVE)
+      element.setAttribute('aria-current', 'page')
 
       for (const group of this._getParentGroups(element)) {
         this._setExpanded(group, true, false)

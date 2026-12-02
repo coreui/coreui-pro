@@ -149,6 +149,35 @@ describe('Navigation', () => {
       }
     })
 
+    for (const activeLinksExact of [true, false]) {
+      it(`should give every active link aria-current when activeLinksExact is ${activeLinksExact}`, () => {
+        const originalUrl = window.location.href
+        window.history.replaceState({}, '', '/context/child?tab=2#section')
+
+        try {
+          const { origin } = window.location
+          fixtureEl.innerHTML = `
+            <nav data-coreui-navigation>
+              <a class="nav-link" href="${origin}/context">Section</a>
+              <a class="nav-link" href="${origin}/context/child">Page</a>
+              <a class="nav-link" href="${origin}/other">Other</a>
+            </nav>
+          `
+          const [sectionLink, pageLink, otherLink] = fixtureEl.querySelectorAll('a')
+
+          new Navigation(fixtureEl.querySelector('nav'), { activeLinksExact }) // eslint-disable-line no-new
+
+          expect(pageLink.classList.contains('active')).toBe(true)
+          expect(pageLink.getAttribute('aria-current')).toBe('page')
+          expect(sectionLink.classList.contains('active')).toBe(!activeLinksExact)
+          expect(sectionLink.getAttribute('aria-current')).toBe(activeLinksExact ? null : 'page')
+          expect(otherLink.hasAttribute('aria-current')).toBe(false)
+        } finally {
+          window.history.replaceState({}, '', originalUrl)
+        }
+      })
+    }
+
     it('should skip nav-group-toggle elements', () => {
       const currentUrl = window.location.href
       fixtureEl.innerHTML = `
@@ -162,6 +191,7 @@ describe('Navigation', () => {
       const navigation = new Navigation(navEl, { activeLinksExact: true }) // eslint-disable-line no-unused-vars
 
       expect(toggleLink.classList.contains('active')).toBe(false)
+      expect(toggleLink.hasAttribute('aria-current')).toBe(false)
     })
   })
 
