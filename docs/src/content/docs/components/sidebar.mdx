@@ -66,7 +66,7 @@ Below is a more complete sidebar example shown by default on desktop devices. It
       <ul class="sidebar-nav sidebar-nav-tree" data-coreui-navigation>
         <li class="nav-title">Nav Title</li>
         <li class="nav-item">
-          <a class="nav-link active" href="#">
+          <a class="nav-link active" href="#" aria-current="page">
             <i class="nav-icon cil-speedometer"></i> Nav item
           </a>
         </li>
@@ -323,7 +323,7 @@ The default width is `--cui-sidebar-width`. Add `.sidebar-sm`, `.sidebar-lg` or 
     <nav class="d-contents" aria-label="Main">
       <ul class="sidebar-nav" data-coreui-navigation>
         <li class="nav-item">
-          <a class="nav-link active" href="#">
+          <a class="nav-link active" href="#" aria-current="page">
             <i class="nav-icon cil-speedometer"></i> Dashboard
           </a>
         </li>
@@ -340,7 +340,7 @@ The default width is `--cui-sidebar-width`. Add `.sidebar-sm`, `.sidebar-lg` or 
 
 Use `.sidebar-nav` as the main navigation container inside a sidebar. It supports plain links, section titles, nested groups, tree navigation, and custom group indicators.
 
-Add `data-coreui-navigation` when you want CoreUI to handle expandable groups automatically. It marks the link matching the current address as active, opens every group that holds it, and closes the other groups as one is opened.
+Add `data-coreui-navigation` when you want CoreUI to handle expandable groups automatically. It marks the link matching the current address as active, opens every group that holds it, and closes the other groups as one is opened. The active link also gets `aria-current="page"`. Both are set once, when the navigation starts.
 
 ### Navigation options
 
@@ -558,7 +558,7 @@ A sidebar follows the page's color scheme. `.sidebar-dark` and `.sidebar-light` 
       <ul class="sidebar-nav">
         <li class="nav-title">Nav Title</li>
         <li class="nav-item">
-          <a class="nav-link active" href="#">
+          <a class="nav-link active" href="#" aria-current="page">
             <i class="nav-icon cil-speedometer"></i> Nav item
           </a>
         </li>
@@ -627,7 +627,7 @@ Add a [`.theme-{color}` class](/customize/components/#theme-variants) to the sid
       <ul class="sidebar-nav">
         <li class="nav-title">Nav Title</li>
         <li class="nav-item">
-          <a class="nav-link active" href="#">
+          <a class="nav-link active" href="#" aria-current="page">
             <i class="nav-icon cil-speedometer"></i> Nav item
           </a>
         </li>
@@ -740,6 +740,7 @@ mySidebar.addEventListener('hidden.coreui.sidebar', event => {
 - Below `lg` and for `.sidebar-overlaid` the sidebar is a modal dialog: focus moves to its first focusable element, Tab stays inside, the page behind is inert and Escape closes it. Keep a close button in `.sidebar-header`, and hide controls that do nothing on a phone, such as the narrow and unfoldable toggles, below `lg`, so focus lands on the close button.
 - Name the dialog with `aria-label` or `aria-labelledby` on the `.sidebar`, and the navigation with a `<nav class="d-contents" aria-label="…">` around `.sidebar-nav`. From `lg` up the sidebar is part of the page: it gets `role="presentation"` and its own name is set aside until it opens as a dialog again, so screen readers announce the navigation, not a dialog.
 - A navigation group toggle gets `aria-expanded`, kept in sync as the group opens and closes. Use a `<button>` or a link for the toggle so it takes focus.
+- With `data-coreui-navigation`, every link the plugin marks active gets `aria-current="page"` when the navigation starts, so screen readers announce it as the current page; with `activeLinksExact: false` that includes a link whose `href` is a prefix of the address. The plugin does not follow route changes in a single-page app, and a link you mark `.active` in the markup, as the examples on this page do, needs its own `aria-current="page"`.
 - A closed or hidden sidebar is `visibility: hidden`, so its links leave the tab order and screen readers skip it. A sidebar hidden with `.hide` stays visible for the `.15s` slide; if you lengthen the slide through `--cui-sidebar-transition`, give `.sidebar.hide` a `visibility` transition of the same length.
 
 ## Customizing
