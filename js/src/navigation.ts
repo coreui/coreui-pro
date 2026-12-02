@@ -25,7 +25,7 @@ const DATA_API_KEY = '.data-api'
 
 type NavigationConfig = {
   activeLinksExact: boolean
-  groupsAutoCollapse: boolean | string
+  groupsAutoCollapse: boolean
 }
 
 const Default: NavigationConfig = {
@@ -35,7 +35,7 @@ const Default: NavigationConfig = {
 
 const DefaultType = {
   activeLinksExact: 'boolean',
-  groupsAutoCollapse: '(string|boolean)'
+  groupsAutoCollapse: 'boolean'
 }
 
 const CLASS_NAME_ACTIVE = 'active'
@@ -155,7 +155,7 @@ class Navigation extends BaseComponent {
       return
     }
 
-    if (this._config.groupsAutoCollapse === true && group.parentElement) {
+    if (this._config.groupsAutoCollapse && group.parentElement) {
       for (const sibling of Array.from(group.parentElement.children) as HTMLElement[]) {
         if (sibling !== group && sibling.classList.contains(CLASS_NAME_NAV_GROUP) && sibling.classList.contains(CLASS_NAME_SHOW)) {
           this._setExpanded(sibling, false)

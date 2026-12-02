@@ -339,6 +339,12 @@ attributes for one job; the v4-era spelling was kept for compatibility and is
 now dropped. Use `data-coreui-navigation`, which v5 already documented as the
 one to write.
 
+**`groupsAutoCollapse` takes a boolean only.** v5 also accepted a string and
+treated it as `false`, so `data-coreui-groups-auto-collapse="False"` or `"off"`
+kept the groups open. v6 throws a `TypeError` for it, and neither that navigation
+nor any later one on the page starts. Write `"true"` or `"false"` in lowercase, which reach the option as
+booleans.
+
 #### Dialogs close while they open
 
 Modal, Offcanvas, Dialog and Drawer ignored <kbd>Escape</kbd>, a click on the backdrop, a dismiss

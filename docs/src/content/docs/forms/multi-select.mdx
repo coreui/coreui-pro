@@ -555,12 +555,12 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `allowList` | object | `DefaultAllowlist` | Object containing allowed tags and attributes for HTML sanitization when using custom templates. |
-| `ariaChipRemoveLabel` | string \| function | `'Remove'` | Names a chip's remove button with the selected option's text: a string has `{label}` replaced by it, or gets it appended when there is no `{label}` ("Remove Angular"); a function receives the text and returns the whole name. |
+| `ariaChipRemoveLabel` | string, function | `'Remove'` | Names a chip's remove button with the selected option's text: a string has `{label}` replaced by it, or gets it appended when there is no `{label}` ("Remove Angular"); a function receives the text and returns the whole name. |
 | `ariaCleanerLabel`| string | `Clear all selections` | A string that provides an accessible label for the cleaner button. This label is read by screen readers to describe the action associated with the button. |
 | `ariaPickerLabel` | string | `'Toggle options list'` | Accessible label of the picker button. |
-| `ariaRemovedAnnouncement` | string \| function | `'removed'` | Announced after a value is removed through its chip, <kbd>Backspace</kbd> or the cleaner. A string follows the removed labels (`Angular removed`); a function receives them and returns the whole message. A pick in the list is not announced, since the option says it is selected. |
+| `ariaRemovedAnnouncement` | string, function | `'removed'` | Announced after a value is removed through its chip, <kbd>Backspace</kbd> or the cleaner. A string follows the removed labels (`Angular removed`); a function receives them and returns the whole message. A pick in the list is not announced, since the option says it is selected. |
 | `ariaSearchLabel`| string | `Search` | Second part of the accessible name of the search input, after the name of the control (when `search` is enabled). |
-| `ariaTagDeleteLabel` | string \| null | `null` | Deprecated, use `ariaChipRemoveLabel`. While it is set, it takes precedence over `ariaChipRemoveLabel`. |
+| `ariaTagDeleteLabel` | string, null | `null` | Deprecated, use `ariaChipRemoveLabel`. While it is set, it takes precedence over `ariaChipRemoveLabel`. |
 | `cleaner`| boolean | `true` | Enables selection cleaner element. |
 | `clearSearchOnSelect`| boolean | `false` | Clear current search on selecting an item. |
 | `container` | string, element, false | `false` | Appends the dropdown to a specific element. Example: `container: 'body'`. Inside a modal dialog it goes into the dialog instead, because the rest of the page is inert. |

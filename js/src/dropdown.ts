@@ -14,7 +14,7 @@ import { type ReferenceElement } from '@floating-ui/dom'
 import EventHandler from './dom/event-handler.js'
 import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
-import Menu, { type MenuConfig } from './menu.js'
+import Menu, { type MenuConfig, type MenuSettings } from './menu.js'
 import {
   defineJQueryPlugin, isRTL, isVisible, jQueryDispatch
 } from './util/index.js'
@@ -48,7 +48,7 @@ const PLACEMENT_START = 'left-start'
 const PLACEMENT_TOPCENTER = 'top'
 const PLACEMENT_BOTTOMCENTER = 'bottom'
 
-type DropdownConfig = MenuConfig
+type DropdownConfig = MenuSettings
 
 const Default: DropdownConfig = {
   ...Menu.Default,
@@ -69,7 +69,7 @@ class Dropdown extends Menu {
   protected declare _inNavbar: boolean
 
   constructor(element?: string | Element | null, config?: Partial<DropdownConfig> | null) {
-    super(element, config)
+    super(element, config as Partial<MenuConfig>)
 
     this._inNavbar = this._detectNavbar()
   }
@@ -95,7 +95,7 @@ class Dropdown extends Menu {
     return '.dropdown-menu .dropdown-item:not(.disabled):not(:disabled)'
   }
 
-  static override get Default(): MenuConfig {
+  static override get Default(): DropdownConfig {
     return Default
   }
 

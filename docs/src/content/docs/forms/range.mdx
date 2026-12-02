@@ -160,7 +160,7 @@ Options can be passed using data attributes or JavaScript. To do this, append an
 | `sanitizeFn` | null, function | `null` | Replaces the built-in sanitizer. |
 | `ticks` | array, boolean, string | `false` | Tick marks in addition to a linked datalist: numbers are ticks without a label at that value, objects set `value`, `label`, `class` and `style`, and strings (or objects without `value`) are labels placed by their position in the array, from `min` to `max`. |
 | `tooltipClass` | string | `''` | Classes added to the tooltip. |
-| `tooltips` | boolean, `'always'` | `false` | Shows a tooltip with the current value: `true` on hover, drag and focus, `'always'` at all times. |
+| `tooltips` | boolean, `'always'`, null | `false` | Shows a tooltip with the current value: `true` on hover, drag and focus, `'always'` at all times. `null`, which a bare `data-coreui-tooltips` attribute gives, counts as `true`. |
 | `tooltipsFormat` | function, null | `null` | `(value) => string` that formats the tooltip; HTML is sanitized, and the text becomes the input's `aria-valuetext`. |
 | `track` | boolean, `'fill'` | `'fill'` | `false` leaves the track without the band. |
 

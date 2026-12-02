@@ -210,7 +210,7 @@ Note that for security reasons the `sanitize`, `sanitizeFn`, and `allowList` opt
 | `required` | boolean | `false` | Makes every radio required, so the form is not submitted while no star is picked, and sets `aria-required` on the rating. A read-only rating is never required. |
 | `sanitize` | boolean | `true` |  Enable or disable the sanitization. If activated `activeIcon`, and `icon` options will be sanitized. |
 | `sanitizeFn` | null, function | `null` |  Here you can supply your own sanitize function. This can be useful if you prefer to use a dedicated library to perform sanitization. |
-| `size` | `'sm'`, `'lg'` | `null` | Size the component small or large. |
+| `size` | `'sm'`, `'lg'`, null | `null` | Size the component small or large. `null` keeps the default size. |
 | `tooltips` | array, boolean, object, string | `false` | Enable tooltips with default values or set specific labels for each icon, as an array or a comma-separated string. A read-only rating shows none. |
 | `validationState` | string, null | `null` | The validation state, rendered as the `is-{state}` class on the rating; `'invalid'` also sets `aria-invalid`, and does not block the submit. Any custom state declared in the `$validation-states` Sass map is accepted. See [Validation](#validation). |
 | `value` | number, null | `null` | The default `value` of component: `null` or `0` for no rating, or the value of a star, such as `0.3` at a `precision` of `0.1`. Any other value throws a `TypeError` and leaves the element as it was; on the data API it also stops the ratings after it from initializing. |

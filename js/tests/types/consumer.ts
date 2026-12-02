@@ -211,6 +211,8 @@ const otherOptions = [
   new LoadingButton(element, { spinnerType: 'grow', timeout: 2000 }),
   new MultiSelect(element, { selectedLabel: (count, total) => `${count}/${total}`, selectionType: 'counter' }),
   new Navigation(element, { groupsAutoCollapse: false }),
+  // @ts-expect-error — groups collapse on a boolean only
+  new Navigation(element, { groupsAutoCollapse: 'yes' }),
   new Offcanvas(element, { backdrop: false }),
   new Rating(element, {
     activeIcon: { 1: '<b>1</b>' }, icon: { 1: '<i>1</i>' }, size: 'lg', value: 3
@@ -242,8 +244,10 @@ const otherOptions = [
   new Drawer(element, { scrolling: true }),
   // @ts-expect-error — not a dropdown option
   new Dropdown(element, { autoclose: false }),
-  // A dropdown leaves its placement to the markup with null; a context menu needs one.
+  // A dropdown leaves its placement to the markup with null; a menu and a context menu need one.
   new Dropdown(element, { placement: null }),
+  // @ts-expect-error — the menu checks placement as a string
+  new Menu(element, { placement: null }),
   // @ts-expect-error — the context menu checks placement as a string
   new ContextMenu(element, { placement: null }),
   // @ts-expect-error — a reference object has to measure itself

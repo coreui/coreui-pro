@@ -274,7 +274,7 @@ Options can be passed using data attributes or JavaScript. To do this, append an
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `backdrop` | boolean or the string `static` | `true` | Shows the native `::backdrop` while the drawer is open. Alternatively, specify `static` for a backdrop that doesn't close the drawer when clicked, or `false` to visually suppress it. A click counts only when it lands on the backdrop, outside the drawer's box: both the press and the release for a pointer, the click itself otherwise. Selecting text in the drawer and releasing the button over the backdrop, or clicking the drawer's border, does nothing. |
+| `backdrop` | boolean, `'static'` | `true` | Shows the native `::backdrop` while the drawer is open. Alternatively, specify `static` for a backdrop that doesn't close the drawer when clicked, or `false` to visually suppress it. A click counts only when it lands on the backdrop, outside the drawer's box: both the press and the release for a pointer, the click itself otherwise. Selecting text in the drawer and releasing the button over the backdrop, or clicking the drawer's border, does nothing. |
 | `keyboard` | boolean | `true` | Closes the drawer when the escape key is pressed. With `false`, no Escape closes it; one that clears a search field or closes a popover inside it does only that. Give such a dialog a visible close button, because keyboard and screen reader users lose Escape as a way out. |
 | `scroll` | boolean | `false` | Allows page scrolling while the drawer is open; with `backdrop: false` the drawer then opens non-modally, keeping the rest of the page interactive.
 

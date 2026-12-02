@@ -256,9 +256,9 @@ Please note that for security reasons, the `sanitize`, `sanitizeFn`, and `allowL
 | `tooltipClass` | string | `''` | Adds one or more classes to the tooltip — a `theme-{color}` class themes the tooltip without touching the slider. |
 | `tooltips` | boolean, `'always'` | `true` | Shows the current value of each handle: `true` on hover, drag and focus, `'always'` at all times, `false` never. |
 | `tooltipsFormat` | function, null | `null` | Provides a custom formatting function for tooltip values. |
-| `track` | boolean, 'fill' | `'fill'` | Controls the visual representation of the slider's track. When set to `'fill'`, the track is dynamically filled based on the slider's value(s). Setting it to `false` disables the filled track. |
+| `track` | boolean, `'fill'` | `'fill'` | Controls the visual representation of the slider's track. When set to `'fill'`, the track is dynamically filled based on the slider's value(s). Setting it to `false` disables the filled track. |
 | `validationState` | string, null | `null` | The validation state the page gives the slider: `'valid'`, `'invalid'` or a state added to `$validation-states`. See [Validation](#validation). |
-| `value` | array, number | `0` | Sets the initial value(s) of the slider. |
+| `value` | array, number, string | `0` | Sets the initial value(s) of the slider, also as a comma-separated string. |
 | `vertical` | boolean | `false` | Rotates the slider to a vertical orientation. |
 
 ### Methods
