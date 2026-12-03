@@ -22,6 +22,7 @@ import {
   getGrabOffset,
   getKeyValue,
   getNearestIndex,
+  getPile,
   getRatioAt,
   getStackOrder,
   getStepSize,
@@ -36,6 +37,7 @@ import {
   sanitizeValue,
   setInputValue,
   type RangeGrid,
+  type RangePile,
   type RangeTick,
   type RangeTickPoint
 } from './util/range.js'
@@ -53,11 +55,9 @@ const DATA_API_KEY = '.data-api'
 const EVENT_CHANGE = `change${EVENT_KEY}`
 const EVENT_INPUT = `input${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
-const EVENT_POINTERCANCEL = `pointercancel${EVENT_KEY}`
 const EVENT_POINTERDOWN = `pointerdown${EVENT_KEY}`
-const EVENT_POINTERMOVE = `pointermove${EVENT_KEY}`
-const EVENT_POINTERUP = `pointerup${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
+const EVENTS_PRESS = [`pointercancel${EVENT_KEY}`, `pointermove${EVENT_KEY}`, `pointerup${EVENT_KEY}`]
 
 const ATTRIBUTE_INVALID_FEEDBACK = 'data-coreui-invalid-feedback'
 const HOST_ATTRIBUTES = ['aria-label', 'aria-labelledby', ATTRIBUTE_INVALID_FEEDBACK]
@@ -105,9 +105,10 @@ type RangeSliderConfig = {
 type RangeSliderPress = {
   grab: { x: number, y: number }
   index: number
+  pile: RangePile
   pointerId: number
   rect: DOMRect
-  start: number
+  start: number[]
   thumb: number
 }
 
@@ -181,8 +182,7 @@ class RangeSlider extends BaseComponent {
   protected declare _onInput: (event: Event) => void
   protected declare _onKeydown: (event: Event) => void
   protected declare _onPointerDown: (event: Event) => void
-  protected declare _onPointerMove: (event: Event) => void
-  protected declare _onPointerUp: (event: Event) => void
+  protected declare _onPress: (event: Event) => void
 
   constructor(element?: string | Element | null, config?: Partial<RangeSliderConfig> | null) {
     super(element, config)
@@ -233,8 +233,7 @@ class RangeSlider extends BaseComponent {
 
     this._onKeydown = event => this._keydown(event as KeyboardEvent)
     this._onPointerDown = event => this._pointerDown(event as PointerEvent)
-    this._onPointerMove = event => this._pointerMove(event as PointerEvent)
-    this._onPointerUp = event => this._pointerUp(event as PointerEvent)
+    this._onPress = event => this._pressEvent(event as PointerEvent)
     this._build(this._config.value as number[])
     this._fieldsetWatch = watchFieldset(this._wrapper!, () => this._validation.update())
   }
@@ -284,7 +283,7 @@ class RangeSlider extends BaseComponent {
     this._setValues(values, false)
 
     if (this._press) {
-      this._press.start = this._values[this._press.index]
+      this._press.start = [...this._values]
     }
 
     this._setChangedValues()
@@ -529,6 +528,10 @@ class RangeSlider extends BaseComponent {
     return max > min ? (value - min) / (max - min) : 0
   }
 
+  _ratios(): number[] {
+    return this._values.map(value => this._ratio(value))
+  }
+
   _setValue(index: number, value: number): boolean {
     const grid = this._grid()
     const { max, min } = getThumbBounds(this._values, index, grid)
@@ -556,7 +559,7 @@ class RangeSlider extends BaseComponent {
     } = this._config
     const grid = this._grid()
     const stepSize = getStepSize(step, min, max)
-    const ratios = this._values.map(value => this._ratio(value))
+    const ratios = this._ratios()
 
     if (track && this._values.length > 0) {
       if (this._values.length > 1) {
@@ -654,7 +657,7 @@ class RangeSlider extends BaseComponent {
 
     if (held !== -1) {
       this._startPress(event, held, rect, thumb, getGrabOffset(event, rect, {
-        ratio: this._ratio(this._values[held]), rtl, size: thumb, vertical
+        ratio: this._ratios()[held], rtl, size: thumb, vertical
       }))
       return
     }
@@ -663,10 +666,7 @@ class RangeSlider extends BaseComponent {
 
     if (tick && this._ticks?.contains(tick)) {
       if (this._ticks.classList.contains(CLASS_NAME_TICKS_CLICKABLE)) {
-        const value = Number(tick.getAttribute('data-coreui-value'))
-        const index = this._nearestIndex(this._ratio(value))
-        this._startPress(event, index, rect, thumb, { x: 0, y: 0 })
-        this._move(index, value)
+        this._pressValue(event, Number(tick.getAttribute('data-coreui-value')), rect, thumb)
       }
 
       return
@@ -678,59 +678,89 @@ class RangeSlider extends BaseComponent {
       return
     }
 
-    const ratio = getRatioAt(event, rect, thumb, vertical, rtl)
-    const index = this._nearestIndex(ratio)
-    this._startPress(event, index, rect, thumb, { x: 0, y: 0 })
-    this._move(index, min + (ratio * (max - min)))
+    this._pressValue(event, min + (getRatioAt(event, rect, thumb, vertical, rtl) * (max - min)), rect, thumb)
   }
 
-  _nearestIndex(ratio: number): number {
-    return getNearestIndex(this._values.map(value => this._ratio(value)), ratio)
+  _pressValue(event: PointerEvent, value: number, rect: DOMRect, thumb: number): void {
+    const index = getNearestIndex(this._ratios(), this._ratio(value))
+    this._startPress(event, index, rect, thumb, { x: 0, y: 0 })
+    this._move(index, value)
   }
 
   _startPress(event: PointerEvent, index: number, rect: DOMRect, thumb: number, grab: RangeSliderPress['grab']): void {
+    const size = thumb / ((this._config.vertical ? rect.height : rect.width) - thumb)
+
     event.preventDefault()
     this._press = {
-      grab, index, pointerId: event.pointerId, rect, start: this._values[index], thumb
+      grab, index, pile: getPile(this._ratios(), index, size), pointerId: event.pointerId, rect, start: [...this._values], thumb
     }
-    EventHandler.on(document, EVENT_POINTERMOVE, this._onPointerMove)
-    EventHandler.on(document, EVENT_POINTERUP, this._onPointerUp)
-    EventHandler.on(document, EVENT_POINTERCANCEL, this._onPointerUp)
+
+    for (const type of EVENTS_PRESS) {
+      EventHandler.on(document, type, this._onPress)
+    }
+
     this._inputs[index].focus({ focusVisible: false, preventScroll: true })
   }
 
-  _pointerMove(event: PointerEvent): void {
-    if (!this._press || event.pointerId !== this._press.pointerId) {
+  _pressEvent(event: PointerEvent): void {
+    const press = this._press
+
+    if (!press || event.pointerId !== press.pointerId) {
       return
     }
 
+    if (event.type === 'pointermove') {
+      this._drag(press, event)
+      return
+    }
+
+    this._releasePress()
+
+    for (const [index, input] of this._inputs.entries()) {
+      if (this._values[index] !== press.start[index]) {
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+      }
+    }
+  }
+
+  _drag(press: RangeSliderPress, event: PointerEvent): void {
     const {
-      grab, index, rect, thumb
-    } = this._press
+      grab, pile, rect, thumb
+    } = press
     const { max, min, vertical } = this._config
     const point = { clientX: event.clientX - grab.x, clientY: event.clientY - grab.y }
     const ratio = getRatioAt(point, rect, thumb, vertical, isRTL(this._wrapper!))
-    this._move(index, min + (ratio * (max - min)))
-  }
+    const value = min + (ratio * (max - min))
 
-  _pointerUp(event: PointerEvent): void {
-    if (!this._press || event.pointerId !== this._press.pointerId) {
-      return
+    if (!this._move(press.index, value)) {
+      let next = press.index
+
+      if (value > this._values[pile.last]) {
+        next = pile.last
+      } else if (value < this._values[pile.first]) {
+        next = pile.first
+      }
+
+      if (next !== press.index && this._move(next, value)) {
+        press.index = next
+        this._inputs[next].focus({ focusVisible: false, preventScroll: true })
+      }
     }
 
-    const { index, start } = this._press
-    this._releasePress()
+    const isMoved = this._values[press.index] !== press.start[press.index]
 
-    if (this._values[index] !== start) {
-      this._inputs[index].dispatchEvent(new Event('change', { bubbles: true }))
+    if (isMoved && (press.index === pile.last ? ratio > pile.to : ratio < pile.from)) {
+      pile.first = press.index
+      pile.last = press.index
     }
   }
 
   _releasePress(): void {
     this._press = null
-    EventHandler.off(document, EVENT_POINTERMOVE, this._onPointerMove)
-    EventHandler.off(document, EVENT_POINTERUP, this._onPointerUp)
-    EventHandler.off(document, EVENT_POINTERCANCEL, this._onPointerUp)
+
+    for (const type of EVENTS_PRESS) {
+      EventHandler.off(document, type, this._onPress)
+    }
   }
 
   override _configAfterMerge(config: any): any {
