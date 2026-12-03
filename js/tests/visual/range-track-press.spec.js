@@ -7,7 +7,7 @@
  * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE)
  */
 
-import { userEvent } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 // eslint-disable-next-line import/no-unassigned-import
 import '../../../scss/coreui.scss'
 import RangeSlider from '../../src/range-slider.js'
@@ -202,6 +202,192 @@ describe('range track press', () => {
     expect(thumbs[1].matches(':hover, :active')).toBeFalse()
     expect(getComputedStyle(tooltips[1]).opacity).toEqual('1')
     expect(getComputedStyle(tooltips[0]).opacity).toEqual('0')
+  })
+
+  const firePointer = (target, type, { x, y }) => target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, button: 0, cancelable: true, clientX: x, clientY: y, pointerId: 3
+  }))
+
+  const dragHandle = ({ steps, value, index = null, ...options }) => {
+    const { width = '420px', ...mounted } = options
+    rangeSlider?.dispose()
+    container?.remove()
+    mount(mounted)
+    container.style.width = width
+    rangeSlider.setValue(value)
+    const element = container.querySelector('.form-range')
+    const inputs = [...element.querySelectorAll('.form-range-input')]
+    const thumbs = [...element.querySelectorAll('.form-range-thumb')]
+    const pressed = index === null ? thumbs.toSorted((one, other) => other.style.zIndex - one.style.zIndex)[0] : thumbs[index]
+    const start = centreOf(pressed)
+    const changes = []
+    const at = step => (options.vertical ? { x: start.x, y: start.y - step } : { x: start.x + step, y: start.y })
+    element.addEventListener('change', event => changes.push(inputs.indexOf(event.target)))
+
+    firePointer(pressed, 'pointerdown', start)
+    const seen = steps.map(step => {
+      firePointer(document, 'pointermove', at(step))
+      return inputs.map(input => Number(input.value))
+    })
+    firePointer(document, 'pointerup', at(steps.at(-1)))
+
+    return { changes, focused: inputs.indexOf(document.activeElement), seen }
+  }
+
+  for (const options of [{}, { dir: 'rtl' }, { vertical: true }]) {
+    for (const value of [63, 30]) {
+      for (const up of [true, false]) {
+        it(`moves the ${up ? 'upper' : 'lower'} of two handles at ${value} on a drag ${up ? 'up' : 'down'} the track (${JSON.stringify(options)})`, () => {
+          const way = (options.dir === 'rtl') === up ? -1 : 1
+          const { changes, focused, seen } = dragHandle({ ...options, steps: [way, way * 40], value: [value, value] })
+          const [low, high] = seen.at(-1)
+
+          expect([Math.sign(low - value), Math.sign(high - value)]).toEqual(up ? [0, 1] : [-1, 0])
+          expect([changes, focused]).toEqual(up ? [[1], 1] : [[0], 0])
+        })
+      }
+    }
+  }
+
+  it('moves the pressed handle first and passes a drag on only to a handle it lay on', () => {
+    expect(dragHandle({ index: 0, steps: [3], value: [61, 63] }).seen).toEqual([[62, 63]])
+    expect(dragHandle({ index: 0, steps: [40], value: [98, 100] }).seen).toEqual([[100, 100]])
+    expect(dragHandle({ index: 1, steps: [-40], value: [0, 2] }).seen).toEqual([[0, 0]])
+    expect(dragHandle({ index: 0, steps: [300, 310], value: [20, 63] }).seen).toEqual([[63, 63], [63, 63]])
+
+    const near = dragHandle({ index: 0, steps: [40, 41], value: [62, 63] })
+    expect(near.seen[0]).toEqual([63, 63])
+    expect(near.seen[1][1]).toBeGreaterThan(63)
+    expect(near.changes).toEqual([0, 1])
+  })
+
+  it('moves one handle alone through a slow drag there and back', () => {
+    const way = Array.from({ length: 60 }, (_, index) => index + 1)
+
+    for (const steps of [way, way.map(step => -step)]) {
+      const { seen } = dragHandle({ steps: [...steps, ...steps.toReversed(), 0], value: [63, 63] })
+      const still = steps[0] > 0 ? 0 : 1
+
+      expect(new Set(seen.map(values => values[still]))).toEqual(new Set([63]))
+      expect(new Set(seen.map(values => values[1 - still])).size).toBeGreaterThan(10)
+      expect(seen.at(-1)).toEqual([63, 63])
+    }
+  })
+
+  it('stops a handle that left the other one when the drag comes back to it', () => {
+    for (const way of [1, -1]) {
+      const { changes, seen } = dragHandle({ steps: [40 * way, 80 * way, -80 * way, -81 * way], value: [63, 63] })
+
+      expect(seen.slice(2)).toEqual([[63, 63], [63, 63]])
+      expect(changes).toEqual([])
+    }
+  })
+
+  it('moves the handle at the end of three overlapping ones and stops at one that lay clear', () => {
+    const up = dragHandle({ index: 1, steps: [40, 41], value: [50, 50, 50] }).seen.at(-1)
+    const down = dragHandle({ index: 1, steps: [-40, -41], value: [50, 50, 50] }).seen.at(-1)
+
+    expect([up[0], up[1], up[2] > 60]).toEqual([50, 50, true])
+    expect([down[0] < 40, down[1], down[2]]).toEqual([true, 50, 50])
+    expect(dragHandle({ index: 1, steps: [28, 60, 61], value: [50, 50, 60] }).seen.at(-1)).toEqual([50, 60, 60])
+    expect(dragHandle({
+      index: 0, steps: [400, 401], value: [20, 63], vertical: true
+    }).seen.at(-1)).toEqual([63, 63])
+  })
+
+  it('lets a drag start with a slip of a whole step on a wide track', () => {
+    const { seen } = dragHandle({ steps: [4, 2, -60], value: [63, 63], width: '760px' })
+
+    expect(seen[0]).toEqual([63, 64])
+    expect(seen.at(-1)[0]).toBeLessThan(56)
+    expect(seen.at(-1)[1]).toEqual(63)
+  })
+
+  it('lets a drag start with a slip that is shorter than a step on a very wide track', () => {
+    for (const way of [1, -1]) {
+      for (const value of [30, 63]) {
+        const { seen } = dragHandle({ steps: [5 * way, -150 * way], value: [value, value], width: '1300px' })
+
+        expect(seen[0]).toEqual([value, value])
+        expect(seen[1][way > 0 ? 0 : 1]).not.toEqual(value)
+        expect(seen[1][way > 0 ? 1 : 0]).toEqual(value)
+      }
+    }
+  })
+
+  it('puts the tooltip of the focused handle above the one under the pointer', async () => {
+    const { element, inputs, thumbs } = mount({ config: { tooltips: 'always' } })
+    rangeSlider.setValue([29, 30])
+    const layer = index => Number(getComputedStyle(element.querySelectorAll('.form-range-tooltip')[index]).zIndex)
+
+    await userEvent.hover(thumbs[1])
+    inputs[0].focus()
+
+    expect(thumbs[1].matches(':hover')).toBeTrue()
+    expect(layer(0)).toEqual(layer(1) + 1)
+  })
+
+  it('lets a drag start with a slip to the other side', () => {
+    const { seen } = dragHandle({ steps: [-2, -3, 40, 41], value: [63, 63] })
+
+    expect(seen.at(-1)[0]).toEqual(63)
+    expect(seen.at(-1)[1]).toBeGreaterThan(70)
+  })
+
+  it('leaves nearly overlapping handles where they are for a press that slides less than a step', () => {
+    for (const [index, step] of [[0, 1], [1, -1]]) {
+      expect(dragHandle({ index, steps: [step], value: [62, 63] })).toEqual({ changes: [], focused: index, seen: [[62, 63]] })
+    }
+  })
+
+  it('fires no change for a drag that puts the handles back', () => {
+    expect(dragHandle({ steps: [40, 0], value: [63, 63] })).toEqual({
+      changes: [], focused: 1, seen: [[63, expect.any(Number)], [63, 63]]
+    })
+  })
+
+  it('keeps following the handle a press beside two handles moved', () => {
+    const { element, inputs, thumbs } = mount()
+    rangeSlider.setValue([63, 63])
+    const { x, y } = centreOf(thumbs[0])
+    const changes = []
+    element.addEventListener('change', event => changes.push(event.target))
+
+    firePointer(element, 'pointerdown', { x: x + 5, y })
+    expect([Number(inputs[0].value), Number(inputs[1].value) > 63]).toEqual([63, true])
+    firePointer(document, 'pointermove', { x: x - 1, y })
+    firePointer(document, 'pointerup', { x: x - 1, y })
+
+    expect(inputs.map(input => input.value)).toEqual(['63', '63'])
+    expect(changes).toEqual([])
+  })
+
+  it('shows the tooltip and the pressed color on the handle that moves, not on the one under the press', async () => {
+    const { element, thumbs } = mount({ config: { tooltips: true } })
+    rangeSlider.setValue([63, 63])
+    const tooltips = [...element.querySelectorAll('.form-range-tooltip')]
+    for (const node of [...tooltips, ...thumbs]) {
+      node.style.transition = 'none'
+    }
+
+    const idle = getComputedStyle(thumbs[0]).backgroundColor
+    const { x, y } = centreOf(thumbs[0])
+    const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 }
+    await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: frame.left + x, y: frame.top + y })
+    await cdp().send('Input.dispatchMouseEvent', {
+      button: 'left', clickCount: 1, type: 'mousePressed', x: frame.left + x, y: frame.top + y
+    })
+    await cdp().send('Input.dispatchMouseEvent', {
+      button: 'left', buttons: 1, type: 'mouseMoved', x: frame.left + x + 60, y: frame.top + y
+    })
+
+    expect(thumbs[0].matches(':active')).toBeTrue()
+    expect(tooltips.map(tooltip => getComputedStyle(tooltip).opacity)).toEqual(['0', '1'])
+    expect(getComputedStyle(tooltips[1]).zIndex - getComputedStyle(tooltips[0]).zIndex).toEqual(1)
+    expect(thumbs.map(thumb => getComputedStyle(thumb).backgroundColor === idle)).toEqual([true, false])
+    await cdp().send('Input.dispatchMouseEvent', {
+      button: 'left', clickCount: 1, type: 'mouseReleased', x: frame.left + x + 60, y: frame.top + y
+    })
   })
 
   it('measures the press along the vertical track from the bottom', async () => {

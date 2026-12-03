@@ -10,6 +10,13 @@ export type RangeGrid = {
   step: number | 'any'
 }
 
+export type RangePile = {
+  first: number
+  from: number
+  last: number
+  to: number
+}
+
 export type RangeTick = number | string | { class?: string | string[], label?: string, style?: Record<string, string>, value?: number }
 
 export type RangeTickPoint = {
@@ -244,6 +251,26 @@ export const getNearestIndex = (ratios: number[], ratio: number): number => {
   const first = distances.indexOf(closest)
 
   return ratio < ratios[first] ? first : distances.lastIndexOf(closest)
+}
+
+/**
+ * Finds the thumbs that lie on the pressed one, too close to tell apart, and the spot they cover,
+ * so a drag that a neighbour stops can go on with the thumb at the end of them until it leaves.
+ *
+ * @param ratios - Where the thumbs sit, in order, each from `0` at `min` to `1` at `max`
+ * @param index - The pressed thumb
+ * @param size - The width of a thumb as a part of the way it travels
+ * @returns The first and the last of these thumbs, both `index` when it lies clear, and the ratios the spot runs `from` and `to`
+ */
+export const getPile = (ratios: number[], index: number, size: number): RangePile => {
+  const reach = size / 4
+  const isCovered = (ratio: number): boolean => Math.abs(ratio - ratios[index]) <= reach
+  const first = ratios.findIndex(isCovered)
+  const last = ratios.findLastIndex(isCovered)
+
+  return {
+    first, from: ratios[first] - reach, last, to: ratios[last] + reach
+  }
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   getInputBounds,
   getKeyValue,
   getNearestIndex,
+  getPile,
   getRatio,
   getRatioAt,
   getStackOrder,
@@ -310,6 +311,23 @@ describe('Range utilities', () => {
       expect([0.1, 0.3, 0.5, 0.9].map(ratio => getNearestIndex([0.2, 0.6], ratio))).toEqual([0, 0, 1, 1])
       expect([0.45, 0.55].map(ratio => getNearestIndex([0.2, 0.5, 0.5, 0.8], ratio))).toEqual([1, 2])
       expect(getNearestIndex([], 0.5)).toEqual(-1)
+    })
+  })
+
+  describe('getPile', () => {
+    it('finds the thumbs within a quarter of a thumb of the pressed one and the spot they cover', () => {
+      expect(getPile([0.2, 0.5, 0.5, 0.505, 0.52], 1, 0.04)).toEqual({
+        first: 1, from: 0.49, last: 3, to: 0.515
+      })
+      expect(getPile([0.2, 0.5], 1, 0.04)).toEqual({
+        first: 1, from: 0.49, last: 1, to: 0.51
+      })
+    })
+
+    it('finds thumbs at the same place when a thumb has no width', () => {
+      expect(getPile([0.5, 0.5, 0.6], 0, 0)).toEqual({
+        first: 0, from: 0.5, last: 1, to: 0.5
+      })
     })
   })
 

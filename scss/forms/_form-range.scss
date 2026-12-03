@@ -52,7 +52,7 @@ $form-range-tokens: defaults(
 // stylelint-enable custom-property-no-missing-var-function, scss/dollar-variable-default
 
 // scss-docs-start form-range-mixins
-@mixin form-range-thumb() {
+@mixin form-range-thumb($active: "&:active") {
   inline-size: var(--#{$prefix}range-thumb-width);
   block-size: var(--#{$prefix}range-thumb-height);
   appearance: none;
@@ -66,7 +66,7 @@ $form-range-tokens: defaults(
     var(--#{$prefix}range-thumb-transition-timing)
   );
 
-  &:active {
+  #{$active} {
     @include gradient-bg(var(--#{$prefix}theme-bg-muted, var(--#{$prefix}range-thumb-active-bg)));
   }
 }
@@ -294,7 +294,11 @@ $form-range-tokens: defaults(
 // Same layer as `.tooltip { opacity: 0 }`, which would otherwise win over `forms` regardless of specificity.
 @layer components {
   .form-range-input:is(:hover, :active, :focus-visible) + .form-range-tooltip,
-  .form-range-thumb:is(:hover, :active, :has(> :focus)) + .form-range-tooltip {
+  .form-range-thumb:is(:hover, :has(> :focus)) + .form-range-tooltip {
     opacity: 1;
+  }
+
+  .form-range-thumb:has(> :focus) + .form-range-tooltip {
+    z-index: calc(var(--#{$prefix}tooltip-zindex) + 1);
   }
 }

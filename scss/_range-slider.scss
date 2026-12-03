@@ -113,7 +113,7 @@ $form-range-vertical-tokens: defaults(
     grid-area: 1 / 1;
     align-self: center;
     justify-self: start;
-    @include form-range.form-range-thumb();
+    @include form-range.form-range-thumb(":active > &:has(> :focus)");
 
     @include forced-colors() {
       --#{$prefix}theme-bg: var(--#{$prefix}range-thumb-bg);
