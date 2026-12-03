@@ -1,6 +1,5 @@
 import { userEvent } from 'vitest/browser'
 import { onTestFinished, vi } from 'vitest'
-import Calendar from '../../src/calendar.js'
 import DateInput from '../../src/date-input.js'
 import DatePicker from '../../src/date-picker.js'
 import Dialog from '../../src/dialog.js'
@@ -376,50 +375,79 @@ describe('DatePicker', () => {
       expect(popupMessages()).toEqual(['September 2026'])
     })
 
-    it('should leave a date picked in a panel that closes to the name of the toggle', () => {
-      const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
-      const toggle = fixtureEl.querySelector('[data-coreui-picker-toggle], .date-picker-indicator, [aria-haspopup]')
-
-      toggle.focus()
-      picker.show()
+    const pickedMessages = (picker, date) => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
       const added = []
       const collect = records => {
         for (const record of records) {
-          added.push(...[...record.addedNodes].filter(node => node.parentElement?.matches('[aria-live]')).map(node => node.textContent))
+          added.push(...[...record.addedNodes].filter(node => node.parentElement?.matches('[aria-live]') && !node.closest('[inert]')).map(node => node.textContent))
         }
       }
 
       const observer = new MutationObserver(collect)
       observer.observe(document.body, { childList: true, subtree: true })
-      document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 14).toDateString()}"]`).click()
+      picker.show()
+      document.querySelector(`.date-picker-popup [data-coreui-date="${date.toDateString()}"]`).click()
       vi.advanceTimersByTime(2000)
       collect(observer.takeRecords())
       observer.disconnect()
 
-      expect(added.filter(message => message.startsWith('Selected'))).toEqual([])
+      return added.filter(message => message.startsWith('Selected'))
+    }
+
+    it('should leave a date picked in a panel that closes to the name of the toggle', () => {
+      const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
+      const toggle = fixtureEl.querySelector('[aria-haspopup]')
+      toggle.focus()
+
+      expect(pickedMessages(picker, new Date(2026, 7, 14))).toEqual([])
+      expect(document.activeElement).toBe(toggle)
       expect(toggle.getAttribute('aria-label')).toEqual('Toggle calendar, Friday, August 14, 2026')
     })
 
-    it('should turn off the pick message of the calendar only in a panel that closes on the pick', () => {
-      const pickMessage = () => Calendar.getInstance(document.querySelector('.date-picker-popup .date-picker-calendar'))._config.ariaSelectedDateAnnouncement
+    it('should announce a date picked in a panel that closes onto the field', () => {
+      const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
+      const section = fixtureEl.querySelector('.form-date-time-section')
+      section.focus()
 
-      buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' }).show()
-      expect(pickMessage()).toEqual('')
+      expect(pickedMessages(picker, new Date(2026, 7, 14))).toEqual(['Selected date: Friday, August 14, 2026'])
+      expect(document.activeElement).toBe(section)
+    })
 
-      buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US', timepicker: true }).show()
-      expect(pickMessage()).toEqual('Selected date: {date}')
+    it('should hold the message of a pick that closes the panel until the focus has been read', () => {
+      const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
+      const selected = () => [...document.querySelectorAll('[aria-live] > *')].filter(message => message.textContent.startsWith('Selected')).length
+      fixtureEl.querySelector('.form-date-time-section').focus()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+      picker.show()
+      document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 14).toDateString()}"]`).click()
 
-      buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US', pickerIcon: false }).show()
-      expect(pickMessage()).toEqual('Selected date: {date}')
+      vi.advanceTimersByTime(450)
+      expect(selected()).toEqual(0)
 
-      buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' }, '<div id="picker"><button type="button" data-coreui-picker-toggle>Pick a date</button></div>').show()
-      expect(pickMessage()).toEqual('Selected date: {date}')
+      vi.advanceTimersByTime(100)
+      expect(selected()).toEqual(1)
+    })
+
+    it('should announce a date picked in a panel opened by a toggle that did not take the focus', () => {
+      const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
+      document.activeElement.blur()
+
+      expect(pickedMessages(picker, new Date(2026, 7, 14))).toEqual(['Selected date: Friday, August 14, 2026'])
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.form-date-time-section'))
+    })
+
+    it('should announce a date picked in a panel that closes onto a toggle the page named itself', () => {
+      const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' }, '<div id="picker"><button type="button" data-coreui-picker-toggle>Pick a date</button></div>')
+      fixtureEl.querySelector('[data-coreui-picker-toggle]').focus()
+
+      expect(pickedMessages(picker, new Date(2026, 7, 14))).toEqual(['Selected date: Friday, August 14, 2026'])
     })
 
     it('should announce a date picked in a panel that stays open', () => {
       const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US', timepicker: true })
 
+      fixtureEl.querySelector('[aria-haspopup]').focus()
       picker.show()
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
       document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 14).toDateString()}"]`).click()

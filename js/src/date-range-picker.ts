@@ -11,6 +11,7 @@ import type { DateInputConfig } from './date-input.js'
 import DateRangeInput, { type DateRangeInputConfig } from './date-range-input.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
+import { holdAnnouncements } from './util/announce.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { containsFocus } from './util/focus.js'
 import type { ValidationState } from './util/form-validation.js'
@@ -280,10 +281,6 @@ class DateRangePicker extends PickerBase {
     this._calendar?.setSelectEndDate(value)
   }
 
-  _pickMessages(): Pick<CalendarConfig, 'ariaSelectedDateAnnouncement' | 'ariaSelectedRangeAnnouncement'> | null {
-    return !this._footerTemplate && this._toggleElement ? { ariaSelectedDateAnnouncement: '', ariaSelectedRangeAnnouncement: '' } : null
-  }
-
   _showRange(): void {
     this._calendar?.setRange(this.getStartDate(), this.getEndDate())
   }
@@ -371,10 +368,8 @@ class DateRangePicker extends PickerBase {
       range: true,
       selectEndDate: this._selectEndDate,
       startDate: this.getStartDate()
-    }, {
-      ...this._config.calendarOptions,
-      ...this._pickMessages()
-    }))
+    }, this._config.calendarOptions))
+    this._calendar._toggle = this._footerTemplate ? null : this._toggleElement
 
     EventHandler.on(this._calendar._element, 'selectEndChange.coreui.calendar', event => {
       this._selectEndDate = event.value
@@ -389,6 +384,7 @@ class DateRangePicker extends PickerBase {
 
       if (this.getEndDate() && this.getStartDate() && !this._footerTemplate) {
         this.hide()
+        holdAnnouncements()
       }
     })
   }

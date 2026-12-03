@@ -42,7 +42,8 @@ let heldUntil: Moment | undefined
 
 /**
  * Tells whether an element is an open modal dialog: a native dialog opened with `showModal()`, or
- * a shown element with `aria-modal="true"`, such as a picker panel that traps focus.
+ * a shown element with `aria-modal="true"`, such as a picker panel that traps focus, until it
+ * turns inert, as a panel that is closing does.
  *
  * @param element - The element to check
  * @returns `true` when the rest of the page is inert or hidden behind the element
@@ -52,7 +53,7 @@ const isModal = (element: Element): boolean => {
     return element.matches(':modal')
   }
 
-  return element.matches('[aria-modal="true"]') && element.isConnected &&
+  return element.matches('[aria-modal="true"]') && element.isConnected && !element.closest('[inert]') &&
     (typeof element.checkVisibility !== 'function' || element.checkVisibility())
 }
 
@@ -167,6 +168,7 @@ const getAnnouncer = (host: HTMLElement): HTMLElement => {
  * modal dialog. The dialog components of every edition call it right after they open a modal
  * dialog and right after they close their dialog, before their `hidden` event: screen readers read
  * the new dialog, or the page coming back, at that moment and drop a message added then.
+ * The date pickers call it after a pick that closes their panel, for the same reason.
  * LoadingButton holds for 100 ms when it starts loading, so the messages of that click go out with
  * its own. A hold never shortens one already running.
  *

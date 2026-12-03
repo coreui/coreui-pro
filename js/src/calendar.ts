@@ -21,6 +21,7 @@ import {
 import {
   defineJQueryPlugin, getUID, isRTL, jQueryDispatch
 } from './util/index.js'
+import { getLayerFocusTargetFor } from './util/layers.js'
 import {
   type CalendarKeyAction,
   type CalendarKeyContext,
@@ -302,6 +303,7 @@ class Calendar extends BaseComponent {
   protected declare _formatter: ReturnType<typeof createDateFormatter>
   protected declare _announcements: Array<() => void>
   protected declare _selectionAnnouncement: (() => void) | null
+  protected declare _toggle: Element | null
 
   constructor(element?: string | Element | null, config?: Partial<CalendarConfig> | null) {
     super(element)
@@ -310,6 +312,7 @@ class Calendar extends BaseComponent {
     this._formatter = createDateFormatter()
     this._announcements = []
     this._selectionAnnouncement = null
+    this._toggle = null
     this._config = this._getConfig(config)
     this._initializeDates()
     this._initializeView()
@@ -472,12 +475,12 @@ class Calendar extends BaseComponent {
       return
     }
 
-    const visible = this._element.checkVisibility()
+    const heard = this._element.checkVisibility() && (!this._toggle || getLayerFocusTargetFor(this._element) !== this._toggle)
 
     this._hoverDate = null
 
     if (this._selectDate(date)) {
-      this._announceSelection(visible)
+      this._announceSelection(heard)
     }
 
     this._updateClassNamesAndAriaLabels()
@@ -888,7 +891,7 @@ class Calendar extends BaseComponent {
     })
   }
 
-  _announceSelection(visible: boolean): void {
+  _announceSelection(heard: boolean): void {
     this._selectionAnnouncement?.()
     this._selectionAnnouncement = null
 
@@ -896,7 +899,7 @@ class Calendar extends BaseComponent {
     const start = this._startDate
     const end = range ? this._endDate : start
 
-    if (!visible || !start || !end) {
+    if (!heard || !start || !end) {
       return
     }
 

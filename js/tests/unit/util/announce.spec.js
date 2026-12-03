@@ -651,6 +651,18 @@ describe('announce', () => {
     expect(panel.querySelector('[data-coreui-live-announcer]')).toBeNull()
   })
 
+  for (const [place, selector] of [['is', '[aria-modal]'], ['sits in an element that is', '#wrap']]) {
+    it(`should announce on the page while an element with aria-modal ${place} inert, as a panel that closes`, () => {
+      fixtureEl.innerHTML = '<div id="wrap"><div role="dialog" aria-modal="true"><button type="button">Next month</button></div></div>'
+      fixtureEl.querySelector(selector).inert = true
+
+      announce('Saved', { context: fixtureEl.querySelector('button') })
+      vi.advanceTimersByTime(200)
+
+      expect(messages(document.body)).toEqual(['Saved'])
+    })
+  }
+
   it('should announce on the page while a dialog is open without being modal', () => {
     fixtureEl.innerHTML = '<dialog><p>Details</p></dialog>'
     const dialog = fixtureEl.querySelector('dialog')

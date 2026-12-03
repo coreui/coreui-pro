@@ -1,5 +1,4 @@
 import { vi } from 'vitest'
-import Calendar from '../../src/calendar.js'
 import DateInput from '../../src/date-input.js'
 import DateRangeInput from '../../src/date-range-input.js'
 import DateRangePicker from '../../src/date-range-picker.js'
@@ -883,6 +882,7 @@ describe('DateRangePicker', () => {
 
       expect(toggle.getAttribute('aria-label')).toEqual('Toggle calendar')
 
+      toggle.focus()
       picker.show()
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
       const added = []
@@ -901,7 +901,7 @@ describe('DateRangePicker', () => {
       collect(observer.takeRecords())
       observer.disconnect()
 
-      expect(added.filter(message => message.startsWith('Selected'))).toEqual([])
+      expect(added).not.toContain('Selected range: Thursday, August 20, 2026 to Sunday, August 23, 2026')
       expect(toggle.getAttribute('aria-label')).toMatch(/^Toggle calendar, Thursday, August 20\s–\sSunday, August 23, 2026$/)
 
       picker.setRange(new Date(2026, 8, 1), new Date(2026, 8, 1))
@@ -919,22 +919,25 @@ describe('DateRangePicker', () => {
       expect(fixtureEl.querySelector('[aria-haspopup]').getAttribute('aria-label')).toMatch(/^Toggle calendar, Week 33 – Week 35, August 9\s–\s29, 2026$/)
     })
 
-    it('should turn off the pick messages of the calendar only in a panel that closes on the pick', async () => {
-      const messages = () => {
-        const { ariaSelectedDateAnnouncement, ariaSelectedRangeAnnouncement } = Calendar.getInstance(document.querySelector('.date-picker-popup .date-picker-calendar'))._config
-        return [ariaSelectedDateAnnouncement, ariaSelectedRangeAnnouncement]
-      }
+    it('should announce a range picked in a panel that closes onto the field', () => {
+      const picker = buildPicker({ calendarDate: new Date(2026, 7, 1), calendars: 1, locale: 'en-US' })
+      const section = fixtureEl.querySelector('.form-date-time-section')
 
-      buildPicker({ calendarDate: new Date(2026, 7, 1), calendars: 1, locale: 'en-US' }).show()
-      expect(messages()).toEqual(['', ''])
+      section.focus()
+      picker.show()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+      document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 11).toDateString()}"]`).click()
+      document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 13).toDateString()}"]`).click()
+      const messages = () => [...document.querySelectorAll('body > [data-coreui-live-announcer] > [aria-live="polite"] > *')].map(message => message.textContent)
+      const message = 'Selected range: Tuesday, August 11, 2026 to Thursday, August 13, 2026'
 
-      buildPicker({ calendarDate: new Date(2026, 7, 1), calendars: 1, locale: 'en-US' }, '<div id="picker"><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="close">OK</button></template></div>').show()
-      expect(messages()).toEqual(['Selected date: {date}', 'Selected range: {start} to {end}'])
+      vi.advanceTimersByTime(450)
+      expect(messages()).not.toContain(message)
 
-      buildPicker({
-        calendarDate: new Date(2026, 7, 1), calendars: 1, locale: 'en-US', pickerIcon: false
-      }).show()
-      expect(messages()).toEqual(['Selected date: {date}', 'Selected range: {start} to {end}'])
+      vi.advanceTimersByTime(100)
+      expect(picker._popup.isShown).toBeFalse()
+      expect(document.activeElement).toBe(section)
+      expect(messages()).toContain(message)
     })
 
     it('should keep the panel open and the range, and announce nothing, for the first date of a new range', () => {
@@ -961,6 +964,7 @@ describe('DateRangePicker', () => {
         '</div>'
       ].join(''))
 
+      fixtureEl.querySelector('[aria-haspopup]').focus()
       picker.show()
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
       document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 20).toDateString()}"]`).click()
