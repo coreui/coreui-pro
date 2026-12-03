@@ -342,6 +342,23 @@ describe('Form', () => {
       expect(states()).toEqual(submitted)
     })
 
+    it('should take the state off a field a button disables with the next change event of the form', () => {
+      fixtureEl.innerHTML = `<form data-coreui-validate novalidate>
+        <input type="checkbox" id="news">
+        <input id="street" required>
+      </form>`
+      const street = fixtureEl.querySelector('#street')
+
+      submit(fixtureEl.querySelector('form'))
+      street.disabled = true
+      const disabled = street.classList.contains('is-invalid')
+      fixtureEl.querySelector('#news').dispatchEvent(new Event('change', { bubbles: true }))
+
+      expect(disabled).toBeTrue()
+      expect(street).not.toHaveClass('is-invalid')
+      expect(street).not.toHaveAttribute('aria-invalid')
+    })
+
     it('should show a custom validity the page sets in a change listener', () => {
       const form = mountForm()
       const name = fixtureEl.querySelector('#name')
