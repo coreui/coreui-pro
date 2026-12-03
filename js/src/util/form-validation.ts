@@ -422,9 +422,9 @@ export const clearValidationState = (form: HTMLFormElement, marks: ValidationMar
 }
 
 /**
- * Calls a function on every `input` event of a form: from a control inside it, heard on the form,
- * and from a control the `form` attribute ties to it from outside, which the event does not reach
- * the form from, heard on the document or on the shadow root the form sits in.
+ * Calls a function on every `input` and `change` event of a form: from a control inside it, heard
+ * on the form, and from a control the `form` attribute ties to it from outside, which the event does
+ * not reach the form from, heard on the document or on the shadow root the form sits in.
  *
  * @param form - The form
  * @param onInput - Called with the event
@@ -440,13 +440,16 @@ export const followFormInput = (form: HTMLFormElement, onInput: (event: Event) =
     }
   }
 
-  form.addEventListener('input', onInput)
-  root.addEventListener('input', handleOutsideInput)
-
-  return () => {
-    form.removeEventListener('input', onInput)
-    root.removeEventListener('input', handleOutsideInput)
+  const listen = (method: 'addEventListener' | 'removeEventListener') => {
+    for (const type of ['input', 'change']) {
+      form[method](type, onInput)
+      root[method](type, handleOutsideInput)
+    }
   }
+
+  listen('addEventListener')
+
+  return () => listen('removeEventListener')
 }
 
 /**

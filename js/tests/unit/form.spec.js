@@ -316,6 +316,45 @@ describe('Form', () => {
 
       expect(Form.getInstance(form)).toBeNull()
     })
+
+    it('should take the state off a field a checkbox of the form disables, and show it again once it is enabled', () => {
+      fixtureEl.innerHTML = `<form data-coreui-validate novalidate>
+        <input type="checkbox" id="same">
+        <input id="street" required>
+        <fieldset><input id="city" required></fieldset>
+      </form>`
+      const same = fixtureEl.querySelector('#same')
+      const fields = [fixtureEl.querySelector('#street'), fixtureEl.querySelector('#city')]
+      const states = () => fields.map(field => [field.classList.contains('is-invalid'), field.getAttribute('aria-invalid')])
+      same.addEventListener('change', () => {
+        fields[0].disabled = same.checked
+        fixtureEl.querySelector('fieldset').disabled = same.checked
+      })
+
+      submit(fixtureEl.querySelector('form'))
+      const submitted = states()
+      same.click()
+      const disabled = states()
+      same.click()
+
+      expect(submitted).toEqual([[true, 'true'], [true, 'true']])
+      expect(disabled).toEqual([[false, null], [false, null]])
+      expect(states()).toEqual(submitted)
+    })
+
+    it('should show a custom validity the page sets in a change listener', () => {
+      const form = mountForm()
+      const name = fixtureEl.querySelector('#name')
+      name.addEventListener('change', () => name.setCustomValidity('Taken'))
+
+      submit(form)
+      type(name, 'Ada')
+      const typed = name.classList.contains('is-invalid')
+      name.dispatchEvent(new Event('change', { bubbles: true }))
+
+      expect(typed).toBeFalse()
+      expect(name).toHaveClass('is-invalid')
+    })
   })
 
   describe('validate', () => {
