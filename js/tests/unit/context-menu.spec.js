@@ -1667,7 +1667,7 @@ describe('ContextMenu', () => {
       expect(document.activeElement).toEqual(fixtureEl.querySelector('.menu-item'))
     })
 
-    it('should return the focus to the area, not the field that had it, after a right-click opened the menu', async () => {
+    it('should return the focus to the field that had it after a right-click opened the menu', async () => {
       fixtureEl.innerHTML = [
         '<div>',
         '  <div class="area" tabindex="0" data-coreui-toggle="context-menu"><input id="field"></div>',
@@ -1685,7 +1685,126 @@ describe('ContextMenu', () => {
       rightClick(field)
       await shown
 
+      expect(document.activeElement).toEqual(field)
+    })
+
+    it('should return the focus to the row a second right-click opened the menu from', async () => {
+      fixtureEl.innerHTML = [
+        '<div>',
+        '  <table class="area" tabindex="-1" data-coreui-toggle="context-menu"><tbody>',
+        '    <tr id="first" tabindex="0"><td>Row 1</td></tr>',
+        '    <tr id="second" tabindex="0"><td>Row 2</td></tr>',
+        '  </tbody></table>',
+        '  <div class="menu"><a class="menu-item" href="#">Item 1</a></div>',
+        '</div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const first = fixtureEl.querySelector('#first')
+      const second = fixtureEl.querySelector('#second')
+
+      first.focus()
+      rightClick(first)
+      second.focus()
+      rightClick(second)
+
+      expect(fixtureEl.querySelector('.menu')).toHaveClass('show')
+
+      fixtureEl.querySelector('.menu-item').focus()
+      await ContextMenu.getInstance(area).hide()
+
+      expect(document.activeElement).toEqual(second)
+    })
+
+    it('should return the focus to the area, not the first row, after a second right-click with the focus in the menu', async () => {
+      fixtureEl.innerHTML = [
+        '<div>',
+        '  <table class="area" tabindex="-1" data-coreui-toggle="context-menu"><tbody>',
+        '    <tr id="first" tabindex="0"><td>Row 1</td></tr>',
+        '    <tr id="second" tabindex="0"><td>Row 2</td></tr>',
+        '  </tbody></table>',
+        '  <div class="menu"><a class="menu-item" href="#">Item 1</a></div>',
+        '</div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const menu = fixtureEl.querySelector('.menu')
+
+      fixtureEl.querySelector('#first').focus()
+      rightClick(fixtureEl.querySelector('#first'))
+
+      expect(menu.contains(document.activeElement)).toBeTrue()
+
+      rightClick(fixtureEl.querySelector('#second'))
+
+      expect(menu).toHaveClass('show')
+
+      fixtureEl.querySelector('.menu-item').focus()
+      await ContextMenu.getInstance(area).hide()
+
       expect(document.activeElement).toEqual(area)
+    })
+
+    it('should return the focus to the area after a right-click opened the menu while nothing in it held the focus', async () => {
+      fixtureEl.innerHTML = [
+        '<div>',
+        '  <button id="outside" type="button">Outside</button>',
+        '  <div class="area" tabindex="-1" data-coreui-toggle="context-menu"><span id="text">Text</span></div>',
+        '  <div class="menu"><a class="menu-item" href="#">Item 1</a></div>',
+        '</div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const shown = whenShown(area, () => {
+        ContextMenu.getInstance(area).hide()
+      })
+
+      fixtureEl.querySelector('#outside').focus()
+      rightClick(fixtureEl.querySelector('#text'))
+      await shown
+
+      expect(document.activeElement).toEqual(area)
+    })
+
+    it('should anchor to the trigger when a contextmenu event without coordinates opens the menu from a focused field', () => {
+      fixtureEl.innerHTML = [
+        '<div>',
+        '  <div class="area" tabindex="-1" data-coreui-toggle="context-menu" style="position: fixed; top: 0; left: 0"><input id="field"></div>',
+        '  <div class="menu"><a class="menu-item" href="#">Item 1</a></div>',
+        '</div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const field = fixtureEl.querySelector('#field')
+
+      field.focus()
+      rightClick(field, 0, 0)
+
+      expect(fixtureEl.querySelector('.menu')).toHaveClass('show')
+      expect(ContextMenu.getInstance(area)._getReferenceElement()).toEqual(area)
+    })
+
+    it('should return the focus to the field that had it after show() opened the menu', async () => {
+      fixtureEl.innerHTML = [
+        '<div>',
+        '  <div class="area" tabindex="-1" data-coreui-toggle="context-menu" style="position: fixed; top: 0; left: 0"><input id="field"></div>',
+        '  <div class="menu"><a class="menu-item" href="#">Item 1</a></div>',
+        '</div>'
+      ].join('')
+
+      const area = fixtureEl.querySelector('.area')
+      const field = fixtureEl.querySelector('#field')
+      const contextMenu = ContextMenu.getOrCreateInstance(area)
+
+      field.focus()
+      await contextMenu.show()
+
+      expect(contextMenu._getReferenceElement()).toEqual(area)
+
+      fixtureEl.querySelector('.menu-item').focus()
+      await contextMenu.hide()
+
+      expect(document.activeElement).toEqual(field)
     })
 
     it('should focus the first item when the keyboard opens the menu and the panel on a right-click', () => {
