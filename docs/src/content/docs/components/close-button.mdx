@@ -8,7 +8,7 @@ otherFrameworks:
 
 ## Example
 
-Provide an option to dismiss or close a component with `.btn-close`. The icon is drawn with a CSS mask, so it takes the element's own `color` — put the button on any surface and it stays legible without a variant class. **Be sure to include text for screen readers**, as we've done with `aria-label`.
+Provide an option to dismiss or close a component with `.btn-close`. The icon is drawn with a CSS mask, so it takes the element's own `color` and needs no variant class on a dark or colored surface. **Be sure to include text for screen readers**, as we've done with `aria-label`.
 
 <Example code={`<button type="button" class="btn-close" aria-label="Close"></button>`} />
 
@@ -20,7 +20,7 @@ Disabled close buttons change their `opacity`. We've also applied `pointer-event
 
 ## On a dark surface
 
-A close button takes the color it inherits, so a colored surface needs nothing extra — the same `.btn-close` works on a dark toast, a dark offcanvas or an alert.
+A close button takes the color it inherits, so a surface that sets its own text color needs nothing extra. The same `.btn-close` works on a dark toast, a dark offcanvas or an alert.
 
 <Example class="bg-inverse fg-contrast-inverse p-4" code={`<button type="button" class="btn-close" aria-label="Close"></button>
   <button type="button" class="btn-close" disabled aria-label="Close"></button>`} />
@@ -35,6 +35,8 @@ A close button takes the color it inherits, so a colored surface needs nothing e
 ## Accessibility
 
 The close button has no text, so give it a name, as in `aria-label="Close"`. Use a `<button type="button">`, and the native `disabled` attribute to disable it.
+
+At rest the glyph is drawn at `.8` opacity, which keeps it at 3:1 or more against the theme colors of alerts, toasts, the sidebar and `.bg-*` surfaces with `.fg-contrast-*`, in light and dark mode. Under the pointer and with keyboard focus it is fully opaque. At `.75` the glyph on a full `danger` background measures 2.98:1, under 3:1, so check the surfaces you use before you lower `--cui-btn-close-opacity`. In forced colors mode the glyph is painted with `CanvasText` at the same opacities.
 
 ## Customizing
 

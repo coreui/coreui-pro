@@ -332,6 +332,7 @@ The Bootstrap Chip component follows WAI-ARIA patterns for interactive widgets, 
 - A standalone selectable chip is exposed as a toggle button (`role="button"`) with `aria-pressed` kept in sync with `.active`. In a [Chip filter](/forms/chip-filter/) each chip is a `role="option"` with `aria-selected`, and in a removable [Chip set](/components/chip-set/) a `role="gridcell"`.
 - `aria-disabled="true"` is applied to disabled chips that carry a role; a role-less chip conveys the state through the `disabled` class and its removed interactivity.
 - Each `.chip-remove` button is named with `ariaRemoveLabel` and the chip's text, `Remove <text>` by default, so every remove button in a set has its own name.
+- The remove glyph rests at `.8` opacity, which keeps it at 3:1 or more against an active chip in every theme color, and is fully opaque under the pointer and with keyboard focus.
 - A `.chip-remove` written into a selectable chip is not supported: a control cannot sit inside a toggle button, so the chip takes no remove button at all.
 - Use descriptive `aria-label` attributes on chip containers when the chip component group has a meaningful role (e.g., "Applied filters").
 

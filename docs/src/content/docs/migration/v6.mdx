@@ -975,7 +975,13 @@ check, radio, carousel and toggler icons already work:
   instead of inverting the image.
 - **`$btn-close-color` defaults to `inherit`**, so the glyph follows the surface
   it sits on. A close button inside a themed alert or a dark toast no longer
-  needs a rule of its own to stay legible.
+  needs a rule of its own.
+- **The glyph rests at `.8` opacity, not `.5`, and goes to `1` under the
+  pointer, not `.75`** (`--cui-btn-close-opacity`,
+  `--cui-btn-close-hover-opacity`). With the inherited color, `.5` left it under
+  3:1 on full theme colors (1.86 on `danger`), in toasts and in themed alerts;
+  at `.8` it keeps 3:1 or more on every one of them. The icon looks stronger
+  everywhere. Set the two tokens back to `.5` and `.75` for the old look.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **`.btn-close-white` is gone**, deprecated since v5.0.0, and so is the
   dark-mode rule that forced the glyph white. Both restated what the inherited
@@ -3388,6 +3394,10 @@ field behind that kept submitting.
   to `auto` — the button measured 0x0 at every chip size. It reads
   `--cui-chip-remove-size` now (16px, 14px on `.chip-sm`, 20px on `.chip-lg`), so
   a chip with a remove button is wider than it was.
+- **The remove button rests at `.8` opacity, not `.65`**
+  (`--cui-chip-remove-opacity`). On an active chip in `success`, `danger` or
+  `info` the glyph sat under 3:1 against the chip; at `.8` it keeps 3:1 or more,
+  as the close button does.
 - **`.chip-dismiss` is `.chip-remove`.** The rename landed with the component; a
   single selector kept the old name and styled nothing, so a disabled chip input
   never reached its remove buttons through CSS. The button's `disabled` attribute
