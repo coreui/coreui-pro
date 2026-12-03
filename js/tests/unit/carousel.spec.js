@@ -1331,6 +1331,206 @@ describe('Carousel', () => {
         jasmine.clock().uninstall()
       }
     })
+
+    describe('focus', () => {
+      const focusMarkup = [
+        '<div id="myCarousel" class="carousel slide" data-coreui-autoplay="true">',
+        '  <div class="carousel-inner">',
+        '    <div class="carousel-item active"><a href="#" id="link1">1</a></div>',
+        '    <div class="carousel-item"><a href="#" id="link2">2</a></div>',
+        '  </div>',
+        '  <button type="button" id="playPause" class="carousel-control-play-pause" data-coreui-target="#myCarousel"></button>',
+        '</div>',
+        '<a href="#" id="outside">outside</a>'
+      ].join('')
+
+      const focus = id => fixtureEl.querySelector(id).focus({ preventScroll: true })
+      const nextFrame = () => new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      })
+
+      it('should wait while the focus is inside and resume when it leaves', () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+
+        focus('#link1')
+        expect(carousel._interval).toBeNull()
+
+        focus('#link2')
+        expect(carousel._interval).toBeNull()
+
+        focus('#outside')
+        expect(carousel._interval).not.toBeNull()
+        expect(carousel._playing).toBeTrue()
+      })
+
+      it('should not wait for the focus on the play/pause control', () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+
+        focus('#playPause')
+        expect(carousel._interval).not.toBeNull()
+
+        focus('#link1')
+        expect(carousel._interval).toBeNull()
+
+        focus('#playPause')
+        expect(carousel._interval).not.toBeNull()
+      })
+
+      it('should not wait for the focus when `pause` is `false`', () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel', { pause: false })
+
+        focus('#link1')
+        expect(carousel._interval).not.toBeNull()
+      })
+
+      it('should not resume when the pointer leaves and the focus is still inside', () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+
+        focus('#link1')
+        carousel._element.dispatchEvent(createEvent('mouseout'))
+        expect(carousel._interval).toBeNull()
+      })
+
+      it('should not resume when the focus leaves and the pointer is still over the carousel', () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+
+        focus('#link1')
+        spyOn(carousel._element, 'matches').and.callFake(selector => selector === ':hover')
+        focus('#outside')
+        expect(carousel._interval).toBeNull()
+      })
+
+      it('should not resume when the focus leaves after the user paused', () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+
+        focus('#link1')
+        carousel._pauseFromInteraction()
+        focus('#outside')
+        expect(carousel._interval).toBeNull()
+      })
+
+      it('should go back to the slide with the focus when it is out of view', async () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+        stubLayout(carousel, { viewportWidth: 100 })
+        const toSpy = spyOn(carousel, 'to')
+
+        focus('#link1')
+        await nextFrame()
+        expect(toSpy).not.toHaveBeenCalled()
+
+        focus('#link2')
+        await nextFrame()
+        expect(toSpy.calls.allArgs()).toEqual([[1]])
+      })
+
+      it('should go back to a slide on the other side of the viewport', async () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+        stubLayout(carousel, { viewportWidth: 100 })
+        carousel._getItems()[0].getBoundingClientRect.and.returnValue({ left: -100, width: 100 })
+        const toSpy = spyOn(carousel, 'to')
+
+        focus('#link1')
+        await nextFrame()
+        expect(toSpy.calls.allArgs()).toEqual([[0]])
+      })
+
+      it('should go back to the slide that takes the focus while it fades out', async () => {
+        fixtureEl.innerHTML = focusMarkup.replace('carousel slide', 'carousel carousel-fade')
+        const carousel = new Carousel('#myCarousel')
+
+        carousel.to(1)
+        focus('#link1')
+        await nextFrame()
+        expect(carousel._activeIndex).toEqual(0)
+      })
+
+      it('should not start while the focus is already inside', () => {
+        fixtureEl.innerHTML = focusMarkup
+        focus('#link1')
+        const carousel = new Carousel('#myCarousel')
+        expect(carousel._interval).toBeNull()
+
+        focus('#outside')
+        expect(carousel._interval).not.toBeNull()
+      })
+
+      it('should start with the focus inside when `pause` is `false`', () => {
+        fixtureEl.innerHTML = focusMarkup
+        focus('#link1')
+        const carousel = new Carousel('#myCarousel', { pause: false })
+        expect(carousel._interval).not.toBeNull()
+      })
+
+      it('should go back to the slide that takes the focus during a transition', async () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+        stubLayout(carousel, { viewportWidth: 100 })
+        const toSpy = spyOn(carousel, 'to')
+        animateScrollSpy.and.callThrough()
+
+        await new Promise(resolve => {
+          carousel._animateScroll(100, () => {
+            expect(toSpy).not.toHaveBeenCalled()
+            resolve()
+          })
+          focus('#link2')
+        })
+        await nextFrame()
+
+        expect(toSpy.calls.allArgs()).toEqual([[1]])
+      })
+
+      it('should not go back to the slide with the focus after the user moved the carousel', async () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+        stubLayout(carousel, { viewportWidth: 100 })
+        const toSpy = spyOn(carousel, 'to')
+
+        focus('#link2')
+        carousel._pauseFromInteraction()
+        await nextFrame()
+        expect(toSpy).not.toHaveBeenCalled()
+      })
+
+      it('should let a button in a slide move the carousel and keep the focus', async () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+        stubLayout(carousel, { viewportWidth: 100 })
+        animateScrollSpy.and.callThrough()
+
+        focus('#link1')
+        await nextFrame()
+        const toSpy = spyOn(carousel, 'to')
+        await new Promise(resolve => {
+          carousel._animateScroll(100, resolve)
+        })
+        carousel._getItems()[0].getBoundingClientRect.and.returnValue({ left: -100, width: 100 })
+        await nextFrame()
+
+        expect(toSpy).not.toHaveBeenCalled()
+      })
+
+      it('should not look for the slide with the focus after `dispose`', async () => {
+        fixtureEl.innerHTML = focusMarkup
+        const carousel = new Carousel('#myCarousel')
+        const itemsSpy = spyOn(Carousel.prototype, '_getItems').and.callThrough()
+
+        focus('#link1')
+        carousel.dispose()
+        itemsSpy.calls.reset()
+        await nextFrame()
+
+        expect(itemsSpy).not.toHaveBeenCalled()
+      })
+    })
   })
 
   describe('stop on interaction (WCAG 2.2.2)', () => {

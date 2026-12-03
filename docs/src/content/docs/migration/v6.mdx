@@ -1065,8 +1065,9 @@ check, radio, carousel and toggler icons already work:
   seamlessly where the layout allows), `"wrap"` (the old jump) or `"stop"`
   (hard ends with the matching control disabled). Touch needs no option:
   the browser owns it. Autoplay now turns off for good once the user
-  interacts (WCAG 2.2.2), and while it runs the active indicator fills like
-  a progress bar over the slide's interval.
+  interacts (WCAG 2.2.2), `pause: 'hover'` also pauses it while the focus is
+  inside the carousel, and while it runs the active indicator fills like a
+  progress bar over the slide's interval.
 - **New layout knobs and a pause control.** `--cui-carousel-items`,
   `--cui-carousel-items-gap` and `--cui-carousel-items-peek` put several
   slides in the viewport; `.carousel-center` snaps the active slide to the
