@@ -79,7 +79,7 @@ const getHashTarget = (): HTMLElement | null => {
  * Scrolls a visible anchor first when one exists, then opens the target, then
  * scrolls the target into view after it is shown. A focusable target takes focus
  * when, at the navigation, focus was on the page itself or on a link to this
- * fragment, and it has not moved to another element since. A target inside a hidden
+ * fragment, and it has not moved since to another element than the anchor. A target inside a hidden
  * ancestor is left alone.
  *
  * @param namespace Event namespace for the `load` and `hashchange` listeners.
@@ -106,7 +106,7 @@ const enableHashTarget = (namespace: string, handler: HashTargetHandler): void =
     handler.open(element, () => {
       if (current === generation && element.isConnected && getHashTarget() === element) {
         element.scrollIntoView()
-        if (takeFocus && (document.activeElement === activeElement || document.activeElement === document.body)) {
+        if (takeFocus && [activeElement, document.body, anchor].includes(document.activeElement)) {
           element.focus({ preventScroll: true })
         }
       }

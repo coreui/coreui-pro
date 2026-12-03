@@ -461,6 +461,103 @@ describe('Tab', () => {
       })
     })
 
+    describe('focus', () => {
+      beforeEach(() => {
+        fixtureEl.innerHTML = [
+          '<button type="button" id="outside">Outside</button>',
+          '<ul class="nav" role="tablist">',
+          '  <li><button type="button" id="one" class="active" data-coreui-target="#pane-one" role="tab" aria-selected="true">One</button></li>',
+          '  <li><button type="button" id="two" data-coreui-target="#pane-two" role="tab" aria-selected="false" tabindex="-1">Two</button></li>',
+          '  <li><button type="button" id="three" data-coreui-target="#pane-three" role="tab" aria-selected="false" tabindex="-1">Three</button></li>',
+          '</ul>',
+          '<div class="tab-content">',
+          '  <div class="tab-pane active" id="pane-one" role="tabpanel" tabindex="0"><input id="field-one"></div>',
+          '  <div class="tab-pane" id="pane-two" role="tabpanel" tabindex="0"><input id="field-two"></div>',
+          '  <div class="tab-pane" id="pane-three" role="tabpanel" tabindex="0">Three</div>',
+          '</div>'
+        ].join('')
+      })
+
+      for (const [start, place] of [['#one', 'the active tab'], ['#pane-one', 'the pane of the active tab'], ['#field-one', 'a field in the pane of the active tab']]) {
+        it(`should move the focus to the shown tab when it was on ${place}`, async () => {
+          fixtureEl.querySelector(start).focus()
+
+          await new Tab(fixtureEl.querySelector('#two')).show()
+
+          expect(document.activeElement).toBe(fixtureEl.querySelector('#two'))
+          expect(fixtureEl.querySelector('#one').getAttribute('aria-selected')).toBe('false')
+        })
+      }
+
+      it('should leave the focus where it was when it was outside the tabs', async () => {
+        const outside = fixtureEl.querySelector('#outside')
+        outside.focus()
+
+        await new Tab(fixtureEl.querySelector('#two')).show()
+
+        expect(document.activeElement).toBe(outside)
+      })
+
+      it('should focus the shown tab without scrolling the page', async () => {
+        const two = fixtureEl.querySelector('#two')
+        const focusSpy = spyOn(two, 'focus').and.callThrough()
+        fixtureEl.querySelector('#one').focus()
+
+        await new Tab(two).show()
+
+        expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true })
+      })
+
+      it('should leave the focus on the outgoing tab when the shown tab cannot take it', async () => {
+        const one = fixtureEl.querySelector('#one')
+        const two = fixtureEl.querySelector('#two')
+        two.disabled = true
+        one.focus()
+
+        await new Tab(two).show()
+
+        expect(document.activeElement).toBe(one)
+      })
+
+      it('should leave the focus on the page when it left the active tab during the switch', async () => {
+        const one = fixtureEl.querySelector('#one')
+        one.focus()
+        one.addEventListener('hidden.coreui.tab', () => one.blur())
+
+        await new Tab(fixtureEl.querySelector('#two')).show()
+
+        expect(document.activeElement).toBe(document.body)
+      })
+
+      it('should leave the focus on the page when no element had it', async () => {
+        document.activeElement.blur()
+
+        await new Tab(fixtureEl.querySelector('#two')).show()
+
+        expect(document.activeElement).toBe(document.body)
+      })
+
+      it('should leave the focus where a shown listener put it', async () => {
+        const two = fixtureEl.querySelector('#two')
+        const fieldTwo = fixtureEl.querySelector('#field-two')
+        fixtureEl.querySelector('#one').focus()
+        two.addEventListener('shown.coreui.tab', () => fieldTwo.focus())
+
+        await new Tab(two).show()
+
+        expect(document.activeElement).toBe(fieldTwo)
+      })
+
+      it('should move the focus to the tab shown last when another tab is shown before the first finishes', async () => {
+        const three = fixtureEl.querySelector('#three')
+        fixtureEl.querySelector('#one').focus()
+
+        await Promise.all([new Tab(fixtureEl.querySelector('#two')).show(), new Tab(three).show()])
+
+        expect(document.activeElement).toBe(three)
+      })
+    })
+
     it('should leave a tab switched away from before its pane faded in unselected', async () => {
       fixtureEl.innerHTML = [
         '<ul class="nav" role="tablist">',
@@ -1592,6 +1689,32 @@ describe('Tab', () => {
         })
 
         setHash('profileHashFocus')
+        window.dispatchEvent(createEvent('hashchange'))
+      })
+    })
+
+    it('should focus the pane a link in the active pane points to', () => {
+      return new Promise(resolve => {
+        fixtureEl.innerHTML = [
+          '<ul class="nav nav-tabs" role="tablist">',
+          '  <li class="nav-item" role="presentation"><button type="button" data-coreui-toggle="tab" data-coreui-target="#homeHashLink" class="nav-link active" role="tab" aria-selected="true">Home</button></li>',
+          '  <li class="nav-item" role="presentation"><button type="button" data-coreui-toggle="tab" data-coreui-target="#profileHashLink" class="nav-link" role="tab">Profile</button></li>',
+          '</ul>',
+          '<div class="tab-content">',
+          '  <div class="tab-pane active" id="homeHashLink" role="tabpanel" tabindex="0"><a href="#profileHashLink">Profile</a></div>',
+          '  <div class="tab-pane" id="profileHashLink" role="tabpanel" tabindex="0" data-coreui-hash></div>',
+          '</div>'
+        ].join('')
+
+        const pane = fixtureEl.querySelector('#profileHashLink')
+        fixtureEl.querySelector('a').focus()
+
+        pane.addEventListener('focus', () => {
+          expect(document.activeElement).toBe(pane)
+          resolve()
+        })
+
+        setHash('profileHashLink')
         window.dispatchEvent(createEvent('hashchange'))
       })
     })

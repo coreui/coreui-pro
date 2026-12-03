@@ -699,6 +699,11 @@ export const a11yComponents = [
         label: 'ArrowRight moves roving focus to the next tab',
         steps: [{ press: 'ArrowRight' }, { wait: 100 }],
         run: 'return document.activeElement && document.activeElement.id === \'a11yTabProfile\''
+      },
+      {
+        criterion: '2.4.3',
+        label: 'a tab shown from script takes the focus from the active tab',
+        run: 'return window.coreui.Tab.getOrCreateInstance(\'#a11yTabHome\').show().then(() => document.activeElement.id === \'a11yTabHome\')'
       }
     ],
     criteria: [
@@ -714,8 +719,8 @@ export const a11yComponents = [
       },
       {
         criterion: '2.4.3',
-        status: 'partial',
-        note: 'GAP: switching tabs from script while the active tab has focus drops focus to the page, because the outgoing tab is blurred.'
+        status: 'built-in',
+        note: 'When a script shows another tab while the focus is on the active tab or in its panel, the focus moves to the tab that was shown; focus elsewhere on the page is left alone.'
       }
     ]
   },
