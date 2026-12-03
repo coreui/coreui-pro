@@ -495,6 +495,23 @@ describe('Form validation utilities', () => {
       expect(onInput.mock.calls.map(([event]) => event.target.id)).toEqual(['inside', 'outside'])
     })
 
+    it('should call the function for a change event of both kinds of controls until the returned function runs', () => {
+      fixtureEl.innerHTML = '<form id="order"><input id="inside"></form><input id="outside" form="order">'
+      const onInput = vi.fn()
+      const stop = followFormInput(fixtureEl.querySelector('form'), onInput)
+      const change = () => {
+        for (const control of fixtureEl.querySelectorAll('input')) {
+          control.dispatchEvent(new Event('change', { bubbles: true }))
+        }
+      }
+
+      change()
+      stop()
+      change()
+
+      expect(onInput.mock.calls.map(([event]) => event.target.id)).toEqual(['inside', 'outside'])
+    })
+
     it('should not call the function for a control of another form', () => {
       fixtureEl.innerHTML = '<form id="order"></form><form id="other"><input id="inside"></form><input id="outside" form="other"><input id="loose">'
       const onInput = vi.fn()
