@@ -112,6 +112,25 @@ describe('Hash targets', () => {
     expect(document.activeElement).toBe(target)
   })
 
+  it('should focus the target when the opening moved the focus to the anchor', () => {
+    fixture.innerHTML = '<button type="button">Anchor</button><a href="#anchored">Next</a><div id="anchored" tabindex="-1" data-coreui-hash></div>'
+    const [anchor, link, target] = fixture.children
+    enableHashTarget(namespace, {
+      matches: () => true,
+      getAnchor: () => anchor,
+      open(element, done) {
+        anchor.focus()
+        done()
+      }
+    })
+    link.focus()
+
+    setHash('anchored')
+    window.dispatchEvent(new Event('hashchange'))
+
+    expect(document.activeElement).toBe(target)
+  })
+
   it('should leave focus on a link to another fragment', () => {
     fixture.innerHTML = '<a href="#elsewhere">Elsewhere</a><div id="other" tabindex="0" data-coreui-hash></div>'
     const [link] = fixture.children

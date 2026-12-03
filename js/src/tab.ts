@@ -12,6 +12,7 @@ import BaseComponent from './base-component.js'
 import EventHandler, { type CoreUIEvent } from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
+import { containsFocus, focusIfUsable, holdsFocusOrNone } from './util/focus.js'
 import { enableHashTarget } from './util/hash-target.js'
 import {
   defineJQueryPlugin, getNextActiveElement, getTransitionDurationFromElement, isDisabled, isForwardKey, isRTL, jQueryDispatch, setAriaAttribute
@@ -108,9 +109,16 @@ class Tab extends BaseComponent {
 
     const activationId = (activationIds.get(this._parent!) || 0) + 1
     activationIds.set(this._parent!, activationId)
+    const activePane = active && SelectorEngine.getElementFromSelector(active)
+    const focusOnTab = containsFocus(active)
+    const focusInPane = containsFocus(activePane)
 
     this._deactivate(active, innerElem)
     await this._activate(innerElem, active, activationId)
+
+    if ((focusOnTab && containsFocus(active)) || (focusInPane && holdsFocusOrNone(activePane))) {
+      focusIfUsable(this._getActiveElem(), { preventScroll: true })
+    }
   }
 
   // Private
@@ -155,7 +163,6 @@ class Tab extends BaseComponent {
     }
 
     element.classList.remove(CLASS_NAME_ACTIVE)
-    element.blur()
 
     // A pane leaves at once: two in-flow panes cannot cross-fade without one
     // stacking under the other.
