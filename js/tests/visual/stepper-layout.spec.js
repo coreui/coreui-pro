@@ -262,12 +262,58 @@ describe('Stepper layout with the stylesheet', () => {
     expect(list.getBoundingClientRect().right - range.getBoundingClientRect().right).toBeLessThanOrEqual(Number.parseFloat(getComputedStyle(items.at(-1)).columnGap) + 0.5)
   })
 
-  it('should wrap the last label too when the row runs out of room', () => {
-    mount('<ol class="stepper"><li class="stepper-item">Billing</li><li class="stepper-item">Shipping</li><li class="stepper-item">Confirm your email address</li></ol>', 320)
-    const range = document.createRange()
-    range.selectNodeContents(container.querySelectorAll('.stepper-item')[2])
+  it('should move the steps that do not fit to the next row and wrap only a label wider than the row', () => {
+    mount('<ol class="stepper"><li class="stepper-item">Billing</li><li class="stepper-item">Shipping</li><li class="stepper-item">Confirm your email address before you pay</li></ol>', 288)
+    const list = container.querySelector('.stepper')
+    const items = [...list.querySelectorAll('.stepper-item')]
+    const lines = item => {
+      const range = document.createRange()
+      range.selectNodeContents(item)
+      return range.getClientRects().length
+    }
 
-    expect(range.getClientRects().length).toBeGreaterThan(1)
+    expect(list.scrollWidth).toEqual(list.clientWidth)
+    expect(items[1].getBoundingClientRect().top).toEqual(items[0].getBoundingClientRect().top)
+    expect(items[2].getBoundingClientRect().top).toBeGreaterThan(items[0].getBoundingClientRect().bottom)
+    expect(items.map(item => lines(item) > 1)).toEqual([false, false, true])
+  })
+
+  it('should wrap the list of a stepper with the plugin too', () => {
+    mount(plugin(''), 288)
+    const [first, , third] = container.querySelectorAll('.stepper-item')
+
+    expect(third.getBoundingClientRect().top).toBeGreaterThan(first.getBoundingClientRect().bottom)
+  })
+
+  it('should give the steps equal widths with the flex utilities, and stack them below the breakpoint', async () => {
+    const { innerHeight, innerWidth } = window
+    mount('<ol class="stepper flex-md-nowrap"><li class="stepper-item w-100">A</li><li class="stepper-item w-100">Shipping address</li><li class="stepper-item w-100">Payment</li><li class="stepper-item flex-md-shrink-0">Review and pay</li></ol>', 900)
+    const items = [...container.querySelectorAll('.stepper-item')]
+    const tops = () => new Set(items.map(item => item.getBoundingClientRect().top)).size
+
+    try {
+      await page.viewport(1000, innerHeight)
+      const [first, second, third] = items.map(item => item.getBoundingClientRect().width)
+      const range = document.createRange()
+      range.selectNodeContents(items[3])
+
+      expect(tops()).toEqual(1)
+      expect(second).toBeCloseTo(first, 0)
+      expect(third).toBeCloseTo(first, 0)
+      expect(range.getClientRects()).toHaveSize(1)
+
+      await page.viewport(600, innerHeight)
+      expect(tops()).toEqual(4)
+    } finally {
+      await page.viewport(innerWidth, innerHeight)
+    }
+  })
+
+  it('should keep steps of equal width in one row in .stepper-overflow', () => {
+    mount('<div class="stepper-overflow"><ol class="stepper"><li class="stepper-item w-100">Create account</li><li class="stepper-item w-100">Verify email address</li><li class="stepper-item">Finish</li></ol></div>', 320)
+    const tops = [...container.querySelectorAll('.stepper-item')].map(item => item.getBoundingClientRect().top)
+
+    expect(new Set(tops)).toHaveSize(1)
   })
 
   it('should scroll a stepper in .stepper-overflow instead of wrapping its labels', () => {

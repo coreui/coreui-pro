@@ -189,12 +189,16 @@ describe('Stepper', () => {
       element.addEventListener('stepChange.coreui.stepper', spy)
       element.addEventListener('stepChanged.coreui.stepper', spy)
       element.addEventListener('finish.coreui.stepper', spy)
+      const focused = document.activeElement
+      const regions = document.querySelectorAll('[aria-live]').length
 
       stepper.next()
       stepper.showStep(3)
 
       expect(spy).not.toHaveBeenCalled()
       expect(state(items)[0]).toEqual([true, false, true])
+      expect(document.activeElement).toBe(focused)
+      expect(document.querySelectorAll('[aria-live]')).toHaveSize(regions)
     })
 
     it('should not finish when it refuses the finish', () => {
@@ -912,7 +916,7 @@ describe('Stepper', () => {
     it('should leave a step with an indicator as it was written', () => {
       fixtureEl.innerHTML = '<div class="stepper" data-coreui-stepper><ol class="stepper-steps"><li class="stepper-item" aria-current="step"><span class="stepper-indicator">A</span>Step 1</li><li class="stepper-item"><span class="stepper-indicator">B</span>Step 2</li></ol></div>'
       const element = fixtureEl.querySelector('.stepper')
-      const nodes = item => [...item.childNodes].map(node => node.nodeName)
+      const nodes = item => [...item.childNodes].map(node => `${node.nodeName} ${node.textContent}`)
       const before = [...element.querySelectorAll('.stepper-item')].map(item => nodes(item))
 
       new Stepper(element).dispose()

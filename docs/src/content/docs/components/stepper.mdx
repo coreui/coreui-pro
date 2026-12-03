@@ -20,6 +20,7 @@ The stepper shows where the user is in a sequence of steps. Use it on its own as
 
 - The stepper is an `<ol>`. Each `.stepper-item` draws its number in a circle and the line to the next step, so the markup holds only the labels.
 - Steps sit in a row by default, each label beside its circle and the line after the label. `.stepper-vertical` on the list puts the steps in a column, and `.stepper-stacked` puts each label under its circle.
+- In the default layout, steps that do not fit in the row move to the next one, so the stepper does not widen the page on a narrow screen. Add `.flex-nowrap` to the list to keep one row and wrap the labels instead.
 - `.active` fills the circle of a step and colors the line between two `.active` steps.
 - With the plugin, the stepper is a `.stepper` element that holds a `.stepper-steps` list, and the plugin writes the state of every step: `.complete` (a check mark) on the steps before the current one, `.active` on those and the current one, and `aria-current="step"` on the current one.
 - The stepper is a navigation. It does not validate forms: it asks your page before each step forward through the [`beforeStepChange`](#checking-a-step-before-moving-on) option.
@@ -72,7 +73,7 @@ A [theme class](/customize/components/#theme-variants) colors one step, or the w
 
 ### Overflow
 
-Wrap a horizontal stepper in `.stepper-overflow` to scroll it sideways when it is wider than its parent.
+Wrap a horizontal stepper in `.stepper-overflow` to keep the steps in one row and scroll it sideways when it is wider than its parent.
 
 <Example code={`<div class="stepper-overflow">
     <ol class="stepper">
@@ -145,6 +146,17 @@ A stepper fills the width of its parent. With `.stepper-stacked` it is an inline
     <li class="stepper-item active" aria-current="step">Create account</li>
     <li class="stepper-item">Update profile</li>
     <li class="stepper-item">Finish</li>
+  </ol>`} />
+
+### Equal widths
+
+Each step is as wide as its label, and the lines take the free room. For steps of equal width, add `.w-100` to every step but the last, `.flex-{breakpoint}-shrink-0` to the last one and [`.flex-{breakpoint}-nowrap`](/utilities/flex/#wrap) to the list. Below the breakpoint the steps stand one under another.
+
+<Example code={`<ol class="stepper flex-md-nowrap">
+    <li class="stepper-item w-100 active">Account</li>
+    <li class="stepper-item w-100 active" aria-current="step">Shipping address</li>
+    <li class="stepper-item w-100">Payment</li>
+    <li class="stepper-item flex-md-shrink-0">Review and pay</li>
   </ol>`} />
 
 ### With anchors

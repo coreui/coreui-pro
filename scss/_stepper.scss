@@ -121,6 +121,7 @@ $stepper-tokens: defaults(
   .stepper,
   .stepper-steps {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--#{$prefix}stepper-gap);
     padding-inline-start: 0;
     list-style-type: "";
@@ -386,6 +387,7 @@ $stepper-tokens: defaults(
 
     > .stepper,
     > .stepper-steps {
+      flex-wrap: nowrap;
       width: max-content;
       min-width: 100%;
       padding: calc(var(--#{$prefix}focus-ring-width) + var(--#{$prefix}focus-ring-offset));
