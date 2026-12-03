@@ -279,10 +279,12 @@ $form-range-tokens: defaults(
 
   .form-range:not(.form-range-vertical) .form-range-tick-start > .form-range-tick-label {
     align-self: flex-start;
+    @include ltr-rtl("transform", translateX(max(-50%, -1.25rem)), null, translateX(min(50%, 1.25rem)));
   }
 
   .form-range:not(.form-range-vertical) .form-range-tick-end > .form-range-tick-label {
     align-self: flex-end;
+    @include ltr-rtl("transform", translateX(min(50%, 1.25rem)), null, translateX(max(-50%, -1.25rem)));
   }
 
   .form-range-tick-label {
