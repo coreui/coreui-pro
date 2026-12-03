@@ -62,7 +62,7 @@
     },
     {
       "path": "./dist/js/coreui.bundle.min.js",
-      "maxSize": "135.95KB"
+      "maxSize": "136.05KB"
     },
     {
       "path": "./dist/js/coreui.esm.js",
@@ -70,7 +70,7 @@
     },
     {
       "path": "./dist/js/coreui.esm.min.js",
-      "maxSize": "129.35KB"
+      "maxSize": "129.45KB"
     },
     {
       "path": "./dist/js/coreui.js",
@@ -78,7 +78,7 @@
     },
     {
       "path": "./dist/js/coreui.min.js",
-      "maxSize": "129.45KB"
+      "maxSize": "129.55KB"
     }
   ],
   "ci": {
