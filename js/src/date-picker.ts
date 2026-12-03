@@ -12,6 +12,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import type { TimeSelectionConfig } from './time-selection/base.js'
 import TimeSelects from './time-selection/selects.js'
+import { holdAnnouncements } from './util/announce.js'
 import {
   createDateTimeFormat,
   formatSelectionName,
@@ -322,16 +323,15 @@ class DatePicker extends PickerBase {
     this._calendar = new Calendar(this._calendarElement, this._forwardConfig(Calendar, {
       locale: this._config.locale,
       startDate: this.getDate()
-    }, {
-      ...this._config.calendarOptions,
-      ...(this._config.timepicker || !this._toggleLabel ? {} : { ariaSelectedDateAnnouncement: '' })
-    }))
+    }, this._config.calendarOptions))
+    this._calendar._toggle = this._config.timepicker || !this._toggleLabel ? null : this._toggleElement
 
     EventHandler.on(this._calendar._element, 'startDateChange.coreui.calendar', event => {
       this._write(this._withCurrentTime(event.dateObject), 'calendar')
 
       if (!this._config.timepicker) {
         this.hide()
+        holdAnnouncements()
       }
     })
 
