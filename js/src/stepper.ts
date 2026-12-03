@@ -12,11 +12,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { focusFirstUsable, rootActiveElement } from './util/focus.js'
 import {
-  clearValidationState, followFormInput, isFormValid, updateValidationState, validateForm
-} from './util/form-validation.js'
-import type { ValidationMarks } from './util/form-validation.js'
-import {
-  defineJQueryPlugin, getNextActiveElement, getUID, isDisabled, isForwardKey, isRTL, isVisible, jQueryDispatch
+  defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, jQueryDispatch, reflow
 } from './util/index.js'
 
 /**
@@ -31,32 +27,32 @@ const EVENT_FINISH = `finish${EVENT_KEY}`
 const EVENT_RESET = `reset${EVENT_KEY}`
 const EVENT_STEP_CHANGE = `stepChange${EVENT_KEY}`
 const EVENT_STEP_CHANGED = `stepChanged${EVENT_KEY}`
-const EVENT_STEP_VALIDATION_COMPLETE = `stepValidationComplete${EVENT_KEY}`
 const EVENT_CLICK_DATA_API = `click${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}`
 
 const CLASS_NAME_ACTIVE = 'active'
 const CLASS_NAME_COMPLETE = 'complete'
+const CLASS_NAME_DISABLED = 'disabled'
 const CLASS_NAME_SHOW = 'show'
-const CLASS_NAME_STEPPER_STEP_CONNECTOR = 'stepper-step-connector'
-const CLASS_NAME_STEPPER_STEP_INDICATOR_ICON = 'stepper-step-indicator-icon'
-const CLASS_NAME_STEPPER_STEP_INDICATOR_TEXT = 'stepper-step-indicator-text'
-const CLASS_NAME_STEPPER_VERTICAL = 'stepper-vertical'
+const CLASS_NAME_STEPPER_LABEL = 'stepper-label'
+const CLASS_NAME_VISUALLY_HIDDEN = 'visually-hidden'
 
 const SELECTOR_DATA_STEPPER = '[data-coreui-stepper]'
 const SELECTOR_STEPPER = '.stepper'
 const SELECTOR_STEPPER_ACTION = '[data-coreui-stepper-action]'
-const SELECTOR_STEPPER_ACTIONS = '.stepper-actions'
 const SELECTOR_STEPPER_ACTION_FINISH = '[data-coreui-stepper-action="finish"]'
+const SELECTOR_STEPPER_ACTIONS = '.stepper-actions'
 const SELECTOR_ACTIONS_FINISH = `${SELECTOR_STEPPER} > ${SELECTOR_STEPPER_ACTIONS} ${SELECTOR_STEPPER_ACTION_FINISH}`
-const SELECTOR_STEPPER_STEP = '.stepper-step'
-const SELECTOR_STEPPER_STEP_BUTTON = '.stepper-step-button'
+const SELECTOR_STEPPER_BUTTON = '.stepper-button'
+const SELECTOR_STEPPER_CURRENT_LABEL = '[data-coreui-stepper-current]'
+const SELECTOR_STEPPER_INDICATOR = '.stepper-indicator'
+const SELECTOR_STEPPER_ITEM = '.stepper-item'
+const SELECTOR_STEPPER_LABEL = '.stepper-label'
+const SELECTOR_STEPPER_OVERFLOW = '.stepper-overflow'
+const SELECTOR_STEPPER_PANE = '.stepper-content > .stepper-pane'
 const SELECTOR_STEPPER_STEP_CONTENT = '.stepper-step-content'
-const SELECTOR_STEPPER_STEP_INDICATOR = '.stepper-step-indicator'
-const SELECTOR_STEPPER_STEP_INDICATOR_ICON = '.stepper-step-indicator-icon'
 const SELECTOR_STEPPER_STEPS = '.stepper-steps'
-const SELECTOR_STEPPER_PANE = '.stepper-pane'
 
 const ARROW_LEFT_KEY = 'ArrowLeft'
 const ARROW_RIGHT_KEY = 'ArrowRight'
@@ -65,19 +61,28 @@ const ARROW_DOWN_KEY = 'ArrowDown'
 const HOME_KEY = 'Home'
 const END_KEY = 'End'
 
+type StepChangeRequest = {
+  finish: boolean
+  from: number
+  to: number | null
+}
+
 type StepperConfig = {
+  ariaCurrentStepLabel: string
+  beforeStepChange: ((request: StepChangeRequest) => boolean | void) | null
   linear: boolean
-  skipValidation: boolean
 }
 
 const Default: StepperConfig = {
-  linear: true,
-  skipValidation: false
+  ariaCurrentStepLabel: 'current step',
+  beforeStepChange: null,
+  linear: true
 }
 
 const DefaultType = {
-  linear: 'boolean',
-  skipValidation: 'boolean'
+  ariaCurrentStepLabel: 'string',
+  beforeStepChange: '(function|null)',
+  linear: 'boolean'
 }
 
 /**
@@ -85,28 +90,39 @@ const DefaultType = {
  */
 
 class Stepper extends BaseComponent {
-  protected declare _stepButtons: HTMLButtonElement[]
-  protected declare _activeStepButton: HTMLButtonElement | null
-  protected declare _initialStepButton: HTMLButtonElement | null
+  protected declare _config: StepperConfig
+  protected declare _steps: HTMLElement[]
+  protected declare _activeIndex: number
+  protected declare _initialIndex: number
+  protected declare _insertedLabels: HTMLElement[]
   protected declare _isFinished: boolean
-  protected declare _validationMarks: ValidationMarks
-  protected declare _validatedForms: Map<HTMLFormElement, () => void>
+  protected declare _inGate: boolean
   protected declare _tabPattern: boolean
+  protected declare _uid: string
+  protected declare _resizeObserver: ResizeObserver | null
 
   constructor(element?: string | Element | null, config?: Partial<StepperConfig> | null) {
     super(element, config)
 
-    this._stepButtons = this._getStepButtons()
-    this._tabPattern = this._isTabPattern()
-    this._activeStepButton = this._stepButtons.find(button => button.classList.contains(CLASS_NAME_ACTIVE)) ?? null
-    this._initialStepButton = this._activeStepButton
+    this._uid = getUID(NAME)
+    this._steps = this._getSteps()
+    this._activeIndex = this._getStartIndex()
+    this._initialIndex = this._activeIndex
+    this._insertedLabels = []
     this._isFinished = false
-    this._validationMarks = new WeakMap()
-    this._validatedForms = new Map()
+    this._inGate = false
+    this._tabPattern = false
+    this._resizeObserver = null
 
-    this.update()
+    this._refresh(true)
 
-    EventHandler.on(this._element, EVENT_KEYDOWN, SELECTOR_STEPPER_STEP_BUTTON, event => this._keydown(event))
+    const list = this._getList()
+    if (list && typeof ResizeObserver !== 'undefined') {
+      this._resizeObserver = new ResizeObserver(() => this._setOrientation())
+      this._resizeObserver.observe(list)
+    }
+
+    EventHandler.on(this._element, EVENT_KEYDOWN, SELECTOR_STEPPER_BUTTON, event => this._keydown(event))
   }
 
   // Getters
@@ -123,338 +139,274 @@ class Stepper extends BaseComponent {
   }
 
   // Public
-  showStep(buttonOrStepNumber: HTMLButtonElement | number): void {
-    let button = buttonOrStepNumber as HTMLButtonElement
-
-    if (typeof buttonOrStepNumber === 'number') {
-      button = this._stepButtons[buttonOrStepNumber - 1]
-    }
-
-    if (!button) {
+  showStep(stepOrNumber: HTMLElement | number): void {
+    if (this._isFinished || this._inGate) {
       return
     }
 
-    const active = this._activeStepButton
+    const target = typeof stepOrNumber === 'number' ?
+      stepOrNumber - 1 :
+      this._steps.indexOf((stepOrNumber as HTMLElement).closest(SELECTOR_STEPPER_ITEM) as HTMLElement)
 
-    if (button === active) {
+    if (target < 0 || target >= this._steps.length || target === this._activeIndex) {
       return
     }
 
-    const isForward = this._stepButtons.indexOf(button) > this._getActiveIndex(this._stepButtons)
+    const counted = this._getCountedIndexes()
 
-    if (active && isForward && !this._isCurrentStepValid(active)) {
+    if (!counted.includes(target)) {
       return
     }
 
-    if (this._config.linear) {
-      const steps = this._getEnabledStepButtons()
-      const targetIndex = steps.indexOf(button)
-      const activeIndex = this._getActiveIndex(steps)
+    const isForward = target > this._activeIndex
 
-      if (targetIndex > activeIndex + 1) {
-        return
-      }
+    if (this._config.linear && isForward && counted.indexOf(target) > counted.indexOf(this._activeIndex) + 1) {
+      return
     }
 
-    const index = this._stepButtons.indexOf(button) + 1
-    const focused = rootActiveElement(this._element)
-    const part = active && this._getStepPart(active)
-    const taken = Boolean(part?.contains(focused)) || this._stepButtons.includes(focused as HTMLButtonElement)
-    const content = SelectorEngine.findOne(SELECTOR_STEPPER_STEP_CONTENT, button.parentNode as ParentNode)
-    const changed = () => this._stepChanged(index, focused, button, taken)
-
-    EventHandler.trigger(this._element, EVENT_STEP_CHANGE, { index })
-
-    this._activeStepButton = button
-    this._deactivate(active)
-    this._activate(button, content ? changed : undefined)
-    this._updateStepButtonsDisabledState()
-    this._updateCompleteStates(this._stepButtons.indexOf(button))
-    this._updateActions()
-
-    if (content && taken) {
-      button.focus()
+    if (isForward && this._activeIndex >= 0 && !this._askGate(target + 1, false)) {
+      return
     }
 
-    if (!content) {
-      changed()
-    }
+    this._goTo(target)
   }
 
   next(): void {
-    if (this._isFinished) {
+    if (this._isFinished || this._inGate) {
       return
     }
 
-    const steps = this._getEnabledStepButtons()
-    const next = steps[this._getActiveIndex(steps) + 1]
+    const counted = this._getCountedIndexes()
+    const next = counted[counted.indexOf(this._activeIndex) + 1]
 
-    if (next) {
-      this.showStep(next)
+    if (next === undefined) {
+      this.finish()
       return
     }
 
-    this.finish()
+    this.showStep(next + 1)
   }
 
   prev(): void {
-    if (this._isFinished) {
+    if (this._isFinished || this._inGate) {
       return
     }
 
-    const steps = this._getEnabledStepButtons()
-    const prev = steps[this._getActiveIndex(steps) - 1]
+    const counted = this._getCountedIndexes()
+    const prev = counted[counted.indexOf(this._activeIndex) - 1]
 
-    if (prev) {
-      this.showStep(prev)
+    if (prev !== undefined) {
+      this.showStep(prev + 1)
     }
   }
 
   finish(): void {
-    if (this._isFinished) {
+    if (this._isFinished || this._inGate || this._activeIndex < 0) {
       return
     }
 
-    const steps = this._getEnabledStepButtons()
-    const active = this._activeStepButton
+    const counted = this._getCountedIndexes()
 
-    if (!active || this._getActiveIndex(steps) !== steps.length - 1) {
+    if (this._activeIndex !== counted.at(-1)) {
       return
     }
 
-    if (!this._isCurrentStepValid(active)) {
+    if (!this._askGate(null, true)) {
       return
     }
 
+    const step = this._steps[this._activeIndex]
     this._isFinished = true
-    this._activeStepButton = null
-    this._disableStepButtons()
-    this._updateActions()
+    this._render()
 
     const finishHandler = () => {
-      active.classList.remove(CLASS_NAME_ACTIVE)
-      this._setSelected(active, false)
-      active.classList.add(CLASS_NAME_COMPLETE)
-      this._appendIndicatorIcon(active)
       EventHandler.trigger(this._element, EVENT_FINISH)
     }
 
-    const pane = this._getTargetPane(active)
-    const stepContent = active.parentNode!.querySelector(SELECTOR_STEPPER_STEP_CONTENT)
+    const content = this._getStepContent(step)
 
-    if (pane) {
-      this._resetPanes()
-      finishHandler()
-    } else if (stepContent) {
-      this._animateHeight(stepContent, false, finishHandler)
+    if (content) {
+      this._animateHeight(content, false, finishHandler)
     } else {
+      this._showPane(-1)
       finishHandler()
     }
   }
 
   reset(): void {
-    if (!this._stepButtons.length) {
+    if (!this._steps.length) {
       return
     }
 
     const focused = rootActiveElement(this._element)
-    const firstStep = this._initialStepButton || this._stepButtons[0]
-    const index = this._stepButtons.indexOf(firstStep) + 1
-    const changes = firstStep !== this._activeStepButton
+    const start = Math.max(this._initialIndex, 0)
+    const changes = this._isFinished || start !== this._activeIndex
     const part = focused?.closest(`${SELECTOR_STEPPER_PANE}, ${SELECTOR_STEPPER_STEP_CONTENT}`)
-    const taken = (this._element.contains(part!) && part !== this._getStepPart(firstStep)) || this._stepButtons.includes(focused as HTMLButtonElement)
+    const taken = (Boolean(part) && this._element.contains(part!) && part !== this._getStepPart(start)) || this._isStepTarget(focused)
 
     if (changes) {
-      EventHandler.trigger(this._element, EVENT_STEP_CHANGE, { index })
+      EventHandler.trigger(this._element, EVENT_STEP_CHANGE, { index: start + 1 })
     }
 
-    for (const form of this._element.querySelectorAll(`${SELECTOR_STEPPER_PANE} form, ${SELECTOR_STEPPER_STEP_CONTENT} form`)) {
-      (form as HTMLFormElement).reset()
-    }
-
-    for (const form of this._validatedForms.keys()) {
-      this._untrackValidatedForm(form)
-    }
-
-    this._openStep(firstStep)
-    this._updateCompleteStates(this._stepButtons.indexOf(firstStep))
-
-    this._activeStepButton = firstStep
     this._isFinished = false
-    this._updateStepButtonsDisabledState()
-    this._setupAccessibilityAttributes()
-    this._updateActions()
+    this._activeIndex = start
+    this._openStep(start)
+    this._render()
 
     EventHandler.trigger(this._element, EVENT_RESET)
 
     if (changes) {
-      this._stepChanged(index, focused, firstStep, taken)
+      this._stepChanged(start, focused, taken)
     } else {
-      this._restoreFocus(focused, firstStep, taken)
+      this._restoreFocus(focused, start, taken)
     }
   }
 
   update(): void {
-    const active = this._activeStepButton
-    const activeIndex = this._getActiveIndex(this._stepButtons)
-    const initialIndex = this._stepButtons.indexOf(this._initialStepButton!)
-
-    this._stepButtons = this._getStepButtons()
-    this._initialStepButton = this._stepButtons[initialIndex] ?? null
-
-    const tabPattern = this._isTabPattern()
-    const shapeChanged = tabPattern !== this._tabPattern
-
-    if (shapeChanged) {
-      this._removeAccessibilityAttributes()
-      this._tabPattern = tabPattern
-    }
-
-    if (active) {
-      this._activeStepButton = this._stepButtons[Math.min(activeIndex, this._stepButtons.length - 1)] ?? null
-
-      if (this._activeStepButton !== active || shapeChanged) {
-        this._openStep(this._activeStepButton)
-      }
-    }
-
-    for (const form of this._validatedForms.keys()) {
-      if (!this._element.contains(form)) {
-        this._untrackValidatedForm(form)
-      }
-    }
-
-    this._addStepperConnector()
-    this._resetPanes(this._activeStepButton && this._getTargetPane(this._activeStepButton))
-    this._wrapIndicatorText()
-
-    if (this._isFinished) {
-      this._updateCompleteStates(this._stepButtons.length)
-      this._disableStepButtons()
-    } else {
-      this._updateCompleteStates(this._getActiveIndex(this._stepButtons))
-      this._updateStepButtonsDisabledState()
-    }
-
-    this._setupAccessibilityAttributes()
-    this._updateActions()
+    this._refresh(false)
   }
 
   override dispose(): void {
-    for (const form of this._validatedForms.keys()) {
-      this._untrackValidatedForm(form)
+    this._resizeObserver?.disconnect()
+
+    for (const suffix of SelectorEngine.find(SELECTOR_STEPPER_CURRENT_LABEL, this._element)) {
+      suffix.remove()
+    }
+
+    for (const label of this._insertedLabels) {
+      label.replaceWith(...label.childNodes)
     }
 
     super.dispose()
   }
 
   // Private
-  _getStepButtons(): HTMLButtonElement[] {
-    return SelectorEngine.find(SELECTOR_STEPPER_STEP_BUTTON, this._element as ParentNode) as HTMLButtonElement[]
+  _refresh(open: boolean): void {
+    const visibleBefore = this._isFinished ? -1 : this._activeIndex
+
+    this._steps = this._getSteps()
+
+    for (const step of this._steps) {
+      this._prepareLabel(step)
+    }
+
+    this._activeIndex = Math.min(this._activeIndex, this._steps.length - 1)
+    this._initialIndex = Math.min(this._initialIndex, this._steps.length - 1)
+
+    const visibleAfter = this._isFinished ? -1 : this._activeIndex
+
+    if (open || visibleBefore !== visibleAfter) {
+      this._openStep(visibleAfter)
+    }
+
+    this._render()
+
+    if (visibleBefore !== visibleAfter && visibleBefore >= 0 && visibleAfter >= 0) {
+      EventHandler.trigger(this._element, EVENT_STEP_CHANGED, { index: visibleAfter + 1 })
+    }
   }
 
-  _isTabPattern(): boolean {
-    return !SelectorEngine.findOne(SELECTOR_STEPPER_STEP_CONTENT, this._element)
+  _getList(): HTMLElement | null {
+    return SelectorEngine.findOne(`:scope > ${SELECTOR_STEPPER_STEPS}, :scope > ${SELECTOR_STEPPER_OVERFLOW} > ${SELECTOR_STEPPER_STEPS}`, this._element)
   }
 
-  _getEnabledStepButtons(): HTMLButtonElement[] {
-    return this._stepButtons.filter(el => !isDisabled(el))
+  _getSteps(): HTMLElement[] {
+    const list = this._getList()
+    return list ? SelectorEngine.children(list, SELECTOR_STEPPER_ITEM) : []
   }
 
-  _getActiveIndex(steps: HTMLButtonElement[]): number {
-    return this._activeStepButton ? steps.indexOf(this._activeStepButton) : -1
+  _getButton(step: HTMLElement | undefined): HTMLButtonElement | null {
+    return step ? SelectorEngine.findOne<HTMLButtonElement>(`:scope > ${SELECTOR_STEPPER_BUTTON}`, step) : null
   }
 
-  _getTargetPane(element: any): HTMLElement | null {
-    return SelectorEngine.getElementFromSelector(element)
+  _getLabel(step: HTMLElement | undefined): HTMLElement | null {
+    return step ? (this._getButton(step) ?? SelectorEngine.findOne(`:scope > ${SELECTOR_STEPPER_LABEL}`, step)) : null
   }
 
-  _isActionOfInactiveStep(action: Element): boolean {
-    const content = action.closest(SELECTOR_STEPPER_STEP_CONTENT)
-    return Boolean(content) && content!.parentNode!.querySelector(SELECTOR_STEPPER_STEP_BUTTON) !== this._activeStepButton
+  _getStepContent(step: HTMLElement | undefined): HTMLElement | null {
+    return step ? SelectorEngine.findOne(`:scope > ${SELECTOR_STEPPER_STEP_CONTENT}`, step) : null
   }
 
-  _isCurrentStepValid(element: any): boolean {
-    if (this._config.skipValidation) {
+  _getPanes(): HTMLElement[] {
+    return SelectorEngine.find(`:scope > ${SELECTOR_STEPPER_PANE}`, this._element)
+  }
+
+  _getStepPart(index: number): HTMLElement | null {
+    return this._getPanes()[index] ?? this._getStepContent(this._steps[index])
+  }
+
+  _getStartIndex(): number {
+    const current = this._steps.findIndex(step => step.matches('[aria-current="step"]') || this._getButton(step)?.matches('[aria-current="step"]'))
+
+    if (current !== -1) {
+      return current
+    }
+
+    return this._steps.findLastIndex(step => step.classList.contains(CLASS_NAME_ACTIVE))
+  }
+
+  _getCountedIndexes(): number[] {
+    return [...this._steps.keys()].filter(index => !this._getButton(this._steps[index])?.classList.contains(CLASS_NAME_DISABLED))
+  }
+
+  _isStepTarget(element: Element | null): boolean {
+    return Boolean(element) && this._steps.some(step => this._getLabel(step) === element)
+  }
+
+  _askGate(to: number | null, finish: boolean): boolean {
+    const { beforeStepChange } = this._config
+
+    if (!beforeStepChange) {
       return true
     }
 
-    const pane = this._getTargetPane(element)
-    const target = pane ?? element.parentNode.querySelector(SELECTOR_STEPPER_STEP_CONTENT)
+    this._inGate = true
 
-    if (!target) {
-      return true
-    }
-
-    const form = target.querySelector('form')
-    if (!form) {
-      return true
-    }
-
-    const stepIndex = this._stepButtons.indexOf(element) + 1
-
-    if (!form.noValidate) {
-      EventHandler.trigger(this._element, EVENT_STEP_VALIDATION_COMPLETE, { stepIndex, isValid: isFormValid(form) })
-
-      return form.reportValidity()
-    }
-
-    const { isValid } = validateForm(form, this._validationMarks, isValid => {
-      EventHandler.trigger(this._element, EVENT_STEP_VALIDATION_COMPLETE, { stepIndex, isValid })
-      return false
-    })
-
-    this._trackValidatedForm(form)
-
-    return isValid
-  }
-
-  _trackValidatedForm(form: HTMLFormElement): void {
-    if (!this._validatedForms.has(form)) {
-      this._validatedForms.set(form, followFormInput(form, () => updateValidationState(form, this._validationMarks)))
-      EventHandler.on(form, EVENT_RESET, (event: Event) => {
-        setTimeout(() => {
-          if (this._element && !event.defaultPrevented && this._validatedForms.has(form)) {
-            this._untrackValidatedForm(form)
-          }
-        })
-      })
+    try {
+      return beforeStepChange({ finish, from: this._activeIndex + 1, to }) !== false
+    } finally {
+      this._inGate = false
     }
   }
 
-  _untrackValidatedForm(form: HTMLFormElement): void {
-    this._validatedForms.get(form)?.()
-    EventHandler.off(form, EVENT_RESET)
-    clearValidationState(form, this._validationMarks)
-    this._validatedForms.delete(form)
-  }
+  _goTo(target: number): void {
+    const previous = this._activeIndex
+    const focused = rootActiveElement(this._element)
+    const part = previous >= 0 ? this._getStepPart(previous) : null
+    const taken = Boolean(part?.contains(focused)) || this._isStepTarget(focused)
+    const content = this._getStepContent(this._steps[target])
 
-  _activate(element: any, callback?: () => void): void {
-    if (!element) {
+    EventHandler.trigger(this._element, EVENT_STEP_CHANGE, { index: target + 1 })
+
+    this._activeIndex = target
+
+    const previousContent = previous >= 0 ? this._getStepContent(this._steps[previous]) : null
+    if (previousContent) {
+      this._animateHeight(previousContent, false)
+    }
+
+    this._showPane(target)
+    this._render()
+
+    if (content) {
+      this._animateHeight(content, true, () => this._stepChanged(target, focused, taken))
+
+      if (taken) {
+        this._getLabel(this._steps[target])?.focus()
+      }
+
       return
     }
 
-    element.classList.add(CLASS_NAME_ACTIVE)
-    this._setSelected(element, true)
-
-    this._resetPanes(this._getTargetPane(element))
-
-    const stepContentElement = SelectorEngine.findOne(SELECTOR_STEPPER_STEP_CONTENT, element.parentNode)
-    if (stepContentElement) {
-      this._animateHeight(stepContentElement, true, callback)
-    }
+    this._stepChanged(target, focused, taken)
   }
 
-  _stepChanged(index: number, focused: Element | null, button: HTMLElement, taken: boolean): void {
-    EventHandler.trigger(this._element, EVENT_STEP_CHANGED, { index })
-    this._restoreFocus(focused, button, taken)
+  _stepChanged(index: number, focused: Element | null, taken: boolean): void {
+    EventHandler.trigger(this._element, EVENT_STEP_CHANGED, { index: index + 1 })
+    this._restoreFocus(focused, index, taken)
   }
 
-  _getStepPart(button: HTMLElement): HTMLElement | null {
-    return this._getTargetPane(button) || SelectorEngine.findOne(SELECTOR_STEPPER_STEP_CONTENT, button.parentNode as ParentNode)
-  }
-
-  _restoreFocus(focused: Element | null, button: HTMLElement, taken: boolean): void {
+  _restoreFocus(focused: Element | null, index: number, taken: boolean): void {
     const active = rootActiveElement(this._element) ?? document.activeElement
 
     if (!focused || focused === document.body || !(active === document.body || (active === focused && (taken || !isVisible(focused) || focused.matches(':disabled'))))) {
@@ -463,107 +415,260 @@ class Stepper extends BaseComponent {
 
     const actions = this._getActions()
     const finish = actions?.contains(focused) ? SelectorEngine.findOne<HTMLElement>(SELECTOR_STEPPER_ACTION_FINISH, actions) : null
-    focusFirstUsable([finish, button])
+    focusFirstUsable([finish, this._getLabel(this._steps[index])])
   }
 
   _getActions(): HTMLElement | null {
     return SelectorEngine.findOne(`:scope > ${SELECTOR_STEPPER_ACTIONS}`, this._element)
   }
 
-  _updateActions(): void {
+  _isActionOfInactiveStep(action: Element): boolean {
+    const content = action.closest(SELECTOR_STEPPER_STEP_CONTENT)
+    return Boolean(content) && content!.parentElement !== this._steps[this._activeIndex]
+  }
+
+  _prepareLabel(step: HTMLElement): void {
+    if (this._getLabel(step)) {
+      return
+    }
+
+    const label = document.createElement('span')
+    label.classList.add(CLASS_NAME_STEPPER_LABEL)
+    this._insertedLabels.push(label)
+
+    const nodes = Array.from(step.childNodes)
+
+    for (const node of nodes) {
+      if (node instanceof Element && node.matches(`${SELECTOR_STEPPER_STEP_CONTENT}, ${SELECTOR_STEPPER_INDICATOR}`)) {
+        continue
+      }
+
+      label.append(node)
+    }
+
+    const indicator = SelectorEngine.findOne(`:scope > ${SELECTOR_STEPPER_INDICATOR}`, step)
+    if (indicator) {
+      indicator.after(label)
+    } else {
+      step.prepend(label)
+    }
+  }
+
+  _getStepName(step: HTMLElement): string {
+    const label = this._getLabel(step)
+
+    if (!label) {
+      return ''
+    }
+
+    const clone = label.cloneNode(true) as HTMLElement
+    clone.querySelector(SELECTOR_STEPPER_CURRENT_LABEL)?.remove()
+    return clone.textContent!.trim()
+  }
+
+  _render(): void {
+    const list = this._getList()
+    const panes = this._getPanes()
+    const counted = this._getCountedIndexes()
+    const position = counted.indexOf(this._activeIndex)
+    const tabPattern = this._steps.length > 0 && panes.length > 0 && this._steps.every(step => this._getButton(step))
+
+    if (tabPattern !== this._tabPattern) {
+      this._removeRoles()
+      this._tabPattern = tabPattern
+    }
+
+    if (list && this._tabPattern) {
+      list.setAttribute('role', 'tablist')
+    }
+
+    this._setOrientation()
+
+    for (const [index, step] of this._steps.entries()) {
+      const button = this._getButton(step)
+      const label = this._getLabel(step)!
+      const content = this._getStepContent(step)
+      const pane = panes[index] ?? null
+      const isCurrent = !this._isFinished && index === this._activeIndex
+      const reached = this._isFinished || index <= this._activeIndex
+
+      step.classList.toggle(CLASS_NAME_ACTIVE, reached)
+      step.classList.toggle(CLASS_NAME_COMPLETE, this._isFinished || index < this._activeIndex)
+
+      if (!label.id) {
+        const id = `${this._uid}-${index + 1}`
+        label.id = document.getElementById(id) ? getUID(`${id}-`) : id
+      }
+
+      this._setCurrent(step, !button && isCurrent)
+      this._setCurrentSuffix(label, !button && isCurrent)
+
+      if (button) {
+        this._setCurrent(button, isCurrent)
+        button.disabled = this._isFinished || !counted.includes(index) || (this._config.linear && counted.indexOf(index) > position + 1)
+      } else {
+        label.setAttribute('tabindex', '-1')
+      }
+
+      const part = pane ?? content
+      this._setPartRoles(step, button, label, part, isCurrent)
+    }
+
+    this._updateActions(counted, position)
+  }
+
+  _updateActions(counted: number[], position: number): void {
     const actions = this._getActions()
 
     if (!actions) {
       return
     }
 
-    const steps = this._getEnabledStepButtons()
-    const index = steps.indexOf(this._activeStepButton!)
     actions.hidden = this._isFinished
 
     for (const button of SelectorEngine.find<HTMLButtonElement>(SELECTOR_STEPPER_ACTION, actions)) {
       const action = Manipulator.getDataAttribute(button, 'stepper-action')
 
       if (action === 'prev') {
-        button.disabled = index < 1
+        button.disabled = position < 1
       } else if (action === 'next' || action === 'finish') {
-        button.hidden = (index === steps.length - 1) === (action === 'next')
+        button.hidden = (position === counted.length - 1) === (action === 'next')
       }
     }
   }
 
-  _deactivate(element: any): void {
-    if (!element) {
-      return
-    }
-
-    this._setSelected(element, false)
-
-    const stepContentElement = SelectorEngine.findOne(SELECTOR_STEPPER_STEP_CONTENT, element.parentNode)
-    if (stepContentElement) {
-      this._animateHeight(stepContentElement, false, () => element.classList.remove(CLASS_NAME_ACTIVE))
+  _setCurrent(element: HTMLElement, isCurrent: boolean): void {
+    if (isCurrent) {
+      element.setAttribute('aria-current', 'step')
     } else {
-      element.classList.remove(CLASS_NAME_ACTIVE)
+      element.removeAttribute('aria-current')
     }
   }
 
-  _updateCompleteStates(activeIndex: number): void {
-    if (activeIndex < 0) {
+  _setCurrentSuffix(label: HTMLElement, isCurrent: boolean): void {
+    SelectorEngine.findOne(SELECTOR_STEPPER_CURRENT_LABEL, label)?.remove()
+
+    if (!isCurrent) {
       return
     }
 
-    for (const [idx, stepButton] of this._stepButtons.entries()) {
-      const isComplete = idx < activeIndex
-      stepButton.classList.toggle(CLASS_NAME_COMPLETE, isComplete)
+    const element = document.createElement('span')
+    element.classList.add(CLASS_NAME_VISUALLY_HIDDEN)
+    element.setAttribute('data-coreui-stepper-current', '')
+    element.textContent = ` ${this._config.ariaCurrentStepLabel}`
+    label.append(element)
+  }
 
-      if (isComplete) {
-        this._appendIndicatorIcon(stepButton)
-      } else {
-        this._removeIndicatorIcon(stepButton)
+  _setPartRoles(step: HTMLElement, button: HTMLButtonElement | null, label: HTMLElement, part: HTMLElement | null, isCurrent: boolean): void {
+    if (part && !part.id) {
+      part.id = `${label.id}-content`
+    }
+
+    if (part) {
+      button?.setAttribute('aria-controls', part.id)
+    } else {
+      button?.removeAttribute('aria-controls')
+    }
+
+    if (this._tabPattern) {
+      step.setAttribute('role', 'presentation')
+      button!.setAttribute('role', 'tab')
+      button!.setAttribute('aria-selected', String(isCurrent))
+      button!.setAttribute('tabindex', isCurrent ? '0' : '-1')
+    } else if (part?.matches(SELECTOR_STEPPER_STEP_CONTENT)) {
+      button?.setAttribute('aria-expanded', String(isCurrent))
+      button?.setAttribute('aria-disabled', String(isCurrent))
+    } else {
+      button?.removeAttribute('aria-expanded')
+      button?.removeAttribute('aria-disabled')
+    }
+
+    if (!part) {
+      return
+    }
+
+    part.setAttribute('role', this._tabPattern ? 'tabpanel' : 'region')
+
+    if (this._tabPattern) {
+      part.setAttribute('tabindex', '0')
+    }
+
+    if (button) {
+      part.setAttribute('aria-labelledby', label.id)
+      part.removeAttribute('aria-label')
+    } else {
+      part.removeAttribute('aria-labelledby')
+      part.setAttribute('aria-label', this._getStepName(step))
+    }
+  }
+
+  _removeRoles(): void {
+    const list = this._getList()
+    list?.removeAttribute('role')
+    list?.removeAttribute('aria-orientation')
+
+    for (const [index, step] of this._steps.entries()) {
+      step.removeAttribute('role')
+      this._getStepPart(index)?.removeAttribute('tabindex')
+
+      for (const name of ['role', 'aria-selected', 'aria-expanded', 'aria-disabled', 'tabindex']) {
+        this._getButton(step)?.removeAttribute(name)
       }
     }
   }
 
-  _appendIndicatorIcon(button: HTMLElement): void {
-    const indicator = SelectorEngine.findOne(SELECTOR_STEPPER_STEP_INDICATOR, button)
-    if (indicator && !SelectorEngine.findOne(SELECTOR_STEPPER_STEP_INDICATOR_ICON, indicator)) {
-      const icon = document.createElement('span')
-      icon.classList.add(CLASS_NAME_STEPPER_STEP_INDICATOR_ICON)
-      indicator.append(icon)
+  _isVertical(): boolean {
+    const list = this._getList()
+
+    if (!list) {
+      return true
+    }
+
+    const style = getComputedStyle(list)
+    return style.display !== 'flex' && !style.gridAutoFlow.includes('column')
+  }
+
+  _setOrientation(): void {
+    const list = this._getList()
+
+    if (list && this._tabPattern) {
+      list.setAttribute('aria-orientation', this._isVertical() ? 'vertical' : 'horizontal')
     }
   }
 
-  _removeIndicatorIcon(button: HTMLElement): void {
-    const indicator = SelectorEngine.findOne(SELECTOR_STEPPER_STEP_INDICATOR, button)
-    if (!indicator) {
-      return
-    }
-
-    const icon = SelectorEngine.findOne(SELECTOR_STEPPER_STEP_INDICATOR_ICON, indicator)
-    if (icon) {
-      icon.remove()
+  _showPane(index: number): void {
+    for (const [paneIndex, pane] of this._getPanes().entries()) {
+      const isActive = paneIndex === index
+      pane.classList.toggle(CLASS_NAME_ACTIVE, isActive)
+      pane.classList.toggle(CLASS_NAME_SHOW, isActive)
     }
   }
 
-  _updateStepButtonsDisabledState(): void {
-    const activeIndex = this._getActiveIndex(this._stepButtons)
+  _openStep(index: number): void {
+    this._showPane(index)
 
-    for (const [index, button] of this._stepButtons.entries()) {
-      button.disabled = this._config.linear && index > activeIndex + 1
+    for (const [stepIndex, step] of this._steps.entries()) {
+      const content = this._getStepContent(step)
+
+      if (!content) {
+        continue
+      }
+
+      const isOpen = stepIndex === index
+      this._queueCallback(() => {
+        content.style.height = ''
+        content.style.overflow = ''
+      }, content, false)
+      content.classList.toggle(CLASS_NAME_SHOW, isOpen)
+      content.setAttribute('aria-hidden', String(!isOpen))
     }
   }
 
-  _disableStepButtons(): void {
-    for (const stepButton of this._stepButtons) {
-      stepButton.disabled = true
-    }
-  }
-
-  _animateHeight(element: any, expand: boolean, callback?: () => void): void {
+  _animateHeight(element: HTMLElement, expand: boolean, callback?: () => void): void {
     const startHeight = expand ? 0 : element.scrollHeight
-    const endHeight = expand ? element.scrollHeight : 0
-
     const hidesFocus = !expand && element.contains(rootActiveElement(element))
+
+    element.classList.add(CLASS_NAME_SHOW)
 
     if (!hidesFocus) {
       element.setAttribute('aria-hidden', String(!expand))
@@ -572,16 +677,13 @@ class Stepper extends BaseComponent {
     element.style.height = `${startHeight}px`
     element.style.overflow = 'hidden'
 
-    // ensure reflow
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    element.offsetHeight
+    reflow(element)
 
-    element.style.height = `${endHeight}px`
+    element.style.height = `${expand ? element.scrollHeight : 0}px`
     this._queueCallback(() => {
-      element.style.overflow = 'initial'
-      if (expand) {
-        element.style.height = 'auto'
-      }
+      element.style.overflow = ''
+      element.style.height = ''
+      element.classList.toggle(CLASS_NAME_SHOW, expand)
 
       if (hidesFocus) {
         element.setAttribute('aria-hidden', 'true')
@@ -589,143 +691,6 @@ class Stepper extends BaseComponent {
 
       callback?.()
     }, element, true)
-  }
-
-  _resetPanes(activePane: HTMLElement | null = null): void {
-    for (const pane of SelectorEngine.find(SELECTOR_STEPPER_PANE, this._element as ParentNode)) {
-      const isActive = pane === activePane
-      pane.classList.toggle(CLASS_NAME_ACTIVE, isActive)
-      pane.classList.toggle(CLASS_NAME_SHOW, isActive)
-      pane.setAttribute('aria-hidden', !isActive as any)
-    }
-  }
-
-  _openStep(button: HTMLButtonElement | null): void {
-    this._resetPanes(button && this._getTargetPane(button))
-
-    for (const content of SelectorEngine.find(SELECTOR_STEPPER_STEP_CONTENT, this._element as ParentNode)) {
-      this._queueCallback(() => {
-        content.style.height = ''
-        content.style.overflow = ''
-      }, content, false)
-      content.classList.remove(CLASS_NAME_ACTIVE, CLASS_NAME_SHOW)
-      content.setAttribute('aria-hidden', 'true')
-    }
-
-    for (const btn of this._stepButtons) {
-      btn.classList.toggle(CLASS_NAME_ACTIVE, btn === button)
-    }
-
-    const stepContent = button?.parentNode!.querySelector(SELECTOR_STEPPER_STEP_CONTENT)
-    if (stepContent) {
-      stepContent.classList.add(CLASS_NAME_ACTIVE, CLASS_NAME_SHOW)
-      stepContent.setAttribute('aria-hidden', 'false')
-    }
-  }
-
-  _addStepperConnector(): void {
-    for (const [index, stepButton] of this._stepButtons.entries()) {
-      const next = stepButton.nextElementSibling
-      const hasConnector = next?.classList.contains(CLASS_NAME_STEPPER_STEP_CONNECTOR)
-
-      if (index === this._stepButtons.length - 1) {
-        if (hasConnector) {
-          next!.remove()
-        }
-      } else if (!hasConnector) {
-        const connectorElement = document.createElement('div')
-        connectorElement.classList.add(CLASS_NAME_STEPPER_STEP_CONNECTOR)
-        stepButton.after(connectorElement)
-      }
-    }
-  }
-
-  _wrapIndicatorText(): void {
-    for (const stepButton of this._stepButtons) {
-      const indicator = SelectorEngine.findOne(SELECTOR_STEPPER_STEP_INDICATOR, stepButton)
-
-      if (!indicator) {
-        continue
-      }
-
-      const visibleNodes = [...indicator.childNodes].filter(node =>
-        node.nodeType === Node.ELEMENT_NODE || (node.nodeType === Node.TEXT_NODE && node.textContent!.trim())
-      )
-
-      if (visibleNodes.length !== 1 || visibleNodes[0].nodeType !== Node.TEXT_NODE) {
-        continue
-      }
-
-      const textNode = visibleNodes[0]
-      const wrapper = document.createElement('span')
-      wrapper.classList.add(CLASS_NAME_STEPPER_STEP_INDICATOR_TEXT)
-      wrapper.textContent = textNode.textContent!.trim()
-
-      textNode.replaceWith(wrapper)
-    }
-  }
-
-  _setupAccessibilityAttributes(): void {
-    const uId = getUID(this.constructor.NAME).toString()
-    const stepList = SelectorEngine.findOne(SELECTOR_STEPPER_STEPS, this._element)
-
-    if (stepList && this._tabPattern) {
-      stepList.setAttribute('role', 'tablist')
-      stepList.setAttribute('aria-orientation', this._element.classList.contains(CLASS_NAME_STEPPER_VERTICAL) ? 'vertical' : 'horizontal')
-    }
-
-    for (const [index, stepButton] of this._stepButtons.entries()) {
-      const parentStepItem = stepButton.closest(SELECTOR_STEPPER_STEP)
-      if (parentStepItem && this._tabPattern) {
-        parentStepItem.setAttribute('role', 'presentation')
-      }
-
-      if (this._tabPattern) {
-        stepButton.setAttribute('role', 'tab')
-      }
-
-      if (!stepButton.id) {
-        stepButton.id = `${uId}${index + 1}`
-      }
-
-      const pane = this._getTargetPane(stepButton)
-
-      if (pane) {
-        stepButton.setAttribute('aria-controls', pane.id)
-
-        if (this._tabPattern) {
-          pane.setAttribute('role', 'tabpanel')
-        }
-
-        pane.setAttribute('aria-labelledby', stepButton.id)
-      }
-
-      this._setSelected(stepButton, stepButton === this._activeStepButton)
-    }
-  }
-
-  _removeAccessibilityAttributes(): void {
-    if (this._tabPattern) {
-      const stepList = SelectorEngine.findOne(SELECTOR_STEPPER_STEPS, this._element)
-      stepList?.removeAttribute('role')
-      stepList?.removeAttribute('aria-orientation')
-    }
-
-    for (const stepButton of this._stepButtons) {
-      stepButton.removeAttribute(this._tabPattern ? 'aria-selected' : 'aria-expanded')
-
-      if (this._tabPattern) {
-        stepButton.removeAttribute('role')
-        stepButton.removeAttribute('aria-controls')
-        stepButton.closest(SELECTOR_STEPPER_STEP)?.removeAttribute('role')
-        this._getTargetPane(stepButton)?.removeAttribute('role')
-      }
-    }
-  }
-
-  _setSelected(button: HTMLElement, selected: boolean): void {
-    button.setAttribute(this._tabPattern ? 'aria-selected' : 'aria-expanded', String(selected))
-    button.setAttribute('tabIndex', selected ? '0' : '-1')
   }
 
   _keydown(event: any): void {
@@ -737,25 +702,29 @@ class Stepper extends BaseComponent {
       return
     }
 
+    if (!this._tabPattern && !this._isVertical()) {
+      return
+    }
+
     event.stopPropagation()
     event.preventDefault()
 
-    const children = this._getEnabledStepButtons()
+    const buttons = this._steps.map(step => this._getButton(step)).filter(button => button && !button.disabled) as HTMLButtonElement[]
     let nextActiveElement
 
     switch (event.key) {
       case HOME_KEY: {
-        nextActiveElement = children[0]
+        nextActiveElement = buttons[0]
         break
       }
 
       case END_KEY: {
-        nextActiveElement = children[children.length - 1]
+        nextActiveElement = buttons.at(-1)
         break
       }
 
       default: {
-        nextActiveElement = getNextActiveElement(children, event.delegateTarget, isForwardKey(event.key, isRTL(this._element)), true)
+        nextActiveElement = getNextActiveElement(buttons, event.delegateTarget, isForwardKey(event.key, isRTL(this._element)), true)
       }
     }
 
@@ -766,26 +735,29 @@ class Stepper extends BaseComponent {
   static jQueryInterface(this: any, config: any, ...args: any[]): void {
     return jQueryDispatch(this, Stepper, config, args)
   }
+
+  static _getStepperOf(element: Element): Stepper | null {
+    const stepperElement = element.closest(SELECTOR_STEPPER)
+
+    if (!stepperElement) {
+      return null
+    }
+
+    return stepperElement.matches(SELECTOR_DATA_STEPPER) ? Stepper.getOrCreateInstance(stepperElement) : Stepper.getInstance(stepperElement)
+  }
 }
 
 /**
  * Data API implementation
  */
-EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_STEPPER_STEP_BUTTON, function (event) {
-  if (['A', 'AREA'].includes(this.tagName)) {
-    event.preventDefault()
-  }
+EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_STEPPER_BUTTON, function (event) {
+  const stepper = Stepper._getStepperOf(this)
 
-  if (isDisabled(this)) {
+  if (!stepper) {
     return
   }
 
-  const stepperElement = this.closest(SELECTOR_STEPPER)
-  if (!stepperElement) {
-    return
-  }
-
-  const stepper = Stepper.getOrCreateInstance(stepperElement)
+  event.preventDefault()
   stepper.showStep(this)
 })
 
@@ -797,17 +769,23 @@ EventHandler.on(document, EVENT_KEYDOWN, SELECTOR_ACTIONS_FINISH, event => {
 
 EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_STEPPER_ACTION, function (event) {
   const action = Manipulator.getDataAttribute(this, 'stepper-action')
-  const stepperElement = this.closest(SELECTOR_STEPPER)
-  if (!stepperElement || (event.detail > 1 && this.matches(SELECTOR_ACTIONS_FINISH))) {
+  const stepper = Stepper._getStepperOf(this)
+
+  if (!stepper) {
     return
   }
 
-  const stepper = Stepper.getOrCreateInstance(stepperElement)
+  event.preventDefault()
+
+  if (event.detail > 1 && this.matches(SELECTOR_ACTIONS_FINISH)) {
+    return
+  }
+
   if (stepper._isActionOfInactiveStep(this)) {
     return
   }
 
-  if (typeof (stepper as any)[action as string] === 'function') {
+  if (['next', 'prev', 'finish', 'reset'].includes(action as string)) {
     (stepper as any)[action as string]()
   }
 })
@@ -825,4 +803,4 @@ onDocumentReady(window, EVENT_LOAD_DATA_API, () => {
 defineJQueryPlugin(Stepper)
 
 export default Stepper
-export type { StepperConfig }
+export type { StepChangeRequest, StepperConfig }

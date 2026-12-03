@@ -50,6 +50,13 @@ describe('classIndex', () => {
     assert.deepEqual(index({ 'forms/input-group': '.input-group > :not(.dropdown-menu) { flex: 1 1 auto }' }), { 'input-group': 'forms/input-group' })
   })
 
+  it('leaves a utility class a stylesheet only styles under to the utilities', () => {
+    assert.deepEqual(
+      classIndex(new Map([['stepper', '.stepper-item.align-items-start::after { top: 0 }']]), '.align-items-start { align-items: flex-start }'),
+      { 'stepper-item': 'stepper' }
+    )
+  })
+
   it('leaves out a class two stylesheets declare', () => {
     assert.deepEqual(index({ chip: '.chip-input-sm { padding: 0 }', 'forms/chip-input': '.chip-input-sm { padding: 1px }' }), {})
   })

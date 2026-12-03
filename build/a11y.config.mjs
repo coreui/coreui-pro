@@ -725,7 +725,7 @@ export const a11yComponents = [
     ]
   },
   {
-    component: 'forms/stepper',
+    component: 'components/stepper',
     criteria: [
       {
         criterion: '4.1.2',

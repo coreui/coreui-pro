@@ -119,7 +119,7 @@ Read the [Getting started page](https://coreui.io/docs/getting-started/introduct
 - [Bootstrap Sidebar](https://coreui.io/bootstrap/docs/components/sidebar/)
 - [Bootstrap Search Button](https://coreui.io/bootstrap/docs/components/search-button/)
 - [Bootstrap Spinner](https://coreui.io/bootstrap/docs/components/spinner/)
-- [Bootstrap Stepper](https://coreui.io/bootstrap/docs/forms/stepper/) **PRO**
+- [Bootstrap Stepper](https://coreui.io/bootstrap/docs/components/stepper/) **PRO**
 - [Bootstrap Switch](https://coreui.io/bootstrap/docs/forms/switch/)
 - [Bootstrap Table](https://coreui.io/bootstrap/docs/content/tables/)
 - [Bootstrap Textarea](https://coreui.io/bootstrap/docs/forms/textarea/)

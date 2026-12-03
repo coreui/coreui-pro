@@ -162,7 +162,7 @@ The colon stays inside attribute values: `data-coreui-placement="bottom-start lg
 | `.carousel-overlay`, `.carousel-overlay-controls` | No equivalent. See `/components/carousel/`. |
 | `.otp`, `.otp-input`, `.otp-slot` | The same markup: one `<input class="otp-input">` in `.otp`. A masked field (`mask`) stays a password input. |
 | `.strength`, `.strength-segment` | An empty `<div data-coreui-password-strength>` (the plugin renders the meter) |
-| `.stepper` with `.stepper-item` | A different component: `.stepper[data-coreui-stepper]` with `.stepper-steps` and `.stepper-step`. See `/forms/stepper/`. |
+| `.stepper` with `.stepper-item` | The same markup and classes, except the orientation: steps sit in a row by default, `.stepper-vertical` on the list stacks them, and `.stepper-horizontal` and the responsive `{bp}:stepper-horizontal` classes do not exist. For a wizard, add the plugin: `.stepper[data-coreui-stepper]` around an `ol.stepper-steps` of `.stepper-item` steps, with `.stepper-button` for clickable steps. See `/components/stepper/`. |
 
 Form adorn becomes Form Control Group:
 
@@ -388,7 +388,7 @@ CoreUI ships these components that Bootstrap does not. Each one uses `data-coreu
 | Dates and times | Calendar, Date Picker, Date Range Picker, Date Input, Date Range Input, Time Picker, Time Input | `/components/calendar/`, `/forms/date-picker/`, `/forms/date-range-picker/`, `/forms/date-input/`, `/forms/date-range-input/`, `/forms/time-picker/`, `/forms/time-input/` |
 | Numeric and password fields | Number Input, Password Input, Password Strength | `/forms/number-input/`, `/forms/password-input/`, `/forms/password-strength/` |
 | Two-handle slider, star rating | Range Slider, Rating | `/forms/range-slider/`, `/forms/rating/` |
-| Multi-step forms | Stepper | `/forms/stepper/` |
+| Multi-step forms | Stepper | `/components/stepper/` |
 | Lists and moving items between lists | List Box, Transfer | `/components/list-box/`, `/components/transfer/` |
 | Right-click menu | Context Menu | `/components/context-menu/` |
 | Chips | Chip, Chip Set, Chip Filter, Chip Input | `/components/chip/`, `/components/chip-set/`, `/forms/chip-filter/`, `/forms/chip-input/` |
