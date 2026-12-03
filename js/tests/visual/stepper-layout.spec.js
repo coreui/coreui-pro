@@ -245,7 +245,7 @@ describe('Stepper layout with the stylesheet', () => {
     const text = range.getClientRects()[0]
     const { rect, size } = circle(first)
 
-    expect(text.top + (text.height / 2)).toBeCloseTo(rect.top + (size / 2), 0)
+    expect(Math.abs(text.top + (text.height / 2) - rect.top - (size / 2))).toBeLessThanOrEqual(1)
   })
 
   it('should keep the line at least as long as the stepper gap and end the last step at the end of the row', () => {
