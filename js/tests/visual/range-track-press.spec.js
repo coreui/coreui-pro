@@ -411,7 +411,11 @@ describe('range track press', () => {
   it('keeps the focus on the thumb a clickable tick moves', async () => {
     const { element, inputs } = mount({ config: { clickableTicks: true, ticks: ['Low', 'High'] } })
 
-    await userEvent.click(element.querySelectorAll('.form-range-tick-label')[1])
+    const label = element.querySelectorAll('.form-range-tick-label')[1]
+    const { x, y } = centreOf(label)
+
+    expect(document.elementFromPoint(x, y).closest('.form-range-tick')).toEqual(label.parentElement)
+    await userEvent.click(label, { force: true })
 
     expect(inputs.map(input => input.value)).toEqual(['25', '100'])
     expect(document.activeElement).toEqual(inputs[1])
@@ -448,16 +452,34 @@ describe('range track press', () => {
     })
   }
 
-  it('keeps the end tick labels inside a horizontal range', () => {
-    const { element } = mount({ config: { ticks: ['Minimum', 'Maximum'] } })
-    const box = element.getBoundingClientRect()
+  for (const dir of ['ltr', 'rtl']) {
+    it(`centres short end tick labels on their lines and lets long ones stick out by 12px at most (${dir})`, () => {
+      const measure = labels => {
+        const { element } = mount({ config: { ticks: labels }, dir })
+        const box = element.getBoundingClientRect()
 
-    for (const label of element.querySelectorAll('.form-range-tick-label')) {
-      const rect = label.getBoundingClientRect()
-      expect(rect.left).toBeGreaterThanOrEqual(box.left - 0.5)
-      expect(rect.right).toBeLessThanOrEqual(box.right + 0.5)
-    }
-  })
+        return [...element.querySelectorAll('.form-range-tick')].map(tick => {
+          const label = tick.querySelector('.form-range-tick-label').getBoundingClientRect()
+          return {
+            off: Math.abs(label.left + (label.width / 2) - tick.getBoundingClientRect().left),
+            out: Math.max(box.left - label.left, label.right - box.right)
+          }
+        })
+      }
+
+      for (const { off } of measure(['Low', 'High'])) {
+        expect(off).toBeLessThan(0.6)
+      }
+
+      rangeSlider.dispose()
+      container.remove()
+
+      for (const { off, out } of measure(['Minimum progress', 'Maximum progress'])) {
+        expect(off).toBeGreaterThan(20)
+        expect(out).toBeCloseTo(12, 0)
+      }
+    })
+  }
 
   it('centres the end tick labels on their lines in a vertical range', () => {
     const { element } = mount({ config: { ticks: ['Low', 'High'] }, vertical: true })
