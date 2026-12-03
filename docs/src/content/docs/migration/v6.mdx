@@ -2866,10 +2866,17 @@ field behind that kept submitting.
   feedback element after the wrapper toggles through `:has()`.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **The range slider renders the markup of the range.** It builds
-  `<div class="form-range">` inside its element, with one native
-  `.form-range-input` per handle, so it looks like a range and reads its
-  tokens; the slider keeps the handles in order, moves them and draws the band
-  itself. The class names
+  `<div class="form-range">` inside its element, with one
+  `<div class="form-range-thumb">` per handle, so it looks like a range and
+  reads its tokens. The `.form-range-thumb` draws the handle and holds a native
+  `.form-range-input`, which carries the focus, the name and the value, with a
+  `min` and `max` set by the neighbouring handles; the slider keeps the handles
+  in order, moves them, handles their keys and draws the band itself. Rules that
+  styled the handle through `.form-range-input::-webkit-slider-thumb` or
+  `::-moz-range-thumb` style `.form-range-thumb` instead; the
+  `--cui-range-thumb-*` tokens work as before. A `value` with entries out of
+  order or closer than `distance` throws a `TypeError`, from the option and
+  from `setValue()`. The class names
   follow: `.range-slider` → the inner `.form-range`, `.range-slider-input` →
   `.form-range-input`, `.range-slider-vertical` → `.form-range-vertical`,
   `.range-slider-tooltip` → `.form-range-tooltip` (now a `<div>`),
@@ -2877,7 +2884,7 @@ field behind that kept submitting.
   `.form-range-tick` with the text in `.form-range-tick-label`, and the
   per-tick `.clickable` → `.form-range-ticks-clickable` on the container.
   `.range-slider-inputs-container` and `.range-slider-track` are gone (the
-  first input draws the track), and so is the `.disabled` class on the element
+  `.form-range` draws the track), and so is the `.disabled` class on the element
   (the inputs are disabled); the stylesheet styles none of the
   `.range-slider-*` classes any more. The handles no longer carry `role="slider"`,
   `aria-valuemin`, `aria-valuemax` or `aria-valuenow`: the native inputs expose

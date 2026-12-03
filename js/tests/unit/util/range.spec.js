@@ -1,18 +1,25 @@
 import { onTestFinished } from 'vitest'
 import {
-  constrainInput,
   createTicks,
   createTooltip,
-  getNearestInput,
+  getGrabOffset,
+  getInputBounds,
+  getKeyValue,
+  getNearestIndex,
   getRatio,
   getRatioAt,
   getStackOrder,
   getStep,
+  getStepSize,
+  getThumbBounds,
   getThumbSize,
   getTickLabel,
   getTickPoints,
   getTickPositions,
+  getTrackRect,
   getValueText,
+  isOrdered,
+  normalizeValues,
   sanitizeValue,
   setInputValue
 } from '../../../src/util/range.js'
@@ -55,53 +62,6 @@ describe('Range utilities', () => {
 
       expect(input.value).toBe('50')
       expect(instanceWrites).toBe(0)
-    })
-  })
-
-  describe('constrainInput', () => {
-    it('keeps an input above the one before it and below the one after it', () => {
-      const [first, second, third] = inputs('value="20"', 'value="10"', 'value="60"')
-
-      constrainInput(second, first, third, 0)
-      expect(second.value).toBe('20')
-
-      second.value = '80'
-      constrainInput(second, first, third, 0)
-      expect(second.value).toBe('60')
-    })
-
-    it('keeps the distance and moves to the next step inside a limit off the grid', () => {
-      const [lower, upper] = inputs('step="10" value="20"', 'step="10" value="0"')
-
-      constrainInput(upper, lower, undefined, 3)
-      expect(upper.value).toBe('30')
-
-      const [low, high] = inputs('step="10" value="100"', 'step="10" value="80"')
-      constrainInput(low, undefined, high, 3)
-      expect(low.value).toBe('70')
-    })
-
-    it('keeps an exact limit with step any', () => {
-      const [lower, upper] = inputs('step="any" value="20"', 'step="any" value="0"')
-
-      constrainInput(upper, lower, undefined, 2.5)
-
-      expect(upper.value).toBe('22.5')
-    })
-
-    it('does not step a step any input when the limit lies past max', () => {
-      const [lower, upper] = inputs('step="any" value="99"', 'step="any" value="0"')
-
-      expect(() => constrainInput(upper, lower, undefined, 5)).not.toThrow()
-      expect(upper.value).toBe('100')
-    })
-
-    it('leaves an input that is in order', () => {
-      const [first, second] = inputs('value="20"', 'value="40"')
-
-      constrainInput(second, first, undefined, 10)
-
-      expect(second.value).toBe('40')
     })
   })
 
@@ -169,6 +129,137 @@ describe('Range utilities', () => {
     })
   })
 
+  describe('getStepSize', () => {
+    it('reads a number or a numeric string, a hundredth of the span for any, and 1 otherwise', () => {
+      expect(getStepSize(5, 0, 100)).toEqual(5)
+      expect(getStepSize('0.5', 0, 100)).toEqual(0.5)
+      expect(getStepSize('any', 0, 10)).toEqual(0.1)
+      expect(getStepSize(0, 0, 100)).toEqual(1)
+      expect(getStepSize('x', 0, 100)).toEqual(1)
+    })
+  })
+
+  describe('getGrabOffset', () => {
+    const thumb = {
+      ratio: 0.5, rtl: false, size: 20, vertical: false
+    }
+
+    it('measures a press from the centre of the thumb along the track', () => {
+      expect(getGrabOffset({ clientX: 116, clientY: 3 }, rect(220, 20), thumb)).toEqual({ x: 6, y: 0 })
+      expect(getGrabOffset({ clientX: 14, clientY: 0 }, rect(220, 20), { ...thumb, ratio: 0 })).toEqual({ x: 4, y: 0 })
+    })
+
+    it('measures a right-to-left thumb from the right and a vertical one from the bottom', () => {
+      expect(getGrabOffset({ clientX: 56, clientY: 0 }, rect(220, 20), { ...thumb, ratio: 0.75, rtl: true })).toEqual({ x: -4, y: 0 })
+      expect(getGrabOffset({ clientX: 9, clientY: 52 }, rect(20, 220), { ...thumb, ratio: 0.75, vertical: true })).toEqual({ x: 0, y: -8 })
+    })
+  })
+
+  describe('getInputBounds', () => {
+    it('reads min and max, 0 and 100 when they are missing', () => {
+      expect(getInputBounds(inputs('min="-5" max="7.5"')[0])).toEqual({ max: 7.5, min: -5 })
+      expect(getInputBounds(inputs('')[0])).toEqual({ max: 100, min: 0 })
+    })
+  })
+
+  describe('getKeyValue', () => {
+    const thumb = {
+      bounds: { max: 60, min: 10 }, rtl: false, span: 100, step: 1
+    }
+
+    it('steps with the arrows, Right and Up raising the value, and swaps Left and Right right-to-left', () => {
+      expect(['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown'].map(key => getKeyValue(key, 40, thumb))).toEqual([41, 41, 39, 39])
+      expect(['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown'].map(key => getKeyValue(key, 40, { ...thumb, rtl: true }))).toEqual([39, 41, 41, 39])
+    })
+
+    it('pages by a tenth of the span on the step grid, at least a step', () => {
+      expect([getKeyValue('PageUp', 40, thumb), getKeyValue('PageDown', 40, thumb)]).toEqual([50, 30])
+      expect(getKeyValue('PageUp', 50, { ...thumb, span: 200, step: 5 })).toEqual(70)
+      expect(getKeyValue('PageUp', 50, { ...thumb, span: 100, step: 3 })).toEqual(59)
+      expect(getKeyValue('PageUp', 0, { ...thumb, span: 10, step: 5 })).toEqual(5)
+    })
+
+    it('goes to the bounds with Home and End and ignores other keys', () => {
+      expect([getKeyValue('Home', 40, thumb), getKeyValue('End', 40, thumb)]).toEqual([10, 60])
+      expect(getKeyValue('Enter', 40, thumb)).toBeNull()
+      expect(getKeyValue('toString', 40, thumb)).toBeNull()
+    })
+  })
+
+  describe('getThumbBounds', () => {
+    const grid = {
+      distance: 10, max: 100, min: 0, step: 1
+    }
+
+    it('bounds a thumb by its neighbours and the distance, the ends by min and max', () => {
+      expect([0, 1].map(index => getThumbBounds([20, 70], index, grid))).toEqual([{ max: 60, min: 0 }, { max: 100, min: 30 }])
+      expect(getThumbBounds([50], 0, grid)).toEqual({ max: 100, min: 0 })
+    })
+
+    it('rounds the bounds onto the step grid of the slider, inwards', () => {
+      const stepped = {
+        distance: 3, max: 100, min: 0, step: 5
+      }
+
+      expect([0, 1].map(index => getThumbBounds([0, 50], index, stepped))).toEqual([{ max: 45, min: 0 }, { max: 100, min: 5 }])
+      expect(getThumbBounds([3], 0, {
+        distance: 0, max: 47, min: 3, step: 5
+      })).toEqual({ max: 43, min: 3 })
+      expect(getThumbBounds([0.1, 0.3], 1, {
+        distance: 0.1, max: 1, min: 0, step: 0.1
+      })).toEqual({ max: 1, min: 0.2 })
+    })
+
+    it('keeps exact bounds for step any', () => {
+      const bounds = getThumbBounds([0.33, 0.66], 1, {
+        distance: 0.1, max: 1, min: 0, step: 'any'
+      })
+
+      expect(bounds.max).toEqual(1)
+      expect(bounds.min).toBeCloseTo(0.43, 12)
+    })
+  })
+
+  describe('isOrdered', () => {
+    const grid = {
+      distance: 10, max: 100, min: 0, step: 5
+    }
+
+    it('accepts ascending values distance apart, also outside the range or off the step grid', () => {
+      expect(isOrdered([20, 70], grid)).toBeTrue()
+      expect(isOrdered([-20, 72, 150], grid)).toBeTrue()
+      expect(isOrdered([30], grid)).toBeTrue()
+    })
+
+    it('rejects values out of order or closer than distance', () => {
+      expect(isOrdered([60, 40], grid)).toBeFalse()
+      expect(isOrdered([20, 25], grid)).toBeFalse()
+      expect(isOrdered([95, 100, 100], grid)).toBeFalse()
+    })
+  })
+
+  describe('normalizeValues', () => {
+    const grid = {
+      distance: 10, max: 100, min: 0, step: 5
+    }
+
+    it('sanitizes, sorts and pushes the values distance apart', () => {
+      expect(normalizeValues([72, 20, 150], grid)).toEqual([20, 70, 100])
+      expect(normalizeValues([20, 22, 23], grid)).toEqual([20, 30, 40])
+    })
+
+    it('pushes values back down from max when the first pass took them past it', () => {
+      expect(normalizeValues([95, 100, 100], grid)).toEqual([80, 90, 100])
+    })
+
+    it('leaves a valid array as it is and returns a new one', () => {
+      const values = [10, 50]
+
+      expect(normalizeValues(values, grid)).toEqual([10, 50])
+      expect(normalizeValues(values, grid)).not.toBe(values)
+    })
+  })
+
   describe('getTickLabel', () => {
     it('finds the label of the tick within half a step and skips unlabelled ticks', () => {
       const points = [{ label: '', ratio: 0.5, value: 50 }, { label: 'Mid', ratio: 0.5, value: 50 }, { label: 'High', ratio: 1, value: 100 }]
@@ -185,24 +276,19 @@ describe('Range utilities', () => {
         <input type="range" min="0" max="100" list="ticksList">
         <datalist id="ticksList"><option value="90" label="Hot"></option><option value="x"></option></datalist>
       `
-      const input = fixtureEl.querySelector('input')
-      const points = getTickPoints(input, [10, { class: 'low', label: 'Cold', value: 0 }, 'Middle'], null)
+      const points = getTickPoints({ max: 100, min: 0 }, [10, { class: 'low', label: 'Cold', value: 0 }, 'Middle'], 'ticksList')
 
       expect(points.map(point => [point.value, point.label, point.ratio])).toEqual([[0, 'Cold', 0], [10, '', 0.1], [90, 'Hot', 0.9], [100, 'Middle', 1]])
       expect(points[0].class).toEqual('low')
     })
 
-    it('reads the datalist given by id over the list attribute, and nothing for a boolean option', () => {
-      fixtureEl.innerHTML = `
-        <input type="range" min="0" max="100" list="ticksList">
-        <datalist id="ticksList"><option value="90" label="Hot"></option></datalist>
-        <datalist id="other"><option value="50" label="Half"></option></datalist>
-      `
-      const input = fixtureEl.querySelector('input')
+    it('reads the datalist given by id, and nothing for a boolean option, no id or a missing list', () => {
+      fixtureEl.innerHTML = '<datalist id="other"><option value="50" label="Half"></option></datalist>'
+      const bounds = { max: 100, min: 0 }
 
-      expect(getTickPoints(input, false, 'other').map(point => point.label)).toEqual(['Half'])
-      expect(getTickPoints(input, true, null).map(point => point.label)).toEqual(['Hot'])
-      expect(getTickPoints(input, true, 'missing')).toEqual([])
+      expect(getTickPoints(bounds, false, 'other').map(point => point.label)).toEqual(['Half'])
+      expect(getTickPoints(bounds, true, null)).toEqual([])
+      expect(getTickPoints(bounds, true, 'missing')).toEqual([])
     })
   })
 
@@ -219,34 +305,11 @@ describe('Range utilities', () => {
     })
   })
 
-  describe('getNearestInput', () => {
-    it('moves the first thumb below it, the last above it and the closest between', () => {
-      const thumbs = inputs('value="20"', 'value="60"')
-
-      expect(getNearestInput(thumbs, 0.1)).toBe(thumbs[0])
-      expect(getNearestInput(thumbs, 0.3)).toBe(thumbs[0])
-      expect(getNearestInput(thumbs, 0.5)).toBe(thumbs[1])
-      expect(getNearestInput(thumbs, 0.9)).toBe(thumbs[1])
-    })
-
-    it('breaks a tie towards the side of the press', () => {
-      const thumbs = inputs('value="40"', 'value="40"')
-
-      expect(getNearestInput(thumbs, 0.39)).toBe(thumbs[0])
-      expect(getNearestInput(thumbs, 0.41)).toBe(thumbs[1])
-
-      const stacked = inputs('value="20"', 'value="50"', 'value="50"', 'value="80"')
-      expect(getNearestInput(stacked, 0.45)).toBe(stacked[1])
-      expect(getNearestInput(stacked, 0.55)).toBe(stacked[2])
-    })
-
-    it('skips disabled thumbs and returns null when every thumb is disabled', () => {
-      const thumbs = inputs('value="20" disabled', 'value="60"')
-
-      expect(getNearestInput(thumbs, 0.1)).toBe(thumbs[1])
-
-      thumbs[1].disabled = true
-      expect(getNearestInput(thumbs, 0.1)).toBeNull()
+  describe('getNearestIndex', () => {
+    it('picks the first thumb below it, the last above it, the closest between and the side of the press on a tie', () => {
+      expect([0.1, 0.3, 0.5, 0.9].map(ratio => getNearestIndex([0.2, 0.6], ratio))).toEqual([0, 0, 1, 1])
+      expect([0.45, 0.55].map(ratio => getNearestIndex([0.2, 0.5, 0.5, 0.8], ratio))).toEqual([1, 2])
+      expect(getNearestIndex([], 0.5)).toEqual(-1)
     })
   })
 
@@ -292,6 +355,16 @@ describe('Range utilities', () => {
 
       expect(getThumbSize(element)).toBe(24)
       expect(element.children.length).toBe(0)
+    })
+  })
+
+  describe('getTrackRect', () => {
+    it('measures the box inside the borders and the padding', () => {
+      fixtureEl.innerHTML = '<div style="position: absolute; top: 10px; left: 20px; box-sizing: border-box; width: 200px; height: 40px; border: 2px solid; padding: 3px 5px 4px 6px"></div>'
+      const box = getTrackRect(fixtureEl.firstElementChild)
+      const outer = fixtureEl.firstElementChild.getBoundingClientRect()
+
+      expect([box.left - outer.left, box.top - outer.top, box.width, box.height]).toEqual([8, 5, 185, 29])
     })
   })
 
@@ -354,6 +427,7 @@ describe('Range utilities', () => {
 
     it('clamps without rounding for step any and takes the midpoint for a value that is not finite', () => {
       expect(sanitizeValue(33.3, 0, 100, 'any')).toBe(33.3)
+      expect(sanitizeValue(0.05 + 0.01, 0, 1, 'any')).toBe(0.06)
       expect(sanitizeValue(Number.NaN, 0, 10, 1)).toBe(5)
       expect(sanitizeValue(Infinity, 0, 100, 1)).toBe(50)
     })

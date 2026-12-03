@@ -35,8 +35,10 @@ describe('RangeSlider', () => {
 
   const wrapperOf = element => element.querySelector(':scope > .form-range')
 
+  const thumbsOf = element => [...element.querySelectorAll('.form-range-thumb')]
+
   const pressAt = (wrapper, value, type = 'pointerdown') => {
-    const rect = wrapper.querySelector('.form-range-input').getBoundingClientRect()
+    const rect = wrapper.getBoundingClientRect()
     const event = new PointerEvent(type, {
       bubbles: true, button: 0, clientX: rect.left + (rect.width * value / 100), clientY: rect.top + (rect.height / 2), pointerId: 1
     })
@@ -101,9 +103,44 @@ describe('RangeSlider', () => {
       expect(Range.getInstance(wrapper)).toBeNull()
       expect(element.className).toEqual('')
       expect(inputs.map(input => [input.type, input.min, input.max, input.step, input.value])).toEqual([
-        ['range', '10', '200', '5', '20'],
-        ['range', '10', '200', '5', '150']
+        ['range', '10', '150', '5', '20'],
+        ['range', '20', '200', '5', '150']
       ])
+      expect(thumbsOf(element).map(thumb => [thumb.parentElement, thumb.firstElementChild])).toEqual([[wrapper, inputs[0]], [wrapper, inputs[1]]])
+    })
+
+    it('should bound each handle by its neighbours, the distance and the step grid of the slider', () => {
+      const { element } = mount({ distance: 10, value: [20, 70] })
+      expect(inputsOf(element).map(input => [input.min, input.max])).toEqual([['0', '60'], ['30', '100']])
+
+      const { element: offGrid } = mount({ distance: 3, step: 5, value: [0, 50] })
+      expect(inputsOf(offGrid).map(input => [input.min, input.max])).toEqual([['0', '45'], ['5', '100']])
+    })
+
+    it('should end the last handle on the last step below an off-grid max', () => {
+      const { element } = mount({
+        max: 47, min: 3, step: 5, value: [3, 47]
+      })
+
+      expect(inputsOf(element).map(input => [input.min, input.max, input.value])).toEqual([['3', '43', '3'], ['3', '43', '43']])
+    })
+
+    it('should reject values out of order or closer than distance from the option and the data attribute', () => {
+      expect(() => mount({ value: [80, 20] })).toThrow('RANGE-SLIDER: Option "value" provided value "80,20" but expected values in ascending order, at least "distance" apart.')
+      expect(() => mount({}, 'data-coreui-distance="10" data-coreui-value="20, 25"')).toThrow('RANGE-SLIDER: Option "value" provided value "20,25" but expected values in ascending order, at least "distance" apart.')
+    })
+
+    it('should take values outside the range or off the step grid as the inputs sanitize them', () => {
+      const { element } = mount({ step: 5, value: [-10, 72, 150] })
+
+      expect(inputsOf(element).map(input => input.value)).toEqual(['0', '70', '100'])
+    })
+
+    it('should place each handle on the track by the limits of the slider, not of its input', () => {
+      const { element } = mount({ distance: 0, value: [20, 40] })
+
+      expect(inputsOf(element)[1].min).toEqual('20')
+      expect(thumbsOf(element).map(thumb => thumb.style.getPropertyValue('--cui-range-thumb-position'))).toEqual(['0.2', '0.4'])
     })
 
     it('should keep the Range data API off the range it builds before DOMContentLoaded', () => {
@@ -239,7 +276,7 @@ describe('RangeSlider', () => {
 
       const { element: single } = mount({ value: 40 })
       expect(wrapperOf(single).style.getPropertyValue('--cui-range-fill-start')).toEqual('')
-      expect(inputsOf(single)[0].style.zIndex).toEqual('')
+      expect(thumbsOf(single)[0].style.zIndex).toEqual('')
 
       const { element: unfilled } = mount({ track: false, value: [20, 80] })
       expect(wrapperOf(unfilled).style.getPropertyValue('--cui-range-fill-start')).toEqual('')
@@ -249,13 +286,14 @@ describe('RangeSlider', () => {
     it('should stack the thumbs so the one that can still move is on top', () => {
       const { element } = mount({ value: [100, 100] })
       const [low, high] = inputsOf(element)
+      const [lowThumb, highThumb] = thumbsOf(element)
 
-      expect(Number(low.style.zIndex)).toBeGreaterThan(Number(high.style.zIndex))
+      expect(Number(lowThumb.style.zIndex)).toBeGreaterThan(Number(highThumb.style.zIndex))
 
       move(low, 0)
       move(high, 0)
 
-      expect(Number(high.style.zIndex)).toBeGreaterThan(Number(low.style.zIndex))
+      expect(Number(highThumb.style.zIndex)).toBeGreaterThan(Number(lowThumb.style.zIndex))
     })
 
     it('should keep the thumbs in order', () => {
@@ -332,24 +370,48 @@ describe('RangeSlider', () => {
       expect(inputsOf(element).map(input => input.value)).toEqual(['75', '75'])
     })
 
-    it('should leave a press on a thumb to the browser', () => {
+    it('should drag a pressed handle from where it was grabbed, without a jump', () => {
       const { element } = mount({ value: [25, 75] })
+      const wrapper = wrapperOf(element)
       const [low] = inputsOf(element)
+      const rect = wrapper.getBoundingClientRect()
+      const events = []
+      wrapper.addEventListener('input', event => events.push(`input:${event.target.value}`))
+      wrapper.addEventListener('change', event => events.push(`change:${event.target.value}`))
 
-      const rect = low.getBoundingClientRect()
-      low.dispatchEvent(new PointerEvent('pointerdown', {
-        bubbles: true, button: 0, clientX: rect.left + (rect.width * 0.25) + 4, clientY: rect.top + (rect.height / 2), pointerId: 1
+      thumbsOf(element)[0].dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, button: 0, clientX: rect.left + (rect.width * 0.3), clientY: rect.top, pointerId: 1
       }))
+      expect(low.value).toEqual('25')
+      expect(document.activeElement).toEqual(low)
 
-      expect(inputsOf(element).map(input => input.value)).toEqual(['25', '75'])
+      pressAt(wrapper, 50, 'pointermove')
+      expect(low.value).toEqual('45')
+
+      pressAt(wrapper, 50, 'pointerup')
+      expect(events).toEqual(['input:45', 'change:45'])
     })
 
-    it('should leave a press on the track to the browser with a single thumb', () => {
+    it('should stop a dragged handle at the bound its neighbour sets', () => {
+      const { element } = mount({ distance: 10, value: [25, 75] })
+      const wrapper = wrapperOf(element)
+      const rect = wrapper.getBoundingClientRect()
+
+      thumbsOf(element)[0].dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, button: 0, clientX: rect.left + (rect.width * 0.25), clientY: rect.top, pointerId: 1
+      }))
+      pressAt(wrapper, 95, 'pointermove')
+      pressAt(wrapper, 95, 'pointerup')
+
+      expect(inputsOf(element).map(input => input.value)).toEqual(['65', '75'])
+    })
+
+    it('should move a single handle to a pressed point of the track', () => {
       const { element } = mount({ value: 50 })
 
       pressAt(wrapperOf(element), 80)
 
-      expect(inputsOf(element)[0].value).toEqual('50')
+      expect(inputsOf(element)[0].value).toEqual('80')
     })
 
     it('should not move a disabled slider and ignore other buttons than the primary one', () => {
@@ -453,6 +515,96 @@ describe('RangeSlider', () => {
     })
   })
 
+  describe('keyboard', () => {
+    const press = (input, key) => {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key })
+      input.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+
+    it('should step a handle with the arrow keys, Right and Up raising the value', () => {
+      const { element } = mount({ value: [25, 75] })
+      const [low] = inputsOf(element)
+
+      expect(press(low, 'ArrowRight')).toBeTrue()
+      expect(low.value).toEqual('26')
+      press(low, 'ArrowUp')
+      expect(low.value).toEqual('27')
+      press(low, 'ArrowLeft')
+      press(low, 'ArrowDown')
+      expect(low.value).toEqual('25')
+    })
+
+    it('should raise the value with Left in a right-to-left page', () => {
+      fixtureEl.innerHTML = '<div dir="rtl"><div id="slider"></div></div>'
+      const element = fixtureEl.querySelector('#slider')
+      new RangeSlider(element, { value: [25, 75] }) // eslint-disable-line no-new
+      const [low] = inputsOf(element)
+
+      press(low, 'ArrowLeft')
+      expect(low.value).toEqual('26')
+      press(low, 'ArrowRight')
+      press(low, 'ArrowRight')
+      expect(low.value).toEqual('24')
+    })
+
+    it('should move a handle by a tenth of the range on the step grid with Page Up and Page Down', () => {
+      const { element } = mount({ max: 200, step: 5, value: [50, 150] })
+      const [low] = inputsOf(element)
+
+      press(low, 'PageUp')
+      expect(low.value).toEqual('70')
+      press(low, 'PageDown')
+      press(low, 'PageDown')
+      expect(low.value).toEqual('30')
+
+      const { element: fine } = mount({ max: 10, step: 5, value: 0 })
+      press(inputsOf(fine)[0], 'PageUp')
+      expect(inputsOf(fine)[0].value).toEqual('5')
+    })
+
+    it('should move a handle to the bounds its neighbours set with Home and End, and fire nothing at the bound', () => {
+      const { element } = mount({ distance: 10, value: [20, 70] })
+      const [low, high] = inputsOf(element)
+      const fired = []
+      element.addEventListener('input.coreui.range-slider', event => fired.push(['input', event.value]))
+      element.addEventListener('change.coreui.range-slider', event => fired.push(['change', event.value]))
+      const native = []
+      low.addEventListener('input', event => native.push(event.type))
+      low.addEventListener('change', event => native.push(event.type))
+
+      press(low, 'End')
+      expect(fired).toEqual([['input', [60, 70]], ['change', [60, 70]]])
+      expect(native).toEqual(['input', 'change'])
+
+      expect(press(low, 'End')).toBeTrue()
+      expect(fired.length).toEqual(2)
+      expect(native.length).toEqual(2)
+
+      press(high, 'Home')
+      expect(high.value).toEqual('70')
+      press(low, 'Home')
+      press(high, 'Home')
+      expect([low.value, high.value]).toEqual(['0', '10'])
+    })
+
+    it('should open the bounds of the neighbours when a handle moves', () => {
+      const { element } = mount({ distance: 10, value: [20, 70] })
+      const [low, high] = inputsOf(element)
+
+      move(low, 40)
+
+      expect([low.min, low.max, high.min, high.max]).toEqual(['0', '60', '50', '100'])
+    })
+
+    it('should leave other keys to the browser', () => {
+      const { element } = mount({ value: [25, 75] })
+
+      expect(press(inputsOf(element)[0], 'Tab')).toBeFalse()
+      expect(press(inputsOf(element)[0], 'a')).toBeFalse()
+    })
+  })
+
   describe('vertical', () => {
     it('should step a thumb up with the right arrow in every browser', () => {
       const { element } = mount({ value: [25, 75], vertical: true })
@@ -472,15 +624,17 @@ describe('RangeSlider', () => {
       expect(events).toEqual(['input', 'change', 'input', 'change'])
     })
 
-    it('should leave the arrow keys of a horizontal slider to the browser', () => {
-      const { element } = mount({ value: [25, 75] })
+    it('should step a thumb up with the right arrow in a right-to-left page', () => {
+      fixtureEl.innerHTML = '<div dir="rtl"><div id="slider"></div></div>'
+      const element = fixtureEl.querySelector('#slider')
+      new RangeSlider(element, { value: [25, 75], vertical: true }) // eslint-disable-line no-new
       const [low] = inputsOf(element)
-      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight' })
 
-      low.dispatchEvent(event)
-
-      expect(event.defaultPrevented).toBeFalse()
-      expect(low.value).toEqual('25')
+      low.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight' }))
+      expect(low.value).toEqual('26')
+      low.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowLeft' }))
+      low.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowLeft' }))
+      expect(low.value).toEqual('24')
     })
 
     it('should place the tooltips at the start in both directions', () => {
@@ -516,7 +670,7 @@ describe('RangeSlider', () => {
 
       expect([...tooltips].map(tooltip => tooltip.textContent)).toEqual(['25', '75'])
       expect([...tooltips].map(tooltip => tooltip.style.getPropertyValue('--cui-range-fill'))).toEqual(['0.25', '0.75'])
-      expect(tooltips[0].previousElementSibling).toEqual(inputsOf(element)[0])
+      expect(tooltips[0].previousElementSibling).toEqual(thumbsOf(element)[0])
     })
 
     it('should announce the label of the tick a handle sits on', () => {
@@ -596,7 +750,7 @@ describe('RangeSlider', () => {
       const rangeSlider = new RangeSlider(element, { value: [10, 80] })
 
       rangeSlider.setValue([10, 80, 90])
-      rangeSlider.setValue([20, 70, 50])
+      rangeSlider.setValue([20, 50, 70])
       fixtureEl.querySelector('form').reset()
       await new Promise(resolve => {
         setTimeout(resolve)
@@ -612,13 +766,14 @@ describe('RangeSlider', () => {
 
       rangeSlider.setValue([10, 80, 90])
       rangeSlider.setValue([10, 80])
-      rangeSlider.setValue([10, 80, 40])
+      rangeSlider.setValue([10, 80, 95])
+      rangeSlider.setValue([20, 70, 80])
       fixtureEl.querySelector('form').reset()
       await new Promise(resolve => {
         setTimeout(resolve)
       })
 
-      expect(inputsOf(element).map(input => input.value)).toEqual(['10', '80', '40'])
+      expect(inputsOf(element).map(input => input.value)).toEqual(['10', '80', '95'])
     })
 
     it('should restore the values it was built with, not the ones setValue gave later', async () => {
@@ -869,11 +1024,14 @@ describe('RangeSlider', () => {
     it('should report the values after the thumbs are kept in order', () => {
       const { element } = mount({ value: [20, 80] })
       const fired = []
+      const native = []
       element.addEventListener('input.coreui.range-slider', event => fired.push(event.value))
+      element.addEventListener('input', event => native.push(event.target.value))
 
       move(inputsOf(element)[0], 95)
 
       expect(fired).toEqual([[80, 80]])
+      expect(native).toEqual(['80'])
     })
 
     it('should not report the input and change of a control the page put in the element', () => {
@@ -966,6 +1124,24 @@ describe('RangeSlider', () => {
   })
 
   describe('forms', () => {
+    it('should reset to the start values whatever bounds the moved handles set', async () => {
+      fixtureEl.innerHTML = '<form><div id="slider"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const element = fixtureEl.querySelector('#slider')
+      const rangeSlider = new RangeSlider(element, { value: [10, 20] })
+      const values = []
+      element.addEventListener('change.coreui.range-slider', event => values.push(event.value))
+
+      rangeSlider.setValue([60, 70])
+      form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(inputsOf(element).map(input => input.value)).toEqual(['10', '20'])
+      expect(values).toEqual([[10, 20]])
+    })
+
     it('should submit and reset the named values', async () => {
       fixtureEl.innerHTML = '<form><div id="slider" data-coreui-name="lo, hi" data-coreui-value="25, 75"></div></form>'
       const form = fixtureEl.querySelector('form')
@@ -1373,7 +1549,7 @@ describe('RangeSlider', () => {
       expect(inputsOf(element)[0].value).toBe('40')
     })
 
-    it('should reset each handle to the value it was added with, through every change in the count', () => {
+    it('should reset each handle to the value it was added with, through every change in the count', async () => {
       fixtureEl.innerHTML = '<form><div></div><div></div></form>'
       const form = fixtureEl.querySelector('form')
       const [growing, shrinking] = form.querySelectorAll('div')
@@ -1381,12 +1557,15 @@ describe('RangeSlider', () => {
       const shrunk = new RangeSlider(shrinking, { value: [20, 80] })
 
       grown.setValue([10, 50, 90])
-      grown.setValue([1, 2, 3, 4])
+      grown.setValue([1, 2, 3, 95])
       shrunk.setValue([10])
       shrunk.setValue([10, 50])
       form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
 
-      expect(inputsOf(growing).map(input => input.value)).toEqual(['20', '80', '90', '4'])
+      expect(inputsOf(growing).map(input => input.value)).toEqual(['20', '80', '90', '95'])
       expect(inputsOf(shrinking).map(input => input.value)).toEqual(['20', '50'])
     })
 
@@ -1463,6 +1642,14 @@ describe('RangeSlider', () => {
 
       expect(inputsOf(element).map(input => input.value)).toEqual(['10', '60'])
       expect(() => rangeSlider.setValue(true)).toThrow('RANGE-SLIDER: Option "value" provided type "boolean" but expected type "(array|number)".')
+    })
+
+    it('should reject values out of order and keep the handles where they were', () => {
+      const { element, rangeSlider } = mount({ value: [20, 80] })
+
+      expect(() => rangeSlider.setValue([90, 10])).toThrow('RANGE-SLIDER: Option "value" provided value "90,10" but expected values in ascending order, at least "distance" apart.')
+      expect(() => rangeSlider.setValue([10, 50, 30])).toThrow('RANGE-SLIDER: Option "value" provided value "10,50,30" but expected values in ascending order, at least "distance" apart.')
+      expect(inputsOf(element).map(input => input.value)).toEqual(['20', '80'])
     })
 
     it('should build the handles again for a value with another count and keep the page content of the element', () => {
