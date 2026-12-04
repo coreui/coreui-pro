@@ -3,6 +3,10 @@ import { isDisabled, isVisible } from './index.js'
 
 export { isDisabled, isVisible } from './index.js'
 
+const SELECTOR_BUTTON = 'a[href], button'
+const SELECTOR_FOCUS_GUARD = '[data-coreui-focus-guard]'
+const SELECTOR_TEXT_FIELD = 'input, select, textarea, [contenteditable="true"]'
+
 /**
  * Returns the element holding the focus of the document or shadow root a node sits in. Inside a
  * shadow root that is the focused element there, where `document.activeElement` gives the host.
@@ -53,6 +57,56 @@ export const holdsFocusOrNone = (element: Element | null | undefined): boolean =
 
   const active = rootActiveElement(element) ?? document.activeElement
   return !active || active === document.body || element.contains(active)
+}
+
+/**
+ * Tells whether the focus that leaves an element goes out of a composite field. The field's own open
+ * panel counts as part of the field, and while it is open so do focus guards and a focus that goes to
+ * no element. Switching to another window or tab does not count as leaving.
+ *
+ * @param field - The element that holds the parts of the field
+ * @param target - The `relatedTarget` of the `focusout` (`blur` in React) event
+ * @param panel - The open panel of the field, when it has one
+ * @returns `true` when the user leaves the field
+ */
+export const isLeavingField = (field: Element, target: EventTarget | null, panel?: Element | null): boolean => {
+  const next = (target ?? rootActiveElement(field)) as Element | null
+
+  if (field.contains(next)) {
+    return false
+  }
+
+  return !panel || Boolean(next && next !== document.body && !panel.contains(next) && !next.closest(SELECTOR_FOCUS_GUARD))
+}
+
+/**
+ * Keeps the focus in a composite field when the user presses the mouse inside it, for its `mousedown`
+ * event. A pressed button or link takes the focus, also in Safari, which does not focus them on press;
+ * a press on a blank part leaves the focus where it is. Text fields and other focusable elements keep
+ * the browser's own handling.
+ *
+ * @param field - The element that holds the parts of the field
+ * @param event - The `mousedown` event
+ */
+export const keepFocusInField = (field: Element, event: MouseEvent): void => {
+  const target = event.target as Element
+
+  if (event.defaultPrevented || !field.contains(target) || !containsFocus(field) || target.closest(SELECTOR_TEXT_FIELD)) {
+    return
+  }
+
+  const control = target.closest<HTMLElement>(`${SELECTOR_BUTTON}, [tabindex]`)
+  const inside = field.contains(control)
+
+  if (inside && !control?.matches(SELECTOR_BUTTON)) {
+    return
+  }
+
+  event.preventDefault()
+
+  if (inside) {
+    control?.focus({ preventScroll: true })
+  }
 }
 
 /**
