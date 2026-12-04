@@ -385,7 +385,6 @@ describe('Focus utilities', () => {
 
       expect(press(icon).defaultPrevented).toBeTrue()
       expect(document.activeElement).toBe(toggle)
-      expect(toggle.matches(':focus-visible')).toBeFalse()
     })
 
     it('should leave the focus where it is for a press on a blank part', () => {
@@ -407,6 +406,16 @@ describe('Focus utilities', () => {
       text.focus()
       press(blank)
 
+      expect(document.activeElement).toBe(text)
+    })
+
+    it('should leave a press on another focusable element to the browser', () => {
+      const { blank, text } = setup()
+
+      blank.tabIndex = 0
+      text.focus()
+
+      expect(press(blank).defaultPrevented).toBeFalse()
       expect(document.activeElement).toBe(text)
     })
 

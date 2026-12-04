@@ -3,8 +3,8 @@ import { isDisabled, isVisible } from './index.js'
 
 export { isDisabled, isVisible } from './index.js'
 
+const SELECTOR_BUTTON = 'a[href], button'
 const SELECTOR_FOCUS_GUARD = '[data-coreui-focus-guard]'
-const SELECTOR_PRESSABLE = 'a[href], button, [tabindex]'
 const SELECTOR_TEXT_FIELD = 'input, select, textarea, [contenteditable="true"]'
 
 /**
@@ -81,8 +81,9 @@ export const isLeavingField = (field: Element, target: EventTarget | null, panel
 
 /**
  * Keeps the focus in a composite field when the user presses the mouse inside it, for its `mousedown`
- * event. The pressed control takes the focus, also in Safari, which does not focus buttons on press;
- * a press on a blank part leaves the focus where it is. Text fields keep the browser's own handling.
+ * event. A pressed button or link takes the focus, also in Safari, which does not focus them on press;
+ * a press on a blank part leaves the focus where it is. Text fields and other focusable elements keep
+ * the browser's own handling.
  *
  * @param field - The element that holds the parts of the field
  * @param event - The `mousedown` event
@@ -94,11 +95,17 @@ export const keepFocusInField = (field: Element, event: MouseEvent): void => {
     return
   }
 
-  event.preventDefault()
-  const control = target.closest<HTMLElement>(SELECTOR_PRESSABLE)
+  const control = target.closest<HTMLElement>(`${SELECTOR_BUTTON}, [tabindex]`)
+  const inside = field.contains(control)
 
-  if (control && field.contains(control)) {
-    control.focus({ focusVisible: false, preventScroll: true } as FocusOptions)
+  if (inside && !control?.matches(SELECTOR_BUTTON)) {
+    return
+  }
+
+  event.preventDefault()
+
+  if (inside) {
+    control?.focus({ preventScroll: true })
   }
 }
 
