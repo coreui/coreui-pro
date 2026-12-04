@@ -46,7 +46,11 @@ const tooltip = Tooltip.getOrCreateInstance('#example')
 tooltip.show()
 ```
 
-Some plugin modules also export their configuration object type (for example `TooltipConfig`) if you need to type your own wrappers.
+Every plugin that takes options also exports their type from its own module, if you need to type your own wrappers:
+
+```ts
+import type { TooltipConfig } from '@coreui/coreui-pro/js/dist/tooltip.js'
+```
 
 ## Usage with JavaScript frameworks
 
