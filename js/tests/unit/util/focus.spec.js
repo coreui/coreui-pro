@@ -1,6 +1,6 @@
 import {
   containsFocus, deepActiveElement, focusableChildren, focusDialog, focusFirstUsable, focusIfUsable, focusWithTemporaryTabindex,
-  holdsFocusOrNone, isDisabled, isVisible, rootActiveElement
+  holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, rootActiveElement
 } from '../../../src/util/focus.js'
 import * as Util from '../../../src/util/index.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
@@ -318,6 +318,123 @@ describe('Focus utilities', () => {
 
       document.activeElement.blur()
       expect(holdsFocusOrNone(panel)).toBeTrue()
+    })
+  })
+
+  describe('isLeavingField', () => {
+    const setup = () => {
+      fixtureEl.innerHTML = [
+        '<div id="field"><input id="text"><button id="toggle"></button></div>',
+        '<span id="guard" tabindex="0" data-coreui-focus-guard></span>',
+        '<div id="panel"><button id="day"></button></div>',
+        '<button id="next"></button>'
+      ].join('')
+
+      return Object.fromEntries([...fixtureEl.querySelectorAll('[id]')].map(element => [element.id, element]))
+    }
+
+    it('should tell whether the focus goes out of the field', () => {
+      const { field, next, toggle } = setup()
+
+      expect(isLeavingField(field, toggle)).toBeFalse()
+      expect(isLeavingField(field, next)).toBeTrue()
+      expect(isLeavingField(field, null)).toBeTrue()
+    })
+
+    it('should count the open panel and its focus guards as part of the field', () => {
+      const { day, field, guard, next, panel } = setup()
+
+      expect(isLeavingField(field, day, panel)).toBeFalse()
+      expect(isLeavingField(field, guard, panel)).toBeFalse()
+      expect(isLeavingField(field, null, panel)).toBeFalse()
+      expect(isLeavingField(field, next, panel)).toBeTrue()
+      expect(isLeavingField(field, day)).toBeTrue()
+    })
+
+    it('should not count a window switch, which leaves the focused element in place', () => {
+      const { field, text } = setup()
+
+      text.focus()
+
+      expect(isLeavingField(field, null)).toBeFalse()
+    })
+  })
+
+  describe('keepFocusInField', () => {
+    const setup = () => {
+      fixtureEl.innerHTML = [
+        '<div id="field"><input id="text"><span id="blank">lorem</span><button id="toggle"><i id="icon"></i></button></div>',
+        '<button id="next"></button>'
+      ].join('')
+
+      const elements = Object.fromEntries([...fixtureEl.querySelectorAll('[id]')].map(element => [element.id, element]))
+      elements.field.addEventListener('mousedown', event => keepFocusInField(elements.field, event))
+      return elements
+    }
+
+    const press = element => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      element.dispatchEvent(event)
+      return event
+    }
+
+    it('should focus the pressed control', () => {
+      const { icon, text, toggle } = setup()
+
+      text.focus()
+
+      expect(press(icon).defaultPrevented).toBeTrue()
+      expect(document.activeElement).toBe(toggle)
+    })
+
+    it('should leave the focus where it is for a press on a blank part', () => {
+      const { blank, text } = setup()
+
+      text.focus()
+
+      expect(press(blank).defaultPrevented).toBeTrue()
+      expect(document.activeElement).toBe(text)
+    })
+
+    it('should not focus an element around the field', () => {
+      const { blank, field, text } = setup()
+      const dialog = document.createElement('div')
+
+      dialog.tabIndex = -1
+      field.replaceWith(dialog)
+      dialog.append(field)
+      text.focus()
+      press(blank)
+
+      expect(document.activeElement).toBe(text)
+    })
+
+    it('should leave a press on a text field to the browser', () => {
+      const { text, toggle } = setup()
+
+      toggle.focus()
+
+      expect(press(text).defaultPrevented).toBeFalse()
+      expect(document.activeElement).toBe(toggle)
+    })
+
+    it('should do nothing while the focus is outside the field', () => {
+      const { icon, next } = setup()
+
+      next.focus()
+
+      expect(press(icon).defaultPrevented).toBeFalse()
+      expect(document.activeElement).toBe(next)
+    })
+
+    it('should not move the focus for a press another handler prevented', () => {
+      const { text, toggle } = setup()
+
+      text.focus()
+      toggle.addEventListener('mousedown', event => event.preventDefault())
+      press(toggle)
+
+      expect(document.activeElement).toBe(text)
     })
   })
 
