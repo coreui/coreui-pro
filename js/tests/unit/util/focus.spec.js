@@ -385,6 +385,7 @@ describe('Focus utilities', () => {
 
       expect(press(icon).defaultPrevented).toBeTrue()
       expect(document.activeElement).toBe(toggle)
+      expect(toggle.matches(':focus-visible')).toBeFalse()
     })
 
     it('should leave the focus where it is for a press on a blank part', () => {

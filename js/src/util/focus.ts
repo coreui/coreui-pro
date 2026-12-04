@@ -98,7 +98,7 @@ export const keepFocusInField = (field: Element, event: MouseEvent): void => {
   const control = target.closest<HTMLElement>(SELECTOR_PRESSABLE)
 
   if (control && field.contains(control)) {
-    control.focus({ preventScroll: true })
+    control.focus({ focusVisible: false, preventScroll: true } as FocusOptions)
   }
 }
 
