@@ -13,7 +13,7 @@ import EventHandler, { type CoreUIEvent } from './dom/event-handler.js'
 import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
-import { rootActiveElement } from './util/focus.js'
+import { containsFocus, rootActiveElement } from './util/focus.js'
 import {
   defineJQueryPlugin, isRTL, isVisible, jQueryDispatch
 } from './util/index.js'
@@ -35,6 +35,8 @@ const DIRECTION_RIGHT = 'right'
 
 const EVENT_SLIDE = `slide${EVENT_KEY}`
 const EVENT_SLID = `slid${EVENT_KEY}`
+const EVENT_FOCUSIN = `focusin${EVENT_KEY}`
+const EVENT_FOCUSOUT = `focusout${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
 const EVENT_MOUSEENTER = `mouseenter${EVENT_KEY}`
 const EVENT_MOUSELEAVE = `mouseleave${EVENT_KEY}`
@@ -76,7 +78,6 @@ const SELECTOR_ACTIVE = '.active'
 // Exclude transient loop clones so index math, indicators, and active-slide
 // detection only ever see the real slides.
 const SELECTOR_ITEM = `.carousel-item:not(.${CLASS_NAME_CLONE})`
-const SELECTOR_ACTIVE_ITEM = SELECTOR_ACTIVE + SELECTOR_ITEM
 const SELECTOR_INNER = '.carousel-inner'
 const SELECTOR_INDICATORS = '.carousel-indicators'
 const SELECTOR_PLAY_PAUSE = '.carousel-control-play-pause'
@@ -172,10 +173,7 @@ class Carousel extends BaseComponent {
     this._observeItems()
     this._refreshActiveState()
 
-    if (this._playing) {
-      this.cycle()
-    }
-
+    this._maybeEnableCycle()
     this._updatePlayPauseControl()
   }
 
@@ -258,7 +256,7 @@ class Carousel extends BaseComponent {
 
     const slideEvent = EventHandler.trigger(this._element, EVENT_SLIDE, {
       relatedTarget: items[targetIndex],
-      direction: this._direction(currentIndex, targetIndex),
+      direction: this._direction(targetIndex > currentIndex),
       from: currentIndex,
       to: targetIndex
     })
@@ -328,9 +326,7 @@ class Carousel extends BaseComponent {
   }
 
   protected _initialActiveIndex(): number {
-    const active = SelectorEngine.findOne(SELECTOR_ACTIVE_ITEM, this._element)
-    const index = active ? this._getItems().indexOf(active) : 0
-    return Math.max(index, 0)
+    return Math.max(this._getItems().findIndex(item => item.classList.contains(CLASS_NAME_ACTIVE)), 0)
   }
 
   protected _addEventListeners(): void {
@@ -341,10 +337,59 @@ class Carousel extends BaseComponent {
     if (this._config.pause === 'hover') {
       EventHandler.on(this._element, EVENT_MOUSEENTER, () => this.pause())
       EventHandler.on(this._element, EVENT_MOUSELEAVE, () => this._maybeEnableCycle())
+      EventHandler.on(this._element, EVENT_FOCUSIN, event => this._focusin(event))
+      EventHandler.on(this._element, EVENT_FOCUSOUT, event => this._focusout(event))
     }
 
     // Dragging, swiping, or tapping the track is an explicit interaction
     EventHandler.on(this._viewport, EVENT_POINTERDOWN, () => this._pauseFromInteraction())
+  }
+
+  protected _focusin(event: CoreUIEvent): void {
+    if (!this._isPausingFocus(event.target as Element)) {
+      return
+    }
+
+    this.pause()
+    this._showFocusedItem()
+  }
+
+  protected _focusout(event: CoreUIEvent): void {
+    if (this._isPausingFocus(event.target as Element) && !this._element.matches(':hover')) {
+      this._maybeEnableCycle()
+    }
+  }
+
+  protected _isPausingFocus(focused: Element | null): boolean {
+    return this._config.pause === 'hover' && this._element.contains(focused) && !focused?.closest(SELECTOR_PLAY_PAUSE)
+  }
+
+  protected _showFocusedItem(): void {
+    requestAnimationFrame(() => {
+      if (this._scrollFrame !== null) {
+        this._showFocusedItem()
+        return
+      }
+
+      if (!this._playing) {
+        return
+      }
+
+      const items = this._getItems()
+      const index = items.findIndex(item => containsFocus(item))
+
+      if (index === -1) {
+        return
+      }
+
+      const viewport = this._viewport.getBoundingClientRect()
+      const item = items[index].getBoundingClientRect()
+      const center = item.left + (item.width / 2)
+
+      if (this._isFade() || center < viewport.left || center > viewport.right) {
+        this.to(index)
+      }
+    })
   }
 
   protected _keydown(event: CoreUIEvent): void {
@@ -558,10 +603,9 @@ class Carousel extends BaseComponent {
   // slide, then teleport to the real slide so there's no visible backward jump.
   protected _loopTransition(isNext: boolean): void {
     const items = this._getItems()
-    const last = items.length - 1
     const fromIndex = this._activeIndex
-    const toIndex = isNext ? 0 : last
-    const direction = this._loopDirection(isNext)
+    const toIndex = isNext ? 0 : items.length - 1
+    const direction = this._direction(isNext)
 
     const slideEvent = EventHandler.trigger(this._element, EVENT_SLIDE, {
       relatedTarget: items[toIndex],
@@ -576,7 +620,7 @@ class Carousel extends BaseComponent {
 
     this._looping = true
 
-    const clone = (isNext ? items[0] : items[last]).cloneNode(true) as HTMLElement
+    const clone = items[toIndex].cloneNode(true) as HTMLElement
     clone.classList.add(CLASS_NAME_CLONE)
     clone.classList.remove(CLASS_NAME_ACTIVE)
     clone.removeAttribute('id')
@@ -622,14 +666,6 @@ class Carousel extends BaseComponent {
     })
   }
 
-  protected _loopDirection(isNext: boolean): string {
-    if (isRTL(this._element)) {
-      return isNext ? DIRECTION_RIGHT : DIRECTION_LEFT
-    }
-
-    return isNext ? DIRECTION_LEFT : DIRECTION_RIGHT
-  }
-
   // Instant (non-animated) scroll with snapping suspended, used to teleport the
   // viewport during a loop transition. `behavior: 'instant'` is required because
   // the viewport sets `scroll-behavior: smooth` in CSS, and `'auto'` would defer
@@ -662,7 +698,7 @@ class Carousel extends BaseComponent {
 
     EventHandler.trigger(this._element, EVENT_SLID, {
       relatedTarget: items[index],
-      direction: this._direction(from, index),
+      direction: this._direction(index > from),
       from,
       to: index
     })
@@ -765,21 +801,15 @@ class Carousel extends BaseComponent {
       return null
     }
 
-    if (index < 0) {
-      return this._wrapsAround() ? length - 1 : null
+    if (index >= 0 && index < length) {
+      return index
     }
 
-    if (index > length - 1) {
-      return this._wrapsAround() ? 0 : null
+    if (this._config.ends === ENDS_STOP) {
+      return null
     }
 
-    return index
-  }
-
-  // Whether navigating past an end wraps to the other end. `loop` continues
-  // seamlessly where it can (see `_canLoop`) and otherwise behaves like `wrap`.
-  protected _wrapsAround(): boolean {
-    return this._config.ends === ENDS_WRAP || this._config.ends === ENDS_LOOP
+    return index < 0 ? length - 1 : 0
   }
 
   // Seamless looping is only supported for the simple single-slide scroll
@@ -799,8 +829,7 @@ class Carousel extends BaseComponent {
       !this._element.classList.contains(CLASS_NAME_AUTO)
   }
 
-  protected _direction(from: number, to: number): string {
-    const isNext = to > from
+  protected _direction(isNext: boolean): string {
     if (isRTL(this._element)) {
       return isNext ? DIRECTION_RIGHT : DIRECTION_LEFT
     }
@@ -845,7 +874,7 @@ class Carousel extends BaseComponent {
   }
 
   protected _maybeEnableCycle(): void {
-    if (!this._playing) {
+    if (!this._playing || this._isPausingFocus(rootActiveElement(this._element))) {
       return
     }
 
@@ -891,9 +920,7 @@ class Carousel extends BaseComponent {
   }
 
   protected _prefersReducedMotion(): boolean {
-    return typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   }
 
   protected _getItems(): HTMLElement[] {

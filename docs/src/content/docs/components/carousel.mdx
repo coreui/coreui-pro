@@ -234,7 +234,7 @@ Add `.carousel-auto` and each slide keeps its own width; snap points still land 
 
 ## Autoplay
 
-Set `data-coreui-autoplay="true"` (or the `autoplay` option) to cycle automatically. Autoplay pauses on hover (the `pause` option) and turns off for good once the user takes control — a click on a control, an arrow key, a drag, or the pause button — so content never moves out from under them ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)). While autoplay runs, the active indicator fills like a progress bar over the current slide's interval.
+Set `data-coreui-autoplay="true"` (or the `autoplay` option) to cycle automatically. Autoplay pauses while the pointer or the keyboard focus is inside the carousel (the `pause` option), resumes when it leaves, and turns off for good once the user takes control — a click on a control, an arrow key, a drag, or the pause button — so content never moves out from under them ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)). While autoplay runs, the active indicator fills like a progress bar over the current slide's interval.
 
 Give an autoplaying carousel a visible pause control: a button with `.carousel-control-play-pause` holds both glyphs and the component shows the one matching the current state, swapping its `aria-label` between `data-coreui-pause-label` and `data-coreui-play-label`.
 
@@ -285,6 +285,10 @@ Add `data-coreui-interval=""` to a `.carousel-item` to change the amount of time
         <svg class="docs-placeholder-img docs-placeholder-img-lg d-block w-100" width="800" height="400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Third slide" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Third slide</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Third slide</text></svg>
       </div>
     </div>
+    <button class="carousel-control-play-pause" type="button" data-coreui-target="#carouselExampleInterval" data-coreui-pause-label="Pause carousel" data-coreui-play-label="Play carousel" aria-label="Pause carousel">
+      <span class="carousel-control-pause-icon" aria-hidden="true"></span>
+      <span class="carousel-control-play-icon" aria-hidden="true"></span>
+    </button>
     <button class="carousel-control-prev" type="button" data-coreui-target="#carouselExampleInterval" data-coreui-slide="prev">
       <span class="carousel-control-prev-icon" aria-hidden="true"></span>
       <span class="visually-hidden">Previous</span>
@@ -400,7 +404,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `ends` | string | `"loop"` | What happens past the ends: `"loop"` continues seamlessly where the layout allows, `"wrap"` jumps to the other end, `"stop"` disables the matching control at each end. |
 | `interval` | number | `5000` | The amount of time to delay between automatically cycling an item. |
 | `keyboard` | boolean | `true` | Whether the carousel should react to keyboard events. |
-| `pause` | string, boolean | `"hover"` | If set to `"hover"`, pauses the cycling of the carousel on `mouseenter` and resumes the cycling of the carousel on `mouseleave`. If set to `false`, hovering over the carousel won't pause it. |
+| `pause` | string, boolean | `"hover"` | If set to `"hover"`, pauses the cycling of the carousel while the pointer is over it or the focus is inside it, except on the play/pause control, and resumes the cycling when they leave. If set to `false`, neither pauses it. |
 
 ### Methods
 
@@ -454,7 +458,7 @@ myCarousel.addEventListener('slide.coreui.carousel', event => {
 
 - The previous and next controls are `<button>` elements; give each a name, for example with a visually hidden text. At either end of a carousel that does not loop the control is disabled, and when it had focus, focus moves to the opposite control.
 - The indicator of the active slide gets `aria-current="true"`. Label each indicator, as in `aria-label="Slide 1"`.
-- The play/pause control swaps its `aria-label` between `data-coreui-pause-label` and `data-coreui-play-label`. An autoplaying carousel needs it, so users can stop the motion. Autoplay also pauses on hover, on a drag or swipe and on keyboard navigation.
+- The play/pause control swaps its `aria-label` between `data-coreui-pause-label` and `data-coreui-play-label`. An autoplaying carousel needs it, so users can stop the motion. Autoplay also pauses while the pointer or the focus is inside the carousel, and stops on a drag or swipe and on the arrow keys. While autoplay is on, the focus that enters a slide out of view brings that slide back.
 - Clones used for looping get `aria-hidden="true"` and `inert`. With `prefers-reduced-motion: reduce`, slides change without the scroll animation and the carousel does not loop through clones.
 
 ### Keyboard support
