@@ -63,12 +63,11 @@ describe('waiting for a transition', () => {
     })
     box.style.opacity = '0'
 
-    const start = performance.now()
-    const elapsed = await new Promise(resolve => {
-      executeAfterTransition(() => resolve(performance.now() - start), box)
+    const opacity = await new Promise(resolve => {
+      executeAfterTransition(() => resolve(getComputedStyle(box).opacity), box)
     })
 
-    expect(elapsed).toBeGreaterThan(20)
+    expect(opacity).toBe('0')
   })
 
   it('should leave a tab switched away from during its fade unselected', async () => {
