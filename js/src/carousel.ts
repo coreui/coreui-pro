@@ -15,7 +15,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { containsFocus, rootActiveElement } from './util/focus.js'
 import {
-  defineJQueryPlugin, isRTL, isVisible, jQueryDispatch
+  defineJQueryPlugin, isRTL, isVisible, jQueryDispatch, writeAttribute
 } from './util/index.js'
 
 /**
@@ -129,8 +129,8 @@ class Carousel extends BaseComponent {
   protected declare _viewport: HTMLElement
   protected declare _indicatorsElement: HTMLElement | null
   protected declare _playPauseElement: HTMLElement | null
-  protected declare _prevControls: HTMLButtonElement[]
-  protected declare _nextControls: HTMLButtonElement[]
+  protected declare _prevControls: HTMLElement[]
+  protected declare _nextControls: HTMLElement[]
   protected declare _interval: ReturnType<typeof setTimeout> | null
   protected declare _observer: IntersectionObserver | null
   protected declare _scrollFrame: number | null
@@ -150,8 +150,8 @@ class Carousel extends BaseComponent {
     this._playPauseElement = SelectorEngine.findOne(SELECTOR_PLAY_PAUSE, this._element)
     // Prev/next controls scoped to the carousel root (covers overlay and stacked
     // layouts). External controls placed outside `.carousel` aren't managed.
-    this._prevControls = SelectorEngine.find<HTMLButtonElement>(SELECTOR_DATA_SLIDE_PREV, this._element)
-    this._nextControls = SelectorEngine.find<HTMLButtonElement>(SELECTOR_DATA_SLIDE_NEXT, this._element)
+    this._prevControls = SelectorEngine.find<HTMLElement>(SELECTOR_DATA_SLIDE_PREV, this._element)
+    this._nextControls = SelectorEngine.find<HTMLElement>(SELECTOR_DATA_SLIDE_NEXT, this._element)
 
     this._interval = null
     this._observer = null
@@ -756,16 +756,21 @@ class Carousel extends BaseComponent {
     }
   }
 
-  protected _setControlsDisabled(controls: HTMLButtonElement[], disabled: boolean): void {
+  protected _setControlsDisabled(controls: HTMLElement[], disabled: boolean): void {
     for (const control of controls) {
       // a11y: if we're about to disable the focused control, move focus to the
       // opposite (still-enabled) control so focus isn't lost.
       if (disabled && rootActiveElement(control) === control) {
         const opposite = controls === this._prevControls ? this._nextControls : this._prevControls
-        const fallback = opposite[0] ?? this._viewport
         // `preventScroll` so moving focus doesn't yank the page/viewport to the
         // newly-focused control mid-navigation.
-        fallback.focus({ preventScroll: true })
+        for (const fallback of [...opposite, this._viewport]) {
+          fallback.focus({ preventScroll: true })
+
+          if (rootActiveElement(control) !== control) {
+            break
+          }
+        }
 
         // The viewport isn't focusable without a `tabindex`: don't leave focus
         // on a control we're disabling, browsers differ on when they drop it.
@@ -774,7 +779,11 @@ class Carousel extends BaseComponent {
         }
       }
 
-      control.disabled = disabled
+      if (control instanceof HTMLButtonElement) {
+        control.disabled = disabled
+      } else {
+        writeAttribute(control, 'aria-disabled', disabled ? 'true' : null)
+      }
     }
   }
 
@@ -947,6 +956,10 @@ EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_DATA_SLIDE, function (e
   }
 
   event.preventDefault()
+
+  if (this.getAttribute('aria-disabled') === 'true') {
+    return
+  }
 
   const carousel = Carousel.getOrCreateInstance(target)
 
