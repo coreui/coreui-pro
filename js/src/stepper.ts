@@ -389,10 +389,22 @@ class Stepper extends BaseComponent {
     this._render()
 
     if (content) {
-      this._animateHeight(content, true, () => this._stepChanged(target, focused, taken))
+      const label = this._getLabel(this._steps[target])
+
+      this._animateHeight(content, true, () => {
+        if (label && rootActiveElement(this._element) === label) {
+          const { bottom, top } = label.getBoundingClientRect()
+
+          if (top < 0 || bottom > window.innerHeight) {
+            label.scrollIntoView({ block: 'center' })
+          }
+        }
+
+        this._stepChanged(target, focused, taken)
+      })
 
       if (taken) {
-        this._getLabel(this._steps[target])?.focus()
+        label?.focus()
       }
 
       return
