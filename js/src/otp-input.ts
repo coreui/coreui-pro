@@ -739,7 +739,7 @@ class OTPInput extends BaseComponent {
       EventHandler.trigger(this._element, EVENT_COMPLETE, { value })
 
       const { form } = this._input
-      if (this._config.autoSubmit && form && typeof form.requestSubmit === 'function') {
+      if (this._config.autoSubmit && form) {
         form.requestSubmit()
       }
     }

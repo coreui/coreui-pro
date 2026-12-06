@@ -377,8 +377,7 @@ class Chip extends BaseComponent {
 
     switch (key) {
       case 'Enter':
-      case ' ':
-      case 'Spacebar': {
+      case ' ': {
         if (!this._config.selectable) {
           return
         }

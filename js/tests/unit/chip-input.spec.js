@@ -1688,7 +1688,7 @@ describe('ChipInput', () => {
       expect(chipInput.getValues()).toEqual([])
     })
 
-    it('should ignore a paste without clipboard data when separator is null', () => {
+    it('should ignore a paste when separator is null', () => {
       fixtureEl.innerHTML = '<div class="form-control-group chip-input"></div>'
 
       const el = fixtureEl.querySelector('.chip-input')

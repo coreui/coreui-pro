@@ -573,7 +573,7 @@ class ChipInput extends ChipSet {
       return
     }
 
-    const parts = splitChipText((event.clipboardData || (window as any).clipboardData).getData('text'), this._config.separator)
+    const parts = splitChipText(event.clipboardData.getData('text'), this._config.separator)
 
     if (parts) {
       event.preventDefault()
