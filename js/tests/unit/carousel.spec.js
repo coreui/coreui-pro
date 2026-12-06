@@ -956,6 +956,90 @@ describe('Carousel', () => {
       expect(document.activeElement).toEqual(fixtureEl.querySelector('.carousel-inner'))
     })
 
+    it('should move focus to a visible opposite control when the first one is hidden', () => {
+      fixtureEl.innerHTML = [
+        '<div id="myCarousel" class="carousel slide">',
+        '  <div class="carousel-inner" tabindex="-1">',
+        '    <div class="carousel-item active">item 1</div>',
+        '    <div class="carousel-item">item 2</div>',
+        '    <div class="carousel-item">item 3</div>',
+        '  </div>',
+        '  <button id="hiddenPrev" type="button" style="display: none" data-coreui-target="#myCarousel" data-coreui-slide="prev"></button>',
+        '  <button id="hiddenNext" type="button" style="display: none" data-coreui-target="#myCarousel" data-coreui-slide="next"></button>',
+        '  <button id="prev" type="button" data-coreui-target="#myCarousel" data-coreui-slide="prev"></button>',
+        '  <button id="next" type="button" data-coreui-target="#myCarousel" data-coreui-slide="next"></button>',
+        '</div>'
+      ].join('')
+
+      const carousel = new Carousel('#myCarousel', { ends: 'stop' })
+      const next = fixtureEl.querySelector('#next')
+
+      carousel._activeIndex = 1
+      carousel._refreshActiveState()
+      next.focus()
+      carousel._activeIndex = 2
+      carousel._refreshActiveState()
+
+      expect(next.disabled).toBeTrue()
+      expect(document.activeElement).toEqual(fixtureEl.querySelector('#prev'))
+    })
+
+    it('should mark an anchor control with `aria-disabled` at its end', () => {
+      fixtureEl.innerHTML = [
+        '<div id="myCarousel" class="carousel slide">',
+        '  <div class="carousel-inner">',
+        '    <div class="carousel-item active">item 1</div>',
+        '    <div class="carousel-item">item 2</div>',
+        '  </div>',
+        '  <a id="prev" href="#myCarousel" role="button" data-coreui-slide="prev"></a>',
+        '  <a id="next" href="#myCarousel" role="button" data-coreui-slide="next"></a>',
+        '</div>'
+      ].join('')
+
+      const carousel = new Carousel('#myCarousel', { ends: 'stop' })
+      const prev = fixtureEl.querySelector('#prev')
+      const next = fixtureEl.querySelector('#next')
+
+      expect(prev.getAttribute('aria-disabled')).toEqual('true')
+      expect(next.hasAttribute('aria-disabled')).toBeFalse()
+
+      next.focus()
+      carousel._activeIndex = 1
+      carousel._refreshActiveState()
+
+      expect(prev.hasAttribute('aria-disabled')).toBeFalse()
+      expect(next.getAttribute('aria-disabled')).toEqual('true')
+      expect(next.hasAttribute('disabled')).toBeFalse()
+      expect(document.activeElement).toEqual(prev)
+    })
+
+    it('should leave autoplay and the slide alone when an `aria-disabled` control is clicked', () => {
+      fixtureEl.innerHTML = [
+        '<div id="myCarousel" class="carousel slide">',
+        '  <div class="carousel-inner">',
+        '    <div class="carousel-item active">item 1</div>',
+        '    <div class="carousel-item">item 2</div>',
+        '  </div>',
+        '  <a id="prev" href="#myCarousel" role="button" data-coreui-slide="prev"></a>',
+        '  <a id="next" href="#myCarousel" role="button" data-coreui-slide="next"></a>',
+        '</div>'
+      ].join('')
+
+      const carousel = new Carousel('#myCarousel', { autoplay: true, ends: 'stop' })
+      const prev = fixtureEl.querySelector('#prev')
+      let slid = false
+      fixtureEl.querySelector('#myCarousel').addEventListener('slide.coreui.carousel', () => {
+        slid = true
+      })
+
+      expect(prev.getAttribute('aria-disabled')).toEqual('true')
+
+      prev.click()
+
+      expect(carousel._playing).toBeTrue()
+      expect(slid).toBeFalse()
+    })
+
     // Multi-item/peek/variable-width layouts can't bring the last slide to the
     // left edge, so the controls are driven by the real scroll extent instead.
     const stubScroll = (carousel, { scrollLeft, scrollWidth = 900, clientWidth = 300 }) => {

@@ -305,7 +305,7 @@ The `ends` option decides what happens past the last (or before the first) slide
 
 - `loop` (default) — continues seamlessly in the same direction where the layout allows it (single slide, no peek, no centering), and falls back to `wrap` elsewhere.
 - `wrap` — jumps back to the other end.
-- `stop` — hard stops: the matching control is disabled at each end, so there are no dead buttons. When the control being disabled has focus, focus moves to the other control. Without one it moves to the viewport if that can take focus, and otherwise leaves the control.
+- `stop` — hard stops: the matching control is disabled at each end, so there are no dead buttons. When the control being disabled has focus, focus moves to the first other control that can take it. Without one it moves to the viewport if that can take focus, and otherwise leaves the control.
 
 <Example code={`<div id="carouselExampleEnds" class="carousel" data-coreui-ends="stop">
     <div class="carousel-inner">
@@ -456,7 +456,7 @@ myCarousel.addEventListener('slide.coreui.carousel', event => {
 
 ## Accessibility
 
-- The previous and next controls are `<button>` elements; give each a name, for example with a visually hidden text. At either end of a carousel that does not loop the control is disabled, and when it had focus, focus moves to the opposite control.
+- Give the previous and next controls a name, for example with a visually hidden text. At either end of a carousel that does not loop the control is disabled: a `<button>` gets `disabled`, and an `<a role="button">` gets `aria-disabled="true"` and does nothing when activated. When the control had focus, focus moves to the first other control that can take it.
 - The indicator of the active slide gets `aria-current="true"`. Label each indicator, as in `aria-label="Slide 1"`.
 - The play/pause control swaps its `aria-label` between `data-coreui-pause-label` and `data-coreui-play-label`. An autoplaying carousel needs it, so users can stop the motion. Autoplay also pauses while the pointer or the focus is inside the carousel, and stops on a drag or swipe and on the arrow keys. While autoplay is on, the focus that enters a slide out of view brings that slide back.
 - Clones used for looping get `aria-hidden="true"` and `inert`. With `prefers-reduced-motion: reduce`, slides change without the scroll animation and the carousel does not loop through clones.
