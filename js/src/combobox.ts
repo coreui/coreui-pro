@@ -549,6 +549,11 @@ class Combobox extends ComboboxBase {
     }
 
     EventHandler.trigger(this._element, EVENT_CHANGE, { value: this.getValue() })
+
+    if (!this._element) {
+      return
+    }
+
     dispatchValueChange(this._valueField)
   }
 
@@ -612,7 +617,7 @@ class Combobox extends ComboboxBase {
   override _onSelectionChange(): void {
     this._commitValue()
 
-    if (!this._config.multiple && this._isShown()) {
+    if (this._element && !this._config.multiple && this._isShown()) {
       this.hide()
     }
   }

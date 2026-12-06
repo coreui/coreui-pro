@@ -8511,6 +8511,76 @@ describe('MultiSelect', () => {
       expect(offTargets).toContain(clone)
       expect(offTargets).toContain(optionsElement)
     })
+
+    describe('from a listener of its own event', () => {
+      const mountWith = (type, config) => {
+        fixtureEl.innerHTML = '<select multiple><option value="a">A</option><option value="b">B</option></select>'
+        const selectEl = fixtureEl.querySelector('select')
+        const multiSelect = new MultiSelect(selectEl, config)
+
+        selectEl.addEventListener(`${type}.coreui.multi-select`, () => multiSelect.dispose(), { once: true })
+
+        return { multiSelect, selectEl, wrapper: multiSelect._wrapperElement }
+      }
+
+      for (const type of ['show', 'shown']) {
+        it(`should open from a click without an error when a ${type} listener disposes it`, () => {
+          const { selectEl, wrapper } = mountWith(type)
+
+          expect(captureErrors(() => wrapper.click())).toEqual([])
+          expect(MultiSelect.getInstance(selectEl)).toBeNull()
+          expect(captureErrors(() => {
+            document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+            document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))
+          })).toEqual([])
+        })
+
+        it(`should open from ArrowDown in the search field without an error when a ${type} listener disposes it`, () => {
+          const { multiSelect, selectEl } = mountWith(type, { search: true })
+
+          expect(captureErrors(() => {
+            multiSelect._searchElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+          })).toEqual([])
+          expect(MultiSelect.getInstance(selectEl)).toBeNull()
+        })
+
+        it(`should not throw from show() when a ${type} listener disposes it`, () => {
+          const { multiSelect } = mountWith(type)
+
+          expect(() => multiSelect.show()).not.toThrow()
+        })
+      }
+
+      for (const type of ['hide', 'hidden']) {
+        it(`should close on Escape without an error when a ${type} listener disposes it`, () => {
+          const { multiSelect, selectEl, wrapper } = mountWith(type, { search: true })
+
+          multiSelect.show()
+
+          expect(captureErrors(() => {
+            wrapper.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+          })).toEqual([])
+          expect(MultiSelect.getInstance(selectEl)).toBeNull()
+        })
+
+        it(`should close on a click outside without an error when a ${type} listener disposes it`, () => {
+          const { multiSelect, selectEl } = mountWith(type)
+
+          multiSelect.show()
+
+          expect(captureErrors(() => document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))).toEqual([])
+          expect(MultiSelect.getInstance(selectEl)).toBeNull()
+        })
+
+        it(`should not throw from hide() when a ${type} listener disposes it`, () => {
+          const { multiSelect } = mountWith(type)
+
+          multiSelect.show()
+
+          expect(() => multiSelect.hide()).not.toThrow()
+        })
+      }
+    })
   })
 
   describe('outside click and Tab', () => {

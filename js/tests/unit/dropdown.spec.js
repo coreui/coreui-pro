@@ -1411,6 +1411,71 @@ describe('Dropdown', () => {
       expect(dropdown._menu).toBeNull()
       expect(dropdown._element).toBeNull()
     })
+
+    describe('from a focus listener while it opens', () => {
+      const collectErrors = async callback => {
+        const errors = []
+        const onError = event => {
+          errors.push(event.error ?? event.reason)
+          event.preventDefault()
+        }
+
+        window.addEventListener('error', onError)
+        window.addEventListener('unhandledrejection', onError)
+
+        try {
+          await callback()
+          await new Promise(resolve => {
+            setTimeout(resolve, 20)
+          })
+        } finally {
+          window.removeEventListener('error', onError)
+          window.removeEventListener('unhandledrejection', onError)
+        }
+
+        return errors
+      }
+
+      const mount = () => {
+        fixtureEl.innerHTML = [
+          '<div class="dropdown">',
+          '  <button class="btn dropdown-toggle" type="button" data-coreui-toggle="dropdown">Dropdown</button>',
+          '  <div class="dropdown-menu">',
+          '    <a class="dropdown-item" href="#">Link</a>',
+          '    <a class="dropdown-item" href="#">Second</a>',
+          '  </div>',
+          '</div>'
+        ].join('')
+
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="dropdown"]')
+
+        return { dropdown: new Dropdown(toggle), toggle }
+      }
+
+      for (const type of ['focus', 'focusin']) {
+        it(`should open with show() without an error when a ${type} listener disposes it`, async () => {
+          const { dropdown } = mount()
+
+          document.addEventListener(type, () => dropdown.dispose(), { capture: true, once: true })
+
+          expect(await collectErrors(() => dropdown.show())).toEqual([])
+          expect(Menu._openInstances.has(dropdown)).toBeFalse()
+        })
+
+        it(`should open with ArrowDown without an error when a ${type} listener disposes it`, async () => {
+          const { dropdown, toggle } = mount()
+
+          toggle.focus()
+          document.addEventListener(type, () => dropdown.dispose(), { capture: true, once: true })
+
+          expect(await collectErrors(() => {
+            toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+          })).toEqual([])
+          expect(Dropdown.getInstance(toggle)).toBeNull()
+          expect(Menu._openInstances.has(dropdown)).toBeFalse()
+        })
+      }
+    })
   })
 
   describe('update', () => {

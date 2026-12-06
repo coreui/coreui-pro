@@ -330,6 +330,11 @@ class Menu extends BaseComponent {
     this._setShown(true)
 
     Menu._openInstances.add(this)
+    this._focusOnShow()
+
+    if (!this._element || !this._isShown()) {
+      return
+    }
 
     await this._queueCallback(() => {
       EventHandler.trigger(this._element, this.constructor.eventName('shown'), relatedTarget)
@@ -494,12 +499,8 @@ class Menu extends BaseComponent {
   }
 
   protected _setShown(shown: boolean): void {
-    if (shown) {
-      if (this._isMenu) {
-        this._setRoles()
-      }
-
-      this._focusOnShow()
+    if (shown && this._isMenu) {
+      this._setRoles()
     }
 
     this._element.setAttribute('aria-expanded', String(shown))
@@ -1409,7 +1410,7 @@ class Menu extends BaseComponent {
 
     const nextItem = focusFirstUsable(candidates)
 
-    if (nextItem) {
+    if (nextItem && this._element) {
       this._closeUnrelatedSubmenus(currentMenu, nextItem)
     }
   }
@@ -1657,7 +1658,11 @@ class Menu extends BaseComponent {
       event.preventDefault()
       event.stopPropagation()
       instance.show()
-      instance._selectMenuItem(event)
+
+      if (instance._element) {
+        instance._selectMenuItem(event)
+      }
+
       return
     }
 

@@ -180,7 +180,7 @@ The package must come from npm and go through a bundler (Vite, Webpack, Parcel, 
 
 ## Step 5: Fire namespaced, cancelable events
 
-1. Fire an infinitive event before the action and a past participle after it. Stop when a listener called `preventDefault()` on the first one.
+1. Fire an infinitive event before the action and a past participle after it. Stop when a listener called `preventDefault()` on the first one or disposed the instance, which leaves `this._element` empty.
 2. `EventHandler.trigger(element, name, payload)` dispatches a bubbling, cancelable native event and copies the payload keys onto it. Listeners can use `addEventListener('show.coreui.peek', …)`.
 3. Run the "after" event through `this._queueCallback(callback, element)`. It waits for the CSS transition on `element`, skips the callback when the instance was disposed meanwhile, and returns a promise. A later `_queueCallback` of the same instance on the same element replaces the pending one: its callback is dropped and its promise resolves with the later one. Wait for a side effect that must not be dropped this way, such as a bounce class, with `executeAfterTransition(callback, element)` from `util/index.js`. Return that promise from `show()` and `hide()`, so callers can `await` them.
 
@@ -197,7 +197,7 @@ The package must come from npm and go through a bundler (Vite, Webpack, Parcel, 
 
        const showEvent = EventHandler.trigger(this._element, EVENT_SHOW, { relatedTarget: this._panel })
 
-       if (showEvent.defaultPrevented) {
+       if (showEvent.defaultPrevented || !this._element) {
          return
        }
 
@@ -219,7 +219,7 @@ The package must come from npm and go through a bundler (Vite, Webpack, Parcel, 
 
        const hideEvent = EventHandler.trigger(this._element, EVENT_HIDE, { relatedTarget: this._panel })
 
-       if (hideEvent.defaultPrevented) {
+       if (hideEvent.defaultPrevented || !this._element) {
          return
        }
 
