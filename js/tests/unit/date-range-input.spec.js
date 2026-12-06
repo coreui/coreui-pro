@@ -114,19 +114,6 @@ describe('DateRangeInput', () => {
       }
     })
 
-    it('should fall back to the section labels the page set when the option is empty', () => {
-      const { ariaDayLabel } = DateRangeInput.Default
-      DateRangeInput.Default.ariaDayLabel = 'Dzień'
-
-      try {
-        build({ ariaDayLabel: '', format: 'dd.MM.yyyy' })
-
-        expect(fields().map(field => field.querySelector('[data-coreui-section="day"]').getAttribute('aria-label'))).toEqual(['Dzień', 'Dzień'])
-      } finally {
-        DateRangeInput.Default.ariaDayLabel = ariaDayLabel
-      }
-    })
-
     it('should remove the floating-label fields it built on dispose', () => {
       const range = build({ startFloatingLabel: 'Check-in', endFloatingLabel: 'Check-out' })
 

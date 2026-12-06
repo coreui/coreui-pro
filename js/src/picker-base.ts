@@ -318,7 +318,7 @@ abstract class PickerBase extends BaseComponent {
   }
 
   _forwardConfig(Component: any, overrides: Record<string, any> = {}, extra: Record<string, any> = {}): Record<string, any> {
-    const forwarded = getForwardedOptions(Object.keys(Component.Default), this._config, this.constructor.Default, this._originalDefault())
+    const forwarded = getForwardedOptions(Object.keys(Component.Default), this._config, this._originalDefault())
 
     return { ...forwarded, ...overrides, ...extra }
   }
