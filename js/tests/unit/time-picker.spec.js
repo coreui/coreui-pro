@@ -2,7 +2,7 @@ import { onTestFinished, vi } from 'vitest'
 import TimeInput from '../../src/time-input.js'
 import TimePicker from '../../src/time-picker.js'
 import {
-  clearFixture, getFixture, getValueField, jQueryMock
+  captureErrors, clearFixture, getFixture, getValueField, jQueryMock
 } from '../helpers/fixture.js'
 
 describe('TimePicker', () => {
@@ -1586,6 +1586,62 @@ describe('TimePicker', () => {
       expect(el.querySelectorAll('.form-date-time')).toHaveLength(1)
       expect(el.querySelectorAll('.form-control-cleaner')).toHaveLength(1)
       expect(el.querySelectorAll('.form-control-action')).toHaveLength(1)
+    })
+
+    describe('from a listener of its own event', () => {
+      const mountWith = type => {
+        const picker = buildPicker({ time: '09:15' })
+        const element = fixtureEl.querySelector('#picker')
+
+        element.addEventListener(`${type}.coreui.time-picker`, () => picker.dispose(), { once: true })
+
+        return { element, picker }
+      }
+
+      const later = () => {
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      }
+
+      it('should open from the toggle without an error when a show listener disposes it', () => {
+        const { element, picker } = mountWith('show')
+
+        expect(captureErrors(() => picker._toggleElement.click())).toEqual([])
+        expect(TimePicker.getInstance(element)).toBeNull()
+        expect(fixtureEl.querySelector('.time-picker-popup')).toBeNull()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      it('should not throw from show() when a show listener disposes it', () => {
+        const { picker } = mountWith('show')
+
+        expect(() => picker.show()).not.toThrow()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      for (const [name, close] of [
+        ['Escape', () => fixtureEl.querySelector('.time-picker-popup').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))],
+        ['a click outside', () => document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))]
+      ]) {
+        it(`should close on ${name} without an error when a hide listener disposes it`, () => {
+          const { element, picker } = mountWith('hide')
+
+          picker.show()
+
+          expect(captureErrors(close)).toEqual([])
+          expect(TimePicker.getInstance(element)).toBeNull()
+          expect(captureErrors(later)).toEqual([])
+        })
+      }
+
+      it('should not throw from hide() when a hide listener disposes it', () => {
+        const { picker } = mountWith('hide')
+
+        picker.show()
+
+        expect(() => picker.hide()).not.toThrow()
+        expect(captureErrors(later)).toEqual([])
+      })
     })
   })
 

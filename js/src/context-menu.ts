@@ -147,7 +147,6 @@ class ContextMenu extends Menu {
     if (shown) {
       this._lockScroll()
       this._setRoles()
-      this._focusOnShow()
     } else {
       this._unlockScroll()
       this._point = null

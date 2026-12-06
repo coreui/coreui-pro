@@ -1435,6 +1435,148 @@ describe('Modal', () => {
 
       expect(consumerSpy).toHaveBeenCalled()
     })
+
+    describe('from a listener of its own event', () => {
+      const collectErrors = async callback => {
+        const errors = []
+        const onError = event => {
+          errors.push(event.error ?? event.reason)
+          event.preventDefault()
+        }
+
+        window.addEventListener('error', onError)
+        window.addEventListener('unhandledrejection', onError)
+
+        try {
+          await callback()
+          await new Promise(resolve => {
+            setTimeout(resolve, 20)
+          })
+        } finally {
+          window.removeEventListener('error', onError)
+          window.removeEventListener('unhandledrejection', onError)
+        }
+
+        return errors
+      }
+
+      const settles = promise => Promise.race([
+        promise.then(() => true),
+        new Promise(resolve => {
+          setTimeout(() => resolve(false), 500)
+        })
+      ])
+
+      const mount = (id = 'target', config = {}) => {
+        fixtureEl.insertAdjacentHTML('beforeend', [
+          `<button type="button" id="${id}-trigger" data-coreui-toggle="modal" data-coreui-target="#${id}">Open</button>`,
+          `<dialog class="modal" id="${id}">`,
+          '<button type="button" class="btn-close" data-coreui-dismiss="modal" aria-label="Close"></button>',
+          '<input type="text">',
+          '</dialog>'
+        ].join(''))
+
+        const element = fixtureEl.querySelector(`#${id}`)
+
+        return {
+          element,
+          instance: Modal.getOrCreateInstance(element, config),
+          trigger: fixtureEl.querySelector(`#${id}-trigger`)
+        }
+      }
+
+      const disposeOn = (target, type, instance) => {
+        target.addEventListener(type, () => instance.dispose(), { capture: true, once: true })
+      }
+
+      const scrollIsLocked = () => document.documentElement.classList.contains('dialog-open') || document.documentElement.style.overflow !== ''
+
+      it('should not throw from show() when a show listener disposes it', async () => {
+        const { element, instance } = mount()
+
+        disposeOn(element, 'show.coreui.modal', instance)
+
+        expect(await collectErrors(() => instance.show())).toEqual([])
+        expect(element.open).toBeFalse()
+        expect(scrollIsLocked()).toBeFalse()
+      })
+
+      it('should open from its trigger without an error when a show listener disposes it', async () => {
+        const { element, instance, trigger } = mount()
+
+        disposeOn(element, 'show.coreui.modal', instance)
+
+        expect(await collectErrors(() => trigger.click())).toEqual([])
+        expect(element.open).toBeFalse()
+      })
+
+      it('should close from the dismiss button without an error when a hide listener disposes it', async () => {
+        const { element, instance } = mount()
+
+        await instance.show()
+        disposeOn(element, 'hide.coreui.modal', instance)
+
+        expect(await collectErrors(() => element.querySelector('.btn-close').click())).toEqual([])
+        expect(element.open).toBeFalse()
+        expect(scrollIsLocked()).toBeFalse()
+      })
+
+      it('should not throw from hide() when a hide listener disposes it', async () => {
+        const { element, instance } = mount()
+
+        await instance.show()
+        disposeOn(element, 'hide.coreui.modal', instance)
+
+        expect(await collectErrors(() => instance.hide())).toEqual([])
+        expect(element.open).toBeFalse()
+      })
+
+      it('should close on a cancel request without an error when a cancel listener disposes it', async () => {
+        const { element, instance } = mount()
+
+        await instance.show()
+        disposeOn(element, 'cancel.coreui.modal', instance)
+
+        expect(await collectErrors(() => element.dispatchEvent(createEvent('cancel', { cancelable: true })))).toEqual([])
+        expect(element.open).toBeFalse()
+        expect(scrollIsLocked()).toBeFalse()
+      })
+
+      it('should close a non-modal modal on Escape without an error when a cancel listener disposes it', async () => {
+        const { element, instance } = mount('target', { modal: false })
+
+        await instance.show()
+        disposeOn(element, 'cancel.coreui.modal', instance)
+
+        expect(await collectErrors(() => {
+          element.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        })).toEqual([])
+        expect(element.open).toBeFalse()
+      })
+
+      for (const type of ['focus', 'focusin']) {
+        it(`should release the page scroll when a ${type} listener disposes it while it opens`, async () => {
+          const { element, instance } = mount()
+
+          disposeOn(document, type, instance)
+
+          expect(await collectErrors(() => instance.show())).toEqual([])
+          expect(element.open).toBeFalse()
+          expect(scrollIsLocked()).toBeFalse()
+
+          const next = mount('next')
+
+          expect(await collectErrors(async () => {
+            expect(await settles(next.instance.show())).toBeTrue()
+            expect(next.element.open).toBeTrue()
+            expect(scrollIsLocked()).toBeTrue()
+            expect(await settles(next.instance.hide())).toBeTrue()
+          })).toEqual([])
+          expect(next.element.open).toBeFalse()
+          expect(scrollIsLocked()).toBeFalse()
+        })
+      }
+    })
   })
 
   describe('data-api', () => {

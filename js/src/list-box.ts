@@ -289,7 +289,7 @@ class ListBox extends BaseComponent {
   select(value: string): void {
     this._limited = null
 
-    if (this._selectValue(value)) {
+    if (this._selectValue(value) && this._element) {
       this._anchor = value
       this._triggerChange()
     }

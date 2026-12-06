@@ -4,7 +4,9 @@ import EventHandler from '../../src/dom/event-handler.js'
 import { updateValidationState } from '../../src/util/form-validation.js'
 import { CARET_ICON } from '../../src/util/icons.js'
 import { DefaultAllowlist } from '../../src/util/sanitizer.js'
-import { clearFixture, getFixture, jQueryMock } from '../helpers/fixture.js'
+import {
+  captureErrors, clearFixture, getFixture, jQueryMock
+} from '../helpers/fixture.js'
 
 describe('Combobox', () => {
   let fixtureEl
@@ -2647,6 +2649,105 @@ describe('Combobox', () => {
       expect(toggle.querySelector('.combobox-value').innerHTML).toEqual('<em>Choose</em>')
       expect(toggle.querySelectorAll('.combobox-caret')).toHaveSize(1)
       expect(toggle.querySelector('.combobox-caret').hasAttribute('data-mine')).toBeTrue()
+    })
+
+    describe('from a listener of its own event', () => {
+      const disposeOn = (toggle, combobox, type) => {
+        toggle.addEventListener(`${type}.coreui.combobox`, () => combobox.dispose(), { once: true })
+      }
+
+      for (const type of ['show', 'shown']) {
+        it(`should open from a key without an error when a ${type} listener disposes it`, () => {
+          const toggle = setMarkup()
+          const combobox = new Combobox(toggle)
+
+          disposeOn(toggle, combobox, type)
+
+          expect(captureErrors(() => keydown(toggle, 'ArrowDown'))).toEqual([])
+          expect(Combobox.getInstance(toggle)).toBeNull()
+          expect(captureErrors(() => {
+            click(document.body)
+            document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))
+          })).toEqual([])
+        })
+
+        it(`should not throw from show() when a ${type} listener disposes it`, () => {
+          const toggle = setMarkup()
+          const combobox = new Combobox(toggle)
+
+          disposeOn(toggle, combobox, type)
+
+          expect(() => combobox.show()).not.toThrow()
+          expect(toggle.classList.contains('show')).toBeFalse()
+        })
+      }
+
+      for (const type of ['hide', 'hidden']) {
+        it(`should close on an option click without an error when a ${type} listener disposes it`, () => {
+          const toggle = setMarkup()
+          const combobox = new Combobox(toggle)
+
+          combobox.show()
+          const panel = menu(combobox)
+          disposeOn(toggle, combobox, type)
+
+          expect(captureErrors(() => click(option(combobox, 'uk')))).toEqual([])
+          expect(Combobox.getInstance(toggle)).toBeNull()
+          expect(panel.classList.contains('show')).toBeFalse()
+        })
+
+        it(`should close on Escape without an error when a ${type} listener disposes it`, () => {
+          const toggle = setMarkup()
+          const combobox = new Combobox(toggle)
+
+          combobox.show()
+          disposeOn(toggle, combobox, type)
+
+          expect(captureErrors(() => keydown(toggle, 'Escape'))).toEqual([])
+          expect(Combobox.getInstance(toggle)).toBeNull()
+        })
+
+        it(`should close on a click outside without an error when a ${type} listener disposes it`, () => {
+          const toggle = setMarkup()
+          const combobox = new Combobox(toggle)
+
+          combobox.show()
+          disposeOn(toggle, combobox, type)
+
+          expect(captureErrors(() => click(document.body))).toEqual([])
+          expect(Combobox.getInstance(toggle)).toBeNull()
+        })
+
+        it(`should not throw from hide() when a ${type} listener disposes it`, () => {
+          const toggle = setMarkup()
+          const combobox = new Combobox(toggle)
+
+          combobox.show()
+          disposeOn(toggle, combobox, type)
+
+          expect(() => combobox.hide()).not.toThrow()
+        })
+      }
+
+      it('should pick an option without an error when a change listener disposes it', () => {
+        const toggle = setMarkup()
+        const combobox = new Combobox(toggle)
+
+        combobox.show()
+        disposeOn(toggle, combobox, 'change')
+
+        expect(captureErrors(() => click(option(combobox, 'uk')))).toEqual([])
+        expect(Combobox.getInstance(toggle)).toBeNull()
+      })
+
+      it('should not throw from clear() when a change listener disposes it', () => {
+        const toggle = setMarkup()
+        const combobox = new Combobox(toggle, { value: 'us' })
+
+        disposeOn(toggle, combobox, 'change')
+
+        expect(() => combobox.clear()).not.toThrow()
+      })
     })
   })
 

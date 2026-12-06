@@ -2240,6 +2240,67 @@ describe('ContextMenu', () => {
 
       expect(clickSpy).toHaveBeenCalledTimes(1)
     })
+
+    describe('from a focus listener while it opens', () => {
+      const collectErrors = async callback => {
+        const errors = []
+        const onError = event => {
+          errors.push(event.error ?? event.reason)
+          event.preventDefault()
+        }
+
+        window.addEventListener('error', onError)
+        window.addEventListener('unhandledrejection', onError)
+
+        try {
+          await callback()
+          await new Promise(resolve => {
+            setTimeout(resolve, 20)
+          })
+        } finally {
+          window.removeEventListener('error', onError)
+          window.removeEventListener('unhandledrejection', onError)
+        }
+
+        return errors
+      }
+
+      const later = () => {
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))
+      }
+
+      const openings = [
+        ['a right click', area => rightClick(area)],
+        ['Shift+F10', area => area.dispatchEvent(new KeyboardEvent('keydown', {
+          bubbles: true, cancelable: true, key: 'F10', shiftKey: true
+        }))],
+        ['show()', (area, contextMenu) => contextMenu.show({ x: 5, y: 5 })]
+      ]
+
+      for (const type of ['focus', 'focusin']) {
+        for (const [name, open] of openings) {
+          it(`should leave no open instance behind when a ${type} listener disposes it during ${name}`, async () => {
+            fixtureEl.innerHTML = markup()
+
+            const area = fixtureEl.querySelector('.area')
+            const contextMenu = ContextMenu.getOrCreateInstance(area)
+
+            area.focus()
+            document.addEventListener(type, () => contextMenu.dispose(), { capture: true, once: true })
+
+            expect(await collectErrors(() => open(area, contextMenu))).toEqual([])
+            expect(ContextMenu.getInstance(area)).toBeNull()
+            expect(Menu._openInstances.has(contextMenu)).toBeFalse()
+            expect(await collectErrors(later)).toEqual([])
+
+            const wheel = new Event('wheel', { bubbles: true, cancelable: true })
+            document.body.dispatchEvent(wheel)
+            expect(wheel.defaultPrevented).toBeFalse()
+          })
+        }
+      }
+    })
   })
 
   describe('jQueryInterface', () => {

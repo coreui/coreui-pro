@@ -329,7 +329,7 @@ class DatePicker extends PickerBase {
     EventHandler.on(this._calendar._element, 'startDateChange.coreui.calendar', event => {
       this._write(this._withCurrentTime(event.dateObject), 'calendar')
 
-      if (!this._config.timepicker) {
+      if (this._element && !this._config.timepicker) {
         this.hide()
         holdAnnouncements()
       }

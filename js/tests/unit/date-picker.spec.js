@@ -4,7 +4,7 @@ import DateInput from '../../src/date-input.js'
 import DatePicker from '../../src/date-picker.js'
 import Dialog from '../../src/dialog.js'
 import {
-  clearFixture, getFixture, getValueField, jQueryMock
+  captureErrors, clearFixture, getFixture, getValueField, jQueryMock
 } from '../helpers/fixture.js'
 
 describe('DatePicker', () => {
@@ -2550,6 +2550,75 @@ describe('DatePicker', () => {
       expect(el.querySelectorAll('.form-date-time')).toHaveLength(1)
       expect(el.querySelectorAll('.form-control-cleaner')).toHaveLength(1)
       expect(el.querySelectorAll('.form-control-action')).toHaveLength(1)
+    })
+
+    describe('from a listener of its own event', () => {
+      const mountWith = type => {
+        const picker = buildPicker({ locale: 'en-US', date: new Date(2026, 6, 14) })
+        const element = fixtureEl.querySelector('#picker')
+
+        element.addEventListener(`${type}.coreui.date-picker`, () => picker.dispose(), { once: true })
+
+        return { element, picker }
+      }
+
+      const day = () => fixtureEl.querySelector('.date-picker-popup .calendar-cell[data-coreui-date^="Mon Jul 20 2026"]')
+
+      const later = () => {
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      }
+
+      it('should open from the toggle without an error when a show listener disposes it', () => {
+        const { element, picker } = mountWith('show')
+
+        expect(captureErrors(() => picker._toggleElement.click())).toEqual([])
+        expect(DatePicker.getInstance(element)).toBeNull()
+        expect(fixtureEl.querySelector('.date-picker-popup')).toBeNull()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      it('should not throw from show() when a show listener disposes it', () => {
+        const { picker } = mountWith('show')
+
+        expect(() => picker.show()).not.toThrow()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      for (const [name, close] of [
+        ['a day click', () => day().click()],
+        ['Escape', () => day().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))],
+        ['a click outside', () => document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))]
+      ]) {
+        it(`should close on ${name} without an error when a hide listener disposes it`, () => {
+          const { element, picker } = mountWith('hide')
+
+          picker.show()
+
+          expect(captureErrors(close)).toEqual([])
+          expect(DatePicker.getInstance(element)).toBeNull()
+          expect(captureErrors(later)).toEqual([])
+        })
+      }
+
+      it('should not throw from hide() when a hide listener disposes it', () => {
+        const { picker } = mountWith('hide')
+
+        picker.show()
+
+        expect(() => picker.hide()).not.toThrow()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      it('should pick a day without an error when a dateChange listener disposes it', () => {
+        const { element, picker } = mountWith('dateChange')
+
+        picker.show()
+
+        expect(captureErrors(() => day().click())).toEqual([])
+        expect(DatePicker.getInstance(element)).toBeNull()
+        expect(captureErrors(later)).toEqual([])
+      })
     })
   })
 

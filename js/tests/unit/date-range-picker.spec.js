@@ -3,7 +3,7 @@ import DateInput from '../../src/date-input.js'
 import DateRangeInput from '../../src/date-range-input.js'
 import DateRangePicker from '../../src/date-range-picker.js'
 import {
-  clearFixture, getFixture, getValueFields, jQueryMock
+  captureErrors, clearFixture, getFixture, getValueFields, jQueryMock
 } from '../helpers/fixture.js'
 
 describe('DateRangePicker', () => {
@@ -1757,6 +1757,82 @@ describe('DateRangePicker', () => {
       expect(el.querySelectorAll('.form-control-icon')).toHaveLength(1)
       expect(el.querySelectorAll('.form-control-cleaner')).toHaveLength(1)
       expect(el.querySelectorAll('.form-control-action')).toHaveLength(1)
+    })
+
+    describe('from a listener of its own event', () => {
+      const mountWith = type => {
+        const picker = buildPicker({ locale: 'en-US', startDate: new Date(2026, 6, 14), endDate: new Date(2026, 6, 20) })
+        const element = fixtureEl.querySelector('#picker')
+
+        element.addEventListener(`${type}.coreui.date-range-picker`, () => picker.dispose(), { once: true })
+
+        return { element, picker }
+      }
+
+      const day = date => fixtureEl.querySelector(`.date-picker-popup .calendar-cell[data-coreui-date^="${date}"]`)
+
+      const pickRange = () => {
+        day('Fri Jul 03 2026').click()
+        day('Sun Jul 05 2026').click()
+      }
+
+      const later = () => {
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      }
+
+      it('should open from the toggle without an error when a show listener disposes it', () => {
+        const { element, picker } = mountWith('show')
+
+        expect(captureErrors(() => picker._toggleElement.click())).toEqual([])
+        expect(DateRangePicker.getInstance(element)).toBeNull()
+        expect(fixtureEl.querySelector('.date-picker-popup')).toBeNull()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      it('should not throw from show() when a show listener disposes it', () => {
+        const { picker } = mountWith('show')
+
+        expect(() => picker.show()).not.toThrow()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      for (const [name, close] of [
+        ['picking a range', pickRange],
+        ['Escape', () => day('Fri Jul 03 2026').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))],
+        ['a click outside', () => document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))]
+      ]) {
+        it(`should close on ${name} without an error when a hide listener disposes it`, () => {
+          const { element, picker } = mountWith('hide')
+
+          picker.show()
+
+          expect(captureErrors(close)).toEqual([])
+          expect(DateRangePicker.getInstance(element)).toBeNull()
+          expect(captureErrors(later)).toEqual([])
+        })
+      }
+
+      it('should not throw from hide() when a hide listener disposes it', () => {
+        const { picker } = mountWith('hide')
+
+        picker.show()
+
+        expect(() => picker.hide()).not.toThrow()
+        expect(captureErrors(later)).toEqual([])
+      })
+
+      for (const type of ['startDateChange', 'endDateChange']) {
+        it(`should pick a range without an error when a ${type} listener disposes it`, () => {
+          const { element, picker } = mountWith(type)
+
+          picker.show()
+
+          expect(captureErrors(pickRange)).toEqual([])
+          expect(DateRangePicker.getInstance(element)).toBeNull()
+          expect(captureErrors(later)).toEqual([])
+        })
+      }
     })
   })
 

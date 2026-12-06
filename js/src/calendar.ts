@@ -479,7 +479,13 @@ class Calendar extends BaseComponent {
 
     this._hoverDate = null
 
-    if (this._selectDate(date)) {
+    const selected = this._selectDate(date)
+
+    if (!this._element) {
+      return
+    }
+
+    if (selected) {
       this._announceSelection(heard)
     }
 
@@ -765,7 +771,11 @@ class Calendar extends BaseComponent {
     this._startDate = setTimeFromDate(start, this._startDate)
     this._endDate = setTimeFromDate(end, this._endDate)
     this._triggerDateChange(EVENT_START_DATE_CHANGE, this._startDate)
-    this._triggerDateChange(EVENT_END_DATE_CHANGE, this._endDate)
+
+    if (this._element) {
+      this._triggerDateChange(EVENT_END_DATE_CHANGE, this._endDate)
+    }
+
     return true
   }
 

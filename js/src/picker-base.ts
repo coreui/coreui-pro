@@ -151,8 +151,8 @@ abstract class PickerBase extends BaseComponent {
       anchor: this._popupAnchor(),
       container: this._config.container,
       content: this._menu,
-      onBeforeHide: () => !EventHandler.trigger(this._element, this.constructor.eventName('hide'))?.defaultPrevented,
-      onBeforeShow: () => this._isEditable() && !EventHandler.trigger(this._element, this.constructor.eventName('show'))?.defaultPrevented,
+      onBeforeHide: () => !EventHandler.trigger(this._element, this.constructor.eventName('hide'))?.defaultPrevented && Boolean(this._element),
+      onBeforeShow: () => this._isEditable() && !EventHandler.trigger(this._element, this.constructor.eventName('show'))?.defaultPrevented && Boolean(this._element),
       onHidden: () => EventHandler.trigger(this._element, this.constructor.eventName('hidden')),
       onHide: () => {
         this._onPopupHide()

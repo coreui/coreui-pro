@@ -97,7 +97,7 @@ class ComboboxBase extends BaseComponent {
 
     const showEvent = EventHandler.trigger(this._element, this.constructor.eventName('show'))
 
-    if (showEvent.defaultPrevented) {
+    if (showEvent.defaultPrevented || !this._element) {
       return
     }
 
@@ -116,6 +116,10 @@ class ComboboxBase extends BaseComponent {
     this._menu.classList.add(CLASS_NAME_SHOW)
 
     EventHandler.trigger(this._element, this.constructor.eventName('shown'))
+
+    if (!this._element) {
+      return
+    }
 
     this._createFloating().then(() => {
       if (this._anchoredPosition) {
@@ -142,7 +146,7 @@ class ComboboxBase extends BaseComponent {
 
     const hideEvent = EventHandler.trigger(this._element, this.constructor.eventName('hide'))
 
-    if (hideEvent.defaultPrevented) {
+    if (hideEvent.defaultPrevented || !this._element) {
       return
     }
 
@@ -173,6 +177,10 @@ class ComboboxBase extends BaseComponent {
     this._syncPanelReferences()
     EventHandler.trigger(this._element, this.constructor.eventName('hidden'))
 
+    if (!this._element) {
+      return
+    }
+
     // The panel lives in the DOM only while a choice is being made; let the
     // exit transition play before it goes. dispose() can run before the
     // transition ends — it nulls every field and removes the panel itself.
@@ -201,7 +209,7 @@ class ComboboxBase extends BaseComponent {
   _hideFromLayer(reason: LayerReason): void {
     this._hide(true, reason)
 
-    if (reason !== 'escape' && !this._isShown()) {
+    if (reason !== 'escape' && this._element && !this._isShown()) {
       this._afterOutsideHide()
     }
   }

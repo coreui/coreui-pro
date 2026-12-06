@@ -131,6 +131,10 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
   }
 
   protected async _show(relatedTarget?: HTMLElement | null): Promise<void> {
+    if (!this._element) {
+      return
+    }
+
     const reopening = this._element.open
     this._isTransitioning = true
     this._hiddenByComponent = false
@@ -146,6 +150,10 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
       this._showElement(this._getShowOptions())
     }
 
+    if (!this._element) {
+      return
+    }
+
     await this._queueCallback(() => {
       this._isTransitioning = false
       EventHandler.trigger(this._element, this.constructor.eventName('shown'), { relatedTarget })
@@ -153,7 +161,7 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
   }
 
   protected _canHide(): boolean {
-    if (!this._element.open || this._isClosing()) {
+    if (!this._element?.open || this._isClosing()) {
       return false
     }
 
@@ -163,6 +171,10 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
   }
 
   protected async _hide(): Promise<void> {
+    if (!this._element) {
+      return
+    }
+
     this._isTransitioning = true
     this._hiddenByComponent = true
     this._hideElement()
@@ -262,7 +274,7 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
       this._element.show()
     }
 
-    if (preventBodyScroll) {
+    if (preventBodyScroll && this._element?.open) {
       lockScroll(this._element)
     }
   }

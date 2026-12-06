@@ -1712,6 +1712,112 @@ describe('Menu', () => {
 
       expect(clickSpy).toHaveBeenCalledTimes(1)
     })
+
+    describe('from a focus listener while it opens', () => {
+      const collectErrors = async callback => {
+        const errors = []
+        const onError = event => {
+          errors.push(event.error ?? event.reason)
+          event.preventDefault()
+        }
+
+        window.addEventListener('error', onError)
+        window.addEventListener('unhandledrejection', onError)
+
+        try {
+          await callback()
+          await new Promise(resolve => {
+            setTimeout(resolve, 20)
+          })
+        } finally {
+          window.removeEventListener('error', onError)
+          window.removeEventListener('unhandledrejection', onError)
+        }
+
+        return errors
+      }
+
+      const mount = (role = '') => {
+        fixtureEl.innerHTML = [
+          '<div>',
+          '  <button class="btn" type="button" data-coreui-toggle="menu">Menu</button>',
+          `  <div class="menu"${role}>`,
+          '    <a class="menu-item" href="#">Link</a>',
+          '    <a class="menu-item" href="#">Second</a>',
+          '  </div>',
+          '</div>'
+        ].join('')
+
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+        const menu = new Menu(toggle)
+
+        return { menu, toggle }
+      }
+
+      const later = () => {
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))
+      }
+
+      for (const type of ['focus', 'focusin']) {
+        for (const [name, role] of [['a menu', ' role="menu"'], ['a disclosure', '']]) {
+          it(`should open ${name} with show() without an error when a ${type} listener disposes it`, async () => {
+            const { menu } = mount(role)
+
+            document.addEventListener(type, () => menu.dispose(), { capture: true, once: true })
+
+            expect(await collectErrors(() => menu.show())).toEqual([])
+            expect(Menu._openInstances.has(menu)).toBeFalse()
+            expect(await collectErrors(later)).toEqual([])
+          })
+
+          it(`should open ${name} with ArrowDown without an error when a ${type} listener disposes it`, async () => {
+            const { menu, toggle } = mount(role)
+
+            toggle.focus()
+            document.addEventListener(type, () => menu.dispose(), { capture: true, once: true })
+
+            expect(await collectErrors(() => {
+              toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+            })).toEqual([])
+            expect(Menu.getInstance(toggle)).toBeNull()
+            expect(Menu._openInstances.has(menu)).toBeFalse()
+            expect(await collectErrors(later)).toEqual([])
+          })
+        }
+      }
+
+      it('should set aria-expanded and the show class before it moves focus into the menu', async () => {
+        const { menu, toggle } = mount(' role="menu"')
+        let seen = null
+
+        document.addEventListener('focusin', () => {
+          seen = [toggle.getAttribute('aria-expanded'), toggle.classList.contains('show')]
+        }, { capture: true, once: true })
+
+        await menu.show()
+
+        expect(seen).toEqual(['true', true])
+      })
+
+      it('should not fire shown after hidden when a focusin listener hides the menu while it opens', async () => {
+        const { menu, toggle } = mount(' role="menu"')
+        const events = []
+
+        for (const type of ['show', 'shown', 'hide', 'hidden']) {
+          toggle.addEventListener(`${type}.coreui.menu`, () => events.push(type))
+        }
+
+        document.addEventListener('focusin', () => menu.hide(), { capture: true, once: true })
+
+        await menu.show()
+        await new Promise(resolve => {
+          setTimeout(resolve, 20)
+        })
+
+        expect(events).toEqual(['show', 'hide', 'hidden'])
+      })
+    })
   })
 
   describe('update', () => {

@@ -461,7 +461,7 @@ class Autocomplete extends ComboboxBase {
     EventHandler.on(this._element, EVENT_CLICK, (event: any) => {
       if (!this._disabled && !event.target.closest(SELECTOR_INDICATOR)) {
         this.show()
-        this._inputElement.focus()
+        this._inputElement?.focus()
       }
     })
 
@@ -471,6 +471,10 @@ class Autocomplete extends ComboboxBase {
 
         this._awaitingOptions = false
         this._handleFieldEscape(event)
+
+        if (!this._element) {
+          return
+        }
 
         if (!handled && !event.repeat && !isComposingKey(event) && this._config.allowOnlyDefinedOptions && this._store.size() === 0) {
           this._emptyText()
@@ -794,11 +798,15 @@ class Autocomplete extends ComboboxBase {
     this._validation.update()
     this._triggerChangeEvent(option)
 
+    if (!this._element) {
+      return
+    }
+
     this._clearHint()
 
     this._hide(returnFocus)
 
-    if (this._config.clearSearchOnSelect) {
+    if (this._element && this._config.clearSearchOnSelect) {
       this.search('')
     }
   }

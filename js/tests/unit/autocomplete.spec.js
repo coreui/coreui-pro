@@ -4,7 +4,7 @@ import Dialog from '../../src/dialog.js'
 import EventHandler from '../../src/dom/event-handler.js'
 import Form from '../../src/form.js'
 import {
-  clearFixture, createEvent, getFixture, jQueryMock
+  captureErrors, clearFixture, createEvent, getFixture, jQueryMock
 } from '../helpers/fixture.js'
 
 describe('Autocomplete', () => {
@@ -4397,6 +4397,90 @@ describe('Autocomplete', () => {
       autocomplete.dispose()
 
       expect(autocompleteEl.className).toEqual('autocomplete form-control-group my-custom-class')
+    })
+
+    describe('from a listener of its own event', () => {
+      const mountWith = type => {
+        fixtureEl.innerHTML = '<div id="autocomplete"></div>'
+        const autocompleteEl = fixtureEl.querySelector('#autocomplete')
+        const autocomplete = new Autocomplete(autocompleteEl, {
+          options: [{ label: 'Alpha', value: 'a' }, { label: 'Beta', value: 'b' }]
+        })
+
+        autocompleteEl.addEventListener(`${type}.coreui.autocomplete`, () => autocomplete.dispose(), { once: true })
+
+        return { autocomplete, autocompleteEl, input: autocomplete._inputElement }
+      }
+
+      const keydown = (target, key) => {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      }
+
+      for (const type of ['show', 'shown']) {
+        it(`should open from ArrowDown without an error when a ${type} listener disposes it`, () => {
+          const { autocompleteEl, input } = mountWith(type)
+
+          expect(captureErrors(() => keydown(input, 'ArrowDown'))).toEqual([])
+          expect(Autocomplete.getInstance(autocompleteEl)).toBeNull()
+          expect(captureErrors(() => {
+            document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+            document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))
+          })).toEqual([])
+        })
+
+        it(`should open from a click without an error when a ${type} listener disposes it`, () => {
+          const { autocompleteEl, input } = mountWith(type)
+
+          expect(captureErrors(() => input.click())).toEqual([])
+          expect(Autocomplete.getInstance(autocompleteEl)).toBeNull()
+        })
+
+        it(`should not throw from show() when a ${type} listener disposes it`, () => {
+          const { autocomplete } = mountWith(type)
+
+          expect(() => autocomplete.show()).not.toThrow()
+        })
+      }
+
+      for (const type of ['hide', 'hidden', 'change']) {
+        it(`should pick an option with a click without an error when a ${type} listener disposes it`, () => {
+          const { autocomplete, autocompleteEl, input } = mountWith(type)
+
+          keydown(input, 'ArrowDown')
+          const option = autocomplete._optionsElement.querySelector('.list-box-option[data-coreui-value="b"]')
+
+          expect(captureErrors(() => option.click())).toEqual([])
+          expect(Autocomplete.getInstance(autocompleteEl)).toBeNull()
+        })
+
+        it(`should pick an option with Enter without an error when a ${type} listener disposes it`, () => {
+          const { autocompleteEl, input } = mountWith(type)
+
+          keydown(input, 'ArrowDown')
+
+          expect(captureErrors(() => keydown(input, 'Enter'))).toEqual([])
+          expect(Autocomplete.getInstance(autocompleteEl)).toBeNull()
+        })
+      }
+
+      for (const type of ['hide', 'hidden']) {
+        it(`should close on Escape without an error when a ${type} listener disposes it`, () => {
+          const { autocompleteEl, input } = mountWith(type)
+
+          keydown(input, 'ArrowDown')
+
+          expect(captureErrors(() => keydown(input, 'Escape'))).toEqual([])
+          expect(Autocomplete.getInstance(autocompleteEl)).toBeNull()
+        })
+
+        it(`should not throw from hide() when a ${type} listener disposes it`, () => {
+          const { autocomplete } = mountWith(type)
+
+          autocomplete.show()
+
+          expect(() => autocomplete.hide()).not.toThrow()
+        })
+      }
     })
   })
 
