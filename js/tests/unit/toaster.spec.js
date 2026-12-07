@@ -1202,6 +1202,38 @@ describe('Toaster', () => {
       expect(document.activeElement).toBe(save)
     })
 
+    it('should give the focus back after a pointer close', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const field = modal._element.querySelector('#field')
+      field.focus()
+      closeButton().focus()
+
+      await userEvent.click(closeButton())
+
+      expect(document.activeElement).toBe(field)
+    })
+
+    it('should bounce an Escape from a toast in a dialog that ignores the keyboard', async () => {
+      fixtureEl.insertAdjacentHTML('beforeend', MODAL)
+      const modal = new Modal(fixtureEl.querySelector('#m1'), { keyboard: false })
+      modals.push(modal)
+      const shown = new Promise(resolve => {
+        modal._element.addEventListener('shown.coreui.modal', resolve, { once: true })
+      })
+      modal.show()
+      await shown
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      closeButton().focus()
+
+      await userEvent.keyboard('{Escape}')
+      await userEvent.keyboard('{Escape}')
+
+      expect(modal._element.open).toBeTrue()
+    })
+
     it('should give the focus back when the focused toast is limited', async () => {
       const modal = await openModal()
       toaster = new Toaster(null, { limit: 1 })
