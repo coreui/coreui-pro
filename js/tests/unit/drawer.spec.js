@@ -133,7 +133,7 @@ describe('Drawer', () => {
         const spy = spyOn(drawer, 'hide').and.callThrough()
 
         drawerEl.addEventListener('shown.coreui.drawer', () => {
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           drawerEl.dispatchEvent(cancelEvent)
 
           setTimeout(() => {
@@ -183,7 +183,7 @@ describe('Drawer', () => {
 
         drawerEl.addEventListener('shown.coreui.drawer', () => {
           expect(drawer._config.keyboard).toBeFalse()
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           drawerEl.dispatchEvent(cancelEvent)
 
           setTimeout(() => {

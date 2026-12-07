@@ -383,7 +383,7 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
 
       event.preventDefault()
 
-      if (!this._config.keyboard) {
+      if (!this._config.keyboard && event.cancelable) {
         this._triggerBackdropTransition()
         return
       }
@@ -406,7 +406,7 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
         return
       }
 
-      if (this._hiddenByComponent || this._element.open) {
+      if (this._element.open || (this._hiddenByComponent && !this._isTransitioning)) {
         return
       }
 
