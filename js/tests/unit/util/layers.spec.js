@@ -1,6 +1,7 @@
+import { vi } from 'vitest'
 import {
-  closeLayersIn, getLayerAnchorFor, getLayerFocusTargetFor, handleEscape, isComposingKey, isDialogEscape, isInDescendantParts, reanchorLayer,
-  registerLayer, rememberFocusOrigin, returnFocus, settleClick, unregisterLayer
+  closeLayersIn, followTopModal, getLayerAnchorFor, getLayerFocusTargetFor, handleEscape, isComposingKey, isDialogEscape, isInDescendantParts,
+  onLayersChange, reanchorLayer, registerLayer, rememberFocusOrigin, returnFocus, settleClick, unregisterLayer
 } from '../../../src/util/layers.js'
 import { trackPress } from '../../../src/util/press.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
@@ -1050,6 +1051,152 @@ describe('layers', () => {
       first.close()
 
       expect(returnFocus(first, true)).toBe(open)
+    })
+  })
+
+  describe('onLayersChange', () => {
+    it('should call a listener at once when a layer comes off the stack and after the microtasks when one goes on', async () => {
+      const listener = vi.fn()
+      const stop = onLayersChange(listener)
+      const entry = layer('a', { parts: [] })
+
+      registerLayer(entry)
+      expect(listener).not.toHaveBeenCalled()
+      await Promise.resolve()
+      expect(listener).toHaveBeenCalledTimes(1)
+
+      unregisterLayer(entry)
+      expect(listener).toHaveBeenCalledTimes(2)
+      stop()
+    })
+
+    it('should stop calling a listener once it is removed', async () => {
+      const listener = vi.fn()
+      onLayersChange(listener)()
+
+      registerLayer(layer('a', { parts: [] }))
+      await Promise.resolve()
+
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('should report a listener that throws and still call the others', () => {
+      const error = new Error('listener')
+      const reported = vi.fn(event => event.preventDefault())
+      const listener = vi.fn()
+      const stops = [onLayersChange(() => {
+        throw error
+      }), onLayersChange(listener)]
+      window.addEventListener('error', reported)
+      const entry = layer('a', { parts: [] })
+      registerLayer(entry)
+
+      expect(() => unregisterLayer(entry)).not.toThrow()
+      expect(listener).toHaveBeenCalled()
+      expect(reported.mock.calls[0][0].error).toBe(error)
+      window.removeEventListener('error', reported)
+      for (const stop of stops) {
+        stop()
+      }
+    })
+  })
+
+  describe('followTopModal', () => {
+    const modalLayer = dialog => layer('dialog', { kind: 'dialog', parts: [dialog] })
+
+    afterEach(() => {
+      for (const dialog of document.querySelectorAll('dialog[open]')) {
+        dialog.close()
+      }
+    })
+
+    it('should keep the element in its base as an open popover while no modal dialog is open', () => {
+      fixtureEl.innerHTML = '<div id="base"><div id="mover" popover="manual"></div></div>'
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+
+      expect(el('#mover').parentNode).toBe(el('#base'))
+      expect(el('#mover').matches(':popover-open')).toBeTrue()
+      expect(el('#mover').hasAttribute('data-coreui-moving')).toBeFalse()
+    })
+
+    it('should move the element into the topmost open modal dialog and open the popover inside it again', () => {
+      fixtureEl.innerHTML = '<div id="base"><div id="mover"><div id="popover" popover="manual"></div></div></div><dialog id="a"></dialog><dialog id="b"></dialog>'
+      followTopModal(el('#mover'), el('#popover'), el('#base'))
+      for (const id of ['#a', '#b']) {
+        el(id).showModal()
+        registerLayer(modalLayer(el(id)))
+      }
+
+      followTopModal(el('#mover'), el('#popover'), el('#base'))
+
+      expect(el('#mover').parentNode).toBe(el('#b'))
+      expect(el('#b').lastElementChild).toBe(el('#mover'))
+      expect(el('#popover').matches(':popover-open')).toBeTrue()
+    })
+
+    it('should leave a dialog that is not modal out', () => {
+      fixtureEl.innerHTML = '<div id="base"><div id="mover" popover="manual"></div></div><dialog id="a"></dialog>'
+      el('#a').show()
+      registerLayer(modalLayer(el('#a')))
+
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+
+      expect(el('#mover').parentNode).toBe(el('#base'))
+    })
+
+    it('should give the element the direction and theme of its base in a dialog and drop them at the base', () => {
+      fixtureEl.innerHTML = '<div id="base" dir="rtl" data-coreui-theme="dark"><div id="mover" popover="manual"></div></div><dialog id="a" dir="ltr" data-coreui-theme="light"></dialog>'
+      const entry = modalLayer(el('#a'))
+      el('#a').showModal()
+      registerLayer(entry)
+
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+      expect(el('#mover').getAttribute('dir')).toBe('rtl')
+      expect(el('#mover').getAttribute('data-coreui-theme')).toBe('dark')
+
+      el('#a').close()
+      unregisterLayer(entry)
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+      expect(el('#mover').hasAttribute('dir')).toBeFalse()
+      expect(el('#mover').hasAttribute('data-coreui-theme')).toBeFalse()
+    })
+
+    it('should give the element the light theme in a dialog when its base sets none', () => {
+      fixtureEl.innerHTML = '<div id="base"><div id="mover" popover="manual"></div></div><dialog id="a" data-coreui-theme="dark"></dialog>'
+      el('#a').showModal()
+      registerLayer(modalLayer(el('#a')))
+
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+
+      expect(el('#mover').getAttribute('data-coreui-theme')).toBe(document.documentElement.getAttribute('data-coreui-theme') ?? 'light')
+    })
+
+    it('should mark a moved element for two frames', async () => {
+      fixtureEl.innerHTML = '<div id="base"><div id="mover" popover="manual"></div></div><dialog id="a"></dialog>'
+      el('#a').showModal()
+      registerLayer(modalLayer(el('#a')))
+
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+      expect(el('#mover').hasAttribute('data-coreui-moving')).toBeTrue()
+      await new Promise(resolve => {
+        requestAnimationFrame(resolve)
+      })
+      expect(el('#mover').hasAttribute('data-coreui-moving')).toBeTrue()
+      await new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      })
+      expect(el('#mover').hasAttribute('data-coreui-moving')).toBeFalse()
+    })
+
+    it('should put a detached element back into its base', () => {
+      fixtureEl.innerHTML = '<div id="base"></div>'
+      const mover = document.createElement('div')
+      mover.popover = 'manual'
+
+      followTopModal(mover, mover, el('#base'))
+
+      expect(mover.parentNode).toBe(el('#base'))
+      expect(mover.matches(':popover-open')).toBeTrue()
     })
   })
 

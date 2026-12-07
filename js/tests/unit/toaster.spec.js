@@ -1,4 +1,6 @@
 import { vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import Dialog from '../../src/dialog.js'
 import Modal from '../../src/modal.js'
 import Toaster from '../../src/toaster.js'
 import { clearFixture, getFixture, jQueryMock } from '../helpers/fixture.js'
@@ -958,6 +960,305 @@ describe('Toaster', () => {
     })
   })
 
+  describe('modal', () => {
+    const MODAL = '<dialog class="modal" id="m1"><div class="modal-dialog"><div class="modal-content"><input id="field"><button type="button" id="save">Save</button></div></div></dialog>'
+    const frame = () => new Promise(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    })
+    const closeButton = () => toaster._element.querySelector('.btn-close')
+    const hits = element => {
+      const rect = element.getBoundingClientRect()
+      return document.elementFromPoint(rect.x + (rect.width / 2), rect.y + (rect.height / 2)) === element
+    }
+
+    let modals
+
+    beforeEach(() => {
+      modals = []
+    })
+
+    afterEach(() => {
+      for (const modal of modals) {
+        modal.dispose()
+      }
+    })
+
+    const openModal = async (html = MODAL, selector = '#m1') => {
+      fixtureEl.insertAdjacentHTML('beforeend', html)
+      const modal = new Modal(fixtureEl.querySelector(selector))
+      modals.push(modal)
+      const shown = new Promise(resolve => {
+        modal._element.addEventListener('shown.coreui.modal', resolve, { once: true })
+      })
+      modal.show()
+      await shown
+      return modal
+    }
+
+    it('should place the container on its base as an open popover', () => {
+      toaster = new Toaster()
+
+      expect(toaster._element.parentNode).toBe(document.body)
+      expect(toaster._element.popover).toBe('manual')
+      expect(toaster._element.matches(':popover-open')).toBeTrue()
+    })
+
+    it('should place the container in the open modal when it starts inside one', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+
+      expect(toaster._element.parentNode).toBe(modal._element)
+      expect(toaster._element.matches(':popover-open')).toBeTrue()
+    })
+
+    it('should move the container into a modal that opens above the backdrop', async () => {
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const modal = await openModal()
+
+      expect(toaster._element.parentNode).toBe(modal._element)
+      expect(hits(closeButton())).toBeTrue()
+
+      await userEvent.click(closeButton())
+      expect(modal._element.open).toBeTrue()
+      expect(toaster.getToasts()).toHaveSize(0)
+    })
+
+    it('should follow the topmost of stacked modals', async () => {
+      toaster = new Toaster()
+      const first = await openModal()
+      const second = await openModal(MODAL.replace('m1', 'm2'), '#m2')
+
+      expect(toaster._element.parentNode).toBe(second._element)
+
+      second.hide()
+      expect(toaster._element.parentNode).toBe(first._element)
+    })
+
+    it('should keep the toasts of a modal that starts closing', async () => {
+      toaster = new Toaster()
+      const modal = await openModal()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+
+      modal.hide()
+
+      expect(toaster._element.parentNode).toBe(document.body)
+      expect(toaster.getToasts()).toHaveSize(1)
+      expect(toaster._element.querySelector('.toast')).toHaveClass('show')
+      expect(toaster._element.matches(':popover-open')).toBeTrue()
+    })
+
+    it('should move the container out before the modal hides its own toasts', async () => {
+      toaster = new Toaster()
+      const modal = await openModal()
+      const parents = []
+      const hideChildComponents = modal._hideChildComponents.bind(modal)
+      modal._hideChildComponents = () => {
+        parents.push(toaster._element.parentNode)
+        hideChildComponents()
+      }
+
+      modal.hide()
+
+      expect(parents).toEqual([document.body])
+    })
+
+    it('should keep the toasts of a modal closed natively', async () => {
+      toaster = new Toaster()
+      const modal = await openModal()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+
+      modal._element.close()
+
+      await vi.waitFor(() => {
+        expect(toaster._element.parentNode).toBe(document.body)
+      })
+      expect(toaster.getToasts()).toHaveSize(1)
+    })
+
+    it('should stay in the new modal when one modal replaces another', async () => {
+      toaster = new Toaster()
+      await openModal(MODAL.replace('</div></div></dialog>', '<button type="button" id="swap" data-coreui-toggle="modal" data-coreui-target="#m2">Next</button></div></div></dialog>'))
+      fixtureEl.insertAdjacentHTML('beforeend', MODAL.replace('m1', 'm2'))
+
+      fixtureEl.querySelector('#swap').click()
+      await Promise.resolve()
+
+      expect(toaster._element.parentNode).toBe(fixtureEl.querySelector('#m2'))
+      modals.push(Modal.getInstance(fixtureEl.querySelector('#m2')))
+    })
+
+    it('should leave the container where it is for a non-modal dialog', async () => {
+      toaster = new Toaster()
+      fixtureEl.innerHTML = '<dialog class="dialog" id="d1"><button type="button">Close</button></dialog>'
+      const dialog = new Dialog(fixtureEl.querySelector('#d1'), { modal: false })
+      dialog.show()
+      await Promise.resolve()
+
+      expect(toaster._element.parentNode).toBe(document.body)
+      dialog.dispose()
+    })
+
+    it('should never move a container the page provides', async () => {
+      fixtureEl.innerHTML = '<div id="own" class="toast-container"></div>'
+      toaster = new Toaster('#own')
+      await openModal()
+
+      expect(toaster._element.parentNode).toBe(fixtureEl)
+      expect(toaster._element.hasAttribute('popover')).toBeFalse()
+    })
+
+    it('should stop following the modals once disposed', async () => {
+      toaster = new Toaster()
+      const element = toaster._element
+      toaster.dispose()
+      toaster = null
+      await openModal()
+
+      expect(element.isConnected).toBeFalse()
+    })
+
+    it('should remember where the focus came from', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const save = modal._element.querySelector('#save')
+      save.focus()
+
+      closeButton().focus()
+
+      expect(toaster._focusOrigin).toBe(save)
+    })
+
+    it('should remember a scripted focus that comes from outside', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const field = modal._element.querySelector('#field')
+      field.focus()
+
+      closeButton().focus()
+      closeButton().dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: modal._element.querySelector('#save') }))
+
+      expect(toaster._focusOrigin).toBe(modal._element.querySelector('#save'))
+    })
+
+    it('should leave the focus to the closing modal', async () => {
+      fixtureEl.innerHTML = '<button type="button" id="opener">Open</button>'
+      const opener = fixtureEl.querySelector('#opener')
+      opener.focus()
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      closeButton().focus()
+
+      modal.hide()
+      await new Promise(resolve => {
+        modal._element.addEventListener('hidden.coreui.modal', resolve, { once: true })
+      })
+
+      expect(document.activeElement).toBe(opener)
+    })
+
+    it('should give the focus back to where it came from when the focused toast goes', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const field = modal._element.querySelector('#field')
+      field.focus()
+      closeButton().focus()
+
+      closeButton().click()
+
+      expect(document.activeElement).toBe(field)
+    })
+
+    it('should keep the focus in the modal when the element it came from is gone', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const field = modal._element.querySelector('#field')
+      field.focus()
+      closeButton().focus()
+      field.remove()
+
+      closeButton().click()
+
+      expect(document.activeElement).toBe(modal._element.querySelector('#save'))
+    })
+
+    it('should keep where the focus came from across a window switch', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const save = modal._element.querySelector('#save')
+      save.focus()
+      closeButton().focus()
+      closeButton().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+      closeButton().dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: null }))
+
+      closeButton().click()
+
+      expect(document.activeElement).toBe(save)
+    })
+
+    it('should give the focus back when the focused toast is limited', async () => {
+      const modal = await openModal()
+      toaster = new Toaster(null, { limit: 1 })
+      toaster.add({ description: 'First', timeout: 0, instant: true })
+      const field = modal._element.querySelector('#field')
+      field.focus()
+      closeButton().focus()
+
+      toaster.add({ description: 'Second', timeout: 0, instant: true })
+
+      expect(document.activeElement).toBe(field)
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+    })
+
+    it('should keep the focus on an action that survives an update', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({ description: 'Uploading', timeout: 0, instant: true, action: { label: 'Cancel' } })
+      fixtureEl.querySelector('.toast-action').focus()
+
+      toaster.update(id, { description: 'Uploading 50%' })
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.toast-action'))
+    })
+
+    it('should keep the focus in a toast whose action is replaced by an update', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({ description: 'Archived', timeout: 0, instant: true, action: { label: 'Undo' } })
+      fixtureEl.querySelector('.toast-action').focus()
+
+      toaster.update(id, { description: 'Restored', action: null })
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.btn-close'))
+    })
+
+    it('should take the page direction and theme inside a modal', async () => {
+      document.documentElement.dir = 'ltr'
+      toaster = new Toaster()
+      await openModal(MODAL.replace('id="m1"', 'id="m1" dir="rtl" data-coreui-theme="dark"'))
+
+      expect(toaster._element.getAttribute('dir')).toBe('ltr')
+      expect(toaster._element.getAttribute('data-coreui-theme')).toBe(document.documentElement.getAttribute('data-coreui-theme') ?? 'light')
+      document.documentElement.removeAttribute('dir')
+    })
+
+    it('should mark the container while it moves', async () => {
+      toaster = new Toaster()
+      await openModal()
+
+      expect(toaster._element.hasAttribute('data-coreui-moving')).toBeTrue()
+      await frame()
+      await frame()
+      expect(toaster._element.hasAttribute('data-coreui-moving')).toBeFalse()
+    })
+  })
+
   describe('dispose', () => {
     it('should remove every toast and the container it created', () => {
       toaster = new Toaster(null, { container: fixtureEl })
@@ -982,6 +1283,24 @@ describe('Toaster', () => {
       expect(fixtureEl.querySelector('.toast-container')).toEqual(containerEl)
       expect(containerEl.querySelector('.toast')).toBeNull()
       toaster = null
+    })
+
+    it('should dispose with the focus inside a toast', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      fixtureEl.querySelector('.btn-close').focus()
+      const errors = []
+      const onError = event => {
+        errors.push(event.error)
+        event.preventDefault()
+      }
+
+      window.addEventListener('error', onError)
+      toaster.dispose()
+      window.removeEventListener('error', onError)
+      toaster = null
+
+      expect(errors).toEqual([])
     })
   })
 

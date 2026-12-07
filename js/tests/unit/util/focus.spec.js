@@ -1,6 +1,6 @@
 import {
   containsFocus, deepActiveElement, focusableChildren, focusDialog, focusFirstUsable, focusIfUsable, focusWithTemporaryTabindex,
-  holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, rootActiveElement
+  handFocusBack, holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, rootActiveElement
 } from '../../../src/util/focus.js'
 import * as Util from '../../../src/util/index.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
@@ -286,6 +286,61 @@ describe('Focus utilities', () => {
       focusWithTemporaryTabindex(element)
 
       expect(element.hasAttribute('tabindex')).toBeFalse()
+    })
+  })
+
+  describe('handFocusBack', () => {
+    afterEach(() => {
+      for (const dialog of document.querySelectorAll('dialog[open]')) {
+        dialog.close()
+      }
+    })
+
+    it('should focus the origin outside a dialog', () => {
+      fixtureEl.innerHTML = '<button id="origin">Origin</button><div id="scope"></div>'
+      handFocusBack(fixtureEl.querySelector('#scope'), fixtureEl.querySelector('#origin'))
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#origin'))
+    })
+
+    it('should leave the focus alone outside a dialog when the origin cannot take it', () => {
+      fixtureEl.innerHTML = '<button id="origin" disabled>Origin</button><button id="other">Other</button><div id="scope"></div>'
+      fixtureEl.querySelector('#other').focus()
+      handFocusBack(fixtureEl.querySelector('#scope'), fixtureEl.querySelector('#origin'))
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#other'))
+    })
+
+    it('should focus an origin inside the dialog around the scope', () => {
+      fixtureEl.innerHTML = '<dialog><button id="first">First</button><button id="origin">Origin</button><div id="scope"></div></dialog>'
+      fixtureEl.querySelector('dialog').showModal()
+      handFocusBack(fixtureEl.querySelector('#scope'), fixtureEl.querySelector('#origin'))
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#origin'))
+    })
+
+    it('should move the focus into the dialog around the scope when the origin lies outside it or is gone', () => {
+      fixtureEl.innerHTML = '<button id="origin">Origin</button><dialog><button id="first">First</button><div id="scope"></div></dialog>'
+      const dialog = fixtureEl.querySelector('dialog')
+      dialog.showModal()
+      document.body.focus()
+
+      handFocusBack(fixtureEl.querySelector('#scope'), fixtureEl.querySelector('#origin'))
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#first'))
+
+      fixtureEl.querySelector('#first').blur()
+      handFocusBack(fixtureEl.querySelector('#scope'), null)
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#first'))
+    })
+
+    it('should leave the scope out when it moves the focus into the dialog', () => {
+      fixtureEl.innerHTML = '<dialog tabindex="-1"><div id="scope"><button id="close">Close</button></div></dialog>'
+      fixtureEl.querySelector('dialog').showModal()
+      fixtureEl.querySelector('#close').focus()
+
+      handFocusBack(fixtureEl.querySelector('#scope'), null)
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('dialog'))
     })
   })
 

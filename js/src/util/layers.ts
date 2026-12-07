@@ -30,6 +30,7 @@ interface ClickSnapshot {
 interface LayerState {
   closed: LayerRecord[]
   dialogs: WeakSet<Element>
+  listeners: Set<() => void>
   listening: WeakSet<Window>
   pressed: LayerRecord[] | null
   requested: Map<LayerRecord, LayerReason>
@@ -79,6 +80,7 @@ const getState = (): LayerState => {
   scope[STATE_KEY] ??= {
     closed: [],
     dialogs: new WeakSet(),
+    listeners: new Set(),
     listening: new WeakSet(),
     pressed: null,
     requested: new Map(),
@@ -430,6 +432,22 @@ const parentOf = (stack: LayerRecord[], doc: Document, anchor: Element | null | 
 }
 
 /**
+ * Calls every listener added with `onLayersChange`. A listener that throws is reported and stops
+ * neither the others nor the change that called them.
+ *
+ * @param state - The engine state
+ */
+const notify = ({ listeners }: LayerState): void => {
+  for (const listener of listeners) {
+    try {
+      listener()
+    } catch (error) {
+      reportError(error)
+    }
+  }
+}
+
+/**
  * Puts an open layer on the stack. Its parent is the deepest open layer whose parts other than its
  * own anchor hold the new layer's anchor; open layers anchored in the new layer's parts other than
  * its anchor become its children, unless that would make a cycle. Every other open layer that
@@ -476,6 +494,8 @@ export const registerLayer = (entry: LayerEntry): void => {
   for (const other of siblings) {
     request(other, 'sibling')
   }
+
+  queueMicrotask(() => notify(state))
 }
 
 /**
@@ -541,6 +561,8 @@ export const unregisterLayer = (entry: LayerEntry, reason?: LayerReason): { focu
       other.parent = record.parent
     }
   }
+
+  notify(state)
 
   if (why === 'outside' || why === 'parent') {
     return { focusInside: false, returnFocus: false }
@@ -654,6 +676,58 @@ export const getLayerFocusTargetFor = (element: Element): Element | null => {
 }
 
 const focusReturnTargets = new WeakMap<Element, HTMLElement[]>()
+
+/**
+ * Calls a listener whenever the layer stack changes: at once when a layer comes off it, at the start
+ * of its closing, and after the current task's microtasks when one goes on, so a dialog that calls
+ * `showModal()` right after registering is modal by then.
+ *
+ * @param listener - Called with no arguments
+ * @returns A function that removes the listener
+ */
+export const onLayersChange = (listener: () => void): (() => void) => {
+  const { listeners } = getState()
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/**
+ * Keeps an element in the topmost open modal dialog on the layer stack, else in its base, so a
+ * popover inside it stays above the dialog's backdrop and out of the page the dialog makes inert.
+ * A move puts the element at the end of its new parent and marks it with `data-coreui-moving` for
+ * two frames, so the stylesheet can hold transitions that a reinsertion would replay. In a dialog
+ * the element takes the base's `dir` and `data-coreui-theme` (`light` when none is set), at its base
+ * it drops them. The popover is shown whenever it is not open, since a move closes it.
+ *
+ * @param mover - The element to move
+ * @param popover - The `popover` element, `mover` itself or inside it
+ * @param base - Where the element belongs while no modal dialog is open
+ */
+export const followTopModal = (mover: HTMLElement, popover: HTMLElement, base: Element): void => {
+  const host = getState().stack.findLast(record => record.entry.kind === 'dialog' && record.entry.parts()[0]?.matches(':modal'))?.entry.parts()[0] ?? base
+
+  if (mover.parentNode !== host) {
+    mover.toggleAttribute('data-coreui-moving', true)
+
+    if (host === base) {
+      mover.removeAttribute('dir')
+      mover.removeAttribute('data-coreui-theme')
+    } else {
+      mover.dir = getComputedStyle(base).direction
+      mover.setAttribute('data-coreui-theme', base.closest('[data-coreui-theme]')?.getAttribute('data-coreui-theme') ?? 'light')
+    }
+
+    host.append(mover)
+    requestAnimationFrame(() => requestAnimationFrame(() => mover.removeAttribute('data-coreui-moving')))
+  }
+
+  if (!popover.matches(':popover-open')) {
+    popover.showPopover()
+  }
+}
 
 /**
  * Records where the focus goes back when a dialog closes: the element it opens from, then the focus

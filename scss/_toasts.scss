@@ -91,6 +91,10 @@ $toast-tokens: defaults(
     }
   }
 
+  [data-coreui-moving] .toast:not(.toast-instant) {
+    @include transition(none);
+  }
+
   .toast-container {
     // scss-docs-start toast-container-css-vars
     --#{$prefix}toast-zindex: var(--#{$prefix}z-toast);
@@ -103,10 +107,17 @@ $toast-tokens: defaults(
     // scss-docs-end toast-container-css-vars
 
     position: absolute;
+    inset: auto;
     z-index: var(--#{$prefix}toast-zindex);
     width: max-content;
     max-width: 100%;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    color: inherit;
     pointer-events: none;
+    background: none;
+    border: 0;
 
     @include rtl() {
       --#{$prefix}toast-inline-sign: -1;
