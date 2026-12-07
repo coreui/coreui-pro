@@ -3968,6 +3968,10 @@ Multi Select's option indicators moved with it — they render as a decorative
   container to the viewport in place of the `position-fixed top-0 end-0`
   utility stacks. New classes: `.toast-title`, `.toast-description`,
   `.toast-action`.
+  The container the toaster creates is a manual popover in the top layer, and
+  while a modal dialog is open it moves into that dialog, so its toasts stay
+  above the backdrop and usable; `--cui-toast-zindex` no longer orders it. When
+  the focused toast closes, the focus returns to where it came from.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **The fade moved to CSS.** Toast was the last component driving its animation
   from JavaScript — it toggled `.fade`, forced a reflow, then juggled `.show`,
