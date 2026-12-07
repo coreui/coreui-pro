@@ -178,7 +178,7 @@ export const handFocusBack = (scope: Element, origin: HTMLElement | null | undef
   const dialog = scope.closest<HTMLElement>('dialog[open]')
 
   if (!((!dialog || dialog.contains(origin ?? null)) && focusIfUsable(origin, { preventScroll: true })) && dialog) {
-    focusFirstUsable([dialog.querySelector<HTMLElement>('[autofocus]'), ...focusableChildren(dialog).filter(element => !scope.contains(element)), dialog])
+    focusFirstUsable([dialog.querySelector<HTMLElement>('[autofocus]'), ...focusableChildren(dialog), dialog].filter(element => !scope.contains(element)))
   }
 }
 

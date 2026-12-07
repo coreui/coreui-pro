@@ -1,4 +1,6 @@
-import { deepActiveElement, focusFirstUsable, holdsFocusOrNone } from './focus.js'
+import {
+  containsFocus, deepActiveElement, focusFirstUsable, holdsFocusOrNone, rootActiveElement
+} from './focus.js'
 import { lastPressedElement, pressPathOf, trackPress } from './press.js'
 
 export type LayerReason = 'escape' | 'outside' | 'parent' | 'sibling'
@@ -698,9 +700,11 @@ export const onLayersChange = (listener: () => void): (() => void) => {
  * Keeps an element in the topmost open modal dialog on the layer stack, else in its base, so a
  * popover inside it stays above the dialog's backdrop and out of the page the dialog makes inert.
  * A move puts the element at the end of its new parent and marks it with `data-coreui-moving` for
- * two frames, so the stylesheet can hold transitions that a reinsertion would replay. In a dialog
- * the element takes the base's `dir` and `data-coreui-theme` (`light` when none is set), at its base
- * it drops them. The popover is shown whenever it is not open, since a move closes it.
+ * two frames, so the stylesheet can hold transitions that a reinsertion would replay. Focus inside
+ * the element is blurred before a move, so `focusout` reaches its listeners in every browser. In a
+ * dialog the element takes the base's `dir` and `data-coreui-theme` (`dark` or `light` after the
+ * base's `color-scheme` when none is set), at its base it drops them. The popover is shown whenever
+ * it is not open, since a move closes it.
  *
  * @param mover - The element to move
  * @param popover - The `popover` element, `mover` itself or inside it
@@ -717,7 +721,11 @@ export const followTopModal = (mover: HTMLElement, popover: HTMLElement, base: E
       mover.removeAttribute('data-coreui-theme')
     } else {
       mover.dir = getComputedStyle(base).direction
-      mover.setAttribute('data-coreui-theme', base.closest('[data-coreui-theme]')?.getAttribute('data-coreui-theme') ?? 'light')
+      mover.setAttribute('data-coreui-theme', base.closest('[data-coreui-theme]')?.getAttribute('data-coreui-theme') ?? (getComputedStyle(base).colorScheme.includes('dark') ? 'dark' : 'light'))
+    }
+
+    if (containsFocus(mover)) {
+      (rootActiveElement(mover) as HTMLElement).blur()
     }
 
     host.append(mover)

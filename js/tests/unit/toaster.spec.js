@@ -1160,6 +1160,28 @@ describe('Toaster', () => {
       expect(document.activeElement).toBe(opener)
     })
 
+    it('should resume the toasts when the modal holding the focused one closes', async () => {
+      const modal = await openModal()
+      toaster = new Toaster(null, { timeout: 300 })
+      toaster.add({ description: 'Saved', instant: true })
+      closeButton().focus()
+
+      modal.hide()
+      await new Promise(resolve => {
+        setTimeout(resolve, 700)
+      })
+
+      expect(toaster.getToasts()).toHaveSize(0)
+    })
+
+    it('should not bring back a container the page removed', async () => {
+      toaster = new Toaster()
+      toaster._element.remove()
+      await openModal()
+
+      expect(toaster._element.isConnected).toBeFalse()
+    })
+
     it('should give the focus back to where it came from when the focused toast goes', async () => {
       const modal = await openModal()
       toaster = new Toaster()
@@ -1252,7 +1274,9 @@ describe('Toaster', () => {
 
     it('should keep the focus on an action that survives an update', () => {
       toaster = new Toaster(null, { container: fixtureEl })
-      const id = toaster.add({ description: 'Uploading', timeout: 0, instant: true, action: { label: 'Cancel' } })
+      const id = toaster.add({
+        description: 'Uploading', timeout: 0, instant: true, action: { label: 'Cancel' }
+      })
       fixtureEl.querySelector('.toast-action').focus()
 
       toaster.update(id, { description: 'Uploading 50%' })
@@ -1262,7 +1286,9 @@ describe('Toaster', () => {
 
     it('should keep the focus in a toast whose action is replaced by an update', () => {
       toaster = new Toaster(null, { container: fixtureEl })
-      const id = toaster.add({ description: 'Archived', timeout: 0, instant: true, action: { label: 'Undo' } })
+      const id = toaster.add({
+        description: 'Archived', timeout: 0, instant: true, action: { label: 'Undo' }
+      })
       fixtureEl.querySelector('.toast-action').focus()
 
       toaster.update(id, { description: 'Restored', action: null })

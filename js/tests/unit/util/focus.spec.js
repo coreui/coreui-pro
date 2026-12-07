@@ -333,6 +333,16 @@ describe('Focus utilities', () => {
       expect(document.activeElement).toBe(fixtureEl.querySelector('#first'))
     })
 
+    it('should leave an autofocus element inside the scope out', () => {
+      fixtureEl.innerHTML = '<dialog><button id="first">First</button><div id="scope"><button id="close" autofocus>Close</button></div></dialog>'
+      fixtureEl.querySelector('dialog').showModal()
+      fixtureEl.querySelector('#close').focus()
+
+      handFocusBack(fixtureEl.querySelector('#scope'), null)
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#first'))
+    })
+
     it('should leave the scope out when it moves the focus into the dialog', () => {
       fixtureEl.innerHTML = '<dialog tabindex="-1"><div id="scope"><button id="close">Close</button></div></dialog>'
       fixtureEl.querySelector('dialog').showModal()

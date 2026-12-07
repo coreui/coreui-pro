@@ -264,7 +264,7 @@ class Toaster extends BaseComponent {
       this._element.popover = 'manual'
       base.append(this._element)
       followTopModal(this._element, this._element, base)
-      this._stopFollowing = onLayersChange(() => followTopModal(this._element, this._element, base))
+      this._stopFollowing = onLayersChange(() => this._element.isConnected && followTopModal(this._element, this._element, base))
     }
 
     this._element.setAttribute('role', 'region')
