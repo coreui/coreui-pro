@@ -702,9 +702,9 @@ export const onLayersChange = (listener: () => void): (() => void) => {
  * A move puts the element at the end of its new parent and marks it with `data-coreui-moving` for
  * two frames, so the stylesheet can hold transitions that a reinsertion would replay. Focus inside
  * the element is blurred before a move, so `focusout` reaches its listeners in every browser. In a
- * dialog the element takes the base's `dir` and `data-coreui-theme` (`dark` or `light` after the
- * base's `color-scheme` when none is set), at its base it drops them. The popover is shown whenever
- * it is not open, since a move closes it.
+ * dialog the element takes the base's `dir` and `data-coreui-theme`; when none is set, `dark` or
+ * `light` after the base's `color-scheme`, with `light dark` following the system preference. At
+ * its base it drops them. The popover is shown whenever it is not open, since a move closes it.
  *
  * @param mover - The element to move
  * @param popover - The `popover` element, `mover` itself or inside it
@@ -721,7 +721,9 @@ export const followTopModal = (mover: HTMLElement, popover: HTMLElement, base: E
       mover.removeAttribute('data-coreui-theme')
     } else {
       mover.dir = getComputedStyle(base).direction
-      mover.setAttribute('data-coreui-theme', base.closest('[data-coreui-theme]')?.getAttribute('data-coreui-theme') ?? (getComputedStyle(base).colorScheme.includes('dark') ? 'dark' : 'light'))
+      const scheme = getComputedStyle(base).colorScheme
+      const dark = scheme.includes('dark') && (!scheme.includes('light') || matchMedia('(prefers-color-scheme: dark)').matches)
+      mover.setAttribute('data-coreui-theme', base.closest('[data-coreui-theme]')?.getAttribute('data-coreui-theme') ?? (dark ? 'dark' : 'light'))
     }
 
     if (containsFocus(mover)) {

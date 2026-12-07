@@ -1181,17 +1181,31 @@ describe('layers', () => {
       expect(el('#mover').getAttribute('data-coreui-theme')).toBe('dark')
     })
 
-    it('should blur the focus inside the element before it moves', () => {
-      fixtureEl.innerHTML = '<div id="base"><div id="mover" popover="manual"><button id="inside">Inside</button></div></div><dialog id="a"></dialog>'
-      followTopModal(el('#mover'), el('#mover'), el('#base'))
-      el('#inside').focus()
-      const blurred = vi.spyOn(el('#inside'), 'blur')
+    it('should follow the system preference for a base whose color scheme is light dark', () => {
+      fixtureEl.innerHTML = '<div id="base" style="color-scheme: light dark"><div id="mover" popover="manual"></div></div><dialog id="a"></dialog>'
       el('#a').showModal()
       registerLayer(modalLayer(el('#a')))
 
       followTopModal(el('#mover'), el('#mover'), el('#base'))
 
+      expect(el('#mover').getAttribute('data-coreui-theme')).toBe(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    })
+
+    it('should blur the focus inside the element before it moves', () => {
+      fixtureEl.innerHTML = '<div id="base"><div id="mover" popover="manual"><button id="inside">Inside</button></div></div><dialog id="a"></dialog>'
+      const entry = modalLayer(el('#a'))
+      el('#a').showModal()
+      registerLayer(entry)
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+      el('#inside').focus()
+      const blurred = vi.spyOn(el('#inside'), 'blur')
+
+      el('#a').close()
+      unregisterLayer(entry)
+      followTopModal(el('#mover'), el('#mover'), el('#base'))
+
       expect(blurred).toHaveBeenCalled()
+      expect(el('#mover').parentNode).toBe(el('#base'))
     })
 
     it('should mark a moved element for two frames', async () => {
