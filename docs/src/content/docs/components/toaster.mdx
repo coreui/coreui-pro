@@ -30,7 +30,7 @@ toaster.update(id, { description: 'Done' })
 toaster.close(id)
 ```
 
-Without an element the toaster creates its own `.toast-container` in `<body>`, placed by the `placement` option; pass an existing container instead to keep control over where the toasts land. The container is a `region` landmark named `Notifications`, so users of assistive technology can navigate to it.
+Without an element the toaster creates its own `.toast-container` in `<body>`, placed by the `placement` option, and moves it into an open modal dialog while one is open ([Over a modal dialog](#over-a-modal-dialog)); pass an existing container instead to keep control over where the toasts land. The container is a `region` landmark named `Notifications`, so users of assistive technology can navigate to it.
 
 ## Live example
 
@@ -177,7 +177,7 @@ const inline = new coreui.Toaster('#notifications')
 
 ## Over a modal dialog
 
-A modal dialog makes the rest of the page inert and covers it with its backdrop, so a toast left on the page would sit under the backdrop, and a click on it would close the dialog. The container a toaster creates is a manual popover in the top layer instead. While a [Modal](/components/modal/), [Dialog](/components/dialog/), [Offcanvas](/components/offcanvas/) or [Drawer](/components/drawer/) is open as a modal, the container moves into the topmost one, so its toasts show above the backdrop and take clicks, keyboard focus and the screen reader's cursor. When that dialog starts to close, the container moves back to the dialog below it or to its own place. Inside a dialog the container keeps the page's `dir` and `data-coreui-theme`, so a dark or right-to-left dialog does not restyle the toasts or send them to the other corner.
+A modal dialog makes the rest of the page inert and covers it with its backdrop, so a toast left on the page would sit under the backdrop, and a click on it would close the dialog. The container a toaster creates is a manual popover in the top layer instead. While a [Modal](/components/modal/), [Dialog](/components/dialog/), [Offcanvas](/components/offcanvas/) or [Drawer](/components/drawer/) is open as a modal, the container moves into the topmost one, so its toasts show above the backdrop and can be clicked and reached with the keyboard. When that dialog starts to close, the container moves back to the dialog below it or to its own place. Inside a dialog the container keeps the page's `dir` and `data-coreui-theme`, so a dark or right-to-left dialog does not restyle the toasts or send them to the other corner.
 
 A container you pass in stays where it is. A `<dialog>` that the page opens with `showModal()` itself, outside these components, is not followed.
 

@@ -168,9 +168,9 @@ describe('toast container over a modal', () => {
     }
   })
 
-  it('keeps the container in place and the toast on screen while a modal opens and closes', async () => {
+  it.each([false, true])('keeps the container in place and the toast on screen while a modal opens and closes, stack %s', async stack => {
     const { default: Modal } = await import('../../src/modal.js')
-    const container = mount('top-end', {}, { timeout: 0 })
+    const container = mount(stack ? 'bottom-end' : 'top-end', {}, { stack, timeout: 0 })
     toaster.add({ description: 'Saved' })
     await new Promise(resolve => {
       setTimeout(resolve, 500)

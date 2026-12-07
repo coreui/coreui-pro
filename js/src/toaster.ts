@@ -10,7 +10,7 @@ import EventHandler from './dom/event-handler.js'
 import Toast, { type ToastConfig } from './toast.js'
 import { announce, type AnnouncePriority } from './util/announce.js'
 import {
-  containsFocus, focusFirstUsable, handFocusBack, rootActiveElement
+  containsFocus, focusFirstUsable, handFocusBack, isLeavingField, rootActiveElement
 } from './util/focus.js'
 import { followTopModal, onLayersChange } from './util/layers.js'
 import type { TemplateContentEntry } from './util/template-factory.js'
@@ -289,7 +289,7 @@ class Toaster extends BaseComponent {
       }
     })
     EventHandler.on(this._element, EVENT_FOCUSOUT, ({ relatedTarget }) => {
-      if (relatedTarget && !this._element.contains(relatedTarget)) {
+      if (isLeavingField(this._element, relatedTarget)) {
         this._focusOrigin = null
       }
     })
@@ -407,9 +407,9 @@ class Toaster extends BaseComponent {
 
     this._typeCheckConfig(next, ToastDefaultType)
 
+    const focused = containsFocus(previous.element) && (rootActiveElement(previous.element)!.closest(SELECTOR_ACTION) ? SELECTOR_ACTION : SELECTOR_CLOSE)
     const rendered = this._render(next)
     const shown = previous.element.classList.contains(CLASS_NAME_SHOW)
-    const focused = containsFocus(previous.element) && (rootActiveElement(previous.element)!.closest(SELECTOR_ACTION) ? SELECTOR_ACTION : SELECTOR_CLOSE)
     previous.element.className = rendered.className
     previous.element.classList.toggle(CLASS_NAME_SHOW, shown)
     previous.element.replaceChildren(...rendered.children)

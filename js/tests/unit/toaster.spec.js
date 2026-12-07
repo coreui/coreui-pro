@@ -1081,10 +1081,13 @@ describe('Toaster', () => {
       await openModal(MODAL.replace('</div></div></dialog>', '<button type="button" id="swap" data-coreui-toggle="modal" data-coreui-target="#m2">Next</button></div></div></dialog>'))
       fixtureEl.insertAdjacentHTML('beforeend', MODAL.replace('m1', 'm2'))
 
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
       fixtureEl.querySelector('#swap').click()
       await Promise.resolve()
 
       expect(toaster._element.parentNode).toBe(fixtureEl.querySelector('#m2'))
+      expect(toaster.getToasts()).toHaveSize(1)
+      expect(toaster._element.querySelector('.toast')).toHaveClass('show')
       modals.push(Modal.getInstance(fixtureEl.querySelector('#m2')))
     })
 
@@ -1209,6 +1212,21 @@ describe('Toaster', () => {
       expect(document.activeElement).toBe(modal._element.querySelector('#save'))
     })
 
+    it('should forget where the focus came from once it leaves for no element', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      toaster.add({ description: 'Saved', timeout: 0, instant: true })
+      const save = modal._element.querySelector('#save')
+      save.focus()
+      closeButton().focus()
+      closeButton().blur()
+      closeButton().focus()
+
+      closeButton().click()
+
+      expect(document.activeElement).not.toBe(save)
+    })
+
     it('should keep where the focus came from across a window switch', async () => {
       const modal = await openModal()
       toaster = new Toaster()
@@ -1292,6 +1310,29 @@ describe('Toaster', () => {
       fixtureEl.querySelector('.toast-action').focus()
 
       toaster.update(id, { description: 'Restored', action: null })
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.btn-close'))
+    })
+
+    it('should keep the focus on the close button of a toast updated in place', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({ description: 'Loading', timeout: 0, instant: true })
+      fixtureEl.querySelector('.btn-close').focus()
+
+      toaster.update(id, { description: 'Done' })
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.btn-close'))
+    })
+
+    it('should keep the focus in a toast whose content element is kept by an update', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const link = document.createElement('a')
+      link.href = '#'
+      link.textContent = 'View'
+      const id = toaster.add({ description: link, timeout: 0, instant: true })
+      link.focus()
+
+      toaster.update(id, { theme: 'success' })
 
       expect(document.activeElement).toBe(fixtureEl.querySelector('.btn-close'))
     })

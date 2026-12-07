@@ -91,10 +91,6 @@ $toast-tokens: defaults(
     }
   }
 
-  [data-coreui-moving] .toast:not(.toast-instant) {
-    @include transition(none);
-  }
-
   .toast-container {
     // scss-docs-start toast-container-css-vars
     --#{$prefix}toast-zindex: var(--#{$prefix}z-toast);
@@ -130,6 +126,11 @@ $toast-tokens: defaults(
     > .toast {
       position: relative;
     }
+  }
+
+  [data-coreui-moving],
+  [data-coreui-moving] :is(.toast-container, .toast) {
+    --#{$prefix}toast-transition-duration: 0s;
   }
 
   // scss-docs-start toast-container-placements

@@ -1183,12 +1183,20 @@ describe('layers', () => {
 
     it('should follow the system preference for a base whose color scheme is light dark', () => {
       fixtureEl.innerHTML = '<div id="base" style="color-scheme: light dark"><div id="mover" popover="manual"></div></div><dialog id="a"></dialog>'
+      const entry = modalLayer(el('#a'))
       el('#a').showModal()
-      registerLayer(modalLayer(el('#a')))
+      registerLayer(entry)
+      const preference = vi.spyOn(window, 'matchMedia')
 
-      followTopModal(el('#mover'), el('#mover'), el('#base'))
+      for (const dark of [true, false]) {
+        preference.mockReturnValue({ matches: dark })
+        el('#base').append(el('#mover'))
+        followTopModal(el('#mover'), el('#mover'), el('#base'))
 
-      expect(el('#mover').getAttribute('data-coreui-theme')).toBe(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        expect(el('#mover').getAttribute('data-coreui-theme')).toBe(dark ? 'dark' : 'light')
+      }
+
+      preference.mockRestore()
     })
 
     it('should blur the focus inside the element before it moves', () => {
