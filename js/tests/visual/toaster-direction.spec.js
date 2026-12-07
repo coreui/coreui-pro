@@ -140,3 +140,74 @@ describe('toast container direction', () => {
     expect(offsetOf(container, ENTER).x).toEqual(expected)
   })
 })
+
+describe('toast container over a modal', () => {
+  const frames = count => new Promise(resolve => {
+    const step = left => (left ? requestAnimationFrame(() => step(left - 1)) : resolve())
+    step(count)
+  })
+
+  const placements = ['top-start', 'top-center', 'top-end', 'middle-start', 'middle-center', 'middle-end', 'bottom-start', 'bottom-center', 'bottom-end']
+
+  it.each(placements)('pins a %s container to the same box as a popover as without one', placement => {
+    for (const direction of ['ltr', 'rtl']) {
+      const container = mount(placement, { document: direction })
+      container.append(Object.assign(document.createElement('div'), { style: 'width: 200px; height: 40px;' }))
+      const reference = container.cloneNode(true)
+      reference.removeAttribute('popover')
+      host.append(reference)
+
+      const box = container.getBoundingClientRect()
+      const expected = reference.getBoundingClientRect()
+      expect([box.x, box.y, box.width, box.height]).toEqual([expected.x, expected.y, expected.width, expected.height])
+
+      toaster.dispose()
+      toaster = null
+      host.remove()
+      host = null
+    }
+  })
+
+  it.each([false, true])('keeps the container in place and the toast on screen while a modal opens and closes, stack %s', async stack => {
+    const { default: Modal } = await import('../../src/modal.js')
+    const container = mount(stack ? 'bottom-end' : 'top-end', {}, { stack, timeout: 0 })
+    toaster.add({ description: 'Saved' })
+    await new Promise(resolve => {
+      setTimeout(resolve, 500)
+    })
+    const dialog = document.createElement('dialog')
+    dialog.className = 'modal'
+    dialog.innerHTML = '<div class="modal-dialog"><div class="modal-content"><button type="button">Close</button></div></div>'
+    document.body.append(dialog)
+    const modal = new Modal(dialog)
+    const before = container.getBoundingClientRect()
+    const toast = container.querySelector('.toast')
+    const samples = []
+    const sample = () => {
+      const box = container.getBoundingClientRect()
+      samples.push({ x: box.x, y: box.y, opacity: Number(getComputedStyle(toast).opacity) })
+    }
+
+    modal.show()
+    for (let index = 0; index < 12; index++) {
+      sample()
+      // eslint-disable-next-line no-await-in-loop
+      await frames(1)
+    }
+
+    expect(container.parentNode).toBe(dialog)
+    modal.hide()
+    for (let index = 0; index < 12; index++) {
+      sample()
+      // eslint-disable-next-line no-await-in-loop
+      await frames(1)
+    }
+
+    for (const entry of samples) {
+      expect(entry).toEqual({ x: before.x, y: before.y, opacity: 1 })
+    }
+
+    modal.dispose()
+    dialog.remove()
+  })
+})

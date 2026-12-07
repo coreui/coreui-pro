@@ -9,6 +9,10 @@ import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import Toast, { type ToastConfig } from './toast.js'
 import { announce, type AnnouncePriority } from './util/announce.js'
+import {
+  containsFocus, focusFirstUsable, handFocusBack, isLeavingField, rootActiveElement
+} from './util/focus.js'
+import { followTopModal, onLayersChange } from './util/layers.js'
 import type { TemplateContentEntry } from './util/template-factory.js'
 import { DefaultAllowlist, sanitizeByConfig, type SanitizerAllowList } from './util/sanitizer.js'
 import {
@@ -232,6 +236,8 @@ class Toaster extends BaseComponent {
   protected declare _resizeObserver: ResizeObserver | null
   protected declare _order: number
   protected declare _announcements: Map<HTMLElement, () => void>
+  protected declare _focusOrigin: HTMLElement | null
+  protected declare _stopFollowing: (() => void) | null
 
   constructor(element?: string | Element | null, config?: Partial<ToasterConfig> | null) {
     const ownsContainer = !getElement(element)
@@ -251,9 +257,14 @@ class Toaster extends BaseComponent {
       }
     }
 
+    this._stopFollowing = null
     if (ownsContainer) {
+      const base = getElement(this._config.container)!
       this._element.className = `${CLASS_NAME_CONTAINER} ${CLASS_NAME_CONTAINER}-${this._config.placement}`
-      getElement(this._config.container)!.append(this._element)
+      this._element.popover = 'manual'
+      base.append(this._element)
+      followTopModal(this._element, this._element, base)
+      this._stopFollowing = onLayersChange(() => this._element.isConnected && followTopModal(this._element, this._element, base))
     }
 
     this._element.setAttribute('role', 'region')
@@ -270,6 +281,18 @@ class Toaster extends BaseComponent {
     }
 
     this._announcements = new Map()
+    this._focusOrigin = null
+
+    EventHandler.on(this._element, EVENT_FOCUSIN, ({ relatedTarget }) => {
+      if (relatedTarget && !this._element.contains(relatedTarget)) {
+        this._focusOrigin = relatedTarget
+      }
+    })
+    EventHandler.on(this._element, EVENT_FOCUSOUT, ({ relatedTarget }) => {
+      if (isLeavingField(this._element, relatedTarget)) {
+        this._focusOrigin = null
+      }
+    })
 
     if (this._config.pauseOnHover) {
       EventHandler.on(this._element, EVENT_MOUSEOVER, () => this.pause())
@@ -333,6 +356,7 @@ class Toaster extends BaseComponent {
 
     EventHandler.one(toast.element, EVENT_HIDE_TOAST, () => {
       entry.leaving = true
+      this._handFocusBack(toast.element)
       if (!entry.toast.limited) {
         this._collapse(toast.element)
       }
@@ -383,11 +407,16 @@ class Toaster extends BaseComponent {
 
     this._typeCheckConfig(next, ToastDefaultType)
 
+    const focused = containsFocus(previous.element) && (rootActiveElement(previous.element)!.closest(SELECTOR_ACTION) ? SELECTOR_ACTION : SELECTOR_CLOSE)
     const rendered = this._render(next)
     const shown = previous.element.classList.contains(CLASS_NAME_SHOW)
     previous.element.className = rendered.className
     previous.element.classList.toggle(CLASS_NAME_SHOW, shown)
     previous.element.replaceChildren(...rendered.children)
+
+    if (focused && !focusFirstUsable([previous.element.querySelector<HTMLElement>(focused), previous.element.querySelector<HTMLElement>(SELECTOR_CLOSE)])) {
+      handFocusBack(this._element, this._focusOrigin)
+    }
 
     previous.element.setAttribute(ATTRIBUTE_UPDATE_KEY, rendered.getAttribute(ATTRIBUTE_UPDATE_KEY)!)
 
@@ -448,14 +477,17 @@ class Toaster extends BaseComponent {
   }
 
   override dispose(): void {
-    for (const entry of this._entries.values()) {
+    const entries = [...this._entries.values()]
+    this._entries.clear()
+
+    for (const entry of entries) {
       EventHandler.off(entry.toast.element, EVENT_KEY)
       entry.instance.dispose()
       entry.toast.element.remove()
     }
 
-    this._entries.clear()
     this._resizeObserver?.disconnect()
+    this._stopFollowing?.()
 
     if (this._ownsContainer) {
       this._element.remove()
@@ -573,6 +605,10 @@ class Toaster extends BaseComponent {
       }
 
       entry.toast.limited = limited
+      if (limited) {
+        this._handFocusBack(entry.toast.element)
+      }
+
       entry.toast.element.inert = limited
 
       if (limited) {
@@ -646,6 +682,12 @@ class Toaster extends BaseComponent {
     this._element.style.setProperty(PROPERTY_STACK_COUNT, String(ordered.length))
     this._element.style.setProperty(PROPERTY_STACK_FRONT_HEIGHT, `${ordered.length > 0 ? this._naturalHeight(ordered[0]) : 0}px`)
     this._element.style.setProperty(PROPERTY_STACK_HEIGHTS, `${before}px`)
+  }
+
+  _handFocusBack(element: HTMLElement): void {
+    if (containsFocus(element)) {
+      handFocusBack(this._element, this._focusOrigin)
+    }
   }
 
   _announce(toast: ToastObject): void {

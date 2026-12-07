@@ -30,7 +30,7 @@ toaster.update(id, { description: 'Done' })
 toaster.close(id)
 ```
 
-Without an element the toaster creates its own `.toast-container` in `<body>`, placed by the `placement` option; pass an existing container instead to keep control over where the toasts land. The container is a `region` landmark named `Notifications`, so users of assistive technology can navigate to it.
+Without an element the toaster creates its own `.toast-container` in `<body>`, placed by the `placement` option, and moves it into an open modal dialog while one is open ([Over a modal dialog](#over-a-modal-dialog)); pass an existing container instead to keep control over where the toasts land. The container is a `region` landmark named `Notifications`, so users of assistive technology can navigate to it.
 
 ## Live example
 
@@ -175,11 +175,17 @@ A container you pass in is used as is — position it yourself:
 const inline = new coreui.Toaster('#notifications')
 ```
 
+## Over a modal dialog
+
+A modal dialog makes the rest of the page inert and covers it with its backdrop, so a toast left on the page would sit under the backdrop, and a click on it would close the dialog. The container a toaster creates is a manual popover in the top layer instead. While a [Modal](/components/modal/), [Dialog](/components/dialog/), [Offcanvas](/components/offcanvas/) or [Drawer](/components/drawer/) is open as a modal, the container moves into the topmost one, so its toasts show above the backdrop and can be clicked and reached with the keyboard. When that dialog starts to close, the container moves back to the dialog below it or to its own place. Inside a dialog the container keeps the page's `dir` and `data-coreui-theme`, so a dark or right-to-left dialog does not restyle the toasts or send them to the other corner.
+
+A container you pass in stays where it is. A `<dialog>` that the page opens with `showModal()` itself, outside these components, is not followed.
+
 ## Accessibility
 
 The container is a `region` landmark named by `ariaLabel` (`Notifications` by default), so screen-reader users can jump to it through landmark navigation. Every toast is read through [`announce()`](/accessibility/screen-readers/#announcing-messages) when it is added or updated: its `title` and `description` go to the polite live region of the page, or to the assertive one with `priority: 'high'`, as a message of their own, so toasts raised together are each announced instead of the last one overwriting the others. The message is sent once and belongs to the page, not to the container, so it still reaches the region when the toaster is disposed right after, and while a modal dialog is open it goes to a region inside that dialog, the one the toaster sits in included. Updating or removing a toast takes its message out of the region. Only that text is announced, never the close button or the action, and the toast element itself carries no live role. A toast added while a modal dialog plays its closing transition, or from `hidden.coreui.modal`, is announced on the page half a second after the dialog has closed, once the page is back for the screen reader; [Announcing messages](/accessibility/screen-readers/#announcing-messages) has the measurements. The close button is named by `ariaCloseLabel` (`Close` by default); set it once for the whole toaster in a translated interface. `normal`, the default, waits until the user is idle, unless the toast is added together with a `high` one, which takes both to the assertive region; keep `high` for the few messages that should interrupt, such as a failed save (WCAG 4.1.3 Status Messages).
 
-Auto-hiding is a time limit on reading, which WCAG 2.2.1 Timing Adjustable asks you to let the user turn off, adjust or extend. Timers stop while the pointer or focus is inside the container (`pauseOnHover`), so a spread stack or a toast being read does not disappear mid-way, and the default `timeout` is the toaster's to set for the whole page. A toast with an action, or one the user must act on, should not hide on its own: give it `timeout: 0`, so keyboard and screen-reader users can reach the button. Toasts never take focus.
+Auto-hiding is a time limit on reading, which WCAG 2.2.1 Timing Adjustable asks you to let the user turn off, adjust or extend. Timers stop while the pointer or focus is inside the container (`pauseOnHover`), so a spread stack or a toast being read does not disappear mid-way, and the default `timeout` is the toaster's to set for the whole page. A toast with an action, or one the user must act on, should not hide on its own: give it `timeout: 0`, so keyboard and screen-reader users can reach the button. Toasts never take focus. When the toast that holds the focus closes, or a newer one pushes it past `limit`, the focus goes back to where it came from, or into the open dialog when that element is gone; an update that replaces the focused button moves the focus to the same button in the new content, or to the close button.
 
 ## Usage
 
@@ -197,7 +203,7 @@ const id = toaster.add({ title: 'Saved', description: 'Your changes are live.', 
 | `allowList` | object | [Default value](/getting-started/javascript#sanitizer) | Tags and attributes allowed in toast content when `html` is `true`. |
 | `ariaCloseLabel` | string | `'Close'` | Accessible name of every toast's close button. |
 | `ariaLabel` | string | `'Notifications'` | Accessible name of the container's `region` landmark. |
-| `container` | string, element | `'body'` | Where the toaster appends the container it creates. Ignored when the toaster is given an existing element. |
+| `container` | string, element | `'body'` | Where the toaster appends the container it creates. While a modal dialog is open the container moves into it and comes back here when the dialog closes. Ignored when the toaster is given an existing element. |
 | `enter` | string | `'auto'` | Edge a toast slides in from: `'start'`, `'end'`, `'top'` or `'bottom'`. `'start'` and `'end'` are logical and follow the direction the container sits in. `'auto'` follows the placement — the side in the `start` and `end` columns, above in `top-center`, below in `bottom-center`, and no slide at all in `middle-center`. |
 | `html` | boolean | `false` | Render `title` and `description` as HTML instead of text. |
 | `leave` | string | `'auto'` | Edge a toast slides out to, taking the same values as `enter`. `'auto'` is the edge it came in from. |

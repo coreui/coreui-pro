@@ -166,6 +166,23 @@ export const focusDialog = (dialog: HTMLElement): void => {
 }
 
 /**
+ * Gives the focus back when the element holding it goes away, as a closed toast: to `origin` when it
+ * can take the focus and lies in the open dialog around `scope` (anywhere when there is none), else
+ * into that dialog as `focusDialog` does, leaving `scope` out. Outside a dialog, with no usable
+ * origin, the focus is left alone.
+ *
+ * @param scope - An element that stays, where the gone element was shown
+ * @param origin - Where the focus came from before it entered `scope`
+ */
+export const handFocusBack = (scope: Element, origin: HTMLElement | null | undefined): void => {
+  const dialog = scope.closest<HTMLElement>('dialog[open]')
+
+  if (!((!dialog || dialog.contains(origin ?? null)) && focusIfUsable(origin, { preventScroll: true })) && dialog) {
+    focusFirstUsable([dialog.querySelector<HTMLElement>('[autofocus]'), ...focusableChildren(dialog), dialog].filter(element => !scope.contains(element)))
+  }
+}
+
+/**
  * Focuses an element that need not be focusable. One without a `tabindex` gets `tabindex="-1"`
  * for as long as it holds the focus, and loses it again when the focus leaves.
  *
