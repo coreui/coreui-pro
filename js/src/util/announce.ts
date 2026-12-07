@@ -54,7 +54,7 @@ const isModal = (element: Element): boolean => {
   }
 
   return element.matches('[aria-modal="true"]') && element.isConnected && !element.closest('[inert]') &&
-    (typeof element.checkVisibility !== 'function' || element.checkVisibility())
+    element.checkVisibility()
 }
 
 /**

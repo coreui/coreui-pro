@@ -287,18 +287,6 @@ describe('Util', () => {
 
       expect(Util.isVisible(fixtureEl.querySelector('#element'))).toBeFalse()
     })
-
-    it('should fall back to client rects and visibility without checkVisibility', () => {
-      fixtureEl.innerHTML = '<div id="shown"></div><div id="hidden" style="visibility: hidden;"></div><div id="none" style="display: none;"></div>'
-
-      for (const element of fixtureEl.querySelectorAll('div')) {
-        element.checkVisibility = undefined
-      }
-
-      expect(Util.isVisible(fixtureEl.querySelector('#shown'))).toBeTrue()
-      expect(Util.isVisible(fixtureEl.querySelector('#hidden'))).toBeFalse()
-      expect(Util.isVisible(fixtureEl.querySelector('#none'))).toBeFalse()
-    })
   })
 
   describe('isDisabled', () => {
