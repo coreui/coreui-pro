@@ -504,13 +504,5 @@ describe('Transition utilities', () => {
       expect(Transition.getCoveredTransitions(el, 105).map(transition => transition.transitionProperty)).toEqual(['opacity'])
       expect(Transition.getCoveredTransitions(el, 105, 'background-color').map(transition => transition.transitionProperty)).toEqual(['background-color'])
     })
-
-    it('should return no transitions where Web Animations are not available', () => {
-      const el = document.createElement('div')
-
-      Object.defineProperty(el, 'getAnimations', { value: undefined })
-
-      expect(Transition.getCoveredTransitions(el, 105)).toEqual([])
-    })
   })
 })

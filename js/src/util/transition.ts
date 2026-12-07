@@ -33,21 +33,16 @@ export const getTransitionDurationFromElement = (element: Element | null): numbe
  * @param element The element whose transitions are read.
  * @param duration Without a property, only the transitions whose delay and duration add up to no more than this many milliseconds count.
  * @param transitionProperty When given, only the transitions of this property count, whatever their length.
- * @returns The transitions, or an empty list where Web Animations are not available.
+ * @returns The transitions.
  */
-export const getCoveredTransitions = (element: Element, duration: number, transitionProperty?: string): CSSTransition[] => {
-  if (typeof element.getAnimations !== 'function' || typeof CSSTransition === 'undefined') {
-    return []
-  }
-
-  return element.getAnimations().filter((animation): animation is CSSTransition =>
+export const getCoveredTransitions = (element: Element, duration: number, transitionProperty?: string): CSSTransition[] =>
+  element.getAnimations().filter((animation): animation is CSSTransition =>
     animation instanceof CSSTransition &&
     animation.playState !== 'finished' &&
     (transitionProperty ?
       animation.transitionProperty === transitionProperty :
       Number(animation.effect?.getComputedTiming().endTime) <= duration)
   )
-}
 
 /**
  * Run a callback once the transition of an element has finished.

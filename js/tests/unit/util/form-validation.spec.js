@@ -782,20 +782,6 @@ describe('Form validation utilities', () => {
       expect(getUserValidity(fixtureEl.querySelector('#plainEmpty'))).toBeUndefined()
     })
 
-    it('should read no state in an engine that does not know :user-invalid', () => {
-      fixtureEl.innerHTML = '<form data-coreui-validate novalidate><input id="empty" required></form>'
-      const form = fixtureEl.querySelector('form')
-      const control = fixtureEl.querySelector('#empty')
-
-      form.addEventListener('submit', event => event.preventDefault())
-      form.requestSubmit()
-      vi.spyOn(control, 'matches').mockImplementation(() => {
-        throw new SyntaxError('unknown pseudo-class')
-      })
-
-      expect(getUserValidity(control)).toBeUndefined()
-    })
-
     it('should read a reported control invalid while its value is invalid, only where reported errors are shown', () => {
       fixtureEl.innerHTML = `<form><input id="plain" required></form>
         <form data-coreui-validate><input id="validating" required></form>

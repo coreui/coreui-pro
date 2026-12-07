@@ -621,22 +621,6 @@ export const getValidationState = (validationState?: ValidationState | null, val
   validationState || (invalid ? 'invalid' : (valid ? 'valid' : undefined))
 
 /**
- * Tells whether a selector matches an element, treating a selector the browser does not know as
- * no match.
- *
- * @param element - The element
- * @param selector - The selector
- * @returns `true` when the selector matches
- */
-const matchesSafely = (element: Element, selector: string): boolean => {
-  try {
-    return element.matches(selector)
-  } catch {
-    return false
-  }
-}
-
-/**
  * Tells whether the errors a validation reports for a control are shown where it sits, as they are
  * for a native control there: in a form inside a `data-coreui-validate` element, in a form whose
  * state `validateForm()` or `updateValidationState()` shows until `clearValidationState()`, and
@@ -668,11 +652,11 @@ const showsReportedError = (control: Element): boolean => {
 export const getUserValidity = (control: Element, reported = false): ValidationState | undefined => {
   const reportedInvalid = reported && (control as FormControl).willValidate && !(control as FormControl).validity.valid && showsReportedError(control)
 
-  if (reportedInvalid || matchesSafely(control, SELECTOR_USER_INVALID)) {
+  if (reportedInvalid || control.matches(SELECTOR_USER_INVALID)) {
     return 'invalid'
   }
 
-  return matchesSafely(control, SELECTOR_USER_VALID) ? 'valid' : undefined
+  return control.matches(SELECTOR_USER_VALID) ? 'valid' : undefined
 }
 
 /**
