@@ -26,7 +26,7 @@ Modal, Offcanvas and Dropdown keep their names in v6: `.modal`, `.offcanvas`, `.
 
 ## Step 1: Dependencies, distributed files and Sass entry point
 
-1. Set the package version in `package.json`: `"@coreui/coreui-pro": "6.0.0-alpha.0"`.
+1. Set the package version in `package.json`: `"@coreui/coreui-pro": "6.0.0-alpha.1"`.
 2. Replace `@popperjs/core` with `@floating-ui/dom` (peer dependency `^1.8.0`). `coreui.bundle.js` and `coreui.bundle.min.js` include Floating UI. With `coreui.js` from a CDN, replace the Popper script with `floating-ui.core.umd.min.js` followed by `floating-ui.dom.umd.min.js`.
 3. Remove `.rtl` from stylesheet links. `coreui.rtl.css`, `coreui-grid.rtl.css`, `coreui-reboot.rtl.css` and `coreui-utilities.rtl.css` no longer ship. Keep `dir="rtl"` on `<html>`.
 
