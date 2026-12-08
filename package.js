@@ -5,7 +5,7 @@
 Package.describe({
   name: 'coreui:coreui-pro', // https://atmospherejs.com/coreui/coreui
   summary: 'The most popular front-end framework for developing responsive, mobile-first projects on the web rewritten and maintained by the CoreUI Team.',
-  version: '6.0.0-alpha.0',
+  version: '6.0.0-alpha.1',
   git: 'https://github.com/coreui/coreui-pro.git'
 })
 
