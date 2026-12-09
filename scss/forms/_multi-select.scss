@@ -2,6 +2,7 @@
 @use "../mixins/forced-colors" as *;
 @use "../mixins/form-control" as *;
 @use "../mixins/tokens" as *;
+@use "../mixins/visually-hidden" as *;
 @use "../config" as *;
 
 $multi-select-tokens: () !default;
@@ -84,6 +85,19 @@ $multi-select-tokens: defaults(
 
     .multi-select-selection-chips & {
       padding-inline-start: calc(var(--#{$prefix}control-padding-x) - .25rem);
+    }
+  }
+
+  .multi-select-value {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    &:focus {
+      outline: 0;
+    }
+
+    .multi-select-selection-chips &:not(.multi-select-placeholder) {
+      @include visually-hidden();
     }
   }
 

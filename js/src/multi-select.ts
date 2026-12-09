@@ -16,7 +16,7 @@ import { hasShortcutModifier } from './util/calendar.js'
 import { type ChipAnnouncement, type ChipRemoveLabel, getChipAnnouncement } from './util/chip-values.js'
 import { onDocumentReady } from './util/component-functions.js'
 import FieldValidation from './util/field-validation.js'
-import { containsFocus, rootActiveElement } from './util/focus.js'
+import { containsFocus, keepFocusInField, rootActiveElement } from './util/focus.js'
 import { watchFieldset } from './util/fieldset.js'
 import FocusTrap from './util/focustrap.js'
 import { armValueFieldBubble, closeValueFieldBubble, type ValidationState } from './util/form-validation.js'
@@ -71,6 +71,7 @@ const EVENT_CLEAR = `clear${EVENT_KEY}`
 const EVENT_CLICK = `click${EVENT_KEY}`
 const EVENT_FOCUS = `focus${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
+const EVENT_MOUSEDOWN = `mousedown${EVENT_KEY}`
 const EVENT_INPUT = `input${EVENT_KEY}`
 const EVENT_SEARCH = `search${EVENT_KEY}`
 const EVENT_SELECTION_LIMIT = `selectionLimit${EVENT_KEY}`
@@ -88,8 +89,10 @@ const CLASS_NAME_SELECT_ALL = 'list-box-select-all'
 const CLASS_NAME_SEARCH = 'multi-select-search'
 const CLASS_NAME_SELECTED = 'selected'
 const CLASS_NAME_INDETERMINATE = 'indeterminate'
+const CLASS_NAME_PLACEHOLDER = 'multi-select-placeholder'
 const CLASS_NAME_SELECTION = 'multi-select-selection'
 const CLASS_NAME_SELECTION_CHIPS = 'multi-select-selection-chips'
+const CLASS_NAME_VALUE = 'multi-select-value'
 
 type MultiSelectConfig = {
   allowList: SanitizerAllowList
@@ -260,6 +263,12 @@ class MultiSelectChipSet extends ChipSet {
   override _chipRole(): null {
     return null
   }
+
+  override _moveTabStop(): void {
+    for (const chip of this._getFocusableChips()) {
+      chip.tabIndex = -1
+    }
+  }
 }
 
 class MultiSelect extends ComboboxBase {
@@ -286,6 +295,7 @@ class MultiSelect extends ComboboxBase {
   protected declare _selectionChipSet: any
   protected declare _selectionCleanerElement: any
   protected declare _searchElement: any
+  protected declare _valueElement: HTMLElement | null
   protected declare _wrapperElement: any
   protected declare _focustrap: any
 
@@ -310,6 +320,7 @@ class MultiSelect extends ComboboxBase {
     this._selectionElement = null
     this._selectionCleanerElement = null
     this._searchElement = null
+    this._valueElement = null
     this._togglerElement = null
     this._optionsElement = null
 
@@ -620,9 +631,9 @@ class MultiSelect extends ComboboxBase {
     this._element.classList.toggle(CLASS_NAME_DISABLED, disabled)
     this._wrapperElement.classList.toggle(CLASS_NAME_DISABLED, disabled)
 
-    if (!this._config.search) {
-      writeAttribute(this._wrapperElement, 'aria-disabled', disabled ? 'true' : null)
-      writeAttribute(this._wrapperElement, 'tabindex', disabled ? null : '0')
+    if (this._valueElement) {
+      writeAttribute(this._valueElement, 'aria-disabled', disabled ? 'true' : null)
+      writeAttribute(this._valueElement, 'tabindex', disabled ? null : '0')
     }
 
     if (this._indicatorElement) {
@@ -688,9 +699,9 @@ class MultiSelect extends ComboboxBase {
     EventHandler.on(this._selectionElement, EVENT_KEYDOWN, SELECTOR_CHIP, (event: any) => {
       const towardField = isRTL(this._wrapperElement) ? ARROW_LEFT_KEY : ARROW_RIGHT_KEY
 
-      if (this._config.search && event.key === towardField && event.delegateTarget === this._getChips().at(-1)) {
+      if (event.key === towardField && event.delegateTarget === this._getChips().at(-1)) {
         event.preventDefault()
-        this._searchElement.focus()
+        this._getFocusTarget().focus()
       }
     })
 
@@ -710,6 +721,10 @@ class MultiSelect extends ComboboxBase {
       }
     })
 
+    EventHandler.on(this._wrapperElement, EVENT_MOUSEDOWN, (event: any) => {
+      keepFocusInField(this._wrapperElement, event)
+    })
+
     EventHandler.on(this._wrapperElement, EVENT_CLICK, () => {
       if (this._isDisabled()) {
         return
@@ -718,6 +733,10 @@ class MultiSelect extends ComboboxBase {
       if (this._isShown() && !this._config.search) {
         this._focusListBox()
         return
+      }
+
+      if (!containsFocus(this._wrapperElement)) {
+        this._getFocusTarget().focus()
       }
 
       this.show()
@@ -732,7 +751,7 @@ class MultiSelect extends ComboboxBase {
       const isField = event.target === this._getFocusTarget() && !event.defaultPrevented
 
       if (!this._isShown()) {
-        if (isField) {
+        if (isField && !this._handleFieldToChips(event)) {
           this._showForFieldKey(event)
         }
       } else if (isField && !isComposingKey(event) && (event.key === ARROW_DOWN_KEY || event.key === ARROW_UP_KEY)) {
@@ -809,7 +828,7 @@ class MultiSelect extends ComboboxBase {
         this.show()
       }
 
-      if (this._handleSearchToChips(event)) {
+      if (this._handleFieldToChips(event)) {
         return
       }
 
@@ -973,7 +992,7 @@ class MultiSelect extends ComboboxBase {
   }
 
   override _getFocusTarget(): HTMLElement {
-    return this._config.search ? this._searchElement! : this._togglerElement
+    return this._config.search ? this._searchElement! : this._valueElement!
   }
 
   _markField(): void {
@@ -1043,6 +1062,13 @@ class MultiSelect extends ComboboxBase {
 
     togglerEl.append(selectionEl)
 
+    if (!this._config.search) {
+      const value = document.createElement('span')
+      value.classList.add(CLASS_NAME_VALUE)
+      selectionEl.append(value)
+      this._valueElement = value
+    }
+
     this._updateSelection()
     this._selectionElement = selectionEl
 
@@ -1058,6 +1084,7 @@ class MultiSelect extends ComboboxBase {
 
     if (this._config.pickerIcon) {
       this._indicatorElement = this._createIndicator()
+      this._indicatorElement.tabIndex = -1
     }
 
     this._updateSelectionCleaner()
@@ -1189,12 +1216,7 @@ class MultiSelect extends ComboboxBase {
     return chip
   }
 
-  _updateChips(selection: HTMLElement, search: HTMLElement | null): void {
-    const placeholder = SelectorEngine.findOne('.multi-select-placeholder', selection)
-    if (placeholder) {
-      placeholder.remove()
-    }
-
+  _updateChips(selection: HTMLElement, field: HTMLElement | null): void {
     const chips = new Map<string, HTMLElement>()
     let focused: string | undefined
     const selected = this._selectedOptions()
@@ -1215,8 +1237,7 @@ class MultiSelect extends ComboboxBase {
       chip.remove()
     }
 
-    const stop = [...chips.values()].find(chip => chip.tabIndex === 0)
-    let next: HTMLElement | null = search?.parentElement === selection ? search : null
+    let next: HTMLElement | null = field?.parentElement === selection ? field : null
 
     for (const option of selected.toReversed()) {
       const chip = chips.get(option.value) ?? this._createChip(option.value, option.text, option.disabled)
@@ -1236,7 +1257,7 @@ class MultiSelect extends ComboboxBase {
       next = chip
     }
 
-    this._selectionChipSet?._moveTabStop(stop)
+    this._selectionChipSet?._moveTabStop()
   }
 
   override _onSelectionChange(): void {
@@ -1337,7 +1358,7 @@ class MultiSelect extends ComboboxBase {
     return this._selectionChipSet?._getFocusableChips() ?? []
   }
 
-  _handleSearchToChips(event: any): boolean {
+  _handleFieldToChips(event: any): boolean {
     const removing = event.key === BACKSPACE_KEY || event.key === DELETE_KEY
     const arrow = event.key === ARROW_LEFT_KEY || event.key === ARROW_RIGHT_KEY
 
@@ -1345,9 +1366,9 @@ class MultiSelect extends ComboboxBase {
       return false
     }
 
-    const field = event.target as HTMLInputElement
+    const { selectionEnd = 0, selectionStart = 0, value = '' } = event.target as Partial<HTMLInputElement>
     const towardChips = isRTL(this._wrapperElement) ? ARROW_RIGHT_KEY : ARROW_LEFT_KEY
-    const entering = removing ? field.value.length === 0 : event.key === towardChips && field.selectionStart === 0 && field.selectionEnd === 0
+    const entering = removing ? value.length === 0 : event.key === towardChips && selectionStart === 0 && selectionEnd === 0
     const last = entering ? this._getChips().at(-1) : undefined
 
     if (!last) {
@@ -1469,7 +1490,7 @@ class MultiSelect extends ComboboxBase {
 
   _updateSelection(): void {
     const selection = SelectorEngine.findOne(SELECTOR_SELECTION, this._wrapperElement)!
-    const search = SelectorEngine.findOne(SELECTOR_SEARCH, this._wrapperElement)
+    const field = SelectorEngine.findOne(SELECTOR_SEARCH, this._wrapperElement) ?? this._valueElement
 
     // The DOM does not otherwise encode "something is selected" once search is
     // on — a single selection lives in the search input's placeholder attribute
@@ -1477,23 +1498,18 @@ class MultiSelect extends ComboboxBase {
     // carries `.form-date-time-filled`.
     this._wrapperElement.classList.toggle(CLASS_NAME_SELECT_FILLED, this._store.size() > 0)
 
-    if (this._store.size() === 0 && !this._config.search) {
-      this._renderEmptySelection(selection)
-      return
-    }
-
-    if (this._config.multiple && this._config.selectionType === 'counter' && !this._config.search) {
-      selection.textContent = resolveCountLabel(this._config.selectedLabel, this._store.size(), this._getTotalCount())
+    if (this._valueElement) {
+      this._updateValue(this._valueElement)
     }
 
     // `tags` and `chips` were the same idea built twice; both render the Chip
     // component now, so a selection is a chip everywhere in the library.
     if (this._config.multiple && ['chips', 'tags'].includes(this._config.selectionType)) {
-      this._updateChips(selection, search)
+      this._updateChips(selection, field)
     }
 
-    if (this._config.multiple && this._config.selectionType === 'text') {
-      while (selection.firstChild && selection.firstChild !== search) {
+    if (this._config.multiple && this._config.selectionType === 'text' && this._config.search) {
+      while (selection.firstChild && selection.firstChild !== field) {
         selection.firstChild.remove()
       }
 
@@ -1504,12 +1520,8 @@ class MultiSelect extends ComboboxBase {
       }))
     }
 
-    if (!this._config.multiple && this._store.size() > 0 && !this._config.search) {
-      selection.textContent = this._selectedOptions()[0].text
-    }
-
-    if (search && selection.lastElementChild !== search) {
-      selection.append(search)
+    if (field && selection.lastElementChild !== field) {
+      selection.append(field)
     }
 
     if (this._floatingCleanup) {
@@ -1517,16 +1529,22 @@ class MultiSelect extends ComboboxBase {
     }
   }
 
-  _renderEmptySelection(selection: HTMLElement): void {
-    const placeholder = document.createElement('span')
-    placeholder.classList.add('multi-select-placeholder')
-    placeholder.textContent = this._config.placeholder
+  _updateValue(value: HTMLElement): void {
+    const selected = this._selectedOptions()
 
-    for (const chip of SelectorEngine.find(SELECTOR_CHIP, selection)) {
-      Chip.getInstance(chip)?.dispose()
+    value.classList.toggle(CLASS_NAME_PLACEHOLDER, selected.length === 0)
+
+    let text = selected.map((option: any) => option.text).join(', ')
+
+    if (selected.length === 0) {
+      text = this._config.placeholder
+    } else if (this._config.multiple && this._config.selectionType === 'counter') {
+      text = resolveCountLabel(this._config.selectedLabel, selected.length, this._getTotalCount())
     }
 
-    selection.replaceChildren(placeholder)
+    if (value.textContent !== text) {
+      value.textContent = text
+    }
   }
 
   _disposeSelection(): void {

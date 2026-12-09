@@ -252,7 +252,7 @@ describe('MultiSelect', () => {
 
       selectEl.focus()
 
-      expect(document.activeElement).toBe(multiSelect._togglerElement)
+      expect(document.activeElement).toBe(multiSelect._valueElement)
     })
 
     it('should hand validation focus to the search input when the control searches', () => {
@@ -271,10 +271,10 @@ describe('MultiSelect', () => {
       const noForm = new MultiSelect(fixtureEl.querySelector('#noForm'), { options: [{ value: '1', text: 'Option 1' }] })
 
       fixtureEl.querySelector('#inForm').focus()
-      expect(document.activeElement).toBe(inForm._togglerElement)
+      expect(document.activeElement).toBe(inForm._valueElement)
 
       fixtureEl.querySelector('#noForm').focus()
-      expect(document.activeElement).toBe(noForm._togglerElement)
+      expect(document.activeElement).toBe(noForm._valueElement)
     })
 
     it('should keep the native select focusless while the control is disabled', () => {
@@ -284,7 +284,7 @@ describe('MultiSelect', () => {
 
       selectEl.focus()
 
-      expect(document.activeElement).not.toBe(multiSelect._togglerElement)
+      expect(document.activeElement).not.toBe(multiSelect._valueElement)
     })
 
     it('should report a selection change on the native select like a native list', () => {
@@ -312,8 +312,8 @@ describe('MultiSelect', () => {
       const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }], validationState: 'invalid' })
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
-      expect(multiSelect._togglerElement.getAttribute('aria-describedby')).toBe(feedback.id)
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-describedby')).toBe(feedback.id)
     })
 
     it('should describe the control with the message the page links through aria-describedby on the select', () => {
@@ -321,7 +321,7 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }], validationState: 'invalid' })
 
-      expect(multiSelect._togglerElement.getAttribute('aria-describedby')).toBe('message')
+      expect(multiSelect._valueElement.getAttribute('aria-describedby')).toBe('message')
     })
 
     it('should take validationState over the invalid and valid aliases, and invalid over valid', () => {
@@ -332,7 +332,7 @@ describe('MultiSelect', () => {
       expect([...both._wrapperElement.classList].filter(name => name.startsWith('is-'))).toEqual(['is-invalid'])
       expect(state._wrapperElement.classList.contains('is-warning')).toBeTrue()
       expect(state._wrapperElement.classList.contains('is-invalid')).toBeFalse()
-      expect(state._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(state._valueElement.hasAttribute('aria-invalid')).toBeFalse()
       expect(fixtureEl.querySelector('#state').checkValidity()).toBeTrue()
     })
 
@@ -344,8 +344,8 @@ describe('MultiSelect', () => {
       expect(selectEl.classList.contains('is-invalid')).toBeTrue()
       expect(multiSelect._wrapperElement.classList.contains('my-own')).toBeTrue()
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-describedby')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-describedby')).toBeFalse()
 
       multiSelect.setValidationState('invalid')
       multiSelect.setValidationState(null)
@@ -402,7 +402,7 @@ describe('MultiSelect', () => {
       pick(option, '1')
 
       expect(server._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(server._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(server._valueElement.getAttribute('aria-invalid')).toBe('true')
       expect(fixtureEl.querySelector('#server').checkValidity()).toBeTrue()
       expect(option._wrapperElement.classList.contains('is-invalid')).toBeTrue()
 
@@ -450,7 +450,7 @@ describe('MultiSelect', () => {
       selectEl.form.checkValidity()
       selectEl.setCustomValidity('')
       selectEl.addEventListener('change.coreui.multi-select', () => {
-        seen.push([multiSelect._wrapperElement.classList.contains('is-invalid') ? 'is-invalid' : null, multiSelect._togglerElement.getAttribute('aria-invalid')])
+        seen.push([multiSelect._wrapperElement.classList.contains('is-invalid') ? 'is-invalid' : null, multiSelect._valueElement.getAttribute('aria-invalid')])
       })
       multiSelect._optionsElement.querySelector('[data-coreui-value="1"]').click()
 
@@ -466,7 +466,7 @@ describe('MultiSelect', () => {
       multiSelect.setValue(['1'])
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBe(true)
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
     })
 
     it('should keep a given state through user actions, whether they change the selection or not', () => {
@@ -498,7 +498,7 @@ describe('MultiSelect', () => {
 
       expect(multiSelect.getValue()).toEqual([])
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
     })
 
     it('should send no change for a user action without a change and keep a given state through what the page does next', () => {
@@ -534,7 +534,7 @@ describe('MultiSelect', () => {
 
       expect(seen).toEqual([true, false])
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
     })
 
     it('should keep a given state through a selection the page makes in change.coreui.multi-select after the user deselects an option', () => {
@@ -548,7 +548,7 @@ describe('MultiSelect', () => {
       multiSelect._optionsElement.querySelector('[data-coreui-value="1"]').click()
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
     })
 
     it.each([['in a reset listener', true], ['in the same task', false]])('should keep a state the page gives after a native reset started, %s', async (_, inListener) => {
@@ -570,7 +570,7 @@ describe('MultiSelect', () => {
       })
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
     })
 
     it('should keep a given state through changes made from code', () => {
@@ -583,7 +583,7 @@ describe('MultiSelect', () => {
       multiSelect.setValue(['1'])
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
     })
 
     it('should keep a state the page sets while handling change.coreui.multi-select', () => {
@@ -597,7 +597,7 @@ describe('MultiSelect', () => {
       multiSelect._optionsElement.querySelector('[data-coreui-value="1"]').click()
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
     })
 
     it('should let a page listening to input set the state again after a change', () => {
@@ -641,7 +641,7 @@ describe('MultiSelect', () => {
       const next = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }] })
 
       expect(next._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(next._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(next._valueElement.hasAttribute('aria-invalid')).toBeFalse()
       expect(selectEl.form.checkValidity()).toBeTrue()
     })
 
@@ -654,14 +654,14 @@ describe('MultiSelect', () => {
       selectEl.setAttribute('aria-invalid', 'true')
       await Promise.resolve()
 
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeFalse()
 
       multiSelect.disable()
       multiSelect.enable()
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
     })
 
     it('should change the state with setValidationState without rebuilding the control', () => {
@@ -691,7 +691,7 @@ describe('MultiSelect', () => {
       const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }], invalid: true })
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
       expect(selectEl.form.checkValidity()).toBeTrue()
     })
 
@@ -732,7 +732,7 @@ describe('MultiSelect', () => {
       fixtureEl.innerHTML = '<form><select data-coreui-validation-state="invalid" aria-describedby="hint fb"></select><div id="fb" class="invalid-feedback">Taken.</div></form><p id="hint">Hint</p>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: [{ value: '1', text: 'Option 1' }] })
 
-      expect(multiSelect._togglerElement.getAttribute('aria-describedby')).toBe('hint fb')
+      expect(multiSelect._valueElement.getAttribute('aria-describedby')).toBe('hint fb')
     })
 
     it('should show a select a validation reported invalid until its selection is valid', () => {
@@ -740,19 +740,19 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }], required: true })
 
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
 
       selectEl.form.checkValidity()
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
-      expect(multiSelect._togglerElement.getAttribute('aria-describedby')).toBe(fixtureEl.querySelector('.invalid-feedback').id)
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-describedby')).toBe(fixtureEl.querySelector('.invalid-feedback').id)
 
       multiSelect.selectAll()
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-describedby')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-describedby')).toBeFalse()
     })
 
     it('should keep a reported state through disable() and enable()', () => {
@@ -765,7 +765,7 @@ describe('MultiSelect', () => {
       multiSelect.enable()
 
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
     })
 
     it('should let a given state win over a reported one', () => {
@@ -778,7 +778,7 @@ describe('MultiSelect', () => {
 
       expect(multiSelect._wrapperElement.classList.contains('is-valid')).toBeTrue()
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
     })
 
     it('should follow a select that names its form from outside it', async () => {
@@ -880,7 +880,7 @@ describe('MultiSelect', () => {
       expect(multiSelect.getValue()).toEqual([])
       expect(reported).toEqual([[], 'input', 'change'])
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
     })
 
     it('should not report a native reset that leaves the selection as it was', async () => {
@@ -926,7 +926,7 @@ describe('MultiSelect', () => {
 
       selectEl.form.checkValidity()
 
-      expect(multiSelect._togglerElement.getAttribute('aria-invalid')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-invalid')).toBe('true')
 
       selectEl.form.reset()
       await new Promise(resolve => {
@@ -934,7 +934,7 @@ describe('MultiSelect', () => {
       })
 
       expect(selectEl.validity.valid).toBeFalse()
-      expect(multiSelect._togglerElement.hasAttribute('aria-invalid')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-invalid')).toBeFalse()
       expect(multiSelect._wrapperElement.classList.contains('is-invalid')).toBeFalse()
     })
 
@@ -1046,7 +1046,7 @@ describe('MultiSelect', () => {
       multiSelect._selectAllElement.focus()
       multiSelect.hide()
 
-      expect(shadowRoot.activeElement).toBe(multiSelect._togglerElement)
+      expect(shadowRoot.activeElement).toBe(multiSelect._valueElement)
     })
 
     it('should hand the focus back to its toggler inside a shadow root when the panel closes from the list', () => {
@@ -1061,7 +1061,7 @@ describe('MultiSelect', () => {
       multiSelect._menu.focus()
       multiSelect.hide()
 
-      expect(shadowRoot.activeElement).toBe(multiSelect._togglerElement)
+      expect(shadowRoot.activeElement).toBe(multiSelect._valueElement)
     })
 
     it('should hand a keystroke on the native select to the control once enable() follows disable()', () => {
@@ -1385,7 +1385,18 @@ describe('MultiSelect', () => {
         disabled: false
       })
 
-      expect(multiSelect._togglerElement.tabIndex).toBe(0)
+      expect(multiSelect._valueElement.tabIndex).toBe(0)
+    })
+
+    it.each([false, true])('keeps the picker button out of the Tab order and the cleaner in it (search: %s)', search => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
+        options: [{ value: '1', text: 'Option 1', selected: true }],
+        search
+      })
+
+      expect(multiSelect._indicatorElement.tabIndex).toBe(-1)
+      expect(multiSelect._selectionCleanerElement.tabIndex).toBe(0)
     })
 
     it('should show placeholder when no options selected and no search', () => {
@@ -1551,7 +1562,7 @@ describe('MultiSelect', () => {
 
       expect(multiSelect._wrapperElement.classList.contains('show')).toBe(false)
       expect(event.defaultPrevented).toBe(true)
-      expect(document.activeElement).toBe(multiSelect._togglerElement)
+      expect(document.activeElement).toBe(multiSelect._valueElement)
     })
 
     it('should not hand the focus back when a click outside closes the panel', () => {
@@ -1562,7 +1573,7 @@ describe('MultiSelect', () => {
 
       multiSelect.show()
       multiSelect._menu.focus()
-      const focusSpy = spyOn(multiSelect._togglerElement, 'focus')
+      const focusSpy = spyOn(multiSelect._valueElement, 'focus')
       fixtureEl.querySelector('#outside').click()
 
       expect(multiSelect._isShown()).toBeFalse()
@@ -2180,7 +2191,7 @@ describe('MultiSelect', () => {
       })
 
       multiSelect.show()
-      expect(multiSelect._togglerElement.getAttribute('aria-expanded')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-expanded')).toBe('true')
     })
 
     it('should focus search input when search is enabled', () => {
@@ -2291,7 +2302,7 @@ describe('MultiSelect', () => {
 
       multiSelect.show()
       multiSelect.hide()
-      expect(multiSelect._togglerElement.getAttribute('aria-expanded')).toBe('false')
+      expect(multiSelect._valueElement.getAttribute('aria-expanded')).toBe('false')
     })
 
     it('should dispose the positioning cleanup on hide', () => {
@@ -4770,7 +4781,7 @@ describe('MultiSelect', () => {
       })
 
       const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
-      multiSelect._togglerElement.dispatchEvent(event)
+      multiSelect._valueElement.dispatchEvent(event)
 
       expect(multiSelect._wrapperElement.classList.contains('show')).toBe(true)
     })
@@ -4783,7 +4794,7 @@ describe('MultiSelect', () => {
       })
 
       const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
-      multiSelect._togglerElement.dispatchEvent(event)
+      multiSelect._valueElement.dispatchEvent(event)
 
       expect(multiSelect._wrapperElement.classList.contains('show')).toBe(true)
     })
@@ -4797,8 +4808,8 @@ describe('MultiSelect', () => {
         })
 
         multiSelect.show()
-        multiSelect._togglerElement.focus()
-        multiSelect._togglerElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        multiSelect._valueElement.focus()
+        multiSelect._valueElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
 
         expect(multiSelect._menu.contains(document.activeElement)).toBe(true)
         multiSelect.dispose()
@@ -4818,7 +4829,7 @@ describe('MultiSelect', () => {
       multiSelect.show()
 
       const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
-      multiSelect._togglerElement.dispatchEvent(event)
+      multiSelect._valueElement.dispatchEvent(event)
 
       // Should not throw and should handle navigation
       expect(multiSelect._optionsElement.querySelectorAll('.list-box-option').length).toBe(2)
@@ -5026,7 +5037,7 @@ describe('MultiSelect', () => {
       })
 
       multiSelect.show()
-      multiSelect._togglerElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      multiSelect._valueElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
 
       expect(multiSelect._listBox.getActive()).toBe('1')
       expect(multiSelect._selectAllElement.hasAttribute('tabindex')).toBe(false)
@@ -5096,7 +5107,7 @@ describe('MultiSelect', () => {
 
       multiSelect.hide()
 
-      expect(document.activeElement).toBe(multiSelect._togglerElement)
+      expect(document.activeElement).toBe(multiSelect._valueElement)
     })
 
     it('should return focus to the search input on close when search is enabled', () => {
@@ -5215,7 +5226,7 @@ describe('MultiSelect', () => {
       selectEl.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Home' }))
 
       expect(multiSelect._isShown()).toBeFalse()
-      expect(document.activeElement).toBe(multiSelect._togglerElement)
+      expect(document.activeElement).toBe(multiSelect._valueElement)
     })
 
     it('should add no pointer listener to the document when it opens', () => {
@@ -5378,10 +5389,14 @@ describe('MultiSelect', () => {
       const chip = (multiSelect, value) => multiSelect._selectionElement.querySelector(`.chip[data-value="${value}"]`)
       const key = (target, name) => target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
 
-      it('should keep one tab stop among the chips', () => {
-        const multiSelect = create()
+      it.each([
+        ['with', {}],
+        ['without', { search: false }]
+      ])('should keep the chips out of the tab order %s a search', (_, config) => {
+        const multiSelect = create(config)
 
-        expect(['1', '2', '3'].map(value => chip(multiSelect, value).tabIndex)).toEqual([0, -1, -1])
+        expect(['1', '2', '3'].map(value => chip(multiSelect, value).tabIndex)).toEqual([-1, -1, -1])
+        expect(multiSelect._getFocusTarget().tabIndex).toBe(0)
       })
 
       it.each([
@@ -5422,21 +5437,21 @@ describe('MultiSelect', () => {
         chip(multiSelect, removed).focus()
         key(chip(multiSelect, removed), 'Backspace')
 
-        const target = expected === 'search' ? multiSelect._searchElement : (expected === 'toggler' ? multiSelect._togglerElement : chip(multiSelect, expected))
+        const target = expected === 'search' ? multiSelect._searchElement : (expected === 'toggler' ? multiSelect._valueElement : chip(multiSelect, expected))
         expect(document.activeElement).toEqual(target)
       })
 
-      it('should keep one tab stop when a chip is added and keep it on the focused chip when an earlier one is rebuilt', () => {
+      it('should keep an added chip out of the tab order and keep the focus on a chip when an earlier one is rebuilt', () => {
         const multiSelect = create({ options: [...chipOptions.slice(0, 2), { value: '4', text: 'Opt 4' }] })
 
         multiSelect._optionsElement.querySelector('[data-coreui-value="4"]').click()
 
-        expect(['1', '2', '4'].map(value => chip(multiSelect, value).tabIndex)).toEqual([0, -1, -1])
+        expect(['1', '2', '4'].map(value => chip(multiSelect, value).tabIndex)).toEqual([-1, -1, -1])
 
         chip(multiSelect, '4').focus()
         multiSelect.setOptions([{ value: '1', text: 'Opt 1 (LTS)' }, { value: '2', text: 'Opt 2' }, { value: '4', text: 'Opt 4' }])
 
-        expect(['1', '2', '4'].map(value => chip(multiSelect, value).tabIndex)).toEqual([-1, -1, 0])
+        expect(['1', '2', '4'].map(value => chip(multiSelect, value).tabIndex)).toEqual([-1, -1, -1])
         expect(document.activeElement).toEqual(chip(multiSelect, '4'))
       })
 
@@ -5510,13 +5525,70 @@ describe('MultiSelect', () => {
         expect(document.activeElement).toEqual(chip(multiSelect, '1'))
       })
 
-      it('should stay on the last chip with the arrow away from the chips when there is no search', () => {
+      it('should move to the field with the arrow away from the chips when there is no search', () => {
         const multiSelect = create({ search: false })
         chip(multiSelect, '3').focus()
 
         key(chip(multiSelect, '3'), 'ArrowRight')
 
-        expect(document.activeElement).toEqual(chip(multiSelect, '3'))
+        expect(document.activeElement).toEqual(multiSelect._valueElement)
+      })
+
+      it.each([
+        ['ArrowLeft', 'ltr'],
+        ['ArrowRight', 'rtl'],
+        ['Backspace', 'ltr'],
+        ['Delete', 'ltr']
+      ])('should move from the field to the last chip on %s in %s without a search, removing nothing', (name, dir) => {
+        document.documentElement.dir = dir
+
+        try {
+          const multiSelect = create({ search: false })
+          multiSelect._valueElement.focus()
+
+          key(multiSelect._valueElement, name)
+
+          expect(document.activeElement).toEqual(chip(multiSelect, '3'))
+          expect(multiSelect.getValue().map(option => option.value)).toEqual(['1', '2', '3'])
+          expect(multiSelect._isShown()).toBeFalse()
+        } finally {
+          document.documentElement.removeAttribute('dir')
+        }
+      })
+
+      it('should stay in the field on the arrow away from the chips without a search', () => {
+        const multiSelect = create({ search: false })
+        multiSelect._valueElement.focus()
+
+        key(multiSelect._valueElement, 'ArrowRight')
+
+        expect(document.activeElement).toEqual(multiSelect._valueElement)
+      })
+
+      it('should keep the field element and its focus when the selection is rendered again', () => {
+        const multiSelect = create({ search: false })
+        const field = multiSelect._valueElement
+        field.focus()
+
+        multiSelect.setValue(['2'])
+        multiSelect.deselectAll()
+        multiSelect.setValue(['1', '3'])
+
+        expect(multiSelect._valueElement).toBe(field)
+        expect(field.isConnected).toBeTrue()
+        expect(multiSelect._selectionElement.lastElementChild).toBe(field)
+        expect(document.activeElement).toBe(field)
+      })
+
+      it('should focus the field when the cleaner that had the focus clears the selection without a search', () => {
+        const multiSelect = create({ search: false })
+        const cleaner = multiSelect._wrapperElement.querySelector('.form-control-cleaner')
+        cleaner.focus()
+
+        cleaner.click()
+
+        expect(multiSelect.getValue()).toEqual([])
+        expect(document.activeElement).toBe(multiSelect._valueElement)
       })
 
       it.each([
@@ -6886,14 +6958,14 @@ describe('MultiSelect', () => {
       multiSelect._wrapperElement.click()
 
       expect(multiSelect._isShown()).toBeTrue()
-      expect(multiSelect._togglerElement.getAttribute('aria-expanded')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-expanded')).toBe('true')
 
       multiSelect.hide()
       multiSelect.disable()
       multiSelect.show()
 
       expect(multiSelect._isShown()).toBeFalse()
-      expect(multiSelect._togglerElement.getAttribute('aria-expanded')).toBe('false')
+      expect(multiSelect._valueElement.getAttribute('aria-expanded')).toBe('false')
     })
 
     it('should write every disabled state on disable() and take it back on enable()', () => {
@@ -6901,7 +6973,7 @@ describe('MultiSelect', () => {
       const form = fixtureEl.querySelector('form')
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1', selected: true }] })
-      const { _indicatorElement: indicator, _togglerElement: toggler, _wrapperElement: wrapper } = multiSelect
+      const { _indicatorElement: indicator, _valueElement: field, _wrapperElement: wrapper } = multiSelect
 
       expect(new FormData(form).getAll('tech')).toEqual(['1'])
 
@@ -6910,9 +6982,8 @@ describe('MultiSelect', () => {
       expect(selectEl.disabled).toBeTrue()
       expect(selectEl).toHaveClass('disabled')
       expect(wrapper).toHaveClass('disabled')
-      expect(toggler).toHaveClass('disabled')
-      expect(toggler.getAttribute('aria-disabled')).toBe('true')
-      expect(toggler.hasAttribute('tabindex')).toBeFalse()
+      expect(field.getAttribute('aria-disabled')).toBe('true')
+      expect(field.hasAttribute('tabindex')).toBeFalse()
       expect(indicator.disabled).toBeTrue()
       expect(new FormData(form).getAll('tech')).toEqual([])
 
@@ -6921,9 +6992,8 @@ describe('MultiSelect', () => {
       expect(selectEl.disabled).toBeFalse()
       expect(selectEl).not.toHaveClass('disabled')
       expect(wrapper).not.toHaveClass('disabled')
-      expect(toggler).not.toHaveClass('disabled')
-      expect(toggler.hasAttribute('aria-disabled')).toBeFalse()
-      expect(toggler.getAttribute('tabindex')).toBe('0')
+      expect(field.hasAttribute('aria-disabled')).toBeFalse()
+      expect(field.getAttribute('tabindex')).toBe('0')
       expect(indicator.disabled).toBeFalse()
       expect(new FormData(form).getAll('tech')).toEqual(['1'])
     })
@@ -7124,7 +7194,7 @@ describe('MultiSelect', () => {
       multiSelect.show()
       multiSelect._menu.querySelector('[data-coreui-value="b"]').click()
 
-      expect(shown).toEqual([[['B'], 'B\u{A0}']])
+      expect(shown).toEqual([[['B'], 'B']])
     })
 
     it('should not report the value setValue gives', () => {
@@ -8112,8 +8182,8 @@ describe('MultiSelect', () => {
 
     const expectDisabled = (multiSelect, disabled) => {
       expect(multiSelect._wrapperElement.classList.contains('disabled')).toBe(disabled)
-      expect(multiSelect._wrapperElement.getAttribute('aria-disabled')).toEqual(disabled ? 'true' : null)
-      expect(multiSelect._wrapperElement.getAttribute('tabindex')).toEqual(disabled ? null : '0')
+      expect(multiSelect._valueElement.getAttribute('aria-disabled')).toEqual(disabled ? 'true' : null)
+      expect(multiSelect._valueElement.getAttribute('tabindex')).toEqual(disabled ? null : '0')
       expect(Boolean(multiSelect._wrapperElement.querySelector('.chip .chip-remove'))).toBe(!disabled)
       expect(Boolean(multiSelect._wrapperElement.querySelector('.form-control-cleaner'))).toBe(!disabled)
       expect(multiSelect._indicatorElement.disabled).toBe(disabled)
@@ -8735,7 +8805,7 @@ describe('MultiSelect', () => {
       })
 
       multiSelect.show()
-      multiSelect._togglerElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      multiSelect._valueElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
 
       expect(multiSelect._listBox.getActive()).toBeNull()
     })
@@ -9297,7 +9367,7 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, { options: [] })
 
-      expect(multiSelect._togglerElement.getAttribute('role')).toBe('combobox')
+      expect(multiSelect._valueElement.getAttribute('role')).toBe('combobox')
     })
 
     it('should set aria-haspopup to dialog', () => {
@@ -9305,7 +9375,7 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, { options: [] })
 
-      expect(multiSelect._togglerElement.getAttribute('aria-haspopup')).toBe('dialog')
+      expect(multiSelect._valueElement.getAttribute('aria-haspopup')).toBe('dialog')
     })
 
     it('should not render the picker button when pickerIcon is off', () => {
@@ -9391,7 +9461,7 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, { options: [], disabled: true })
 
-      expect(multiSelect._togglerElement.getAttribute('aria-disabled')).toBe('true')
+      expect(multiSelect._valueElement.getAttribute('aria-disabled')).toBe('true')
     })
 
     it('should not set aria-disabled on the toggler when enabled', () => {
@@ -9399,7 +9469,7 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, { options: [] })
 
-      expect(multiSelect._togglerElement.getAttribute('aria-disabled')).toBeNull()
+      expect(multiSelect._valueElement.getAttribute('aria-disabled')).toBeNull()
     })
 
     it('should point the search input at the dialog only while the panel is open', async () => {
@@ -9432,13 +9502,13 @@ describe('MultiSelect', () => {
 
       multiSelect.show()
 
-      expect(document.getElementById(multiSelect._togglerElement.getAttribute('aria-controls'))).toBe(multiSelect._menu)
+      expect(document.getElementById(multiSelect._valueElement.getAttribute('aria-controls'))).toBe(multiSelect._menu)
     })
 
     it('should keep a moved list inside its panel, with no aria-owns', () => {
       fixtureEl.innerHTML = '<select id="test-select"></select>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { container: 'body', options: [{ value: '1', text: 'One' }] })
-      const toggler = multiSelect._togglerElement
+      const toggler = multiSelect._valueElement
 
       multiSelect.show()
 
@@ -9593,7 +9663,7 @@ describe('MultiSelect', () => {
 
       const label = fixtureEl.querySelector('label')
       expect(label.id).not.toBe('')
-      expect(multiSelect._togglerElement.getAttribute('aria-labelledby')).toBe(label.id)
+      expect(multiSelect._valueElement.getAttribute('aria-labelledby')).toBe(label.id)
     })
 
     it('should copy an aria-label from the native select to the toggler', () => {
@@ -9603,7 +9673,7 @@ describe('MultiSelect', () => {
         options: [{ value: '1', text: 'Opt 1' }]
       })
 
-      expect(multiSelect._togglerElement.getAttribute('aria-label')).toBe('Fruits')
+      expect(multiSelect._valueElement.getAttribute('aria-label')).toBe('Fruits')
     })
 
     it('should let the select\'s aria-labelledby and aria-label win over its label', () => {
@@ -9618,11 +9688,11 @@ describe('MultiSelect', () => {
         options: [{ value: '1', text: 'Opt 1' }]
       }))
 
-      expect(labelled._togglerElement.getAttribute('aria-labelledby')).toBe('heading')
-      expect(labelled._togglerElement.hasAttribute('aria-label')).toBeFalse()
+      expect(labelled._valueElement.getAttribute('aria-labelledby')).toBe('heading')
+      expect(labelled._valueElement.hasAttribute('aria-label')).toBeFalse()
       expect(labelled._menu.getAttribute('aria-labelledby')).toBe('heading')
-      expect(named._togglerElement.getAttribute('aria-label')).toBe('Fruits')
-      expect(named._togglerElement.hasAttribute('aria-labelledby')).toBeFalse()
+      expect(named._valueElement.getAttribute('aria-label')).toBe('Fruits')
+      expect(named._valueElement.hasAttribute('aria-labelledby')).toBeFalse()
       expect(named._menu.getAttribute('aria-label')).toBe('Fruits')
     })
 
@@ -9665,7 +9735,7 @@ describe('MultiSelect', () => {
       })
 
       expect(fixtureEl.querySelector('label').id).toBe('')
-      expect(multiSelect._togglerElement.hasAttribute('aria-labelledby')).toBeFalse()
+      expect(multiSelect._valueElement.hasAttribute('aria-labelledby')).toBeFalse()
     })
 
     it('should name the search input from an aria-label and its search label', () => {
@@ -9693,14 +9763,74 @@ describe('MultiSelect', () => {
       expect(multiSelect._menu.hasAttribute('aria-labelledby')).toBeFalse()
     })
 
-    it('should keep the combobox on the frame without a search input', () => {
-      fixtureEl.innerHTML = '<label for="plain">Fruits</label><select id="plain"></select>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: [{ value: '1', text: 'Opt 1' }], search: false })
-      const frame = multiSelect._togglerElement
+    it.each([
+      ['the placeholder without a selection', {}, [], 'Select...', true],
+      ['the labels of the chips', {}, ['1', '2'], 'Opt 1, Opt 2', false],
+      ['the labels in text mode', { selectionType: 'text' }, ['1', '2'], 'Opt 1, Opt 2', false],
+      ['the count in counter mode', { selectionType: 'counter' }, ['1', '2'], '2 item(s) selected', false],
+      ['the label of a single selection', { multiple: false }, ['2'], 'Opt 2', false]
+    ])('should give the combobox %s as its text without a search input', (_, config, value, text, placeholder) => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
+        options: [{ value: '1', text: 'Opt 1' }, { value: '2', text: 'Opt 2' }],
+        search: false,
+        value,
+        ...config
+      })
 
-      expect(frame.getAttribute('role')).toBe('combobox')
-      expect(frame.getAttribute('aria-haspopup')).toBe('dialog')
-      expect(frame.getAttribute('aria-labelledby')).toBe(fixtureEl.querySelector('label').id)
+      expect(multiSelect._valueElement.textContent).toBe(text)
+      expect(multiSelect._valueElement.classList.contains('multi-select-placeholder')).toBe(placeholder)
+      expect(multiSelect._valueElement.children.length).toBe(0)
+    })
+
+    it('should focus the field and open on a click in the frame without a search input', () => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: [{ value: '1', text: 'Opt 1' }], search: false })
+      const focused = []
+      multiSelect._valueElement.addEventListener('focus', () => focused.push(multiSelect._isShown()))
+
+      multiSelect._wrapperElement.click()
+
+      expect(focused).toEqual([false])
+      expect(multiSelect._isShown()).toBeTrue()
+    })
+
+    it('should keep the focus on the field while the mouse is pressed in the frame without a search input', () => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: [{ value: '1', text: 'Opt 1' }], search: false })
+      const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+
+      multiSelect._valueElement.focus()
+      multiSelect._wrapperElement.dispatchEvent(press)
+
+      expect(press.defaultPrevented).toBeTrue()
+    })
+
+    it('should leave the text of the field alone when a render does not change it', () => {
+      fixtureEl.innerHTML = '<select multiple></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: [{ value: '1', text: 'Opt 1', selected: true }], search: false })
+      const observer = new MutationObserver(() => {})
+      observer.observe(multiSelect._valueElement, { characterData: true, childList: true, subtree: true })
+
+      multiSelect.setTotal(5)
+
+      expect(observer.takeRecords()).toEqual([])
+      observer.disconnect()
+    })
+
+    it('should put the combobox in the selection, beside the chips, without a search input', () => {
+      fixtureEl.innerHTML = '<label for="plain">Fruits</label><select id="plain"></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: [{ value: '1', text: 'Opt 1', selected: true }], search: false })
+      const field = multiSelect._valueElement
+
+      expect(field.parentElement).toBe(multiSelect._selectionElement)
+      expect(field.previousElementSibling).toHaveClass('chip')
+      expect(field.getAttribute('role')).toBe('combobox')
+      expect(field.getAttribute('aria-haspopup')).toBe('dialog')
+      expect(field.getAttribute('aria-labelledby')).toBe(fixtureEl.querySelector('label').id)
+      expect(multiSelect._wrapperElement.hasAttribute('role')).toBeFalse()
+      expect(multiSelect._wrapperElement.hasAttribute('tabindex')).toBeFalse()
+      expect(field.contains(multiSelect._element)).toBeFalse()
     })
 
     it('should name the search input from the label and its search label', () => {
@@ -9729,10 +9859,10 @@ describe('MultiSelect', () => {
       const searchableSelect = new MultiSelect(searchable, { options: [{ value: '1', text: 'Opt 1' }], required: true, search: true })
       const pageSelect = new MultiSelect(page, { options: [{ value: '1', text: 'Opt 1' }] })
 
-      expect(plainSelect._togglerElement.getAttribute('aria-required')).toBe('true')
+      expect(plainSelect._valueElement.getAttribute('aria-required')).toBe('true')
       expect(searchableSelect._togglerElement.hasAttribute('aria-required')).toBeFalse()
       expect(searchableSelect._searchElement.getAttribute('aria-required')).toBe('true')
-      expect(pageSelect._togglerElement.hasAttribute('aria-required')).toBeFalse()
+      expect(pageSelect._valueElement.hasAttribute('aria-required')).toBeFalse()
     })
   })
 

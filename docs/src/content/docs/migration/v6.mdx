@@ -1200,6 +1200,16 @@ check, radio, carousel and toggler icons already work:
   chip and is still sent with the form, unless it is disabled. `setLoading()` shows a
   `loadingLabel` row below the options meanwhile, and they stay usable. `resetSelectionOnOptionsChange` empties the selection when the new
   options carry different values, for options that depend on another field.
+- **Multi Select without `search` puts its combobox in the selection.** The
+  `role="combobox"`, the `tabindex` and the `aria-*` attributes moved from the
+  `.multi-select` frame to a new `.multi-select-value` element after the chips,
+  whose text is the selection, so a screen reader reads the selected labels
+  as the value instead of every chip, button and option in the frame. The
+  chips, their remove buttons and the picker button left the <kbd>Tab</kbd>
+  order in both modes;
+  the arrows and <kbd>Backspace</kbd> lead to them from the combobox. A script
+  or test that looks for `.multi-select[role="combobox"]` finds
+  `.multi-select-value` now.
 - **Multi Select's `search.coreui.multi-select` follows the text, not the
   keys.** It fires when the text of the search box changes, a paste included,
   and no longer on a key that leaves the text alone, such as an arrow, or when
