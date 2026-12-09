@@ -417,7 +417,7 @@
     "globby": "^16.2.4",
     "hammer-simulator": "0.0.1",
     "jasmine": "^7.0.0",
-    "jquery": "^3.8.0",
+    "jquery": "^4.1.0",
     "lightningcss": "^1.33.0",
     "lockfile-lint": "^5.1.1",
     "nodemon": "^3.1.14",
