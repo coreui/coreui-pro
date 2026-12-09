@@ -59,6 +59,7 @@ export default [
       '@stylistic/indent': 'off',
       '@stylistic/indent-binary-ops': 'off',
       '@stylistic/jsx-quotes': 'off',
+      '@stylistic/list-style': 'off',
       '@stylistic/max-len': 'off',
       '@stylistic/object-curly-spacing': 'off',
       '@stylistic/operator-linebreak': 'off',
@@ -189,6 +190,7 @@ export default [
       'unicorn/prefer-number-coercion': 'off',
       'unicorn/prefer-object-define-properties': 'off',
       'unicorn/prefer-object-iterable-methods': 'off',
+      'unicorn/prefer-options-parameter': 'off',
       'unicorn/prefer-private-class-fields': 'off',
       'unicorn/prefer-scoped-selector': 'off',
       'unicorn/prefer-split-limit': 'off',
@@ -230,6 +232,7 @@ export default [
       'unicorn/prefer-iterator-helpers': 'off',
       'unicorn/prefer-set-methods': 'off',
       'unicorn/prefer-simple-condition-first': 'off',
+      'unicorn/prefer-smaller-scope': 'off',
       'unicorn/prefer-then-catch': 'off',
       'unicorn/prefer-toggle-attribute': 'off',
       'unicorn/single-line-block-comment-style': 'off'
@@ -358,6 +361,7 @@ export default [
       'max-lines': 'off', // added to avoid the error: 'File must not contain more than 1500 lines of code'
       'max-nested-callbacks': 'off',
       'no-console': 'off',
+      'no-loop-func': 'off',
       'unicorn/consistent-function-scoping': 'off',
       'unicorn/no-useless-undefined': 'off',
       'unicorn/prefer-add-event-listener': 'off'

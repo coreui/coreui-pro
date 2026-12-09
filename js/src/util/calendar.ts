@@ -275,7 +275,7 @@ export const convertIsoWeekToDate = (isoWeek: string) : Date => {
  * @returns The first day of the quarter, or `null` for a string that is not a quarter
  */
 const parseQuarterString = (dateString: string) : Date | null => {
-  const match = dateString.trim().match(/^(\d{4})(?:-|\s*)Q([1-4])$/)
+  const match = /^(\d{4})(?:-|\s*)Q([1-4])$/.exec(dateString.trim())
 
   return match ? createDate(parseYearSmart(match[1]), (Number(match[2]) - 1) * 3, 1) : null
 }
@@ -347,7 +347,7 @@ const parseMonthString = (dateString: string) : Date | null => {
 const parseYearString = (dateString: string | number) : Date | null => {
   const yearString = String(dateString)
   const yearPattern = /^(\d{2,4})$/
-  const match = yearString.trim().match(yearPattern)
+  const match = yearPattern.exec(yearString.trim())
 
   if (match) {
     const groups = { year: match[1] }

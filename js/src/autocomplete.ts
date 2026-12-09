@@ -678,8 +678,8 @@ class Autocomplete extends ComboboxBase {
         ...customProperties,
         label,
         value: String(value),
-        ...option.selected && { selected: true },
-        ...(disabled || option.disabled) && { disabled: true }
+        ...(option.selected && { selected: true }),
+        ...((disabled || option.disabled) && { disabled: true })
       })
     }
 

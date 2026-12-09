@@ -48,7 +48,7 @@ export const disableGroupOptions = <T extends OptionItem>(options: readonly T[],
       return option
     }
 
-    return (typeof option === 'string' ? { label: option, value: option, disabled: true } : { ...option as object, disabled: true }) as T
+    return (typeof option === 'string' ? { label: option, value: option, disabled: true } : { ...(option as object), disabled: true }) as T
   })
 
 /**
@@ -154,7 +154,7 @@ export const filterOptionTree = <T extends OptionItem>(options: readonly T[], qu
     if (isOptionGroup(option)) {
       const matched = filter((option as { options: T[] }).options)
 
-      return matched.length > 0 ? { ...option as object, options: matched } as unknown as T : []
+      return matched.length > 0 ? { ...(option as object), options: matched } as unknown as T : []
     }
 
     return normalizeSearchText(getOptionLabel(option), foldAccents).includes(needle) ? option : []

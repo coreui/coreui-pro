@@ -472,7 +472,7 @@ class ComboboxBase extends BaseComponent {
       return {
         value: String(option.value),
         label: this._renderOptionLabel(option),
-        ...option.disabled && { disabled: true }
+        ...(option.disabled && { disabled: true })
       }
     })
   }

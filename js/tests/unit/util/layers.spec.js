@@ -467,7 +467,7 @@ describe('layers', () => {
       return { d, l }
     }
 
-    let layers = open()
+    const layers = open()
     el('#option').click()
 
     expect(calls).toEqual([])
@@ -478,7 +478,7 @@ describe('layers', () => {
     expect(layers.d.open).toBeTrue()
 
     unregisterLayer(layers.d)
-    layers = open()
+    open()
     el('#outside').click()
 
     expect(calls.map(call => [call.name, call.reason])).toEqual([['l', 'outside'], ['d', 'outside']])

@@ -812,14 +812,15 @@ export const getSectionsFromString = (text: string, sections: DateSection[]): Da
       continue
     }
 
+    const lowerText = normalizedText.toLowerCase()
     const names = section.names.toSorted((a, b) => b.length - a.length)
-    const match = names.find(name => normalizedText.toLowerCase().includes(name.toLowerCase()))
+    const match = names.find(name => lowerText.includes(name.toLowerCase()))
 
     if (!match) {
       continue
     }
 
-    const index = normalizedText.toLowerCase().indexOf(match.toLowerCase())
+    const index = lowerText.indexOf(match.toLowerCase())
     normalizedText = `${normalizedText.slice(0, index)} ${section.names.indexOf(match) + 1} ${normalizedText.slice(index + match.length)}`
   }
 
