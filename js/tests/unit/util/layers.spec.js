@@ -1208,7 +1208,6 @@ describe('layers', () => {
       el('#inside').focus()
       const blurred = vi.spyOn(el('#inside'), 'blur')
 
-      el('#a').close()
       unregisterLayer(entry)
       followTopModal(el('#mover'), el('#mover'), el('#base'))
 
