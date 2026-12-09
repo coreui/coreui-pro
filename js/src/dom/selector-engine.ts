@@ -37,7 +37,7 @@ const getSelector = (element: Element): string | null => {
 
 const SelectorEngine = {
   find<T extends Element = HTMLElement>(selector: string, element: ParentNode = document.documentElement): T[] {
-    return ([] as T[]).concat(...Element.prototype.querySelectorAll.call(element as Element, selector) as unknown as T[][])
+    return ([] as T[]).concat(...(Element.prototype.querySelectorAll.call(element as Element, selector) as unknown as T[][]))
   },
 
   findOne<T extends Element = HTMLElement>(selector: string, element: ParentNode = document.documentElement): T | null {
@@ -45,7 +45,7 @@ const SelectorEngine = {
   },
 
   children<T extends Element = HTMLElement>(element: Element, selector: string): T[] {
-    return ([] as T[]).concat(...element.children as unknown as T[][]).filter(child => child.matches(selector))
+    return ([] as T[]).concat(...(element.children as unknown as T[][])).filter(child => child.matches(selector))
   },
 
   closest<T extends Element = HTMLElement>(element: Element, selector: string): T | null {

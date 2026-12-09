@@ -320,7 +320,7 @@ const jQueryDispatch = (collection: any, Component: JQueryComponent, config: any
 }
 
 const execute = <T = any>(possibleCallback: T | ((...functionArgs: any[]) => T), args: any[] = [], defaultValue: T | ((...functionArgs: any[]) => T) = possibleCallback): T => {
-  return typeof possibleCallback === 'function' ? (possibleCallback as (...functionArgs: any[]) => T).call(...args as [any, ...any[]]) : defaultValue as T
+  return typeof possibleCallback === 'function' ? (possibleCallback as (...functionArgs: any[]) => T).call(...(args as [any, ...any[]])) : defaultValue as T
 }
 
 /**

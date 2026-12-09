@@ -744,7 +744,7 @@ class ListBox extends BaseComponent {
     return {
       label: String(group.label ?? ''),
       options: group.options.filter(item => item !== null && typeof item === 'object').map(item => this._normalizeOption(item)),
-      ...group.disabled && { disabled: true }
+      ...(group.disabled && { disabled: true })
     }
   }
 

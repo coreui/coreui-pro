@@ -864,8 +864,8 @@ class MultiSelect extends ComboboxBase {
       _options.push({
         ...customProperties,
         value,
-        ...isSelected && { selected: true },
-        ...(disabled || option.disabled) && { disabled: true }
+        ...(isSelected && { selected: true }),
+        ...((disabled || option.disabled) && { disabled: true })
       })
     }
 
@@ -1388,7 +1388,7 @@ class MultiSelect extends ComboboxBase {
   }
 
   _describe(option: any): any {
-    return { text: option.text, ...option.disabled && { disabled: true } }
+    return { text: option.text, ...(option.disabled && { disabled: true }) }
   }
 
   _selectedOptions(): any[] {

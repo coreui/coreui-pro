@@ -485,7 +485,7 @@ const runCell = async cell => {
 
 const runFilledCell = async cell => {
   const { form } = mount(cell)
-  const load = { ...await settled(form), values: [...new FormData(form).values()].map(String) }
+  const load = { ...(await settled(form)), values: [...new FormData(form).values()].map(String) }
 
   container.querySelector('#before').focus()
   await userEvent.click(container.querySelector('#send'))
@@ -508,10 +508,10 @@ const runRejectedCell = async cell => {
 const runUserChangeCell = async cell => {
   const { form, host } = mount(cell)
   const values = () => [...new FormData(form).values()].map(String)
-  const load = { ...await settled(form), values: values() }
+  const load = { ...(await settled(form)), values: values() }
 
   await USER_CHANGES[cell.component](host)
-  const changed = { ...await settled(form), values: values() }
+  const changed = { ...(await settled(form)), values: values() }
 
   instanceOf(host).setValidationState(null)
   const cleared = await settled(form)

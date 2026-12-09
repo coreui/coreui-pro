@@ -7,7 +7,7 @@
  * Licensed under MIT (https://github.com/coreui/coreui/blob/main/LICENSE)
  */
 
-import $ from 'jquery/dist/jquery.slim.js'
+import $ from 'jquery/slim'
 
 globalThis.jQuery = $
 globalThis.$ = $

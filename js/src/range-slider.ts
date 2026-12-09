@@ -196,7 +196,7 @@ class RangeSlider extends BaseComponent {
     this._disabled = this._config.disabled
     this._inputs = []
     this._press = null
-    this._startValues = [...this._config.value as number[]]
+    this._startValues = [...(this._config.value as number[])]
     this._thumbs = []
     this._tickPoints = []
     this._ticks = null

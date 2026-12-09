@@ -133,7 +133,7 @@ for (const file of plugins) {
   }
 
   const names = new Set(rows.flatMap(row => row.names))
-  const waiting = new Set([...pending[file]?.keys ?? [], ...inherited[file]?.keys ?? []])
+  const waiting = new Set([...(pending[file]?.keys ?? []), ...(inherited[file]?.keys ?? [])])
   const missing = keys.filter(key => !names.has(key) && !waiting.has(key))
   const stale = [...waiting].filter(key => names.has(key) || !keys.includes(key))
 
