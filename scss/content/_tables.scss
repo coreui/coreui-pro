@@ -230,7 +230,6 @@ $table-variants: map.keys($theme-colors) !default;
     // Drop the last row border so it does not stack on the wrapper border.
     // Same universal cell targeting as `.table`; wrapper + optional responsive
     // nest pushes compound/combinator counts over the defaults.
-    // stylelint-disable selector-max-compound-selectors, selector-max-combinators
     > .table:not(:has(> caption):not(.caption-top)),
     > [class*="table-responsive"] > .table:not(:has(> caption):not(.caption-top)) {
       > :not(caption):last-child > :last-child {
@@ -255,7 +254,6 @@ $table-variants: map.keys($theme-colors) !default;
         border-inline-end-width: 0;
       }
     }
-    // stylelint-enable selector-max-compound-selectors, selector-max-combinators
   }
 
   // Responsive tables

@@ -154,6 +154,7 @@ $input-group-tokens: defaults(
       $validation-messages: $validation-messages + ", ." + string.unquote($state) + "-tooltip, ." + string.unquote($state) + "-feedback";
     }
 
+    // stylelint-disable-next-line selector-max-class
     > :not(:last-child, .dropdown-toggle, .dropdown-menu, .input-group-ignore, .form-floating, :has(+ :is(.dropdown-menu, .input-group-ignore):last-child)),
     > .dropdown-toggle:nth-last-child(n + 3),
     > .form-floating:not(:last-child) > .form-control,

@@ -10,7 +10,7 @@
 
 $root-tokens: () !default;
 
-// stylelint-disable @stylistic/value-list-max-empty-lines, custom-property-no-missing-var-function, scss/dollar-variable-default
+// stylelint-disable @stylistic/scss/value-list-max-empty-lines, custom-property-no-missing-var-function, scss/dollar-variable-default
 
 $root-token-defaults: (
   --#{$prefix}black: #{$black},
@@ -214,7 +214,7 @@ $root-token-defaults: map.set($root-token-defaults, --#{$prefix}radius-pill, 50r
 $root-tokens: defaults($root-token-defaults, $root-tokens);
 // scss-docs-end root-tokens
 
-// stylelint-enable @stylistic/value-list-max-empty-lines, custom-property-no-missing-var-function, scss/dollar-variable-default
+// stylelint-enable @stylistic/scss/value-list-max-empty-lines, custom-property-no-missing-var-function, scss/dollar-variable-default
 
 @layer colors {
   :root,

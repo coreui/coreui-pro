@@ -253,7 +253,6 @@ $sidebar-nav-tree-tokens: defaults(
           transform: rotate(180deg);
         }
 
-        // stylelint-disable-next-line selector-max-class, selector-max-compound-selectors
         > .nav-group-toggle .nav-group-toggle-indicator .hide {
           display: none;
         }
@@ -377,7 +376,6 @@ $sidebar-nav-tree-tokens: defaults(
           border-inline-start: var(--#{$prefix}border-width) solid color-mix(in oklch, var(--#{$prefix}theme-contrast, var(--#{$prefix}sidebar-nav-tree-group-border-color)) 60%, var(--#{$prefix}theme-bg, var(--#{$prefix}sidebar-nav-tree-group-border-color)));
         }
 
-        // stylelint-disable-next-line selector-max-class
         .nav-link {
           margin-inline-start: calc(-1 * #{$indent});
         }

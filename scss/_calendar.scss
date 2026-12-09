@@ -253,12 +253,14 @@ $calendar-tokens: defaults(
       }
     }
 
+    // stylelint-disable-next-line selector-no-qualifying-type
     &.selected:not(th) .calendar-cell-inner {
       @include forced-colors() {
         forced-color-adjust: none;
       }
     }
 
+    // stylelint-disable-next-line selector-no-qualifying-type
     &.selected:not(th, .next, .previous) .calendar-cell-inner {
       color: var(--#{$prefix}theme-contrast, var(--#{$prefix}calendar-cell-selected-color));
       background-color: var(--#{$prefix}theme-bg, var(--#{$prefix}calendar-cell-selected-bg));
@@ -334,6 +336,7 @@ $calendar-tokens: defaults(
       @include border-end-radius(var(--#{$prefix}calendar-cell-border-radius));
     }
 
+    // stylelint-disable-next-line selector-no-qualifying-type
     &.selected:not(th) .calendar-cell-inner {
       @include border-radius(var(--#{$prefix}calendar-cell-border-radius));
     }
@@ -369,6 +372,7 @@ $calendar-tokens: defaults(
       background-color: var(--#{$prefix}theme-hover, var(--#{$prefix}calendar-cell-selected-hover-bg));
     }
 
+    // stylelint-disable-next-line selector-no-qualifying-type
     .selected:not(th) .calendar-cell-inner {
       @include border-radius(var(--#{$prefix}calendar-cell-border-radius));
     }

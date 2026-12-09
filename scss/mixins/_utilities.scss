@@ -77,7 +77,7 @@
 @mixin declarations($property-map, $properties, $value) {
   @if $property-map {
     @each $property, $declared in $property-map {
-      // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/function-whitespace-after
+      // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/scss/function-whitespace-after
       $actual: if(sass(meta.type-of($value) == "map" and map.has-key($value, $property)): map.get($value, $property); else: if(sass($declared == null): $value; else: $declared));
 
       @if $actual != null {
@@ -139,7 +139,7 @@
   // A utility normally writes a class. `attr-starts` / `attr-includes` write an
   // attribute selector instead, which lets one rule serve a whole family of
   // classes; both need `class` to build the substring to match.
-  // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/function-whitespace-after
+  // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/scss/function-whitespace-after
   $selector-type: if(sass(map.has-key($utility, selector)): map.get($utility, selector); else: "class");
   $valid-selectors: "class", "attr-starts", "attr-includes";
 
@@ -174,16 +174,16 @@
     }
 
     // Use custom class if present
-    // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/function-whitespace-after
+    // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/scss/function-whitespace-after
     $property-class: if(sass(map.has-key($utility, class)): map.get($utility, class); else: if(sass($property-map): null; else: list.nth($properties, 1)));
     // stylelint-disable-next-line scss/at-function-named-arguments
     $property-class: if(sass($property-class == null): ""; else: $property-class);
 
     // State params to generate pseudo-classes
-    // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/function-whitespace-after
+    // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/scss/function-whitespace-after
     $state: if(sass(map.has-key($utility, state)): map.get($utility, state); else: ());
 
-    // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/function-whitespace-after
+    // stylelint-disable-next-line scss/at-function-named-arguments, @stylistic/scss/function-whitespace-after
     $infix: if(sass($property-class == "" and string.slice($infix, 1, 1) == "-"): string.slice($infix, 2); else: $infix);
 
     // Don't prefix if value key is null (e.g. with shadow class)
