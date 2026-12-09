@@ -593,6 +593,8 @@ When the modal opens, the browser focuses the element with `autofocus`, else the
 - a confirmation: the least destructive action;
 - long content: the first element of the body, with `tabindex="-1"` and `autofocus` ([Scrolling long content](#scrolling-long-content)).
 
+A message for screen readers that reaches the modal's live region, from `coreui.announce()` or a toast, leaves with the modal when it closes. To tell what closing the modal did, send it from a `hidden.coreui.modal` listener ([Announcing messages](/accessibility/screen-readers/#announcing-messages)).
+
 ## Usage
 
 The modal plugin toggles your hidden content on demand, via data attributes or JavaScript. Opening a modal blocks the page scroll, renders the native `::backdrop` behind the modal, and lets the browser trap focus inside it.
