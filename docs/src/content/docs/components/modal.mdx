@@ -581,7 +581,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `backdrop` | boolean, `'static'` | `true` | Shows the native `::backdrop` behind the modal. Alternatively, specify `static` for a backdrop which doesn't close the modal when clicked, or `false` to visually suppress it. A click counts only when it lands on the backdrop, outside the modal's box: both the press and the release for a pointer, the click itself otherwise. Selecting text in the modal and releasing the button over the backdrop, or clicking the modal's border, does nothing. |
-| `keyboard` | boolean | `true` | Closes the modal when escape key is pressed. With `false`, no Escape closes it; one that clears a search field or closes a popover inside it does only that. Give such a dialog a visible close button, because keyboard and screen reader users lose Escape as a way out. |
+| `keyboard` | boolean | `true` | Closes the modal when escape key is pressed. With `false`, no Escape closes it; one that clears a search field or closes a popover inside it does only that. Give such a dialog a visible close button, because keyboard and screen reader users lose Escape as a way out. The browser can still close it on a close request it does not let the page refuse, such as the back gesture on Android; the usual `hide` and `hidden` events fire then. |
 | `modal` | boolean | `true` | Opens the dialog in the browser's top layer with a backdrop and focus trapping. Set to `false` for a non-modal dialog that leaves the rest of the page interactive. |
 
 ### Methods
@@ -620,7 +620,7 @@ CoreUI for Bootstrap's modal class exposes a few events for hooking into modal f
 
 | Event | Description |
 | --- | --- |
-| `cancel.coreui.modal` | This event is fired when the modal is dismissed with the escape key, right before hiding starts. |
+| `cancel.coreui.modal` | This event is fired when the modal is dismissed with the escape key or another close request of the browser, such as the back gesture on Android, right before hiding starts. |
 | `hidden.coreui.modal` | This event is fired when the modal has finished being hidden from the user (will wait for CSS transitions to complete). |
 | `hide.coreui.modal` | This event is fired immediately when the `hide` instance method has been called. |
 | `hidePrevented.coreui.modal` | This event is fired when the modal is shown, its backdrop is `static` and a click outside of the modal is performed. The event is also fired once per press of the escape key, not while the key is held, while it is open as a modal and the `keyboard` option is set to `false`. |

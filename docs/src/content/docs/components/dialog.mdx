@@ -305,7 +305,7 @@ Options can be passed using data attributes or JavaScript. To do this, append an
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `backdrop` | boolean, `'static'` | `true` | Shows the native `::backdrop` behind the dialog. Alternatively, specify `static` for a backdrop which doesn't close the dialog when clicked, or `false` to visually suppress it. A click counts only when it lands on the backdrop, outside the dialog's box: both the press and the release for a pointer, the click itself otherwise. Selecting text in the dialog and releasing the button over the backdrop, or clicking the dialog's border, does nothing. |
-| `keyboard` | boolean | `true` | Closes the dialog when escape key is pressed. With `false`, no Escape closes it; one that clears a search field or closes a popover inside it does only that. Give such a dialog a visible close button, because keyboard and screen reader users lose Escape as a way out. |
+| `keyboard` | boolean | `true` | Closes the dialog when escape key is pressed. With `false`, no Escape closes it; one that clears a search field or closes a popover inside it does only that. Give such a dialog a visible close button, because keyboard and screen reader users lose Escape as a way out. The browser can still close it on a close request it does not let the page refuse, such as the back gesture on Android; the usual `hide` and `hidden` events fire then. |
 | `modal` | boolean | `true` | Opens the dialog in the browser's top layer with a backdrop and focus trapping. Set to `false` for a non-modal dialog that leaves the rest of the page interactive. |
 
 ### Methods
@@ -334,7 +334,7 @@ All dialog events are fired at the dialog itself (i.e. at the `<dialog class="di
 
 | Event | Description |
 | --- | --- |
-| `cancel.coreui.dialog` | This event is fired when the dialog is dismissed with the escape key, right before hiding starts. |
+| `cancel.coreui.dialog` | This event is fired when the dialog is dismissed with the escape key or another close request of the browser, such as the back gesture on Android, right before hiding starts. |
 | `hidden.coreui.dialog` | This event is fired when the dialog has finished being hidden from the user (will wait for CSS transitions to complete). |
 | `hide.coreui.dialog` | This event is fired immediately when the `hide` instance method has been called. |
 | `hidePrevented.coreui.dialog` | This event is fired when the dialog is shown, its backdrop is `static` and a click outside of the dialog is performed. The event is also fired once per press of the escape key, not while the key is held, while it is open as a modal and the `keyboard` option is set to `false`. |

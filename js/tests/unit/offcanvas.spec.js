@@ -156,7 +156,7 @@ describe('Offcanvas', () => {
         const spy = spyOn(drawer, 'hide').and.callThrough()
 
         drawerEl.addEventListener('shown.coreui.offcanvas', () => {
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           drawerEl.dispatchEvent(cancelEvent)
 
           setTimeout(() => {
@@ -206,7 +206,7 @@ describe('Offcanvas', () => {
 
         drawerEl.addEventListener('shown.coreui.offcanvas', () => {
           expect(drawer._config.keyboard).toBeFalse()
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           drawerEl.dispatchEvent(cancelEvent)
 
           setTimeout(() => {

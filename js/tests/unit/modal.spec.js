@@ -1228,7 +1228,7 @@ describe('Modal', () => {
         const dialog = new Modal(dialogEl)
 
         dialogEl.addEventListener('shown.coreui.modal', () => {
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           dialogEl.dispatchEvent(cancelEvent)
         })
 
@@ -1248,7 +1248,7 @@ describe('Modal', () => {
         const dialog = new Modal(dialogEl)
 
         dialogEl.addEventListener('shown.coreui.modal', () => {
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           dialogEl.dispatchEvent(cancelEvent)
         })
 
@@ -1272,7 +1272,7 @@ describe('Modal', () => {
         const spy = spyOn(dialog, 'hide')
 
         dialogEl.addEventListener('shown.coreui.modal', () => {
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           dialogEl.dispatchEvent(cancelEvent)
 
           setTimeout(() => {
@@ -1298,7 +1298,7 @@ describe('Modal', () => {
         const spy = spyOn(dialog, '_triggerBackdropTransition').and.callThrough()
 
         dialogEl.addEventListener('shown.coreui.modal', () => {
-          const cancelEvent = createEvent('cancel')
+          const cancelEvent = createEvent('cancel', { cancelable: true })
           dialogEl.dispatchEvent(cancelEvent)
 
           setTimeout(() => {
@@ -1409,7 +1409,7 @@ describe('Modal', () => {
         dialog.dispose()
 
         // After dispose, a native cancel event must not reach the component
-        dialogEl.dispatchEvent(createEvent('cancel'))
+        dialogEl.dispatchEvent(createEvent('cancel', { cancelable: true }))
 
         setTimeout(() => {
           expect(spy).not.toHaveBeenCalled()
@@ -1431,7 +1431,7 @@ describe('Modal', () => {
       dialog.dispose()
 
       // dispose removes only the component's handler; the consumer's survives
-      dialogEl.dispatchEvent(createEvent('cancel'))
+      dialogEl.dispatchEvent(createEvent('cancel', { cancelable: true }))
 
       expect(consumerSpy).toHaveBeenCalled()
     })

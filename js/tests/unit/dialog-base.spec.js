@@ -52,6 +52,59 @@ describe('DialogBase', () => {
     })
   }
 
+  it('should hide without hidePrevented on a close request it cannot prevent with keyboard: false', async () => {
+    fixtureEl.innerHTML = '<dialog class="modal modal-instant"></dialog>'
+    const modalEl = fixtureEl.querySelector('dialog')
+    const events = []
+    for (const name of ['cancel', 'hide', 'hidePrevented', 'hidden']) {
+      modalEl.addEventListener(`${name}.coreui.modal`, () => events.push(name))
+    }
+
+    const modal = new Modal(modalEl, { keyboard: false })
+    await modal.show()
+
+    modalEl.dispatchEvent(new Event('cancel', { cancelable: false }))
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
+
+    expect(events).toEqual(['cancel', 'hide', 'hidden'])
+    expect(modalEl.open).toBeFalse()
+  })
+
+  it('should finish hiding as soon as something else closes it during its exit', async () => {
+    fixtureEl.innerHTML = '<dialog class="modal" style="transition: opacity 1s"></dialog>'
+    const modalEl = fixtureEl.querySelector('dialog')
+    const modal = new Modal(modalEl, { keyboard: false })
+    const hidden = jasmine.createSpy('hidden')
+    modalEl.addEventListener('hidden.coreui.modal', hidden)
+    modal.show()
+    await new Promise(resolve => {
+      modalEl.addEventListener('shown.coreui.modal', resolve)
+    })
+
+    modalEl.dispatchEvent(new Event('cancel', { cancelable: false }))
+    modalEl.close()
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
+
+    expect(hidden).toHaveBeenCalledTimes(1)
+    expect(modalEl.classList).not.toContain('hiding')
+    expect(document.documentElement.classList).not.toContain('dialog-open')
+
+    modal.show()
+
+    expect(modalEl.open).toBeTrue()
+
+    await new Promise(resolve => {
+      setTimeout(resolve, 1100)
+    })
+
+    expect(hidden).toHaveBeenCalledTimes(1)
+    expect(modalEl.open).toBeTrue()
+  })
+
   describe('opened again while it closes', () => {
     const settle = (delay = 50) => new Promise(resolve => {
       setTimeout(resolve, delay)
