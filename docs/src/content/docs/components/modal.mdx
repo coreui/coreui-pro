@@ -143,6 +143,42 @@ When backdrop is set to static, the modal will not close when clicking outside o
 </dialog>
 ```
 
+### Confirmation
+
+A modal that stops the user to confirm an action takes `role="alertdialog"`, with `aria-describedby` pointing at the question so assistive technology gets it together with the title. Put `autofocus` on the least destructive action. Without it the browser focuses the first focusable element, here the close button in the header.
+
+<dialog class="modal" id="confirmDeleteLive" role="alertdialog" data-coreui-backdrop="static" aria-labelledby="confirmDeleteLiveLabel" aria-describedby="confirmDeleteLiveDescription">
+  <div class="modal-header">
+    <h5 class="modal-title" id="confirmDeleteLiveLabel">Delete this file?</h5>
+    <button type="button" class="btn-close" data-coreui-dismiss="modal" aria-label="Close"></button>
+  </div>
+  <div class="modal-body">
+    <p id="confirmDeleteLiveDescription">The file will be deleted permanently. You can't undo this.</p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn-solid theme-secondary" data-coreui-dismiss="modal" autofocus>Cancel</button>
+    <button type="button" class="btn-solid theme-danger" data-coreui-dismiss="modal">Delete</button>
+  </div>
+</dialog>
+
+<Example html={[`<button type="button" class="btn-solid theme-danger" data-coreui-toggle="modal" data-coreui-target="#confirmDeleteLive">`, `  Delete file`, `</button>`]} />
+
+```html
+<dialog class="modal" id="confirmDelete" role="alertdialog" data-coreui-backdrop="static" aria-labelledby="confirmDeleteLabel" aria-describedby="confirmDeleteDescription">
+  <div class="modal-header">
+    <h5 class="modal-title" id="confirmDeleteLabel">Delete this file?</h5>
+    <button type="button" class="btn-close" data-coreui-dismiss="modal" aria-label="Close"></button>
+  </div>
+  <div class="modal-body">
+    <p id="confirmDeleteDescription">The file will be deleted permanently. You can't undo this.</p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn-solid theme-secondary" data-coreui-dismiss="modal" autofocus>Cancel</button>
+    <button type="button" class="btn-solid theme-danger">Delete</button>
+  </div>
+</dialog>
+```
+
 ### Scrolling long content
 
 When modals become too long for the user's viewport or device, add `.modal-scrollable` to the modal — the header and footer stay fixed while the modal body scrolls. Try the demo below to see what we mean.
@@ -168,6 +204,21 @@ When modals become too long for the user's viewport or device, add `.modal-scrol
 ```html
 <!-- Scrollable modal -->
 <dialog class="modal modal-scrollable">
+  ...
+</dialog>
+```
+
+When the body opens with long text, start the focus at its first element: give it `tabindex="-1"` and `autofocus`. Otherwise the browser focuses the first focusable element, which can sit far down the body and scroll the start of the text out of view.
+
+```html
+<dialog class="modal modal-scrollable" aria-labelledby="termsLabel">
+  <div class="modal-header">
+    <h5 class="modal-title" id="termsLabel">Terms of service</h5>
+  </div>
+  <div class="modal-body">
+    <p tabindex="-1" autofocus>...</p>
+    ...
+  </div>
   ...
 </dialog>
 ```
@@ -534,7 +585,13 @@ Another override is the option to pop up a modal that covers the user viewport, 
 
 ## Accessibility
 
-Be sure to add `aria-labelledby="..."`, referencing the modal title, to the `<dialog>`. Additionally, you may give a description of your modal dialog with `aria-describedby`. Note that the native `<dialog>` element already provides the dialog role, `aria-modal` semantics, focus trapping, and background inertness — don't add `role`, `aria-modal`, `aria-hidden`, or `tabindex` yourself.
+Be sure to add `aria-labelledby="..."`, referencing the modal title, to the `<dialog>`. Additionally, you may give a description of your modal dialog with `aria-describedby`. Note that the native `<dialog>` element already provides the dialog role, `aria-modal` semantics, focus trapping, and background inertness — don't add `aria-modal`, `aria-hidden`, or `tabindex` to it yourself. The one role you set is `alertdialog`, on a modal that stops the user to confirm an action ([Confirmation](#confirmation)).
+
+When the modal opens, the browser focuses the element with `autofocus`, else the first focusable element. Choose where the focus starts:
+
+- a form: its first field;
+- a confirmation: the least destructive action;
+- long content: the first element of the body, with `tabindex="-1"` and `autofocus` ([Scrolling long content](#scrolling-long-content)).
 
 ## Usage
 
