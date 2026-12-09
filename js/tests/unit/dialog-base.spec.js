@@ -1,4 +1,5 @@
 import Dialog from '../../src/dialog.js'
+import Drawer from '../../src/drawer.js'
 import Modal from '../../src/modal.js'
 import { lastPressedElement } from '../../src/util/press.js'
 import { clearFixture, getFixture } from '../helpers/fixture.js'
@@ -49,6 +50,29 @@ describe('DialogBase', () => {
       modalEl.dispatchEvent(new Event('cancel', { cancelable: true }))
 
       expect(events).toEqual([keyboard ? 'hide' : 'hidePrevented'])
+    })
+  }
+
+  for (const [Component, markup, options, closedby] of [
+    [Dialog, '<dialog class="dialog dialog-instant"></dialog>', {}, 'closerequest'],
+    [Dialog, '<dialog class="dialog dialog-instant"></dialog>', { keyboard: false }, 'none'],
+    [Dialog, '<dialog class="dialog dialog-instant"></dialog>', { modal: false }, 'none'],
+    [Modal, '<dialog class="modal modal-instant"></dialog>', { keyboard: false }, 'none'],
+    [Drawer, '<dialog class="drawer"></dialog>', {}, 'closerequest'],
+    [Drawer, '<dialog class="drawer"></dialog>', { backdrop: false, scroll: true }, 'none']
+  ]) {
+    it(`should let the browser send close requests only to a modal dialog with keyboard (${Component.NAME} ${JSON.stringify(options)})`, async () => {
+      fixtureEl.innerHTML = markup
+      const dialogEl = fixtureEl.querySelector('dialog')
+      const instance = new Component(dialogEl, options)
+
+      instance.show()
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(dialogEl.open).toBeTrue()
+      expect(dialogEl.getAttribute('closedby')).toBe(closedby)
     })
   }
 

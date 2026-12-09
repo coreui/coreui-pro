@@ -262,6 +262,7 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
 
   protected _showElement({ modal = true, preventBodyScroll = true }: { modal?: boolean, preventBodyScroll?: boolean } = {}): void {
     this._openedAsModal = modal
+    this._element.setAttribute('closedby', modal && this._config.keyboard ? 'closerequest' : 'none')
 
     // `backdrop: false` still opens modally (focus trap, inert background),
     // only the ::backdrop is visually suppressed.

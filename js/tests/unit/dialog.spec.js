@@ -882,6 +882,36 @@ describe('Dialog', () => {
       expect(hidden).not.toHaveBeenCalled()
     })
 
+    it('should keep a modal dialog open on every Escape while the focus is on the body with keyboard = false', async () => {
+      fixtureEl.innerHTML = '<dialog class="dialog dialog-instant"><button type="button">Inside</button></dialog>'
+
+      const dialogEl = fixtureEl.querySelector('.dialog')
+      const dialog = new Dialog(dialogEl, { keyboard: false })
+      const hidePrevented = jasmine.createSpy('hidePrevented')
+      const hidden = jasmine.createSpy('hidden')
+      dialogEl.addEventListener('hidePrevented.coreui.dialog', hidePrevented)
+      dialogEl.addEventListener('hidden.coreui.dialog', hidden)
+
+      dialog.show()
+      dialogEl.querySelector('button').focus()
+      dialogEl.querySelector('button').disabled = true
+      await new Promise(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      })
+
+      expect(document.activeElement).toBe(document.body)
+
+      await userEvent.keyboard('{Escape}{Escape}{Escape}')
+
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(dialogEl.open).toBeTrue()
+      expect(hidePrevented).not.toHaveBeenCalled()
+      expect(hidden).not.toHaveBeenCalled()
+    })
+
     it('should not bounce on a repeated Escape with keyboard = false', () => {
       fixtureEl.innerHTML = '<dialog class="dialog dialog-instant"></dialog>'
 
