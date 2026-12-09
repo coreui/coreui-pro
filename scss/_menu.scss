@@ -392,11 +392,13 @@ $menu-tokens: defaults(
     &,
     .menu,
     [role="group"] {
+      // stylelint-disable-next-line selector-max-class
       &:has(.submenu.show > .menu.show) > :not(.submenu.show, :has(.submenu.show > .menu.show)) {
         display: none;
       }
     }
 
+    // stylelint-disable-next-line selector-max-class
     .submenu.show:has(> .menu.show) > .menu-item {
       display: none;
     }

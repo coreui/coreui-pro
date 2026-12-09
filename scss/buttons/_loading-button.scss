@@ -23,6 +23,7 @@
     }
   }
 
+  // stylelint-disable-next-line selector-no-qualifying-type
   .btn-loading.is-loading.disabled:not(a) {
     pointer-events: auto;
     cursor: default;

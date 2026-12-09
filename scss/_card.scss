@@ -73,6 +73,7 @@ $card-tokens: defaults(
     }
   }
 
+  // stylelint-disable-next-line selector-max-class
   .card:where(:not(.card-row)) > :where(.card-img-top, .card-img-bottom, .card-body, .list-group):where(:not([hidden], .d-none)) + :is(.card-body, .card-img-bottom, .list-group) {
     border-block-start: inherit;
   }

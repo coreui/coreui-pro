@@ -363,6 +363,7 @@
   }
 
   @if $state == "invalid" {
+    // stylelint-disable-next-line selector-max-class
     [data-coreui-validate] .form-field:has(.input-group .form-control:user-invalid, .input-group .form-select:user-invalid) {
       #{$feedback} { display: block; }
     }
@@ -373,6 +374,7 @@
   }
 
   .input-group {
+    // stylelint-disable-next-line selector-max-class
     > :is(.autocomplete, .date-picker, .time-picker, .multi-select, .form-floating):not(:focus-within),
     > :is(.form-control, .form-select):not(:focus) {
       @include form-validation-state-selector($state) {

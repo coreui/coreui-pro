@@ -213,6 +213,7 @@ $form-floating-tokens: defaults(
       }
     }
 
+    // stylelint-disable selector-max-compound-selectors, selector-max-type
     > label:has(~ textarea:focus)::after,
     > label:has(~ textarea:not(:placeholder-shown))::after,
     > textarea:focus ~ label::after,
@@ -226,6 +227,7 @@ $form-floating-tokens: defaults(
       background-color: var(--#{$prefix}form-floating-label-bg);
       @include border-radius(var(--#{$prefix}form-floating-label-border-radius));
     }
+    // stylelint-enable selector-max-compound-selectors, selector-max-type
 
     > label:has(~ textarea:disabled)::after,
     > textarea:disabled ~ label::after {
