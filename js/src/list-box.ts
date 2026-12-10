@@ -534,6 +534,10 @@ class ListBox extends BaseComponent {
       this._list.removeAttribute('aria-disabled')
     }
 
+    if (this._field && this._field !== this._list) {
+      this._list.tabIndex = -1
+    }
+
     this._element.classList.toggle(CLASS_NAME_LOADING, this._config.loading)
 
     if (this._config.loading) {

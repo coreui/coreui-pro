@@ -229,7 +229,7 @@ The picker is built from other components — the [date input](/forms/date-input
 | --- | --- | --- |
 | `data-coreui-picker-field` | a `div` | Hosts the date input's sections. Without it the field is generated (and wrapped in `.form-floating` when `floatingLabel` is set). |
 | `data-coreui-picker-toggle` | a `button` | Opens and closes the calendar. Gets `aria-expanded` and `aria-haspopup`, and `aria-controls` while the calendar is open, and `ariaPickerLabel` as its name unless it has one or shows text of its own. |
-| `data-coreui-picker-cleaner` | a `button` | Clears the value. Gets `ariaCleanerLabel` as its name unless it has one or shows text of its own. |
+| `data-coreui-picker-cleaner` | a `button` | Clears the value. Gets `ariaCleanerLabel` as its name unless it has one or shows text of its own. Keeps the `tabindex` you give it; `tabindex="-1"` keeps it out of the Tab order like the generated cleaner. |
 
 While the picker is disabled or read-only, both buttons get `disabled`, so neither opens the calendar nor clears the value.
 
@@ -237,7 +237,7 @@ A decorative `<svg>` inside an adopted button is marked `aria-hidden` for you. S
 
 <Example pro code={`<div data-coreui-locale="en-US" data-coreui-date-picker>
     <div data-coreui-picker-field></div>
-    <button type="button" class="btn btn-subtle btn-sm" data-coreui-picker-cleaner>
+    <button type="button" class="btn btn-subtle btn-sm" tabindex="-1" data-coreui-picker-cleaner>
       <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3l10 10M13 3L3 13"/></svg>
     </button>
     <button type="button" class="btn btn-subtle btn-sm" data-coreui-picker-toggle>
@@ -450,6 +450,7 @@ The toggle's name ends with the date the picker holds, written in full (`Toggle 
 | Key | Action |
 | --- | --- |
 | <kbd>Alt</kbd> (<kbd>Option</kbd> on macOS) + <kbd>Arrow Down</kbd> / <kbd>F4</kbd> | Open the calendar popup and move focus into the grid |
+| <kbd>Ctrl</kbd> + <kbd>A</kbd> (<kbd>Cmd</kbd> + <kbd>A</kbd> on macOS), then <kbd>Backspace</kbd> | Clear the field, as the cleaner does; the cleaner is not a Tab stop |
 | <kbd>Escape</kbd> | Close the popup and return focus to the field or the toggle that opened it |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Move within the open calendar; the field is outside the dialog and stays out of the cycle |
 | <kbd>Arrow Right</kbd> / <kbd>Arrow Left</kbd> | Move focus to the next / previous day; crossing the edge of the grid moves to the adjacent month |
@@ -508,7 +509,7 @@ by the picker itself.
 | `ariaPickerLabel` | string | `'Toggle calendar'` | Accessible label of the picker button, followed by the date the picker holds. `'Toggle calendar and time selection'` with `timepicker` while the default is kept. |
 | `ariaPopupLabel` | string | `'Calendar'` | Accessible name of the calendar panel, which opens as a `role="dialog"`. `'Calendar and time selection'` with `timepicker` while the default is kept. |
 | `calendarOptions` | object | `{}` | Programmatic escape hatch for calendar options. |
-| `cleaner` | boolean | `true` | Renders a button that clears the value. It appears only once the field holds one. |
+| `cleaner` | boolean | `true` | Renders a button that clears the value. It appears only once the field holds one. It is out of the Tab order: from the keyboard, select the whole value with <kbd>Ctrl</kbd> + <kbd>A</kbd> (<kbd>Cmd</kbd> + <kbd>A</kbd> on macOS) and press <kbd>Backspace</kbd>. |
 | `cleanerIcon` | string | cross SVG | Inline SVG of the generated cleaner (sanitized). Not used for a `data-coreui-picker-cleaner` you wrote. |
 | `container` | string, element, false | `false` | Teleport target for the dropdown. Inside a modal dialog it goes into the dialog instead, because the rest of the page is inert. |
 | `date` | date, string, null | `null` | Initial value: a `Date`, a day string, or with `selectionType` other than `'day'` the shape `formattedDate` reports (`2026W11`, `2026-03`, `2026Q1`, `2026`). `minDate` and `maxDate` take the same shapes. |
@@ -574,7 +575,7 @@ context.disabled         // disabled state
 
 | Event | Description |
 | --- | --- |
-| `clear.coreui.date-picker` | Fires after `dateChange.coreui.date-picker` when the cleaner empties the field, an incomplete or rejected entry included, and when `clear()` or a clear action in the footer removes a date. `preventDefault()` has no effect. |
+| `clear.coreui.date-picker` | Fires after `dateChange.coreui.date-picker` when the cleaner empties the field, an incomplete or rejected entry included, and when `clear()` or a clear action in the footer removes a date. Clearing the field from the keyboard, with the whole value selected and <kbd>Backspace</kbd>, does not fire it. `preventDefault()` has no effect. |
 | `dateChange.coreui.date-picker` | Fired when the value changes — from the calendar, the field, or a context action. `event.date` is the validated `Date`, or `null`; `event.formattedDate` is the same value in the shape of `selectionType` (`2026-01`, `2026W03`, `2026Q1`, `2026`, or the `Date` itself for `day`), with the year in at least four digits (`0026-01`). |
 | `hidden.coreui.date-picker` | Fired once the popup has finished its exit transition and left the page. Skipped when the popup reopens first. |
 | `hide.coreui.date-picker` | Fired immediately when `hide` is called — by the API, the indicator, Escape, an outside click, another menu or picker opening, or the dropdown or dialog the picker sits in closing. Call `event.preventDefault()` to keep the popup open. |

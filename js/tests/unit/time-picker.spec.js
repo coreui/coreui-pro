@@ -1,3 +1,4 @@
+import { userEvent } from 'vitest/browser'
 import { onTestFinished, vi } from 'vitest'
 import TimeInput from '../../src/time-input.js'
 import TimePicker from '../../src/time-picker.js'
@@ -1191,6 +1192,16 @@ describe('TimePicker', () => {
   })
 
   describe('cleaner', () => {
+    it('should keep the cleaner out of the Tab order, so Tab goes from the field to the toggle', async () => {
+      buildPicker({ time: new Date(2026, 0, 1, 14, 30) })
+
+      fixtureEl.querySelector('.form-date-time-section').focus()
+      await userEvent.keyboard('{Tab}')
+
+      expect(fixtureEl.querySelector('.form-control-cleaner').tabIndex).toBe(-1)
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.form-control-action'))
+    })
+
     it('should name the cleaner after the value it clears', () => {
       buildPicker({ time: new Date(2026, 0, 1, 14, 30) })
 

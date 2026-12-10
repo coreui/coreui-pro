@@ -650,6 +650,17 @@ describe('DatePicker', () => {
       expect(field.querySelector('.form-date-time-section').hasAttribute('aria-disabled')).toBeFalse()
     })
 
+    it('should leave the tabindex of an adopted cleaner to the author', () => {
+      buildPicker({ date: new Date(2026, 6, 14) }, OWN_MARKUP.replace('data-coreui-picker-cleaner>', 'tabindex="0" data-coreui-picker-cleaner>'))
+
+      expect(fixtureEl.querySelector('[data-coreui-picker-cleaner]').getAttribute('tabindex')).toBe('0')
+
+      fixtureEl.replaceChildren()
+      buildPicker({ date: new Date(2026, 6, 14) }, OWN_MARKUP)
+
+      expect(fixtureEl.querySelector('[data-coreui-picker-cleaner]').hasAttribute('tabindex')).toBeFalse()
+    })
+
     it('should keep an adopted toggle when pickerIcon is off', () => {
       const picker = buildPicker({ date: new Date(2026, 6, 14), pickerIcon: false }, OWN_MARKUP)
       const el = fixtureEl.querySelector('#picker')
@@ -1569,6 +1580,29 @@ describe('DatePicker', () => {
   })
 
   describe('cleaner', () => {
+    it('should clear on select all and Backspace without the clear event the cleaner fires', async () => {
+      const picker = buildPicker({ date: new Date(2026, 6, 14) })
+      const el = fixtureEl.querySelector('#picker')
+      const clears = []
+      el.addEventListener('clear.coreui.date-picker', () => clears.push(true))
+
+      fixtureEl.querySelector('.form-date-time-section').focus()
+      await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
+
+      expect(picker.getDate()).toBeNull()
+      expect(clears).toEqual([])
+    })
+
+    it('should keep the cleaner out of the Tab order, so Tab goes from the field to the toggle', async () => {
+      buildPicker({ date: new Date(2026, 6, 14) })
+
+      fixtureEl.querySelector('.form-date-time-section').focus()
+      await userEvent.keyboard('{Tab}')
+
+      expect(fixtureEl.querySelector('.form-control-cleaner').tabIndex).toBe(-1)
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.form-control-action'))
+    })
+
     it('should name the cleaner after the value it clears', () => {
       buildPicker({ date: new Date(2026, 6, 14) })
 

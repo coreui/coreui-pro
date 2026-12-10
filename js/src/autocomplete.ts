@@ -767,6 +767,7 @@ class Autocomplete extends ComboboxBase {
 
     if (this._config.pickerIcon) {
       this._indicatorElement = this._createIndicator()
+      this._indicatorElement.tabIndex = -1
     }
 
     this._updateCleaner()

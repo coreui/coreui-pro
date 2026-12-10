@@ -1,3 +1,4 @@
+import { userEvent } from 'vitest/browser'
 import { vi } from 'vitest'
 import DateInput from '../../src/date-input.js'
 import DateRangeInput from '../../src/date-range-input.js'
@@ -1156,6 +1157,16 @@ describe('DateRangePicker', () => {
   })
 
   describe('cleaner', () => {
+    it('should keep the cleaner a Tab stop, since select all clears only the focused end', async () => {
+      buildPicker({ startDate: new Date(2026, 5, 1), endDate: new Date(2026, 5, 15) })
+      const sections = fixtureEl.querySelectorAll('.form-date-time-section')
+
+      sections[sections.length - 1].focus()
+      await userEvent.keyboard('{Tab}')
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('.form-control-cleaner'))
+    })
+
     it('should name the cleaner after the value it clears', () => {
       buildPicker({ startDate: new Date(2026, 5, 1), endDate: new Date(2026, 5, 15) })
 

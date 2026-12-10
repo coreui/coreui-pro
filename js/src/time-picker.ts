@@ -207,6 +207,7 @@ class TimePicker extends PickerBase {
     const inputEl = this._appendField()
     this._moveAriaToField(inputEl)
     this._appendCleaner(this._element, this._config.ariaCleanerLabel)
+    this._cleanerElement?.setAttribute('tabindex', '-1')
     this._appendToggle(this._element, this._config.ariaPickerLabel, CLOCK_ICON)
 
     this._input = new TimeInput(inputEl, this._forwardConfig(TimeInput, {

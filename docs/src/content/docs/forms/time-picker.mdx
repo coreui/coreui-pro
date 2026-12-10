@@ -219,6 +219,7 @@ While the picker shows an invalid state, the sections of its field carry `aria-i
 | Key | Action |
 | --- | --- |
 | <kbd>Alt</kbd> (<kbd>Option</kbd> on macOS) + <kbd>Arrow Down</kbd> / <kbd>F4</kbd> | Open the time popup and move focus into it |
+| <kbd>Ctrl</kbd> + <kbd>A</kbd> (<kbd>Cmd</kbd> + <kbd>A</kbd> on macOS), then <kbd>Backspace</kbd> | Clear the field, as the cleaner does; the cleaner is not a Tab stop |
 | <kbd>Escape</kbd> | Close the popup and return focus to the field |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Move within the open panel; the time selection is one stop, so Tab steps over it rather than through it |
 | <kbd>Arrow Up</kbd> / <kbd>Arrow Down</kbd> | Move through the focused hour, minute or second list |
@@ -260,7 +261,7 @@ by the picker itself.
 | `ariaSelectMeridiemLabel` | string | `'Select AM/PM'` | Accessible name of the AM/PM column of the roll. |
 | `ariaSelectMinutesLabel` | string | `'Select minutes'` | Accessible name of the minutes column of the roll. |
 | `ariaSelectSecondsLabel` | string | `'Select seconds'` | Accessible name of the seconds column of the roll. |
-| `cleaner` | boolean | `true` | Renders a button that clears the value. It appears only once the field holds one. |
+| `cleaner` | boolean | `true` | Renders a button that clears the value. It appears only once the field holds one. It is out of the Tab order: from the keyboard, select the whole value with <kbd>Ctrl</kbd> + <kbd>A</kbd> (<kbd>Cmd</kbd> + <kbd>A</kbd> on macOS) and press <kbd>Backspace</kbd>. |
 | `cleanerIcon` | string | cross SVG | Inline SVG rendered by the component (sanitized). |
 | `container` | string, element, false | `false` | Teleport target for the dropdown. Inside a modal dialog it goes into the dialog instead, because the rest of the page is inert. |
 | `disabled` | boolean | `false` | Disables the field and the popup. |
@@ -316,7 +317,7 @@ context.disabled         // disabled state
 
 | Event | Description |
 | --- | --- |
-| `clear.coreui.time-picker` | Fires after `timeChange.coreui.time-picker` when the cleaner empties the field, an incomplete or rejected entry included, and when `clear()` or a clear action in the footer removes a time. `preventDefault()` has no effect. |
+| `clear.coreui.time-picker` | Fires after `timeChange.coreui.time-picker` when the cleaner empties the field, an incomplete or rejected entry included, and when `clear()` or a clear action in the footer removes a time. Clearing the field from the keyboard, with the whole value selected and <kbd>Backspace</kbd>, does not fire it. `preventDefault()` has no effect. |
 | `show/shown/hide/hidden.coreui.time-picker` | Popup lifecycle. `shown` and `hidden` fire once the popup's transition has ended; `shown` is skipped when the popup closes first, `hidden` when it reopens first. |
 | `timeChange.coreui.time-picker` | Fired once when the value changes, whether from the field, the panel or an action such as `now()`; `setTime()` does not fire it. `event.time` is the value the field accepted, the same as `getTime()`, or `null` when it refused the time. |
 
