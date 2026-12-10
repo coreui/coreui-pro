@@ -390,4 +390,4 @@ export {
   writeOwnIds
 }
 
-export { executeAfterTransition, getCoveredTransitions, getTransitionDurationFromElement } from './transition.js'
+export { executeAfterTransition, getCoveredTransitions, getTransitionDurationFromElement, isStaleTransitionEnd } from './transition.js'
