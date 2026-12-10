@@ -70,6 +70,7 @@ const EVENT_FOCUSOUT = 'focusout'
 const EVENT_INPUT = 'input'
 const EVENT_KEYDOWN = 'keydown'
 const EVENT_MOUSEDOWN = 'mousedown'
+const EVENT_POINTERDOWN = 'pointerdown'
 
 const CLASS_NAME_ACTIVE = 'active'
 const CLASS_NAME_CHECK = 'check'
@@ -103,6 +104,7 @@ const SELECTOR_SECTION = '.list-box-section'
 const SELECTOR_SECTION_LABEL = '.list-box-section-label'
 const SELECTOR_SECTION_TOGGLE = '[data-coreui-section-toggle]'
 const SELECTOR_SELECT_ALL = '[data-coreui-select-all]'
+const SELECTOR_TEXT_ENTRY = 'input, select, textarea, [contenteditable=""], [contenteditable="true"]'
 
 const ATTRIBUTE_INDICATOR = 'data-coreui-indicator'
 const ATTRIBUTE_SECTION_TOGGLE = 'data-coreui-section-toggle'
@@ -1039,6 +1041,12 @@ class ListBox extends BaseComponent {
       Boolean(this._field?.isContentEditable)
   }
 
+  _pressKeepsField(event: MouseEvent): boolean {
+    const target = event.target as Element
+
+    return Boolean(this._field) && !this._field!.contains(target) && !target.closest(SELECTOR_TEXT_ENTRY)
+  }
+
   _optionValue(option: HTMLElement): string {
     return option.dataset.coreuiValue ?? option.textContent?.trim() ?? ''
   }
@@ -1369,9 +1377,14 @@ class ListBox extends BaseComponent {
         this._toggleSelectAll()
       }
     })
-    EventHandler.on(this._list, this.constructor.eventName(EVENT_MOUSEDOWN), (event: any) => {
-      if (this._field && this._field !== this._list && containsFocus(this._field)) {
+    EventHandler.on(this._element, this.constructor.eventName(EVENT_MOUSEDOWN), (event: any) => {
+      if (this._pressKeepsField(event)) {
         event.preventDefault()
+      }
+    })
+    EventHandler.on(this._element, this.constructor.eventName(EVENT_POINTERDOWN), (event: any) => {
+      if (event.button === 0 && event.pointerType === 'mouse' && this._pressKeepsField(event) && !containsFocus(this._field)) {
+        this._field!.focus({ preventScroll: true })
       }
     })
     EventHandler.on(this._list, this.constructor.eventName(EVENT_FOCUSIN), () => {

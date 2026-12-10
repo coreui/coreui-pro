@@ -4757,6 +4757,25 @@ describe('Autocomplete', () => {
       expect(mousedown.defaultPrevented).toBe(true)
     })
 
+    it('should keep the typed text when the no results row is pressed with allowOnlyDefinedOptions', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocomplete = new Autocomplete(fixtureEl.querySelector('.autocomplete'), {
+        allowOnlyDefinedOptions: true,
+        options: [{ label: 'Angular', value: 'angular' }],
+        searchNoResultsLabel: 'No results'
+      })
+
+      autocomplete._inputElement.focus()
+      autocomplete._inputElement.value = 'zzz'
+      autocomplete._inputElement.dispatchEvent(createEvent('input'))
+
+      const mousedown = createEvent('mousedown', { bubbles: true, cancelable: true })
+      autocomplete._menu.querySelector('.list-box-empty').dispatchEvent(mousedown)
+
+      expect(mousedown.defaultPrevented).toBe(true)
+      expect(autocomplete._inputElement.value).toBe('zzz')
+    })
+
     it('should select the clicked option after filtering with allowOnlyDefinedOptions', () => {
       return new Promise(resolve => {
         fixtureEl.innerHTML = '<div class="autocomplete"></div>'

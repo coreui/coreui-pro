@@ -586,12 +586,6 @@ class Autocomplete extends ComboboxBase {
       }
     })
 
-    EventHandler.on(this._optionsElement, EVENT_MOUSEDOWN, (event: any) => {
-      // Keep focus on the input so its blur handler doesn't clear the search
-      // (and re-render the list) before the click selects the option.
-      event.preventDefault()
-    })
-
     EventHandler.on(this._cleanerElement, EVENT_CLICK, (event: any) => {
       if (!this._disabled) {
         event.preventDefault()

@@ -1325,7 +1325,128 @@ describe('ListBox', () => {
 
       fixtureEl.querySelector('#other').focus()
 
-      expect(press(fixtureEl.querySelector('#paired .list-box-option'))).toBeFalse()
+      expect(press(fixtureEl.querySelector('#paired .list-box-option'))).toBeTrue()
+    })
+
+    it('should keep the focus in the field when the empty or loading row is pressed, and leave a press on a text field to the browser', () => {
+      fixtureEl.innerHTML = [
+        '<div class="list-box">',
+        '<input type="search" class="list-box-search" data-coreui-list-box-search>',
+        '<div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>'
+      ].join('')
+      const search = fixtureEl.querySelector('.list-box-search')
+      const press = element => {
+        const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+        element.dispatchEvent(event)
+        return event.defaultPrevented
+      }
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: search, emptyLabel: 'No results', loading: true })
+      search.focus()
+
+      expect(press(fixtureEl.querySelector('.list-box-empty'))).toBeTrue()
+      expect(press(fixtureEl.querySelector('.list-box-loading'))).toBeTrue()
+      expect(press(search)).toBeFalse()
+    })
+
+    it('should leave a press on its own search field to the browser when the field is on the page', () => {
+      fixtureEl.innerHTML = [
+        '<input type="text" id="field">',
+        '<div class="list-box"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>'
+      ].join('')
+      const field = fixtureEl.querySelector('#field')
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: field, search: true })
+      fixtureEl.querySelector('.list-box').prepend(document.createElement('textarea'), document.createElement('select'), Object.assign(document.createElement('div'), { contentEditable: 'true' }))
+      field.focus()
+
+      for (const control of fixtureEl.querySelectorAll('.list-box-search, textarea, select, [contenteditable]')) {
+        const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+        control.dispatchEvent(event)
+
+        expect(event.defaultPrevented).withContext(control.tagName).toBeFalse()
+      }
+    })
+
+    it('should move the focus to the field when the list is pressed with a mouse while the focus is elsewhere, but not on touch or pen', () => {
+      fixtureEl.innerHTML = [
+        '<input type="text" id="field">',
+        '<input type="text" id="other">',
+        '<div class="list-box"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>'
+      ].join('')
+      const field = fixtureEl.querySelector('#field')
+      const other = fixtureEl.querySelector('#other')
+      const option = fixtureEl.querySelector('.list-box-option')
+      const pointerDown = pointerType => option.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType }))
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: field })
+
+      other.focus()
+      pointerDown('touch')
+
+      expect(document.activeElement).toBe(other)
+
+      option.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2, pointerType: 'mouse' }))
+
+      expect(document.activeElement).toBe(other)
+
+      pointerDown('pen')
+
+      expect(document.activeElement).toBe(other)
+
+      pointerDown('mouse')
+
+      expect(document.activeElement).toBe(field)
+    })
+
+    it('should not scroll to the field when a press moves the focus there', () => {
+      fixtureEl.innerHTML = [
+        '<div id="scroller" style="height: 100px; overflow: auto">',
+        '<input type="text" id="field">',
+        '<div style="height: 3000px"></div>',
+        '<div class="list-box"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div></div>'
+      ].join('')
+      const scroller = fixtureEl.querySelector('#scroller')
+      const field = fixtureEl.querySelector('#field')
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: field })
+      scroller.scrollTop = scroller.scrollHeight
+      const scrolled = scroller.scrollTop
+      fixtureEl.querySelector('.list-box-option').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+
+      expect(scrolled).toBeGreaterThan(0)
+      expect(document.activeElement).toBe(field)
+      expect(scroller.scrollTop).toBe(scrolled)
+    })
+
+    it('should leave the focus where it is when a list without a field is pressed', () => {
+      fixtureEl.innerHTML = [
+        '<input type="text" id="other">',
+        '<div class="list-box"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>'
+      ].join('')
+      const other = fixtureEl.querySelector('#other')
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'))
+
+      other.focus()
+      fixtureEl.querySelector('.list-box-option').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+
+      expect(document.activeElement).toBe(other)
     })
 
     it('should leave a press on a list that is its own field to the browser', () => {
@@ -1337,12 +1458,15 @@ describe('ListBox', () => {
       const list = fixtureEl.querySelector('.list-box-options')
 
       // eslint-disable-next-line no-new
-      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: list })
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: list, emptyLabel: 'No results' })
 
       const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
       list.querySelector('.list-box-option').dispatchEvent(press)
+      const emptyPress = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      fixtureEl.querySelector('.list-box-empty').dispatchEvent(emptyPress)
 
       expect(press.defaultPrevented).toBeFalse()
+      expect(emptyPress.defaultPrevented).toBeTrue()
     })
 
     it('should keep the list a Tab stop when the list itself is the field', () => {
