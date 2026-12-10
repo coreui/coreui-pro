@@ -1295,6 +1295,56 @@ describe('ListBox', () => {
       expect(fixtureEl.querySelector('#roving .list-box-options').hasAttribute('tabindex')).toBeFalse()
     })
 
+    it('should keep the focus in the field when the list is pressed', () => {
+      fixtureEl.innerHTML = [
+        '<input type="text" id="field">',
+        '<input type="text" id="other">',
+        '<div class="list-box" id="paired"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>',
+        '<div class="list-box" id="roving"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="tomato">Tomato</div>',
+        '</div></div>'
+      ].join('')
+      const press = option => {
+        const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+        option.dispatchEvent(event)
+        return event.defaultPrevented
+      }
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('#paired'), { activeDescendant: fixtureEl.querySelector('#field') })
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('#roving'))
+
+      fixtureEl.querySelector('#field').focus()
+
+      expect(press(fixtureEl.querySelector('#paired .list-box-option'))).toBeTrue()
+      expect(press(fixtureEl.querySelector('#paired .list-box-options'))).toBeTrue()
+      expect(press(fixtureEl.querySelector('#roving .list-box-option'))).toBeFalse()
+
+      fixtureEl.querySelector('#other').focus()
+
+      expect(press(fixtureEl.querySelector('#paired .list-box-option'))).toBeFalse()
+    })
+
+    it('should leave a press on a list that is its own field to the browser', () => {
+      fixtureEl.innerHTML = [
+        '<div class="list-box"><div class="list-box-options" tabindex="0">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>'
+      ].join('')
+      const list = fixtureEl.querySelector('.list-box-options')
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: list })
+
+      const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      list.querySelector('.list-box-option').dispatchEvent(press)
+
+      expect(press.defaultPrevented).toBeFalse()
+    })
+
     it('should keep the list a Tab stop when the list itself is the field', () => {
       fixtureEl.innerHTML = [
         '<div class="list-box"><div class="list-box-options" tabindex="0">',

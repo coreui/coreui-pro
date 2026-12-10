@@ -10,6 +10,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { announce } from './util/announce.js'
 import { onDocumentReady } from './util/component-functions.js'
+import { containsFocus } from './util/focus.js'
 import { isComposingKey } from './util/layers.js'
 import {
   createTypeaheadBuffer, endsEntryWait, type EntryRequest, findOpeningItem, isEntryWaiting, isShortcutPress, isTypingKey, keepsFocus, rangeBetween,
@@ -68,6 +69,7 @@ const EVENT_FOCUSIN = 'focusin'
 const EVENT_FOCUSOUT = 'focusout'
 const EVENT_INPUT = 'input'
 const EVENT_KEYDOWN = 'keydown'
+const EVENT_MOUSEDOWN = 'mousedown'
 
 const CLASS_NAME_ACTIVE = 'active'
 const CLASS_NAME_CHECK = 'check'
@@ -1365,6 +1367,11 @@ class ListBox extends BaseComponent {
     EventHandler.on(this._element, this.constructor.eventName(EVENT_CLICK), SELECTOR_SELECT_ALL, () => {
       if (!this._config.disabled) {
         this._toggleSelectAll()
+      }
+    })
+    EventHandler.on(this._list, this.constructor.eventName(EVENT_MOUSEDOWN), (event: any) => {
+      if (this._field && this._field !== this._list && containsFocus(this._field)) {
+        event.preventDefault()
       }
     })
     EventHandler.on(this._list, this.constructor.eventName(EVENT_FOCUSIN), () => {
