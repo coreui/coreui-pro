@@ -1239,6 +1239,11 @@ check, radio, carousel and toggler icons already work:
   with `null` when they empty that text, and a form reset no longer reports it.
   The cleaner now also shows for that text unless `allowOnlyDefinedOptions` is
   on, and it left the Tab order.
+- **Autocomplete's picker button left the Tab order.** The field is the
+  component's only <kbd>Tab</kbd> stop; <kbd>Arrow Down</kbd>,
+  <kbd>Arrow Up</kbd> and <kbd>F4</kbd> open the list from it, as on Multi
+  Select. <kbd>Tab</kbd> from an open list moves to the next element of the page
+  and closes the list.
 - **With `search` on, Multi Select's search box is the combobox.** `role`,
   `aria-expanded`, `aria-haspopup` and `aria-controls` moved there from the
   frame, the element that had no focus. Its name is the name of the control
@@ -1930,6 +1935,16 @@ also wins over a `readonly` given in `inputOptions`. See the Readonly sections o
 the [date picker](/forms/date-picker/#readonly),
 [date range picker](/forms/date-range-picker/#readonly) and
 [time picker](/forms/time-picker/#readonly).
+
+#### The date and time picker cleaners are not Tab stops
+
+`DatePicker` and `TimePicker` keep their cleaner out of the Tab order, so
+<kbd>Tab</kbd> goes from the field to the picker button. Select the whole value
+with <kbd>Ctrl</kbd> + <kbd>A</kbd> (<kbd>Cmd</kbd> + <kbd>A</kbd> on macOS) and
+press <kbd>Backspace</kbd> to clear it from the keyboard; that does not fire
+`clear.coreui.date-picker` or `clear.coreui.time-picker`. `DateRangePicker` keeps
+its cleaner as a stop, since select all clears only the end that has the focus.
+A cleaner you write with `data-coreui-picker-cleaner` keeps its own `tabindex`.
 
 #### The date picker adopts the markup you write
 

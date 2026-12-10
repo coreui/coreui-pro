@@ -355,7 +355,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `optionsGroupsTemplate` | function, null | `null` | Custom template function for rendering option group labels. Receives the group object as parameter. |
 | `optionsMaxHeight` | number, string | `'auto'` | Sets the maximum height of the options dropdown. |
 | `optionsTemplate` | function, null | `null` | Custom template function for rendering individual options. Receives the option object as parameter. |
-| `pickerIcon` | string, boolean | `false` | The button that opens the options menu: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. |
+| `pickerIcon` | string, boolean | `false` | The button that opens the options menu: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. It is out of the Tab order: <kbd>Arrow Down</kbd>, <kbd>Arrow Up</kbd> and <kbd>F4</kbd> open the list from the field. |
 | `placeholder` | string, null | `null` | Placeholder text displayed in the input field. |
 | `required` | boolean | `false` | Makes the input field required for form validation. |
 | `resetSelectionOnOptionsChange` | boolean | `false` | Empties the selection when `setOptions()` brings options with different values in any order, then takes the option marked `selected`. Text the user typed stays, and a given value still waiting for its option is kept. For options that depend on another field; leave it off with `search: 'external'`, where every answer brings different values. |
@@ -443,7 +443,7 @@ Typing opens the list once the text is not empty and something can be shown. <kb
 | <kbd>F4</kbd> | Open the list without highlighting an option; with a modifier held, the key stays with the browser |
 | <kbd>Enter</kbd> | Select the highlighted option, or the option whose label is the typed text; with the list closed, also submit the form |
 | <kbd>Escape</kbd> | Close the dropdown; the input keeps focus and the highlighted option clears |
-| <kbd>Tab</kbd> | Accept hint completion (when hints are enabled) |
+| <kbd>Tab</kbd> | Accept hint completion (when hints are enabled); otherwise move to the next element of the page and close the list |
 | <kbd>Backspace</kbd>/<kbd>Delete</kbd> | Delete one character and search with what's left; a held selection is deselected first |
 | Any character, <kbd>Backspace</kbd>, <kbd>Delete</kbd> on the picker or clear button | Move the focus to the field and type there, unless `globalSearch` is `false` |
 

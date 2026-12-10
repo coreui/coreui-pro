@@ -1275,6 +1275,40 @@ describe('ListBox', () => {
   })
 
   describe('activeDescendant', () => {
+    it('should take the list out of the Tab order, since the field keeps the focus', () => {
+      fixtureEl.innerHTML = [
+        '<input type="text" id="field">',
+        '<div class="list-box"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>',
+        '<div class="list-box" id="roving"><div class="list-box-options">',
+        '<div class="list-box-option" data-coreui-value="tomato">Tomato</div>',
+        '</div></div>'
+      ].join('')
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: fixtureEl.querySelector('#field') })
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('#roving'))
+
+      expect(fixtureEl.querySelector('.list-box-options').getAttribute('tabindex')).toBe('-1')
+      expect(fixtureEl.querySelector('#roving .list-box-options').hasAttribute('tabindex')).toBeFalse()
+    })
+
+    it('should keep the list a Tab stop when the list itself is the field', () => {
+      fixtureEl.innerHTML = [
+        '<div class="list-box"><div class="list-box-options" tabindex="0">',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>'
+      ].join('')
+      const list = fixtureEl.querySelector('.list-box-options')
+
+      // eslint-disable-next-line no-new
+      new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: list })
+
+      expect(list.getAttribute('tabindex')).toBe('0')
+    })
+
     it('should leave letters typed in a text field to the field rather than the typeahead', () => {
       fixtureEl.innerHTML = [
         '<input type="text" id="field">',

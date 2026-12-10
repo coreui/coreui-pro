@@ -262,6 +262,7 @@ class DatePicker extends PickerBase {
       this._cleanerElement = this._adoptAction(ownCleaner, cleanerLabel)
     } else {
       this._appendCleaner(inputGroup, cleanerLabel)
+      this._cleanerElement?.setAttribute('tabindex', '-1')
     }
 
     const ownToggle = SelectorEngine.findOne(SELECTOR_ROLE_TOGGLE, inputGroup)

@@ -3798,6 +3798,26 @@ describe('Autocomplete', () => {
 
       expect(autocompleteEl.querySelector('.form-control-action').getAttribute('aria-label')).toEqual('Toggle options list')
     })
+
+    it('should keep the toggle and the cleaner out of the Tab order, so the field is the only stop', async () => {
+      fixtureEl.innerHTML = '<button id="before">Before</button><div class="autocomplete"></div><button id="after">After</button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        cleaner: true,
+        options: [{ label: 'Option 1', value: '1' }],
+        pickerIcon: true,
+        value: '1'
+      })
+
+      fixtureEl.querySelector('#before').focus()
+      await userEvent.keyboard('{Tab}')
+
+      expect(document.activeElement).toBe(autocomplete._inputElement)
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#after'))
+    })
   })
 
   describe('cleaner functionality', () => {
