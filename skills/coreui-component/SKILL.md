@@ -6,7 +6,7 @@ guide: /customize/components/
 
 # CoreUI v6 custom component
 
-Build a component of your own that behaves like a CoreUI component: tokens on its selector, theme support through `.theme-*` classes, utilities that still win, and RTL without extra rules. The CSS is the same for vanilla, React and Vue projects. The Sass source ships in `@coreui/coreui-pro` (version `6.0.0-alpha.0`).
+Build a component of your own that behaves like a CoreUI component: tokens on its selector, theme support through `.theme-*` classes, utilities that still win, and RTL without extra rules. The CSS is the same for vanilla, React and Vue projects. The Sass source ships in `@coreui/coreui-pro` (version `6.0.0-alpha.1`).
 
 This skill builds the CSS and markup only. To retune an existing CoreUI component, set its tokens (`--cui-alert-bg`) or its `$alert-tokens` map instead. For theme colors and color modes, see the `coreui-theme-colors` skill. For installing CoreUI and compiling its Sass, see the `coreui-v6-install` skill.
 

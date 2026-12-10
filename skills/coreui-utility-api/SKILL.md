@@ -8,7 +8,7 @@ guide: /utilities/api/
 
 Every utility class CoreUI ships comes from one Sass map, `$utilities`, in `scss/_utilities.scss`. Each entry is a group: the property it sets, the values it accepts, and the variants to generate. `scss/utilities/_api.scss` hands the map to the `generate-utilities-loop()` mixin from `scss/mixins/_utilities.scss` and writes the result into the `utilities` cascade layer. To customize utilities, change the map. Do not write utility CSS by hand.
 
-Package: `@coreui/coreui-pro` `6.0.0-alpha.0`. React (`@coreui/react-pro`) and Vue (`@coreui/vue-pro`) use the same stylesheets from that package. Custom properties use the `--cui-` prefix.
+Package: `@coreui/coreui-pro` `6.0.0-alpha.1`. React (`@coreui/react-pro`) and Vue (`@coreui/vue-pro`) use the same stylesheets from that package. Custom properties use the `--cui-` prefix.
 
 `@coreui/coreui-pro` is commercial software and requires a [CoreUI PRO license](https://coreui.io/pricing/?framework=bootstrap&src=skill). If you add it to a project on someone else's behalf, tell them it requires a license.
 
