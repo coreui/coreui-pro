@@ -221,6 +221,92 @@ describe('Transition utilities', () => {
       })
     })
 
+    it('should ignore a transitionend of a property whose transition still runs', () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 5s linear"></div>'
+      const el = fixtureEl.querySelector('div')
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      reflow(el)
+      el.style.opacity = '0'
+      reflow(el)
+
+      const stop = Transition.executeAfterTransition(callbackSpy, el)
+
+      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'opacity' }))
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+      stop()
+    })
+
+    it('should ignore a transitionend of a property the wait did not start with', () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 5s linear, visibility 0s"></div>'
+      const el = fixtureEl.querySelector('div')
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      reflow(el)
+      el.style.opacity = '0'
+      reflow(el)
+
+      const stop = Transition.executeAfterTransition(callbackSpy, el)
+
+      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'visibility' }))
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+      stop()
+    })
+
+    it('should ignore a transitionend of a pseudo-element whose transition still runs', () => {
+      fixtureEl.innerHTML = [
+        '<style>.stale-end::before { content: ""; transition: background-color 5s linear } .stale-end.on::before { background-color: red }</style>',
+        '<div class="stale-end" style="transition: opacity 5s linear"></div>'
+      ].join('')
+      const el = fixtureEl.querySelector('.stale-end')
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      reflow(el)
+      el.classList.add('on')
+      reflow(el)
+
+      const stop = Transition.executeAfterTransition(callbackSpy, el)
+
+      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'background-color', pseudoElement: '::before' }))
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+      stop()
+    })
+
+    it('should still end on the transitionend of a transition it started with once that transition has finished', () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 5s linear"></div>'
+      const el = fixtureEl.querySelector('div')
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      reflow(el)
+      el.style.opacity = '0'
+      reflow(el)
+
+      Transition.executeAfterTransition(callbackSpy, el)
+
+      for (const animation of el.getAnimations()) {
+        animation.finish()
+      }
+
+      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'opacity' }))
+
+      expect(callbackSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('should end on a transitionend of any property that does not run when the wait started with no transition', () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 5s linear, visibility 0s"></div>'
+      const el = fixtureEl.querySelector('div')
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      Transition.executeAfterTransition(callbackSpy, el)
+
+      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'visibility' }))
+
+      expect(callbackSpy).toHaveBeenCalledTimes(1)
+    })
+
     it('should settle on its timer when it fires on time, even while a covered transition runs', async () => {
       fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 5s linear"></div>'
       const el = fixtureEl.querySelector('div')
@@ -488,6 +574,55 @@ describe('Transition utilities', () => {
       el.getAnimations = () => [running.transition, finished.transition]
 
       expect(Transition.getCoveredTransitions(el, 105)).toEqual([running.transition])
+    })
+  })
+
+  describe('isStaleTransitionEnd', () => {
+    it('should tell an end of an earlier change from the end of a transition the wait started with', () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 5s linear, visibility 0s"></div>'
+      const el = fixtureEl.querySelector('div')
+
+      reflow(el)
+      el.style.opacity = '0'
+      reflow(el)
+
+      const covered = new Set(['opacity'])
+      const end = propertyName => new TransitionEvent('transitionend', { propertyName })
+
+      expect(Transition.isStaleTransitionEnd(el, end('opacity'), covered)).toBeTrue()
+      expect(Transition.isStaleTransitionEnd(el, end('visibility'), covered)).toBeTrue()
+      expect(Transition.isStaleTransitionEnd(el, end('visibility'), new Set())).toBeFalse()
+
+      for (const animation of el.getAnimations()) {
+        animation.finish()
+      }
+
+      expect(Transition.isStaleTransitionEnd(el, end('opacity'), covered)).toBeFalse()
+    })
+
+    it('should match a running transition by its pseudo-element and by its own element, not a descendant', () => {
+      fixtureEl.innerHTML = [
+        '<style>.stale-inner::before { content: ""; transition: opacity 5s linear } .stale-inner.on::before { opacity: 0 }</style>',
+        '<div class="outer" style="transition: background-color 5s linear">',
+        '  <div class="stale-inner" style="transition: opacity 5s linear"></div>',
+        '</div>'
+      ].join('')
+      const outer = fixtureEl.querySelector('.outer')
+      const inner = fixtureEl.querySelector('.stale-inner')
+      const end = init => new TransitionEvent('transitionend', init)
+      const none = new Set()
+
+      reflow(outer)
+      outer.style.backgroundColor = 'blue'
+      inner.style.opacity = '0'
+      inner.classList.add('on')
+      reflow(outer)
+
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color' }), none)).toBeTrue()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color', pseudoElement: '::before' }), none)).toBeFalse()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'opacity' }), none)).toBeFalse()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'opacity', pseudoElement: '::before' }), none)).toBeFalse()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color', pseudoElement: '::before' }), new Set(['background-color']))).toBeTrue()
     })
   })
 

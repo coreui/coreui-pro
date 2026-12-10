@@ -45,6 +45,31 @@ export const getCoveredTransitions = (element: Element, duration: number, transi
   )
 
 /**
+ * Tell whether a `transitionend` belongs to a change made before the current wait started.
+ *
+ * @param element The element whose wait receives the event.
+ * @param event The `transitionend` event.
+ * @param covered The properties of the element's own transitions the wait started with and covers.
+ * @returns True when a transition of the event's property and pseudo-element still runs on the element, or when the
+ *   wait started with transitions and the event is not the end of one of them (a pseudo-element's never is).
+ */
+export const isStaleTransitionEnd = (element: Element, event: TransitionEvent, covered: ReadonlySet<string>): boolean => {
+  const { propertyName, pseudoElement } = event
+
+  if (covered.size > 0 && (pseudoElement || !covered.has(propertyName))) {
+    return true
+  }
+
+  return element.getAnimations({ subtree: Boolean(pseudoElement) }).some(animation =>
+    animation instanceof CSSTransition &&
+    animation.playState === 'running' &&
+    animation.transitionProperty === propertyName &&
+    (animation.effect as KeyframeEffect | null)?.target === element &&
+    ((animation.effect as KeyframeEffect).pseudoElement ?? '') === pseudoElement
+  )
+}
+
+/**
  * Run a callback once the transition of an element has finished.
  *
  * The callback runs on the element's own `transitionend`, or when a timer as long as the
@@ -53,7 +78,9 @@ export const getCoveredTransitions = (element: Element, duration: number, transi
  * main thread, which delayed the start of the transition too; a covered transition still running at
  * that moment is then waited for until it finishes or is cancelled, at most as long again and one
  * more second. In a hidden document the timer always settles. Each wait ends on its own event or
- * timer, never on another wait's. `transitionProperty` narrows the wait to that property.
+ * timer, never on another wait's: a `transitionend` of a property whose transition still runs, or,
+ * when the wait started with covered transitions, of one that is not among them, comes from an
+ * earlier change and is ignored. `transitionProperty` narrows the wait to that property.
  *
  * @param callback The function to run.
  * @param transitionElement The element whose transition is waited for.
@@ -71,6 +98,7 @@ export const executeAfterTransition = (callback: () => void, transitionElement: 
   const emulatedDuration = getTransitionDurationFromElement(transitionElement) + durationPadding
   const start = Date.now()
   const transitions = getCoveredTransitions(transitionElement, emulatedDuration, transitionProperty)
+  const covered = new Set(transitions.map(transition => transition.transitionProperty))
 
   const handler = (event: Event): void => {
     if (event.target !== transitionElement) {
@@ -78,6 +106,10 @@ export const executeAfterTransition = (callback: () => void, transitionElement: 
     }
 
     if (transitionProperty && (event as TransitionEvent).propertyName !== transitionProperty) {
+      return
+    }
+
+    if (isStaleTransitionEnd(transitionElement, event as TransitionEvent, covered)) {
       return
     }
 
