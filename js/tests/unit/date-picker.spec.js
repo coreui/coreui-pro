@@ -635,6 +635,120 @@ describe('DatePicker', () => {
     })
   })
 
+  describe('reopening', () => {
+    const shownMonth = () => ['.btn-month', '.btn-year'].map(selector => fixtureEl.querySelector(`.date-picker-popup ${selector}`)?.textContent).join(' ')
+
+    it('should open on the days of the selected month after the years view and a month change', () => {
+      const picker = buildPicker({ date: new Date(2026, 6, 15), locale: 'en-US' })
+
+      picker.show()
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      fixtureEl.querySelector('.date-picker-popup .btn-year').click()
+      picker.hide()
+      picker.show()
+
+      expect(shownMonth()).toEqual('July 2026')
+      expect(fixtureEl.querySelector('.date-picker-popup [aria-selected="true"]').dataset.coreuiDate).toEqual(new Date(2026, 6, 15).toDateString())
+    })
+
+    it('should open on the selected month, not on calendarDate', () => {
+      const picker = buildPicker({ calendarDate: new Date(2026, 6, 1), date: new Date(2026, 8, 10), locale: 'en-US' })
+
+      picker.show()
+
+      expect(shownMonth()).toEqual('September 2026')
+    })
+
+    it('should open on the selected month over a calendarDate in calendarOptions', () => {
+      const picker = buildPicker({ calendarOptions: { calendarDate: new Date(2026, 6, 1) }, date: new Date(2026, 8, 10), locale: 'en-US' })
+
+      picker.show()
+
+      expect(shownMonth()).toEqual('September 2026')
+    })
+
+    it('should open on calendarDate again once the value is cleared', () => {
+      const picker = buildPicker({ calendarDate: new Date(2026, 6, 1), date: new Date(2026, 8, 10), locale: 'en-US' })
+
+      picker.show()
+      picker.hide()
+      picker.clear()
+      picker.show()
+
+      expect(shownMonth()).toEqual('July 2026')
+    })
+
+    it('should open on the months view of a month picker', () => {
+      const picker = buildPicker({ date: new Date(2026, 6, 15), locale: 'en-US', selectionType: 'month' })
+
+      picker.show()
+      fixtureEl.querySelector('.date-picker-popup .btn-year').click()
+      picker.hide()
+      picker.show()
+
+      expect(fixtureEl.querySelector('.date-picker-popup .calendar-cell-inner').classList.contains('month')).toBeTrue()
+    })
+
+    it('should not fire calendar change events when it starts the calendar over', () => {
+      const picker = buildPicker({ date: new Date(2026, 6, 15), locale: 'en-US' })
+      const el = fixtureEl.querySelector('#picker')
+      const events = []
+
+      picker.show()
+      fixtureEl.querySelector('.date-picker-popup .btn-year').click()
+      picker.hide()
+
+      for (const name of ['calendarDateChange', 'calendarViewChange']) {
+        el.addEventListener(`${name}.coreui.calendar`, () => events.push(name))
+      }
+
+      picker.show()
+
+      expect(events).toEqual([])
+    })
+
+    it('should announce no page when it starts the calendar over', () => {
+      const picker = buildPicker({ date: new Date(2026, 6, 15), locale: 'en-US' })
+      const messages = () => [...document.querySelectorAll('.date-picker-popup > [data-coreui-live-announcer] > [aria-live="polite"] > *')].map(message => message.textContent)
+
+      onTestFinished(() => {
+        vi.useRealTimers()
+
+        for (const announcer of document.querySelectorAll('[data-coreui-live-announcer]')) {
+          announcer.remove()
+        }
+      })
+
+      picker.show()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+      vi.advanceTimersByTime(110)
+      const next = fixtureEl.querySelector('.date-picker-popup .btn-next')
+      next.focus()
+      next.click()
+      vi.advanceTimersByTime(110)
+
+      expect(messages()).toEqual(['August 2026'])
+
+      picker.hide()
+      picker.show()
+      vi.advanceTimersByTime(110)
+
+      expect(messages()).toEqual([])
+    })
+
+    it('should keep the time selects across openings', () => {
+      const picker = buildPicker({ date: new Date(2026, 6, 15, 10, 30), timepicker: true })
+
+      picker.show()
+      const selection = picker._selection
+      picker.hide()
+      picker.show()
+
+      expect(picker._selection).toBe(selection)
+      expect(fixtureEl.querySelectorAll('.date-picker-popup select.minutes')).toHaveSize(1)
+    })
+  })
+
   describe('markup roles', () => {
     const OWN_MARKUP = `<div id="picker" data-coreui-locale="en-US">
         <div data-coreui-picker-field></div>
