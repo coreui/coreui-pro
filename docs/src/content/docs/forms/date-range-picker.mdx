@@ -20,7 +20,9 @@ keeps it. Clicking the end field, or opening the popup from it with
 <kbd>Alt</kbd> + <kbd>Arrow Down</kbd> or <kbd>F4</kbd>, opens the calendars on
 the end date and makes the next date from the start on set only the end;
 moving focus to it with <kbd>Tab</kbd> does not, and without a start the next
-date begins a range. `startDateChange` and `endDateChange` report only the end
+date begins a range. Any other opening starts the calendars on the start date,
+else on the end date, or on `calendarDate` while the range is empty, and every opening starts in the
+view `selectionType` picks from. `startDateChange` and `endDateChange` report only the end
 that changed.
 
 <Example pro code={`<div class="row">

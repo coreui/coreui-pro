@@ -317,14 +317,16 @@ class DatePicker extends PickerBase {
   }
 
   override _onPopupShow(): void {
-    if (this._calendar) {
-      return
-    }
+    const date = this.getDate()
 
+    this._calendar?.dispose()
     this._calendar = new Calendar(this._calendarElement, this._forwardConfig(Calendar, {
       locale: this._config.locale,
-      startDate: this.getDate()
-    }, this._config.calendarOptions))
+      startDate: date
+    }, {
+      ...this._config.calendarOptions,
+      ...(date && { calendarDate: null })
+    }))
     this._calendar._toggle = this._config.timepicker || !this._toggleLabel ? null : this._toggleElement
 
     EventHandler.on(this._calendar._element, 'startDateChange.coreui.calendar', event => {
@@ -336,7 +338,7 @@ class DatePicker extends PickerBase {
       }
     })
 
-    if (!this._config.timepicker) {
+    if (!this._config.timepicker || this._selection) {
       return
     }
 

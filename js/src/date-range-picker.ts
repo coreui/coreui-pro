@@ -350,25 +350,21 @@ class DateRangePicker extends PickerBase {
       this._setSelectEndDate(true)
     }
 
-    const end = this._selectEndDate ? this.getEndDate() : null
+    const startDate = this.getStartDate()
+    const endDate = this.getEndDate()
 
-    if (this._calendar) {
-      if (end) {
-        this._calendar.setCalendarDate(end)
-      }
-
-      return
-    }
-
+    this._calendar?.dispose()
     this._calendar = new Calendar(this._calendarElement, this._forwardConfig(Calendar, {
-      ...(end && { calendarDate: end }),
       calendars: this._config.calendars,
-      endDate: this.getEndDate(),
+      endDate,
       locale: this._config.locale,
       range: true,
       selectEndDate: this._selectEndDate,
-      startDate: this.getStartDate()
-    }, this._config.calendarOptions))
+      startDate
+    }, {
+      ...this._config.calendarOptions,
+      ...((startDate ?? endDate) && { calendarDate: this._selectEndDate ? endDate : null })
+    }))
     this._calendar._toggle = this._footerTemplate ? null : this._toggleElement
 
     EventHandler.on(this._calendar._element, 'selectEndChange.coreui.calendar', event => {

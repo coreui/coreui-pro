@@ -1806,6 +1806,12 @@ removed in favour of `$translucent-opacity` and
   <kbd>F4</kbd>, no longer when <kbd>Tab</kbd> passes it, and closing the popup
   turns that off. In end mode the popup opens on the page of the end date, with
   focus on it, and a date before the start begins a new range.
+- **Every opening starts the calendar over.** The calendar no longer stays in
+  the view and on the month the previous opening left it in: each opening
+  starts in the view `selectionType` picks from, on the month of the selected
+  date (the end date from the end field of the Date Range Picker), and on
+  `calendarDate` only while nothing is selected. A `calendarDate` passed next to
+  a value used to win over it.
 
 <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
 

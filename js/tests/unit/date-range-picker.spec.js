@@ -1,5 +1,5 @@
 import { userEvent } from 'vitest/browser'
-import { vi } from 'vitest'
+import { onTestFinished, vi } from 'vitest'
 import DateInput from '../../src/date-input.js'
 import DateRangeInput from '../../src/date-range-input.js'
 import DateRangePicker from '../../src/date-range-picker.js'
@@ -1069,6 +1069,127 @@ describe('DateRangePicker', () => {
       const sections = [...fixtureEl.querySelectorAll('.form-date-time-section')]
       expect(sections.length).toBeGreaterThan(0)
       expect(sections.every(section => section.getAttribute('aria-readonly') === 'true')).toBeTrue()
+    })
+  })
+
+  describe('reopening', () => {
+    const shownMonth = () => ['.btn-month', '.btn-year'].map(selector => fixtureEl.querySelector(`.date-picker-popup ${selector}`)?.textContent).join(' ')
+    const endSection = picker => picker._input.getEndElement().querySelector('.form-date-time-section')
+    const range = {
+      calendarDate: new Date(2026, 6, 1), calendars: 1, endDate: new Date(2026, 9, 20), locale: 'en-US', startDate: new Date(2026, 7, 10)
+    }
+
+    it('should open on the days of the start month after the years view and a month change', () => {
+      const picker = buildPicker(range)
+
+      picker.show()
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      fixtureEl.querySelector('.date-picker-popup .btn-year').click()
+      picker.hide()
+      picker.show()
+
+      expect(shownMonth()).toEqual('August 2026')
+      expect(fixtureEl.querySelector('.date-picker-popup .calendar-cell-inner').classList.contains('day')).toBeTrue()
+    })
+
+    it('should open on the end month from the end field, also with calendarDate', () => {
+      const picker = buildPicker(range)
+
+      picker.show()
+      picker.hide()
+      endSection(picker).click()
+      picker.show()
+
+      expect(shownMonth()).toEqual('October 2026')
+    })
+
+    it('should open on the start month and on the end month from the end field over a calendarDate in calendarOptions', () => {
+      const { calendarDate, ...rest } = range
+      const picker = buildPicker({ ...rest, calendarOptions: { calendarDate } })
+
+      picker.show()
+
+      expect(shownMonth()).toEqual('August 2026')
+
+      picker.hide()
+      endSection(picker).click()
+      picker.show()
+
+      expect(shownMonth()).toEqual('October 2026')
+    })
+
+    it('should open on the months view of a month range picker', () => {
+      const picker = buildPicker({ ...range, selectionType: 'month' })
+
+      picker.show()
+      fixtureEl.querySelector('.date-picker-popup .btn-year').click()
+      picker.hide()
+      picker.show()
+
+      expect(fixtureEl.querySelector('.date-picker-popup .calendar-cell-inner').classList.contains('month')).toBeTrue()
+    })
+
+    it('should not fire calendar change events when it starts the calendar over', () => {
+      const picker = buildPicker(range)
+      const el = fixtureEl.querySelector('#picker')
+      const events = []
+
+      picker.show()
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      fixtureEl.querySelector('.date-picker-popup .btn-year').click()
+      picker.hide()
+
+      for (const name of ['calendarDateChange', 'calendarViewChange']) {
+        el.addEventListener(`${name}.coreui.calendar`, () => events.push(name))
+      }
+
+      endSection(picker).click()
+      picker.show()
+
+      expect(events).toEqual([])
+    })
+
+    it('should announce no page when it starts the calendar over', () => {
+      const picker = buildPicker(range)
+      const messages = () => [...document.querySelectorAll('.date-picker-popup > [data-coreui-live-announcer] > [aria-live="polite"] > *')].map(message => message.textContent)
+
+      onTestFinished(() => {
+        vi.useRealTimers()
+
+        for (const announcer of document.querySelectorAll('[data-coreui-live-announcer]')) {
+          announcer.remove()
+        }
+      })
+
+      picker.show()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+      vi.advanceTimersByTime(110)
+      const next = fixtureEl.querySelector('.date-picker-popup .btn-next')
+      next.focus()
+      next.click()
+      vi.advanceTimersByTime(110)
+
+      expect(messages()).toEqual(['September 2026'])
+
+      picker.hide()
+      picker.show()
+      vi.advanceTimersByTime(110)
+
+      expect(messages()).toEqual([])
+    })
+
+    it('should open on calendarDate only while the range is empty', () => {
+      const picker = buildPicker({ calendarDate: new Date(2026, 6, 1), calendars: 1, locale: 'en-US' })
+
+      picker.show()
+
+      expect(shownMonth()).toEqual('July 2026')
+
+      picker.hide()
+      picker.setEndDate(new Date(2026, 9, 20))
+      picker.show()
+
+      expect(shownMonth()).toEqual('October 2026')
     })
   })
 
