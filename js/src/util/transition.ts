@@ -49,16 +49,10 @@ export const getCoveredTransitions = (element: Element, duration: number, transi
  *
  * @param element The element whose wait receives the event.
  * @param event The `transitionend` event.
- * @param covered The properties of the element's own transitions the wait started with and covers.
- * @returns True when a transition of the event's property and pseudo-element still runs on the element, or when the
- *   wait started with transitions and the event is not the end of one of them (a pseudo-element's never is).
+ * @returns True when a transition of the event's property and pseudo-element still runs on the element.
  */
-export const isStaleTransitionEnd = (element: Element, event: TransitionEvent, covered: ReadonlySet<string>): boolean => {
+export const isStaleTransitionEnd = (element: Element, event: TransitionEvent): boolean => {
   const { propertyName, pseudoElement } = event
-
-  if (covered.size > 0 && (pseudoElement || !covered.has(propertyName))) {
-    return true
-  }
 
   return element.getAnimations({ subtree: Boolean(pseudoElement) }).some(animation =>
     animation instanceof CSSTransition &&
@@ -72,15 +66,14 @@ export const isStaleTransitionEnd = (element: Element, event: TransitionEvent, c
 /**
  * Run a callback once the transition of an element has finished.
  *
- * The callback runs on the element's own `transitionend`, or when a timer as long as the
- * transition expires, so an element with no transition (`transition: none`, reduced motion) or one
- * whose transition never ends still gets it. A timer that fires more than a frame late means a busy
- * main thread, which delayed the start of the transition too; a covered transition still running at
- * that moment is then waited for until it finishes or is cancelled, at most as long again and one
- * more second. In a hidden document the timer always settles. Each wait ends on its own event or
- * timer, never on another wait's: a `transitionend` of a property whose transition still runs, or,
- * when the wait started with covered transitions, of one that is not among them, comes from an
- * earlier change and is ignored. `transitionProperty` narrows the wait to that property.
+ * When the element runs transitions that a timer as long as its transition covers, the callback
+ * runs once all of them have finished or been cancelled, and not before the longest of them would
+ * end. In a hidden document, where transitions do not finish, that moment alone settles the wait,
+ * and one second after it settles a wait whose transitions never finish. Without such transitions,
+ * the callback runs on the element's own `transitionend`, except one of a property whose transition
+ * still runs, which comes from an earlier change, or when the timer expires, so an element with no
+ * transition (`transition: none`, reduced motion) still gets it. `transitionProperty` narrows the
+ * wait to that property's transitions, whatever their length.
  *
  * @param callback The function to run.
  * @param transitionElement The element whose transition is waited for.
@@ -96,9 +89,9 @@ export const executeAfterTransition = (callback: () => void, transitionElement: 
 
   const durationPadding = 5
   const emulatedDuration = getTransitionDurationFromElement(transitionElement) + durationPadding
-  const start = Date.now()
   const transitions = getCoveredTransitions(transitionElement, emulatedDuration, transitionProperty)
-  const covered = new Set(transitions.map(transition => transition.transitionProperty))
+  let settled = false
+  let timeout: ReturnType<typeof setTimeout>
 
   const handler = (event: Event): void => {
     if (event.target !== transitionElement) {
@@ -109,14 +102,12 @@ export const executeAfterTransition = (callback: () => void, transitionElement: 
       return
     }
 
-    if (isStaleTransitionEnd(transitionElement, event as TransitionEvent, covered)) {
+    if (isStaleTransitionEnd(transitionElement, event as TransitionEvent)) {
       return
     }
 
     finish()
   }
-
-  let settled = false
 
   const cancel = (): void => {
     settled = true
@@ -133,19 +124,26 @@ export const executeAfterTransition = (callback: () => void, transitionElement: 
     callback()
   }
 
-  transitionElement.addEventListener(TRANSITION_END, handler)
-  let timeout = setTimeout(() => {
-    const late = Date.now() - start > emulatedDuration + 16
-    const running = document.hidden || !late ? [] : transitions.filter(transition => transition.playState === 'running')
+  if (transitions.length === 0) {
+    transitionElement.addEventListener(TRANSITION_END, handler)
+    timeout = setTimeout(finish, emulatedDuration)
+    return cancel
+  }
 
-    if (running.length === 0) {
+  const remaining = Math.max(...transitions.map(transition =>
+    Number(transition.effect?.getComputedTiming().endTime) - Number(transition.currentTime)
+  ))
+  const ended = Promise.allSettled(transitions.map(transition => transition.finished))
+
+  timeout = setTimeout(() => {
+    if (document.hidden) {
       finish()
       return
     }
 
-    timeout = setTimeout(finish, emulatedDuration + 1000)
-    Promise.race(running.map(transition => transition.finished)).then(finish, finish)
-  }, emulatedDuration)
+    ended.then(finish)
+    timeout = setTimeout(finish, 1000)
+  }, remaining + durationPadding)
 
   return cancel
 }
