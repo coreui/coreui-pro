@@ -20,7 +20,7 @@ import {
 import { isOpeningF4 } from './list-navigation.js'
 import { listenTouchMouseover } from './touch-mouseover.js'
 import {
-  execute, getElement, getTransitionDurationFromElement, isDisabled, isVisible, noop
+  execute, executeAfterTransition, getElement, isDisabled, isVisible, noop
 } from './index.js'
 
 /**
@@ -144,6 +144,7 @@ class Popup extends Config {
   protected declare _cleanupAutoUpdate: (() => void) | null
   protected declare _isShown: boolean
   protected declare _transition: number
+  protected declare _stopTransition: () => void
   protected declare _hiding: boolean
   protected declare _previouslyFocused: HTMLElement | null
   protected declare _layer: LayerEntry
@@ -163,6 +164,7 @@ class Popup extends Config {
     this._cleanupAutoUpdate = null
     this._isShown = false
     this._transition = 0
+    this._stopTransition = noop
     this._hiding = false
     this._previouslyFocused = null
     this._layer = {
@@ -307,6 +309,7 @@ class Popup extends Config {
     }
 
     this._transition++
+    this._stopTransition()
     this._hiding = false
     this._unmount()
 
@@ -364,33 +367,12 @@ class Popup extends Config {
   }
 
   _afterTransition(transition: number, callback: () => void): void {
-    const content = this._content!
-    let settled = false
-
-    const settle = () => {
-      if (settled) {
-        return
-      }
-
-      settled = true
-
-      if (transition === this._transition) {
-        callback()
-      }
-    }
-
-    const duration = getTransitionDurationFromElement(content)
-    const fades = typeof content.getAnimations === 'function' ?
-      content.getAnimations().filter(animation => animation instanceof CSSTransition && animation.transitionProperty === 'opacity') :
-      []
-
-    if (fades.length === 0) {
-      setTimeout(settle, duration + 5)
+    if (transition !== this._transition) {
       return
     }
 
-    Promise.allSettled(fades.map(fade => fade.finished)).then(settle)
-    setTimeout(settle, duration + 1000)
+    this._stopTransition()
+    this._stopTransition = executeAfterTransition(callback, this._content!, true, 'opacity')
   }
 
   _unmount(): void {
