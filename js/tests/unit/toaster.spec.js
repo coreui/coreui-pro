@@ -589,6 +589,23 @@ describe('Toaster', () => {
       expect(firstEl.inert).toBeFalse()
     })
 
+    it('should stop waiting for the fade of a limited toast that a toast with the same id replaces', async () => {
+      toaster = new Toaster(null, { container: fixtureEl, limit: 1 })
+
+      toaster.add({ description: 'first', id: 'x', instant: true })
+      toaster.add({ description: 'second', instant: true })
+      const firstEl = fixtureEl.querySelector('[data-coreui-toast-id="x"]')
+
+      toaster.close('x')
+      toaster.add({ description: 'again', id: 'x', instant: true })
+      await new Promise(resolve => {
+        setTimeout(resolve, 50)
+      })
+
+      expect(firstEl.isConnected).toBeFalse()
+      expect(firstEl.style.display).not.toEqual('none')
+    })
+
     it('should keep limited toasts hidden while every toast closes', async () => {
       toaster = new Toaster(null, { container: fixtureEl, limit: 1 })
 
