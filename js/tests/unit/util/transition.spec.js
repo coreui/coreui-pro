@@ -13,16 +13,19 @@ const busy = ms => {
 
 class FakeTransition {}
 
-const runningTransition = (transitionProperty, endTime) => {
+const runningTransition = (transitionProperty, endTime, currentTime = 0) => {
   const transition = Object.assign(Object.create(FakeTransition.prototype), {
+    currentTime,
     effect: { getComputedTiming: () => ({ endTime }) },
     playState: 'running',
     transitionProperty
   })
   let resolveFinished
+  let rejectFinished
 
-  transition.finished = new Promise(resolve => {
+  transition.finished = new Promise((resolve, reject) => {
     resolveFinished = resolve
+    rejectFinished = reject
   })
 
   const finish = () => {
@@ -30,7 +33,12 @@ const runningTransition = (transitionProperty, endTime) => {
     resolveFinished(transition)
   }
 
-  return { finish, transition }
+  const cancel = () => {
+    transition.playState = 'idle'
+    rejectFinished(new DOMException('cancelled', 'AbortError'))
+  }
+
+  return { cancel, finish, transition }
 }
 
 const flushPromises = async () => {
@@ -222,23 +230,23 @@ describe('Transition utilities', () => {
     })
 
     it('should ignore a transitionend of a property whose transition still runs', () => {
-      fixtureEl.innerHTML = '<div style="transition: opacity 5s linear"></div>'
+      fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 5s linear"></div>'
       const el = fixtureEl.querySelector('div')
       const callbackSpy = jasmine.createSpy('callback spy')
 
       reflow(el)
-      el.style.opacity = '0'
+      el.style.transform = 'translateX(10px)'
       reflow(el)
 
       const stop = Transition.executeAfterTransition(callbackSpy, el)
 
-      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'opacity' }))
+      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'transform' }))
 
       expect(callbackSpy).not.toHaveBeenCalled()
       stop()
     })
 
-    it('should ignore a transitionend of a property the wait did not start with', () => {
+    it('should not end on a transitionend while the transitions it started with run', () => {
       fixtureEl.innerHTML = '<div style="transition: opacity 5s linear, visibility 0s"></div>'
       const el = fixtureEl.querySelector('div')
       const callbackSpy = jasmine.createSpy('callback spy')
@@ -275,24 +283,25 @@ describe('Transition utilities', () => {
       stop()
     })
 
-    it('should still end on the transitionend of a transition it started with once that transition has finished', () => {
-      fixtureEl.innerHTML = '<div style="transition: opacity 5s linear"></div>'
+    it('should not settle before a transition it started with would have ended when it finishes early', async () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 200ms linear"></div>'
       const el = fixtureEl.querySelector('div')
-      const callbackSpy = jasmine.createSpy('callback spy')
 
       reflow(el)
       el.style.opacity = '0'
       reflow(el)
 
-      Transition.executeAfterTransition(callbackSpy, el)
+      const start = performance.now()
+      const elapsed = new Promise(resolve => {
+        Transition.executeAfterTransition(() => resolve(performance.now() - start), el)
+      })
 
       for (const animation of el.getAnimations()) {
         animation.finish()
       }
 
-      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'opacity' }))
-
-      expect(callbackSpy).toHaveBeenCalledTimes(1)
+      expect(await elapsed).toBeGreaterThan(190)
+      expect(await elapsed).toBeLessThan(500)
     })
 
     it('should end on a transitionend of any property that does not run when the wait started with no transition', () => {
@@ -307,8 +316,8 @@ describe('Transition utilities', () => {
       expect(callbackSpy).toHaveBeenCalledTimes(1)
     })
 
-    it('should settle on its timer when it fires on time, even while a covered transition runs', async () => {
-      fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 5s linear"></div>'
+    it('should wait for the transition of the given property until it finishes, past its own timer', async () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 300ms linear"></div>'
       const el = fixtureEl.querySelector('div')
 
       reflow(el)
@@ -319,29 +328,70 @@ describe('Transition utilities', () => {
         Transition.executeAfterTransition(() => resolve(performance.now() - start), el, true, 'transform')
       })
 
-      expect(elapsed).toBeLessThan(300)
+      expect(elapsed).toBeGreaterThan(280)
+      expect(elapsed).toBeLessThan(1000)
     })
 
-    it('should wait for a covered transition when its timer fires late, at most as long again and one more second', async () => {
-      fixtureEl.innerHTML = '<div style="transition: opacity 200ms, transform 5s linear"></div>'
+    it('should end at the transition of the given property when the first listed transition is longer', async () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 1s, transform 200ms linear"></div>'
       const el = fixtureEl.querySelector('div')
 
       reflow(el)
       el.style.transform = 'translateX(10px)'
 
       const start = performance.now()
-      const elapsed = new Promise(resolve => {
+      const elapsed = await new Promise(resolve => {
         Transition.executeAfterTransition(() => resolve(performance.now() - start), el, true, 'transform')
       })
 
-      busy(250)
-
-      expect(await elapsed).toBeGreaterThan(1350)
-      expect(await elapsed).toBeLessThan(1800)
+      expect(elapsed).toBeGreaterThan(190)
+      expect(elapsed).toBeLessThan(600)
     })
 
-    it('should settle as soon as the transition it waits for is cancelled', async () => {
-      fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 5s linear"></div>'
+    it('should settle one second after the end of a transition that never finishes', async () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 200ms linear"></div>'
+      const el = fixtureEl.querySelector('div')
+
+      reflow(el)
+      el.style.opacity = '0'
+      reflow(el)
+
+      const start = performance.now()
+      const elapsed = new Promise(resolve => {
+        Transition.executeAfterTransition(() => resolve(performance.now() - start), el)
+      })
+
+      for (const animation of el.getAnimations()) {
+        animation.pause()
+      }
+
+      expect(await elapsed).toBeGreaterThan(1150)
+      expect(await elapsed).toBeLessThan(1600)
+    })
+
+    it('should not settle before the transition it waits for would have ended when it is reversed', async () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 300ms linear"></div>'
+      const el = fixtureEl.querySelector('div')
+
+      reflow(el)
+      el.style.opacity = '0'
+      reflow(el)
+
+      const start = performance.now()
+      const elapsed = new Promise(resolve => {
+        Transition.executeAfterTransition(() => resolve(performance.now() - start), el)
+      })
+
+      busy(50)
+      el.style.opacity = '1'
+      reflow(el)
+
+      expect(await elapsed).toBeGreaterThan(290)
+      expect(await elapsed).toBeLessThan(700)
+    })
+
+    it('should settle when the transition it waits for is cancelled, once that transition would have ended', async () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 300ms linear"></div>'
       const el = fixtureEl.querySelector('div')
 
       reflow(el)
@@ -357,11 +407,12 @@ describe('Transition utilities', () => {
         el.style.display = 'none'
       }, 50)
 
-      expect(await elapsed).toBeLessThan(500)
+      expect(await elapsed).toBeGreaterThan(280)
+      expect(await elapsed).toBeLessThan(700)
     })
 
-    it('should settle on its timer when the transition was cancelled before it', async () => {
-      fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 5s linear"></div>'
+    it('should settle once the transition would have ended when it was cancelled right after the call', async () => {
+      fixtureEl.innerHTML = '<div style="transition: opacity 0s, transform 300ms linear"></div>'
       const el = fixtureEl.querySelector('div')
 
       reflow(el)
@@ -375,7 +426,8 @@ describe('Transition utilities', () => {
       el.style.display = 'none'
       busy(50)
 
-      expect(await elapsed).toBeLessThan(500)
+      expect(await elapsed).toBeGreaterThan(280)
+      expect(await elapsed).toBeLessThan(700)
     })
 
     it('should ignore a transition that starts after the call', async () => {
@@ -487,7 +539,7 @@ describe('Transition utilities', () => {
     })
   })
 
-  describe('executeAfterTransition with a late timer', () => {
+  describe('executeAfterTransition with covered transitions', () => {
     let el
 
     beforeEach(() => {
@@ -503,25 +555,85 @@ describe('Transition utilities', () => {
       vi.restoreAllMocks()
     })
 
-    const fireLate = () => {
-      vi.setSystemTime(Date.now() + 200)
-      vi.advanceTimersByTime(105)
-    }
-
-    it('should settle once the first of the covered transitions finishes', async () => {
+    it('should settle once all of the covered transitions have finished, not on its timer', async () => {
       const opacity = runningTransition('opacity', 100)
       const transform = runningTransition('transform', 80)
       el.getAnimations = () => [opacity.transition, transform.transition]
       const callbackSpy = jasmine.createSpy('callback spy')
 
       Transition.executeAfterTransition(callbackSpy, el)
-      fireLate()
+      vi.advanceTimersByTime(105)
+      transform.finish()
       await flushPromises()
 
       expect(callbackSpy).not.toHaveBeenCalled()
 
-      transform.finish()
+      opacity.finish()
       await flushPromises()
+
+      expect(callbackSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('should not settle before its longest covered transition would have ended when they finish or are cancelled early', async () => {
+      const opacity = runningTransition('opacity', 100)
+      const transform = runningTransition('transform', 80)
+      el.getAnimations = () => [opacity.transition, transform.transition]
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      Transition.executeAfterTransition(callbackSpy, el)
+      transform.cancel()
+      opacity.finish()
+      await flushPromises()
+      vi.advanceTimersByTime(104)
+      await flushPromises()
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(1)
+      await flushPromises()
+
+      expect(callbackSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('should not end on a transitionend while its covered transitions run', async () => {
+      const { transition } = runningTransition('opacity', 100)
+      el.getAnimations = () => [transition]
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      Transition.executeAfterTransition(callbackSpy, el)
+      el.dispatchEvent(new TransitionEvent('transitionend', { propertyName: 'opacity' }))
+      await flushPromises()
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+    })
+
+    it('should settle one second after the end of its longest transition when its transitions never finish', () => {
+      const opacity = runningTransition('opacity', 100, 40)
+      const transform = runningTransition('transform', 80)
+      el.getAnimations = () => [opacity.transition, transform.transition]
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      Transition.executeAfterTransition(callbackSpy, el)
+      vi.advanceTimersByTime(85 + 999)
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(1)
+
+      expect(callbackSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('should settle one second after the remaining time of a longer transition of the given property that never finishes', () => {
+      const { transition } = runningTransition('opacity', 400, 100)
+      el.getAnimations = () => [transition]
+      const callbackSpy = jasmine.createSpy('callback spy')
+
+      Transition.executeAfterTransition(callbackSpy, el, true, 'opacity')
+      vi.advanceTimersByTime(305 + 999)
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(1)
 
       expect(callbackSpy).toHaveBeenCalledTimes(1)
     })
@@ -540,14 +652,18 @@ describe('Transition utilities', () => {
       expect(callbackSpy).toHaveBeenCalledTimes(1)
     })
 
-    it('should settle on its timer when the document was hidden before it fired', () => {
-      const { transition } = runningTransition('opacity', 100)
+    it('should settle at the end of its longest transition in a hidden document', () => {
+      const { transition } = runningTransition('opacity', 400, 100)
       el.getAnimations = () => [transition]
       const callbackSpy = jasmine.createSpy('callback spy')
 
-      Transition.executeAfterTransition(callbackSpy, el)
+      Transition.executeAfterTransition(callbackSpy, el, true, 'opacity')
       vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
-      fireLate()
+      vi.advanceTimersByTime(304)
+
+      expect(callbackSpy).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(1)
 
       expect(callbackSpy).toHaveBeenCalledTimes(1)
     })
@@ -558,7 +674,7 @@ describe('Transition utilities', () => {
       const callbackSpy = jasmine.createSpy('callback spy')
 
       const cancel = Transition.executeAfterTransition(callbackSpy, el)
-      fireLate()
+      vi.advanceTimersByTime(105)
       cancel()
       finish()
       await flushPromises()
@@ -578,7 +694,7 @@ describe('Transition utilities', () => {
   })
 
   describe('isStaleTransitionEnd', () => {
-    it('should tell an end of an earlier change from the end of a transition the wait started with', () => {
+    it('should tell an end of a property whose transition still runs from one that has finished', () => {
       fixtureEl.innerHTML = '<div style="transition: opacity 5s linear, visibility 0s"></div>'
       const el = fixtureEl.querySelector('div')
 
@@ -586,18 +702,16 @@ describe('Transition utilities', () => {
       el.style.opacity = '0'
       reflow(el)
 
-      const covered = new Set(['opacity'])
       const end = propertyName => new TransitionEvent('transitionend', { propertyName })
 
-      expect(Transition.isStaleTransitionEnd(el, end('opacity'), covered)).toBeTrue()
-      expect(Transition.isStaleTransitionEnd(el, end('visibility'), covered)).toBeTrue()
-      expect(Transition.isStaleTransitionEnd(el, end('visibility'), new Set())).toBeFalse()
+      expect(Transition.isStaleTransitionEnd(el, end('opacity'))).toBeTrue()
+      expect(Transition.isStaleTransitionEnd(el, end('visibility'))).toBeFalse()
 
       for (const animation of el.getAnimations()) {
         animation.finish()
       }
 
-      expect(Transition.isStaleTransitionEnd(el, end('opacity'), covered)).toBeFalse()
+      expect(Transition.isStaleTransitionEnd(el, end('opacity'))).toBeFalse()
     })
 
     it('should match a running transition by its pseudo-element and by its own element, not a descendant', () => {
@@ -610,7 +724,6 @@ describe('Transition utilities', () => {
       const outer = fixtureEl.querySelector('.outer')
       const inner = fixtureEl.querySelector('.stale-inner')
       const end = init => new TransitionEvent('transitionend', init)
-      const none = new Set()
 
       reflow(outer)
       outer.style.backgroundColor = 'blue'
@@ -618,11 +731,10 @@ describe('Transition utilities', () => {
       inner.classList.add('on')
       reflow(outer)
 
-      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color' }), none)).toBeTrue()
-      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color', pseudoElement: '::before' }), none)).toBeFalse()
-      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'opacity' }), none)).toBeFalse()
-      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'opacity', pseudoElement: '::before' }), none)).toBeFalse()
-      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color', pseudoElement: '::before' }), new Set(['background-color']))).toBeTrue()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color' }))).toBeTrue()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'background-color', pseudoElement: '::before' }))).toBeFalse()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'opacity' }))).toBeFalse()
+      expect(Transition.isStaleTransitionEnd(outer, end({ propertyName: 'opacity', pseudoElement: '::before' }))).toBeFalse()
     })
   })
 
