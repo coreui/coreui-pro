@@ -63,7 +63,7 @@ describe('picker popup events', () => {
     expect(await opacity).toBe('1')
   })
 
-  it('should fire shown at once when the fade in is cut short', async () => {
+  it('should fire shown once a fade in that was cut short would have ended', async () => {
     const host = mount()
     const shown = once(host, 'shown', () => performance.now())
     const start = performance.now()
@@ -71,7 +71,43 @@ describe('picker popup events', () => {
     picker.show()
     container.style.display = 'none'
 
+    expect(await shown - start).toBeGreaterThan(140)
     expect(await shown - start).toBeLessThan(500)
+  })
+
+  it('should fire shown once the panel has faded in when a shorter transition comes first in the list', async () => {
+    const style = document.createElement('style')
+    style.textContent = '.popup { transition: box-shadow .05s, opacity .3s, display .3s allow-discrete !important; }'
+    document.head.append(style)
+
+    try {
+      const host = mount()
+      const opacity = once(host, 'shown', () => getComputedStyle(picker._menu).opacity)
+
+      picker.show()
+
+      expect(await opacity).toBe('1')
+    } finally {
+      style.remove()
+    }
+  })
+
+  it('should take the panel out once a fade out that was cut short would have ended', async () => {
+    const host = mount()
+    const shown = once(host, 'shown', () => null)
+    picker.show()
+    await shown
+
+    const menu = picker._menu
+    const hidden = once(host, 'hidden', () => ({ at: performance.now(), connected: menu.isConnected }))
+    const start = performance.now()
+    picker.hide()
+    container.style.display = 'none'
+    const { at, connected } = await hidden
+
+    expect(at - start).toBeGreaterThan(140)
+    expect(at - start).toBeLessThan(500)
+    expect(connected).toBeFalse()
   })
 
   it('should take the panel out once it has faded out while the main thread is busy', async () => {

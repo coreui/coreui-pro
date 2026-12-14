@@ -214,6 +214,18 @@ describe('Popup', () => {
       expect(onHidden).toHaveBeenCalledTimes(1)
     })
 
+    it('should stop waiting for the exit transition when disposed', () => {
+      const popup = buildPopup()
+      const content = fixtureEl.querySelector('#content')
+
+      popup.show()
+      popup.hide()
+      const removed = spyOn(content, 'removeEventListener').and.callThrough()
+      popup.dispose()
+
+      expect(removed).toHaveBeenCalledWith('transitionend', jasmine.any(Function))
+    })
+
     it('should skip onHidden when the popup reopens during the exit transition', async () => {
       const calls = []
       const popup = buildPopup({
