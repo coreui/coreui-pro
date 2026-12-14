@@ -682,6 +682,99 @@ describe('ChipFilter', () => {
       expect([...new FormData(form).entries()]).toEqual([['tags', 'First']])
     })
 
+    it.each([[true, ['First']], [false, []]])('should hold the selection it puts back in the form in the task of a native reset (start selected %s)', async (selected, data) => {
+      fixtureEl.innerHTML = `<form><div class="chip-filter"><span class="chip"${selected ? ' data-coreui-selected="true"' : ''}>First</span><span class="chip">Second</span></div></form>`
+      const form = fixtureEl.querySelector('form')
+      const el = fixtureEl.querySelector('.chip-filter')
+      // eslint-disable-next-line no-new
+      new ChipFilter(el, { name: 'tags', required: true })
+      const [first, second] = el.querySelectorAll('.chip')
+
+      if (selected) {
+        first.click()
+      }
+
+      second.click()
+      form.reset()
+
+      expect(new FormData(form).getAll('tags')).toEqual(data)
+      expect(form.checkValidity()).toBe(selected)
+
+      await tick()
+
+      expect(new FormData(form).getAll('tags')).toEqual(data)
+    })
+
+    it.each([['selected', false], ['deselected first', true]])('should not put back in the form a start chip removed while %s', async (_, deselect) => {
+      fixtureEl.innerHTML = '<form><div class="chip-filter"><span class="chip" data-coreui-selected="true">First</span><span class="chip">Second</span></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const el = fixtureEl.querySelector('.chip-filter')
+      const chipFilter = new ChipFilter(el, { name: 'tags', required: true })
+
+      if (deselect) {
+        el.querySelector('.chip').click()
+      }
+
+      chipFilter.remove('First')
+      form.reset()
+
+      expect(new FormData(form).getAll('tags')).toEqual([])
+      expect(form.checkValidity()).toBeFalse()
+
+      await tick()
+
+      expect(new FormData(form).getAll('tags')).toEqual([])
+    })
+
+    it('should keep its start selection through a native reset with a text selected icon', async () => {
+      fixtureEl.innerHTML = '<form><div class="chip-filter"><span class="chip" data-coreui-selected="true">First</span><span class="chip">Second</span></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const el = fixtureEl.querySelector('.chip-filter')
+      // eslint-disable-next-line no-new
+      new ChipFilter(el, { name: 'tags', required: true, selectedIcon: '✓' })
+      const start = new FormData(form).getAll('tags')
+
+      form.reset()
+
+      expect(new FormData(form).getAll('tags')).toEqual(start)
+      expect(form.checkValidity()).toBeTrue()
+
+      await tick()
+
+      expect(new FormData(form).getAll('tags')).toEqual(start)
+    })
+
+    it('should go back to the one start chip in single selection when another chip holds the same value', async () => {
+      fixtureEl.innerHTML = '<form><div class="chip-filter"><span class="chip" data-coreui-selected="true" data-coreui-chip-value="US">United States</span><span class="chip">US</span></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const el = fixtureEl.querySelector('.chip-filter')
+      // eslint-disable-next-line no-new
+      new ChipFilter(el, { name: 'tags', selectedIcon: '✓', selectionMode: 'single' })
+
+      el.querySelectorAll('.chip')[1].click()
+      form.reset()
+      await tick()
+
+      expect([...el.querySelectorAll('.chip')].map(chip => chip.classList.contains('active'))).toEqual([true, false])
+    })
+
+    it('should send input and change from the value field on a native reset that changes the selection', async () => {
+      fixtureEl.innerHTML = '<form><div class="chip-filter"><span class="chip" data-coreui-selected="true">First</span><span class="chip">Second</span></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const el = fixtureEl.querySelector('.chip-filter')
+      const events = []
+
+      // eslint-disable-next-line no-new
+      new ChipFilter(el, { name: 'tags' })
+      el.querySelectorAll('.chip')[1].click()
+      form.addEventListener('input', () => events.push('input'))
+      form.addEventListener('change', () => events.push('change'))
+      form.reset()
+      await tick()
+
+      expect(events).toEqual(['input', 'change'])
+    })
+
     it('should submit one entry per selected chip, a chip with a comma in it as one value', () => {
       fixtureEl.innerHTML = '<form><div class="chip-filter"><span class="chip" data-coreui-selected="true">Smith, John</span><span class="chip">Roe</span><span class="chip" data-coreui-selected="true">Doe</span></div></form>'
       // eslint-disable-next-line no-new

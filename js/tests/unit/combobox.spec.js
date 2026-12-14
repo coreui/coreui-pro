@@ -1032,6 +1032,101 @@ describe('Combobox', () => {
       expect(toggle.getAttribute('aria-invalid')).toBe('true')
     })
 
+    it.each([[false, 'us', ['us']], [true, ['us'], ['us']], [false, null, ['']], [true, null, []]])('should hold the value it puts back in the form in the task of a native reset (multiple %s, start %s)', async (multiple, value, data) => {
+      const toggle = setMarkupInForm()
+      const combobox = new Combobox(toggle, {
+        multiple, name: 'country', required: true, value
+      })
+      const form = fixtureEl.querySelector('form')
+
+      pick(combobox, 'ca')
+      form.reset()
+
+      expect(new FormData(form).getAll('country')).toEqual(data)
+      expect(form.checkValidity()).toBe(value !== null)
+
+      await tick()
+
+      expect(new FormData(form).getAll('country')).toEqual(data)
+    })
+
+    it('should hold in the task of a native reset what its restore picks when the start value is no longer listed', async () => {
+      const toggle = setMarkupInForm()
+      const combobox = new Combobox(toggle, { name: 'country', value: 'us' })
+      const form = fixtureEl.querySelector('form')
+
+      combobox.setOptions([{ value: 'ca', label: 'Canada' }])
+      combobox.setValue('ca')
+      form.reset()
+
+      const same = new FormData(form).getAll('country')
+
+      await tick()
+
+      expect(same).toEqual([''])
+      expect(new FormData(form).getAll('country')).toEqual([''])
+    })
+
+    it('should keep a start selection above the selection limit through a native reset that changes nothing', async () => {
+      const toggle = setMarkupInForm()
+      // eslint-disable-next-line no-new
+      new Combobox(toggle, {
+        multiple: true, name: 'country', selectionLimit: 1, value: ['us', 'ca']
+      })
+      const form = fixtureEl.querySelector('form')
+
+      form.reset()
+
+      expect(new FormData(form).getAll('country')).toEqual(['us', 'ca'])
+
+      await tick()
+
+      expect(new FormData(form).getAll('country')).toEqual(['us', 'ca'])
+    })
+
+    it('should report going back to no selection from an empty option on a native reset', async () => {
+      const toggle = setMarkupInForm()
+      const combobox = new Combobox(toggle, { name: 'country' })
+      const form = fixtureEl.querySelector('form')
+      const changes = []
+
+      combobox.setOptions([{ value: '', label: 'None' }, { value: 'us', label: 'United States' }])
+      pick(combobox, '')
+      toggle.addEventListener('change.coreui.combobox', event => changes.push(event.value))
+      form.reset()
+      await tick()
+
+      expect(combobox.getValue()).toBeNull()
+      expect(changes).toEqual([null])
+    })
+
+    it('should go back to no selection from an empty option on a native reset', async () => {
+      const toggle = setMarkupInForm()
+      const combobox = new Combobox(toggle, { multiple: true, name: 'country' })
+      const form = fixtureEl.querySelector('form')
+
+      combobox.setOptions([{ value: '', label: 'None' }, { value: 'us', label: 'United States' }])
+      pick(combobox, '')
+      form.reset()
+      await tick()
+
+      expect(combobox.getValue()).toEqual([])
+      expect(new FormData(form).getAll('country')).toEqual([])
+    })
+
+    it('should report choosing an empty option in a multiple value field', () => {
+      const toggle = setMarkupInForm()
+      const combobox = new Combobox(toggle, { multiple: true, name: 'country' })
+      const events = []
+
+      combobox.setOptions([{ value: '', label: 'None' }, { value: 'us', label: 'United States' }])
+      combobox._valueField.addEventListener('change', () => events.push('change'))
+      pick(combobox, '')
+
+      expect(events).toEqual(['change'])
+      expect(new FormData(fixtureEl.querySelector('form')).getAll('country')).toEqual([''])
+    })
+
     it('should keep its value field through a native reset that changes nothing', async () => {
       const toggle = setMarkupInForm()
       const combobox = new Combobox(toggle, {
