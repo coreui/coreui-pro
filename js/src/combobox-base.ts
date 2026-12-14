@@ -11,7 +11,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { createAnchoredPosition } from './util/floating-ui.js'
 import { CLEANER_ICON, PICKER_ICON } from './util/icons.js'
-import { findOptionByValue, isOptionGroup } from './util/option-tree.js'
+import { isOptionGroup } from './util/option-tree.js'
 import { focusIfUsable } from './util/focus.js'
 import {
   handleEscape, isComposingKey, isInDescendantParts, registerLayer, unregisterLayer, type LayerEntry, type LayerReason
@@ -72,7 +72,6 @@ class ComboboxBase extends BaseComponent {
   protected declare _store: SelectionStore
   protected declare _options: any[]
   protected declare _search: any
-  protected declare _floatingCleanup: (() => void) | null
   protected declare _anchoredPosition: ReturnType<typeof createAnchoredPosition> | null
   protected declare _layerEntry: LayerEntry | undefined
   protected declare _tabOutListener: (event: any) => void
@@ -564,15 +563,10 @@ class ComboboxBase extends BaseComponent {
 
   // Option model
 
-  _findOptionByValue(value: any, options: any[] = this._options): any {
-    return findOptionByValue(options, value)
-  }
-
   // Anchored positioning (shared wiring around util/floating-ui)
 
   _createFloating(): Promise<void> {
     this._anchoredPosition = createAnchoredPosition(this._togglerElement, this._menu)
-    this._floatingCleanup = this._anchoredPosition.destroy
     return this._anchoredPosition.ready
   }
 
@@ -581,11 +575,8 @@ class ComboboxBase extends BaseComponent {
   }
 
   _disposeFloating(): void {
-    if (this._floatingCleanup) {
-      this._floatingCleanup()
-      this._floatingCleanup = null
-      this._anchoredPosition = null
-    }
+    this._anchoredPosition?.destroy()
+    this._anchoredPosition = null
   }
 
   // Filtering — the list hides what does not match and follows with its empty

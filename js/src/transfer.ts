@@ -442,7 +442,7 @@ class Transfer extends BaseComponent {
   _applyItems(values: string[]): void {
     const items = this._entries ?? []
     const flat = this._flatOptions(items)
-    const byValue = new Map(flat.map(item => [this._itemValue(item), item]))
+    const byValue = new Map(flat.map(item => [getOptionValue(item), item]))
 
     this._itemRanks = new Map([...byValue.keys()].map((value, index) => [value, index]))
 
@@ -491,7 +491,7 @@ class Transfer extends BaseComponent {
       }
 
       if (!Array.isArray((entry as ListBoxGroup).options)) {
-        if (!taken.has(this._itemValue(entry as ListBoxOption))) {
+        if (!taken.has(getOptionValue(entry as ListBoxOption))) {
           available.push(entry)
         }
 
@@ -499,7 +499,7 @@ class Transfer extends BaseComponent {
       }
 
       const group = entry as ListBoxGroup
-      const rest = group.options.filter(item => !taken.has(this._itemValue(item)))
+      const rest = group.options.filter(item => !taken.has(getOptionValue(item)))
 
       if (rest.length > 0) {
         available.push({ ...group, options: rest })
@@ -521,10 +521,6 @@ class Transfer extends BaseComponent {
 
         return group.disabled ? group.options.map(item => ({ ...item, disabled: true })) : group.options
       })
-  }
-
-  _itemValue(item: ListBoxOption): string {
-    return getOptionValue(item)
   }
 
   _rankOptions(): void {

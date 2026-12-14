@@ -204,7 +204,6 @@ class Combobox extends ComboboxBase {
     this._listBoxElement = null
     this._menu = null
     this._optionsElement = null
-    this._floatingCleanup = null
     this._anchoredPosition = null
     this._search = ''
 
@@ -265,7 +264,8 @@ class Combobox extends ComboboxBase {
   }
 
   setValidationState(validationState: ValidationState | null): void {
-    this._setConfig({ validationState })
+    this._config = this._getConfig({ ...this._config, validationState })
+    this._validation.update()
   }
 
   override dispose(): void {
@@ -310,15 +310,6 @@ class Combobox extends ComboboxBase {
   }
 
   // Private
-  _setConfig(config: Partial<ComboboxConfig> | null): void {
-    if (!config || !('validationState' in config)) {
-      return
-    }
-
-    this._config = this._getConfig({ ...this._config, validationState: config.validationState })
-    this._validation.update()
-  }
-
   override _getConfig(config?: any): any {
     this._valueFromMarkup = !(config !== null && typeof config === 'object' && 'value' in config)
 
@@ -682,10 +673,7 @@ class Combobox extends ComboboxBase {
     const opens = this._isOpenKey(key) ? !event.ctrlKey && !event.metaKey : isOpeningF4(event) || (this._config.typeahead && !this._searchElement && key.length === 1 && isTypingKey(event))
 
     if (opens) {
-      event.preventDefault()
-      this._openingKey = key
-      this.show()
-      this._openingKey = null
+      this._showForKey(event, key)
     }
   }
 

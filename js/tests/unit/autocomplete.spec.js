@@ -1871,7 +1871,7 @@ describe('Autocomplete', () => {
         options: [{ label: 'Option 1', value: '1' }]
       })
 
-      autocomplete._floatingCleanup = null
+      autocomplete._anchoredPosition = null
       autocomplete._element.classList.add('show')
       autocomplete.hide()
       expect(autocomplete._isShown()).toBe(false)
@@ -3539,52 +3539,6 @@ describe('Autocomplete', () => {
     })
   })
 
-  describe('_findOptionByValue', () => {
-    it('should find option in flat list', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [
-          { label: 'Option 1', value: '1' },
-          { label: 'Option 2', value: '2' }
-        ]
-      })
-
-      const found = autocomplete._findOptionByValue('2')
-      expect(found).toEqual({ label: 'Option 2', value: '2' })
-    })
-
-    it('should find option in nested groups', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [
-          {
-            label: 'Group 1',
-            options: [
-              { label: 'Option A', value: 'a' },
-              { label: 'Option B', value: 'b' }
-            ]
-          }
-        ]
-      })
-
-      const found = autocomplete._findOptionByValue('b')
-      expect(found).toEqual({ label: 'Option B', value: 'b' })
-    })
-
-    it('should return null when option not found', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [{ label: 'Option 1', value: '1' }]
-      })
-
-      const found = autocomplete._findOptionByValue('nonexistent')
-      expect(found).toBeNull()
-    })
-  })
-
   describe('filtering', () => {
     it('should filter options based on search term', () => {
       fixtureEl.innerHTML = '<div class="autocomplete"></div>'
@@ -4265,11 +4219,14 @@ describe('Autocomplete', () => {
       })
 
       autocomplete.show()
-      expect(autocomplete._floatingCleanup).not.toBeNull()
+      expect(autocomplete._anchoredPosition).not.toBeNull()
+
+      const destroy = spyOn(autocomplete._anchoredPosition, 'destroy').and.callThrough()
 
       autocomplete.dispose()
 
-      expect(autocomplete._floatingCleanup).toBeNull()
+      expect(destroy).toHaveBeenCalledTimes(1)
+      expect(autocomplete._anchoredPosition).toBeNull()
     })
 
     it('should dispose without positioning if it was never created', () => {
@@ -4277,7 +4234,7 @@ describe('Autocomplete', () => {
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
       const autocomplete = new Autocomplete(autocompleteEl, { options: [] })
 
-      autocomplete._floatingCleanup = null
+      autocomplete._anchoredPosition = null
       autocomplete.dispose()
 
       expect(autocomplete._element).toBeNull()

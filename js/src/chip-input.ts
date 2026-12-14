@@ -181,7 +181,8 @@ class ChipInput extends ChipSet {
   }
 
   setValidationState(validationState: ValidationState | null): void {
-    this._setConfig({ validationState })
+    this._config = this._getConfig({ ...this._config, validationState })
+    this._validation.update()
   }
 
   override dispose(): void {
@@ -205,15 +206,6 @@ class ChipInput extends ChipSet {
   }
 
   // Private
-  _setConfig(config: Partial<ChipInputConfig> | null): void {
-    if (!config || !('validationState' in config)) {
-      return
-    }
-
-    this._config = this._getConfig({ ...this._config, validationState: config.validationState })
-    this._validation.update()
-  }
-
   override _containerRole(leaving: HTMLElement | null = null): string | null {
     return this._getFocusableChips().some(chip => chip !== leaving) ? 'grid' : null
   }

@@ -24,7 +24,9 @@ import { isComposingKey, settleClick } from './util/layers.js'
 import {
   getRemovalNeighbor, isOpeningF4, isShortcutPress, isTypingKey
 } from './util/list-navigation.js'
-import { flattenOptions, hasSameValues, isOptionGroup } from './util/option-tree.js'
+import {
+  findOptionByValue, flattenOptions, hasSameValues, isOptionGroup
+} from './util/option-tree.js'
 import {
   type CountLabel, createSelectionStore, fillSelection, getAriaPressed, getScopeSelectionState, getSelectionLimit,
   resolveCountLabel, type SelectionState
@@ -338,7 +340,6 @@ class MultiSelect extends ComboboxBase {
     this._options = this._getOptions()
     this._store.commit(this._markedValues())
     this._configureNativeSelect()
-    this._floatingCleanup = null
     this._anchoredPosition = null
     this._search = ''
     this._offListOptions = []
@@ -584,7 +585,7 @@ class MultiSelect extends ComboboxBase {
 
   selectFiltered(): void {
     const options = this._getDisplayedItems()
-      .map(item => this._findOptionByValue(String(item.dataset.coreuiValue)))
+      .map(item => findOptionByValue(this._options, String(item.dataset.coreuiValue)))
       .filter(Boolean)
 
     this._selectUpToLimit(options)
@@ -1524,7 +1525,7 @@ class MultiSelect extends ComboboxBase {
       selection.append(field)
     }
 
-    if (this._floatingCleanup) {
+    if (this._anchoredPosition) {
       this._updateFloatingPosition()
     }
   }

@@ -2229,7 +2229,7 @@ describe('MultiSelect', () => {
       })
 
       multiSelect.show()
-      expect(multiSelect._floatingCleanup).not.toBeNull()
+      expect(multiSelect._anchoredPosition).not.toBeNull()
     })
   })
 
@@ -2313,10 +2313,10 @@ describe('MultiSelect', () => {
       })
 
       multiSelect.show()
-      expect(multiSelect._floatingCleanup).not.toBeNull()
+      expect(multiSelect._anchoredPosition).not.toBeNull()
 
       multiSelect.hide()
-      expect(multiSelect._floatingCleanup).toBeNull()
+      expect(multiSelect._anchoredPosition).toBeNull()
     })
 
     it('should clear search input on hide', () => {
@@ -8500,11 +8500,11 @@ describe('MultiSelect', () => {
       })
 
       multiSelect.show()
-      expect(multiSelect._floatingCleanup).not.toBeNull()
+      expect(multiSelect._anchoredPosition).not.toBeNull()
 
       multiSelect.dispose()
 
-      expect(multiSelect._floatingCleanup).toBeNull()
+      expect(multiSelect._anchoredPosition).toBeNull()
     })
 
     it('should handle dispose when positioning never started', () => {
@@ -8513,7 +8513,7 @@ describe('MultiSelect', () => {
       const multiSelect = new MultiSelect(selectEl, { options: [] })
 
       // positioning never started since we never showed it
-      expect(multiSelect._floatingCleanup).toBeNull()
+      expect(multiSelect._anchoredPosition).toBeNull()
 
       // Should not throw
       multiSelect.dispose()
@@ -8808,59 +8808,6 @@ describe('MultiSelect', () => {
       multiSelect._valueElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
 
       expect(multiSelect._listBox.getActive()).toBeNull()
-    })
-  })
-
-  describe('_findOptionByValue', () => {
-    it('should find option by value', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, {
-        options: [
-          { value: '1', text: 'Opt 1' },
-          { value: '2', text: 'Opt 2' }
-        ]
-      })
-
-      const found = multiSelect._findOptionByValue('2')
-      expect(found).not.toBeNull()
-      expect(found.text).toBe('Opt 2')
-    })
-
-    it('should find option within groups', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, {
-        options: [
-          {
-            label: 'Group 1',
-            options: [
-              { value: '1', text: 'Opt 1' }
-            ]
-          },
-          {
-            label: 'Group 2',
-            options: [
-              { value: '2', text: 'Opt 2' }
-            ]
-          }
-        ]
-      })
-
-      const found = multiSelect._findOptionByValue('2')
-      expect(found).not.toBeNull()
-      expect(found.text).toBe('Opt 2')
-    })
-
-    it('should return null for non-existent value', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, {
-        options: [{ value: '1', text: 'Opt 1' }]
-      })
-
-      const found = multiSelect._findOptionByValue('999')
-      expect(found).toBeNull()
     })
   })
 
@@ -9177,9 +9124,9 @@ describe('MultiSelect', () => {
         options: [{ value: '1', text: 'Opt 1' }]
       })
 
-      expect(multiSelect._floatingCleanup).toBeNull()
+      expect(multiSelect._anchoredPosition).toBeNull()
       multiSelect.show()
-      expect(multiSelect._floatingCleanup).not.toBeNull()
+      expect(multiSelect._anchoredPosition).not.toBeNull()
     })
 
     it('should reposition when selection changes while shown', () => {

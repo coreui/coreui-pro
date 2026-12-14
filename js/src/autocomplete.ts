@@ -228,7 +228,6 @@ class Autocomplete extends ComboboxBase {
     this._disabled = this._config.disabled
     this._givenValue = this._config.value
     this._options = this._getOptionsFromConfig(this._config.options)
-    this._floatingCleanup = null
     this._anchoredPosition = null
     this._search = ''
     this._seenOptionValues = new Set()
@@ -776,7 +775,7 @@ class Autocomplete extends ComboboxBase {
   }
 
   override _onOptionSelected(value: string): void {
-    const foundOption = this._findOptionByValue(value)
+    const foundOption = findOptionByValue(this._options, value)
 
     if (foundOption && !this._disabled) {
       this._selectOption(foundOption)
@@ -822,7 +821,7 @@ class Autocomplete extends ComboboxBase {
   }
 
   _selectedOptions(): any[] {
-    return this._store.values().map(value => this._known.get(value) ?? this._findOptionByValue(value)).filter(Boolean)
+    return this._store.values().map(value => this._known.get(value) ?? findOptionByValue(this._options, value)).filter(Boolean)
   }
 
   _optionsLabelled(text: string): any[] {
