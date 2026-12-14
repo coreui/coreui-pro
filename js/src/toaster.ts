@@ -16,7 +16,8 @@ import { followTopModal, onLayersChange } from './util/layers.js'
 import type { TemplateContentEntry } from './util/template-factory.js'
 import { DefaultAllowlist, sanitizeByConfig, type SanitizerAllowList } from './util/sanitizer.js'
 import {
-  defineJQueryPlugin, execute, getElement, getTransitionDurationFromElement, getUID, isElement, jQueryDispatch
+  defineJQueryPlugin, execute, executeAfterTransition, getElement, getTransitionDurationFromElement, getUID, isElement,
+  jQueryDispatch, noop
 } from './util/index.js'
 
 /**
@@ -222,6 +223,7 @@ type PromiseOptions<Value> = {
 type Entry = {
   instance: Toast
   leaving: boolean
+  stopLimit: () => void
   toast: ToastObject
 }
 
@@ -351,7 +353,7 @@ class Toaster extends BaseComponent {
 
     const timeout = toast.timeout ?? this._config.timeout
     const instance = new Toast(toast.element, { autohide: timeout > 0, delay: timeout })
-    const entry: Entry = { instance, leaving: false, toast }
+    const entry: Entry = { instance, leaving: false, stopLimit: noop, toast }
     this._entries.set(toast.id, entry)
 
     EventHandler.one(toast.element, EVENT_HIDE_TOAST, () => {
@@ -481,6 +483,7 @@ class Toaster extends BaseComponent {
     this._entries.clear()
 
     for (const entry of entries) {
+      entry.stopLimit()
       EventHandler.off(entry.toast.element, EVENT_KEY)
       entry.instance.dispose()
       entry.toast.element.remove()
@@ -573,6 +576,7 @@ class Toaster extends BaseComponent {
     }
 
     this._entries.delete(entry.toast.id)
+    entry.stopLimit()
     EventHandler.off(entry.toast.element, EVENT_KEY)
     this._announcements.get(entry.toast.element)?.()
     this._announcements.delete(entry.toast.element)
@@ -610,18 +614,17 @@ class Toaster extends BaseComponent {
       }
 
       entry.toast.element.inert = limited
+      entry.stopLimit()
 
       if (limited) {
         entry.instance._clearTimeout()
         this._collapse(entry.toast.element)
         entry.toast.element.toggleAttribute(ATTRIBUTE_LIMITED, true)
-        setTimeout(() => {
-          if (entry.toast.limited) {
-            const layout = this._layout()
-            entry.toast.element.style.display = 'none'
-            this._settle(layout)
-          }
-        }, getTransitionDurationFromElement(entry.toast.element))
+        entry.stopLimit = executeAfterTransition(() => {
+          const layout = this._layout()
+          entry.toast.element.style.display = 'none'
+          this._settle(layout)
+        }, entry.toast.element)
       } else {
         const { element } = entry.toast
         element.style.translate = getComputedStyle(element).translate
