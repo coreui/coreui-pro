@@ -204,7 +204,6 @@ class Combobox extends ComboboxBase {
     this._listBoxElement = null
     this._menu = null
     this._optionsElement = null
-    this._floatingCleanup = null
     this._anchoredPosition = null
     this._search = ''
 
@@ -265,7 +264,8 @@ class Combobox extends ComboboxBase {
   }
 
   setValidationState(validationState: ValidationState | null): void {
-    this._setConfig({ validationState })
+    this._config = this._getConfig({ ...this._config, validationState })
+    this._validation.update()
   }
 
   override dispose(): void {
@@ -310,15 +310,6 @@ class Combobox extends ComboboxBase {
   }
 
   // Private
-  _setConfig(config: Partial<ComboboxConfig> | null): void {
-    if (!config || !('validationState' in config)) {
-      return
-    }
-
-    this._config = this._getConfig({ ...this._config, validationState: config.validationState })
-    this._validation.update()
-  }
-
   override _getConfig(config?: any): any {
     this._valueFromMarkup = !(config !== null && typeof config === 'object' && 'value' in config)
 
@@ -371,8 +362,8 @@ class Combobox extends ComboboxBase {
     this._addListBoxListeners()
     this._addPanelEscapeListener(this._menu)
 
-    this._updateValue()
     this._resetValues = this._listBox.getSelectedValues()
+    this._updateValue()
   }
 
   _createValueElement(): void {
@@ -526,15 +517,19 @@ class Combobox extends ComboboxBase {
     return option.dataset.coreuiValue ?? option.textContent?.trim() ?? ''
   }
 
+  _getSelectable(values: string[]): string[] {
+    const listed = new Set(SelectorEngine.find(SELECTOR_OPTION, this._optionsElement).map(option => this._valueOf(option as HTMLElement)))
+    const next = [...new Set(values)].filter(value => listed.has(value) || this._store.has(value))
+
+    return next.slice(0, getSelectionLimit(this._config.multiple, this._config.selectionLimit) ?? next.length)
+  }
+
   _applySelection(values: string[], notify = true): void {
     if (!this._listBox) {
       return
     }
 
-    const listed = new Set(SelectorEngine.find(SELECTOR_OPTION, this._optionsElement).map(option => this._valueOf(option as HTMLElement)))
-    const next = [...new Set(values)].filter(value => listed.has(value) || this._store.has(value))
-
-    this._commitSelection(next.slice(0, getSelectionLimit(this._config.multiple, this._config.selectionLimit) ?? next.length))
+    this._commitSelection(this._getSelectable(values))
 
     if (notify) {
       this._commitValue()
@@ -559,7 +554,11 @@ class Combobox extends ComboboxBase {
 
   _updateValue(): boolean {
     const values = this._listBox ? this._listBox.getSelectedValues() : []
-    const isChanged = writeValueField(this._valueField, values)
+    const isChanged = writeValueField(
+      this._valueField,
+      values,
+      this._holdsResetValues(values) ? values : this._getSelectable(this._resetValues)
+    )
 
     this._validation.update()
     this._updateValueText(values)
@@ -626,8 +625,12 @@ class Combobox extends ComboboxBase {
     EventHandler.trigger(this._element, EVENT_SELECTION_LIMIT, { limit, value })
   }
 
+  _holdsResetValues(values: string[]): boolean {
+    return JSON.stringify(values) === JSON.stringify(this._resetValues)
+  }
+
   _restoreValue(): void {
-    if (this._listBox && this._listBox.getSelectedValues().join('\0') !== this._resetValues.join('\0')) {
+    if (this._listBox && !this._holdsResetValues(this._listBox.getSelectedValues())) {
       this._applySelection(this._resetValues)
     }
   }
@@ -682,10 +685,7 @@ class Combobox extends ComboboxBase {
     const opens = this._isOpenKey(key) ? !event.ctrlKey && !event.metaKey : isOpeningF4(event) || (this._config.typeahead && !this._searchElement && key.length === 1 && isTypingKey(event))
 
     if (opens) {
-      event.preventDefault()
-      this._openingKey = key
-      this.show()
-      this._openingKey = null
+      this._showForKey(event, key)
     }
   }
 

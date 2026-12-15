@@ -140,6 +140,7 @@ class ChipInput extends ChipSet {
 
     this._applyInteractionState()
     this._createGrid()
+    this._initialChips = this._getChipElements()
 
     // In the controlled mode (`create: false`) the chips come from the host —
     // a listbox selection, say — so typed text never becomes a chip and the
@@ -148,7 +149,6 @@ class ChipInput extends ChipSet {
       this._createValueField()
     }
 
-    this._initialChips = this._getChipElements()
     this._addInputEventListeners()
     this._validation.refresh()
     this._watchFieldset(this._valueField ?? this._input)
@@ -181,7 +181,8 @@ class ChipInput extends ChipSet {
   }
 
   setValidationState(validationState: ValidationState | null): void {
-    this._setConfig({ validationState })
+    this._config = this._getConfig({ ...this._config, validationState })
+    this._validation.update()
   }
 
   override dispose(): void {
@@ -205,15 +206,6 @@ class ChipInput extends ChipSet {
   }
 
   // Private
-  _setConfig(config: Partial<ChipInputConfig> | null): void {
-    if (!config || !('validationState' in config)) {
-      return
-    }
-
-    this._config = this._getConfig({ ...this._config, validationState: config.validationState })
-    this._validation.update()
-  }
-
   override _containerRole(leaving: HTMLElement | null = null): string | null {
     return this._getFocusableChips().some(chip => chip !== leaving) ? 'grid' : null
   }
@@ -282,7 +274,9 @@ class ChipInput extends ChipSet {
   }
 
   override _triggerChange(): void {
-    const isChanged = this._valueField ? writeValueField(this._valueField, this.getValues()) : false
+    const isChanged = this._valueField ?
+      writeValueField(this._valueField, this.getValues(), this._getResetValues()) :
+      false
 
     this._validation.update()
     super._triggerChange()
@@ -290,6 +284,10 @@ class ChipInput extends ChipSet {
     if (isChanged) {
       dispatchValueChange(this._valueField!)
     }
+  }
+
+  _getResetValues(): string[] {
+    return this._initialChips.map(chip => this._getChipValue(chip)).filter(Boolean)
   }
 
   _restoreChips(): void {
@@ -310,11 +308,20 @@ class ChipInput extends ChipSet {
     }
 
     let anchor: Element | null = null
+    const owners = new Map<HTMLElement, ChipSet>()
 
     for (const chip of this._initialChips.toReversed()) {
       if (!this._element.contains(chip)) {
+        const owner = this._getChipOwner(chip)
+        const previousRow = chip.closest(SELECTOR_CHIP_ROW)
+
         this._grid.insertBefore(chip, anchor)
+        previousRow?.remove()
         this._setupChip(chip)
+
+        if (owner) {
+          owners.set(chip, owner)
+        }
       }
 
       anchor = this._chipRoot(chip)
@@ -322,16 +329,18 @@ class ChipInput extends ChipSet {
 
     this._syncRoles()
 
-    this._chips = this._initialChips.map(chip => this._getChipValue(chip))
+    this._chips = this._getResetValues()
     this._setInputSize()
+
+    for (const [chip, owner] of owners) {
+      owner._handleChipRemoval(chip, this._getChipValue(chip))
+    }
 
     if (hadFocus) {
       this._input.focus()
     }
 
-    const restored = this.getValues().join('\0')
-
-    if (restored !== values || [...this._valueField!.selectedOptions].map(option => option.value).join('\0') !== restored) {
+    if (this.getValues().join('\0') !== values) {
       this._triggerChange()
     }
   }
@@ -449,7 +458,7 @@ class ChipInput extends ChipSet {
       name: this._config.name,
       required: this._config.required && !this._config.readonly
     })
-    writeValueField(field, this.getValues())
+    writeValueField(field, this.getValues(), this._getResetValues())
 
     this._element.append(field)
     this._valueField = field

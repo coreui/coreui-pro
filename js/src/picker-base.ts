@@ -99,7 +99,8 @@ abstract class PickerBase extends BaseComponent {
   }
 
   setValidationState(validationState: ValidationState | null): void {
-    this._setConfig({ invalid: false, valid: false, validationState })
+    this._config = this._getConfig({ ...this._config, invalid: false, valid: false, validationState })
+    this._validation.update()
   }
 
   override dispose(): void {
@@ -127,15 +128,6 @@ abstract class PickerBase extends BaseComponent {
   }
 
   // Private
-  _setConfig(config: ComponentConfig | null): void {
-    if (!config || Object.keys(config).length === 0) {
-      return
-    }
-
-    this._config = this._getConfig({ ...this._config, ...config })
-    this._validation.update()
-  }
-
   override _configAfterMerge(config: ComponentConfig): ComponentConfig {
     for (const key of ['date', 'endDate', 'maxDate', 'minDate', 'startDate']) {
       if (key in config) {

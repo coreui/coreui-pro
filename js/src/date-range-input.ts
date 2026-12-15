@@ -317,7 +317,8 @@ class DateRangeInput extends BaseComponent {
   }
 
   setValidationState(validationState: ValidationState | null): void {
-    this._setConfig({ validationState })
+    this._config = this._getConfig({ ...this._config, validationState })
+    this._validation.update()
   }
 
   override dispose(): void {
@@ -358,15 +359,6 @@ class DateRangeInput extends BaseComponent {
   }
 
   // Private
-  _setConfig(config: Partial<DateRangeInputConfig> | null): void {
-    if (!config || !('validationState' in config)) {
-      return
-    }
-
-    this._config = this._getConfig({ ...this._config, validationState: config.validationState })
-    this._validation.update()
-  }
-
   _createDateRangeInput(): void {
     applyControlGroupClasses(this._element, CLASS_NAME_INPUT_GROUP, CLASS_NAME_DATE_RANGE)
     applyControlGroupSize(this._element, this._config.size)

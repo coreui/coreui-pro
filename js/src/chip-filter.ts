@@ -94,6 +94,7 @@ class ChipFilter extends ChipSet {
   protected declare _anchor: HTMLElement | null
   protected declare _batching: boolean
   protected declare _initialSelection: string[]
+  protected declare _leaving: HTMLElement | null
   protected declare _reported: string
   protected declare _unlistenLabel: () => void
   protected declare _validation: FieldValidation
@@ -104,6 +105,7 @@ class ChipFilter extends ChipSet {
 
     this._anchor = null
     this._batching = false
+    this._leaving = null
     this._moveTabStop(this._getSelectedTabStop())
     this._element.classList.add(CLASS_NAME_CHIP_FILTER, CLASS_NAME_CHIP_SET)
     this._initialSelection = this.getSelectedValues()
@@ -250,8 +252,9 @@ class ChipFilter extends ChipSet {
   }
 
   override _handleChipRemoval(chip: HTMLElement, value: string): void {
-    chip.classList.remove(CLASS_NAME_ACTIVE)
+    this._leaving = chip
     super._handleChipRemoval(chip, value)
+    this._leaving = null
   }
 
   override _triggerChange(): void {
@@ -297,15 +300,13 @@ class ChipFilter extends ChipSet {
   _reportSelection(): void {
     const value = this.getSelectedValues()
     const key = value.join('\0')
+    const isChanged = writeValueField(this._valueField, value, this._getResetValues())
 
     if (key === this._reported) {
       return
     }
 
     this._reported = key
-
-    const isChanged = writeValueField(this._valueField, value)
-
     this._validation.update()
     EventHandler.trigger(this._element, EVENT_CHANGE, { value })
 
@@ -315,7 +316,7 @@ class ChipFilter extends ChipSet {
   }
 
   _getSelectedChipElements(): HTMLElement[] {
-    return SelectorEngine.find(SELECTOR_CHIP_ACTIVE, this._element as ParentNode)
+    return SelectorEngine.find(SELECTOR_CHIP_ACTIVE, this._element as ParentNode).filter(chip => chip !== this._leaving)
   }
 
   _selectsRange(): boolean {
@@ -369,6 +370,15 @@ class ChipFilter extends ChipSet {
     this._reportSelection()
   }
 
+  _getResetValues(): string[] {
+    const start = new Set(this._initialSelection)
+
+    return this._getChipElements()
+      .filter(chip => chip !== this._leaving)
+      .map(chip => this._getChipValue(chip))
+      .filter(value => start.has(value))
+  }
+
   _restoreSelection(): void {
     const start = new Set(this._initialSelection)
 
@@ -383,8 +393,6 @@ class ChipFilter extends ChipSet {
         }
       }
     })
-
-    writeValueField(this._valueField, this.getSelectedValues())
   }
 
   _focusTarget(): HTMLElement | null {
@@ -411,7 +419,7 @@ class ChipFilter extends ChipSet {
       name: this._config.name,
       required: this._config.required
     })
-    writeValueField(field, this.getSelectedValues())
+    writeValueField(field, this.getSelectedValues(), this._getResetValues())
     this._element.append(field)
 
     return field
