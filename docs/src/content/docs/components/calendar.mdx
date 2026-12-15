@@ -103,6 +103,21 @@ Display multiple calendar panels side by side by setting the `data-coreui-calend
     ></div>
   </div>`} />
 
+## Animation
+
+When the shown page changes, the new month slides in from the side of the button that asked for it and the previous one slides out and fades. Every way to the next page does it: the navigation buttons, <kbd>Page Up</kbd> and <kbd>Page Down</kbd>, an arrow key past the last day, a date typed into a picker and `setCalendarDate()`. The days, the focus and the screen reader announcement are on the new page at once; only the picture moves, and a click during the slide sends the page on from where it is. In a right-to-left calendar the pages move the other way.
+
+The slide is skipped when the user asks the system for reduced motion, and when the shown page stays the same, for example when a picked date moves within the month or the view changes between days, months and years. Set `data-coreui-animation="false"` to turn it off, or set `--cui-calendar-transition-duration` on `.calendar`, the panel that declares it, to change its length.
+
+<Example pro code={`<div class="d-flex justify-content-center">
+    <div
+      class="border rounded"
+      data-coreui-animation="false"
+      data-coreui-locale="en-US"
+      data-coreui-calendar
+    ></div>
+  </div>`} />
+
 ## Range selection
 
 Enable range selection by adding `data-coreui-range="true"` to allow users to pick a start and end date. This example demonstrates how to configure the Bootstrap 6 Calendar component to handle date ranges.
@@ -373,6 +388,7 @@ Note that for security reasons the `sanitize`, `sanitizeFn`, and `allowList` opt
 | --- | --- | --- | --- |
 | `allowList` | object | [Default value](/getting-started/javascript/#sanitizer) | Object which contains allowed attributes and tags. |
 | `allowDisabledDatesInRange` | boolean | `false` | Lets a range run across disabled dates and wholly disabled periods; without it a second pick across one becomes a new anchor. |
+| `animation` | boolean | `true` | Slides the grid when the shown month, year or page of years changes. |
 | `ariaNavNextMonthLabel` | string | `'Next month'` | A string that provides an accessible label for the button that navigates to the next month in the calendar. This label is read by screen readers to describe the action associated with the button. |
 | `ariaNavNextYearLabel` | string | `'Next year'` | A string that provides an accessible label for the button that navigates to the next year in the calendar. This label is intended for screen readers to help users understand the button's functionality. |
 | `ariaNavNextYearsLabel` | string | `'Next 12 years'` | The accessible label of the button that turns the years view to the next page of years. |

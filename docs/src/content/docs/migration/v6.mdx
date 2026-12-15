@@ -1569,6 +1569,12 @@ removed in favour of `$translucent-opacity` and
 `--cui-card-translucent-cap-bg-opacity` token on `.card-translucent`.
 #### Calendar
 
+- **New.** **The grid slides when the shown page changes.** The next month
+  comes in from the side of the button that asked for it and the previous one
+  leaves and fades, in every panel at once. The new `animation` option
+  (`true` by default) turns it off; reduced motion in the system and
+  `.calendar { --cui-calendar-transition-duration: 0s }` skip it too. v5 changed the page at
+  once.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **A range changes only when its second date is picked.** v5 wrote
   the first pick as the new start at once, fired `startDateChange`, kept or

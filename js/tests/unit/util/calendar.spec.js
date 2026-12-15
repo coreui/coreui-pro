@@ -26,6 +26,7 @@ import {
   getKeptDay,
   getLocalDateFromString,
   getMonthsNames,
+  getPageIndex,
   getSelectableDates,
   getStartOfView,
   getStartOfWeek,
@@ -54,6 +55,8 @@ import {
   removeTimeFromDate,
   setRovingTabIndex,
   setTimeFromDate,
+  slideCalendarPage,
+  stopCalendarSlide,
   YEARS_PER_PAGE
 } from '../../../src/util/calendar.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
@@ -923,6 +926,111 @@ describe('Calendar Utilities', () => {
       expect(getStartOfView(date, 'quarters')).toEqual(new Date(2026, 6, 1))
       expect(getStartOfView(date, 'years')).toEqual(new Date(2026, 0, 1))
       expect(date).toEqual(new Date(2026, 7, 14, 15, 30))
+    })
+  })
+
+  describe('getPageIndex', () => {
+    it('should number the month in the days view and the year in the others', () => {
+      expect(getPageIndex(new Date(2026, 11, 20), 'days')).toBe((2026 * 12) + 11)
+      expect(getPageIndex(new Date(2026, 11, 1), 'days')).toBe(getPageIndex(new Date(2026, 11, 31), 'days'))
+      expect(getPageIndex(new Date(2027, 0, 1), 'days')).toBe(getPageIndex(new Date(2026, 11, 1), 'days') + 1)
+      expect(getPageIndex(new Date(2026, 3, 1), 'months')).toBe(2026)
+      expect(getPageIndex(new Date(2026, 9, 1), 'quarters')).toBe(2026)
+      expect(getPageIndex(new Date(2027, 0, 1), 'years')).toBe(2027)
+    })
+  })
+
+  describe('stopCalendarSlide', () => {
+    it('should remove every outgoing page and put every grid body at its place', () => {
+      const root = getFixture()
+      root.innerHTML = '<div class="calendar"><table role="grid"><tbody style="position: relative"><tr><td>New</td></tr></tbody></table><table class="calendar-ghost"></table></div><div class="calendar"><table class="calendar-ghost"></table></div>'
+      const body = root.querySelector('tbody')
+      body.animate({ left: ['300px', '0px'] }, 1000)
+
+      stopCalendarSlide(root)
+
+      expect(root.querySelectorAll('.calendar-ghost')).toHaveSize(0)
+      expect(root.querySelectorAll('[role="grid"]')).toHaveSize(1)
+      expect(body.getAnimations()).toHaveSize(0)
+      expect(getComputedStyle(body).left).toBe('0px')
+      clearFixture()
+    })
+  })
+
+  describe('slideCalendarPage', () => {
+    const draw = (attributes = '') => {
+      const fixture = getFixture()
+      fixture.innerHTML = `<style>table { border-collapse: collapse } .calendar-ghost { position: absolute; margin: 0 }</style><div class="calendar"${attributes} style="position: relative; padding-top: 20px"><table role="grid" style="margin: 8px; width: 300px"><thead><tr><th style="height: 30px">Mo</th></tr></thead><tbody style="position: relative; transition: left 300ms linear"><tr><td>New</td></tr></tbody></table></div>`
+      const leaving = document.createElement('tbody')
+      leaving.innerHTML = '<tr><td id="cell" tabindex="0" data-coreui-date="Tue Dec 01 2026" data-coreui-selectable aria-describedby="hint">Old</td></tr>'
+      return { panel: fixture.querySelector('.calendar'), grid: fixture.querySelector('table'), leaving }
+    }
+
+    afterEach(() => {
+      clearFixture()
+    })
+
+    it('should move the previous body into an inert, hidden copy without the attributes the queries look for', () => {
+      const { panel, grid, leaving } = draw()
+
+      slideCalendarPage(grid, leaving, '0px', 1)
+
+      const ghost = panel.querySelector('.calendar-ghost')
+
+      expect(ghost.inert).toBeTrue()
+      expect(ghost.getAttribute('aria-hidden')).toBe('true')
+      expect(ghost.firstElementChild).toBe(leaving)
+      expect(leaving.querySelectorAll('[id], [tabindex], [data-coreui-date], [data-coreui-selectable], [aria-describedby]')).toHaveSize(0)
+      expect(leaving.getBoundingClientRect().top).toBe(grid.tBodies[0].getBoundingClientRect().top)
+      expect(ghost.style.left).toBe(`${grid.offsetLeft}px`)
+    })
+
+    it('should bring the next page in from the right and send the previous one out to the left, fading, from where it was', () => {
+      const { grid, leaving } = draw()
+      const distance = grid.offsetLeft + grid.offsetWidth
+
+      slideCalendarPage(grid, leaving, '40px', 1)
+
+      expect(grid.tBodies[0].getAnimations()[0].effect.getKeyframes().map(frame => frame.left)).toEqual([`${distance}px`, '0px'])
+      expect(leaving.getAnimations()[0].effect.getKeyframes().map(frame => [frame.left, frame.opacity])).toEqual([['40px', '1'], [`${-distance}px`, '0']])
+      expect(leaving.getAnimations()[0].effect.getTiming().duration).toBe(300)
+    })
+
+    it('should mirror the direction for an earlier page and in a right-to-left panel', () => {
+      const earlier = draw()
+      slideCalendarPage(earlier.grid, earlier.leaving, '0px', -1)
+
+      expect(earlier.grid.tBodies[0].getAnimations()[0].effect.getKeyframes()[0].left).toMatch(/^-\d/)
+
+      clearFixture()
+      const rtl = draw(' dir="rtl"')
+      slideCalendarPage(rtl.grid, rtl.leaving, '0px', 1)
+
+      expect(rtl.grid.tBodies[0].getAnimations()[0].effect.getKeyframes()[0].left).toMatch(/^-\d/)
+    })
+
+    it('should remove the copy once it has left', async () => {
+      const { panel, grid, leaving } = draw()
+
+      slideCalendarPage(grid, leaving, '0px', 1)
+      const [animation] = leaving.getAnimations()
+      await new Promise(resolve => {
+        animation.addEventListener('finish', () => setTimeout(resolve))
+        animation.finish()
+      })
+
+      expect(panel.querySelector('.calendar-ghost')).toBeNull()
+    })
+
+    it('should leave everything as it is when the body has no transition', () => {
+      const { panel, grid, leaving } = draw()
+      grid.tBodies[0].style.transition = 'none'
+
+      slideCalendarPage(grid, leaving, '0px', 1)
+
+      expect(panel.querySelector('.calendar-ghost')).toBeNull()
+      expect(grid.tBodies[0].getAnimations()).toHaveSize(0)
+      expect(leaving.querySelector('[tabindex]')).not.toBeNull()
     })
   })
 
