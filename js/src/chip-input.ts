@@ -308,11 +308,20 @@ class ChipInput extends ChipSet {
     }
 
     let anchor: Element | null = null
+    const owners = new Map<HTMLElement, ChipSet>()
 
     for (const chip of this._initialChips.toReversed()) {
       if (!this._element.contains(chip)) {
+        const owner = this._getChipOwner(chip)
+        const previousRow = chip.closest(SELECTOR_CHIP_ROW)
+
         this._grid.insertBefore(chip, anchor)
+        previousRow?.remove()
         this._setupChip(chip)
+
+        if (owner) {
+          owners.set(chip, owner)
+        }
       }
 
       anchor = this._chipRoot(chip)
@@ -322,6 +331,10 @@ class ChipInput extends ChipSet {
 
     this._chips = this._getResetValues()
     this._setInputSize()
+
+    for (const [chip, owner] of owners) {
+      owner._handleChipRemoval(chip, this._getChipValue(chip))
+    }
 
     if (hadFocus) {
       this._input.focus()

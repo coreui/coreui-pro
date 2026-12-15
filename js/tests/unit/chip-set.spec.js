@@ -1362,6 +1362,48 @@ describe('ChipSet', () => {
       expect(setA.getValues()).not.toContain('Two')
     })
 
+    it('should drop a chip that moved to another set from its values, in one change', () => {
+      fixtureEl.innerHTML = '<div class="chip-set" id="a"><span class="chip">One</span><span class="chip">Two</span></div><div class="chip-set" id="b"></div>'
+      const elementA = fixtureEl.querySelector('#a')
+      const setA = new ChipSet(elementA)
+      const setB = new ChipSet('#b')
+      const changes = []
+
+      elementA.addEventListener('change.coreui.chip-set', event => changes.push(event.value))
+      setB.add(elementA.querySelector('.chip'))
+
+      expect(setA.getValues()).toEqual(['Two'])
+      expect(setB.getValues()).toEqual(['One'])
+      expect(changes).toEqual([['Two']])
+    })
+
+    it('should move a chip added again to its own set to the end, with one value and one change', () => {
+      const el = setMarkup(['First', 'Second'])
+      const chipSet = new ChipSet(el)
+      const changes = []
+
+      el.addEventListener('change.coreui.chip-set', event => changes.push(event.value))
+      chipSet.add(el.querySelector('.chip'))
+
+      expect(el.lastElementChild.textContent).toEqual('First')
+      expect(chipSet.getValues()).toEqual(['Second', 'First'])
+      expect(changes).toEqual([['Second', 'First']])
+    })
+
+    it('should tell the set a chip left only once the adopting set holds it', () => {
+      fixtureEl.innerHTML = '<div class="chip-set" id="a"><span class="chip">One</span></div><div class="chip-set" id="b"></div>'
+      const elementA = fixtureEl.querySelector('#a')
+      // eslint-disable-next-line no-new
+      new ChipSet(elementA, { removable: true })
+      const setB = new ChipSet('#b', { removable: true })
+      const seen = []
+
+      elementA.addEventListener('change.coreui.chip-set', () => seen.push(setB.getValues()))
+      setB.add(elementA.querySelector('.chip'))
+
+      expect(seen).toEqual([['One']])
+    })
+
     it('should leave the focus in another field when the remove button is pressed', () => {
       fixtureEl.innerHTML = '<input type="text"><div class="chip-set"><span class="chip">First</span><span class="chip">Second</span></div>'
       const el = fixtureEl.querySelector('.chip-set')

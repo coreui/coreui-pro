@@ -1,5 +1,6 @@
 import Chip from '../../src/chip.js'
 import ChipFilter from '../../src/chip-filter.js'
+import ChipSet from '../../src/chip-set.js'
 import { clearFixture, getFixture, jQueryMock } from '../helpers/fixture.js'
 
 describe('ChipFilter', () => {
@@ -703,6 +704,44 @@ describe('ChipFilter', () => {
       await tick()
 
       expect(new FormData(form).getAll('tags')).toEqual(data)
+    })
+
+    it('should leave a chip it gives to another chip filter selected there', () => {
+      fixtureEl.innerHTML = '<div class="chip-filter" id="a"><span class="chip" data-coreui-selected="true">First</span></div><div class="chip-filter" id="b"></div>'
+      const filterA = new ChipFilter('#a')
+      const filterB = new ChipFilter('#b')
+      const first = fixtureEl.querySelector('.chip')
+
+      filterB.add(first)
+
+      expect(first.classList.contains('active')).toBeTrue()
+      expect(filterB.getSelectedValues()).toEqual(['First'])
+      expect(filterA.getSelectedValues()).toEqual([])
+    })
+
+    it.each([['selected', false], ['deselected first', true]])('should not put back in the form a start chip moved to another set while %s', async (_, deselect) => {
+      fixtureEl.innerHTML = '<form><div class="chip-filter"><span class="chip" data-coreui-selected="true">First</span><span class="chip">Second</span></div></form><div class="chip-set" id="other"></div>'
+      const form = fixtureEl.querySelector('form')
+      const el = fixtureEl.querySelector('.chip-filter')
+      const chipFilter = new ChipFilter(el, { name: 'tags', required: true })
+      const first = el.querySelector('.chip')
+
+      if (deselect) {
+        first.click()
+      }
+
+      new ChipSet('#other').add(first)
+
+      expect(chipFilter.getValues()).toEqual(['Second'])
+
+      form.reset()
+
+      expect(new FormData(form).getAll('tags')).toEqual([])
+      expect(form.checkValidity()).toBeFalse()
+
+      await tick()
+
+      expect(new FormData(form).getAll('tags')).toEqual([])
     })
 
     it.each([['selected', false], ['deselected first', true]])('should not put back in the form a start chip removed while %s', async (_, deselect) => {

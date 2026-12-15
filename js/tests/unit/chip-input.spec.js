@@ -88,6 +88,37 @@ describe('ChipInput', () => {
       expect([...new FormData(form).entries()]).toEqual([['tags', 'One'], ['tags', 'Two']])
     })
 
+    it('should take a start chip back from the set it moved to on a reset', async () => {
+      const { element, form } = start(undefined, '', { name: 'tags' })
+      fixtureEl.insertAdjacentHTML('beforeend', '<div class="chip-set" id="other"></div>')
+      const other = new ChipSet('#other', { removable: true, unique: true })
+      const one = element.querySelector('.chip')
+      const changes = []
+
+      other.add(one)
+      fixtureEl.querySelector('#other').addEventListener('change.coreui.chip-set', event => changes.push(event.value))
+      form.reset()
+      await tick()
+
+      expect(one.closest('.chip-input')).toEqual(element)
+      expect(other.getValues()).toEqual([])
+      expect(changes).toEqual([[]])
+      expect(fixtureEl.querySelectorAll('#other .chip-row')).toHaveSize(0)
+      expect(other.add(one)).toEqual(one)
+    })
+
+    it('should keep its chips when another set adds one while it is read-only', () => {
+      const { element, chipInput } = start(undefined, '', { name: 'tags', readonly: true })
+      fixtureEl.insertAdjacentHTML('beforeend', '<div class="chip-set" id="other"></div>')
+      const other = new ChipSet('#other')
+      const one = element.querySelector('.chip')
+
+      expect(other.add(one)).toBeNull()
+      expect(one.closest('.chip-input')).toEqual(element)
+      expect(chipInput.getValues()).toEqual(['One', 'Two'])
+      expect(other.getValues()).toEqual([])
+    })
+
     it('should give the grid back to its chips on dispose', () => {
       const { element, chipInput } = start()
       const [one] = element.querySelectorAll('.chip')

@@ -252,7 +252,6 @@ class ChipFilter extends ChipSet {
   }
 
   override _handleChipRemoval(chip: HTMLElement, value: string): void {
-    chip.classList.remove(CLASS_NAME_ACTIVE)
     this._leaving = chip
     super._handleChipRemoval(chip, value)
     this._leaving = null
@@ -317,7 +316,7 @@ class ChipFilter extends ChipSet {
   }
 
   _getSelectedChipElements(): HTMLElement[] {
-    return SelectorEngine.find(SELECTOR_CHIP_ACTIVE, this._element as ParentNode)
+    return SelectorEngine.find(SELECTOR_CHIP_ACTIVE, this._element as ParentNode).filter(chip => chip !== this._leaving)
   }
 
   _selectsRange(): boolean {

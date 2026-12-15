@@ -47,6 +47,7 @@ const ARROW_UP_KEY = 'ArrowUp'
 const END_KEY = 'End'
 const HOME_KEY = 'Home'
 
+const EVENT_CHIP_OWNER = 'owner.coreui.chip-set'
 const EVENT_CHIP_REMOVE = 'remove.coreui.chip'
 const EVENT_CHIP_REMOVED = 'removed.coreui.chip'
 
@@ -172,6 +173,12 @@ class ChipSet extends BaseComponent {
       return null
     }
 
+    const owner = isElement ? this._getChipOwner(chip) : undefined
+
+    if (owner && owner !== this && !owner._canModify()) {
+      return null
+    }
+
     const addEvent = EventHandler.trigger(this._element, this.constructor.eventName(EVENT_ADD), {
       value,
       relatedTarget: this._input ?? null
@@ -191,6 +198,12 @@ class ChipSet extends BaseComponent {
     this._moveTabStop()
     this._noteChange()
     this._chips.push(value)
+
+    if (owner === this) {
+      this._chips.splice(this._chips.indexOf(value), 1)
+    } else {
+      owner?._handleChipRemoval(element, value)
+    }
 
     if (this._batch) {
       this._batch.added = true
@@ -369,6 +382,10 @@ class ChipSet extends BaseComponent {
     }
 
     return clone.textContent?.trim() || ''
+  }
+
+  _getChipOwner(chip: HTMLElement): ChipSet | undefined {
+    return EventHandler.trigger(chip, EVENT_CHIP_OWNER).owner
   }
 
   _chipRoot(chip: HTMLElement): Element {
@@ -554,6 +571,11 @@ class ChipSet extends BaseComponent {
 
     EventHandler.on(this._element, EVENT_CHIP_REMOVE, SELECTOR_CHIP, event => this._handleChipRemove(event))
     EventHandler.on(this._element, EVENT_CHIP_REMOVED, SELECTOR_CHIP, event => this._handleChipRemoved(event))
+    EventHandler.on(this._element, EVENT_CHIP_OWNER, SELECTOR_CHIP, event => {
+      if (this._ownedChips.has(event.delegateTarget)) {
+        event.owner = this
+      }
+    })
   }
 
   _handleKeydown(event: any): void {
