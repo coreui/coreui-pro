@@ -89,6 +89,40 @@ describe('Vertical stepper content', () => {
     expect(bottom).toBeLessThanOrEqual(window.innerHeight)
   })
 
+  it('should leave the new step in view when the pressed Next got no focus', async () => {
+    container = document.createElement('div')
+    container.innerHTML = [
+      '<div class="stepper">',
+      '<ol class="stepper-steps stepper-vertical">',
+      '<li class="stepper-item" aria-current="step"><span class="stepper-label">One</span><div class="stepper-step-content"><div style="height: 1400px; margin: 0">One</div><button type="button" data-coreui-stepper-action="next">Next</button></div></li>',
+      '<li class="stepper-item"><span class="stepper-label">Two</span><div class="stepper-step-content"><p>Two</p></div></li>',
+      '</ol>',
+      '</div>',
+      '<div style="height: 1200px"></div>'
+    ].join('')
+    document.body.append(container)
+    stepper = new Stepper(container.querySelector('.stepper'))
+
+    const next = container.querySelector('[data-coreui-stepper-action="next"]')
+    next.scrollIntoView({ block: 'center', behavior: 'instant' })
+    document.activeElement.blur()
+
+    const shown = new Promise(resolve => {
+      container.querySelector('.stepper').addEventListener('stepChanged.coreui.stepper', resolve, { once: true })
+    })
+    next.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0 }))
+    next.click()
+    await shown
+    await wait(600)
+
+    const label = container.querySelectorAll('.stepper-label')[1]
+    const { top, bottom } = label.getBoundingClientRect()
+
+    expect(document.activeElement).toBe(label)
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(bottom).toBeLessThanOrEqual(window.innerHeight)
+  })
+
   it('should leave a clicked step button in view once the content above it has collapsed', async () => {
     container = document.createElement('div')
     container.innerHTML = [

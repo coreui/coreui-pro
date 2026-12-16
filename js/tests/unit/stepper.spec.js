@@ -664,6 +664,89 @@ describe('Stepper', () => {
 
       expect(document.activeElement).toBe(element.querySelector('.stepper-actions [data-coreui-stepper-action="finish"]'))
     })
+
+    describe('after a press that gave the clicked button no focus', () => {
+      const pressAndClick = button => {
+        document.activeElement.blur()
+        button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0 }))
+        button.click()
+      }
+
+      it('should move focus to the start step button when the reset handler removes the message the finish handler focused', () => {
+        fixtureEl.innerHTML = steps({}).replace('</div></div></div>', '<button type="button" id="finish" data-coreui-stepper-action="finish">Finish</button></div></div></div>')
+        const element = fixtureEl.querySelector('.stepper')
+        const stepper = new Stepper(element, { linear: false })
+        const message = document.createElement('div')
+        message.innerHTML = '<p tabindex="-1">Done</p><button type="button" data-coreui-stepper-action="reset">Reset</button>'
+        element.addEventListener('finish.coreui.stepper', () => {
+          element.append(message)
+          message.querySelector('p').focus()
+        })
+        element.addEventListener('reset.coreui.stepper', () => {
+          message.remove()
+        })
+
+        stepper.showStep(3)
+        pressAndClick(fixtureEl.querySelector('#finish'))
+        message.querySelector('button').click()
+
+        expect(document.activeElement).toBe(element.querySelector('.stepper-button'))
+      })
+
+      it('should move focus to the label of the new step when the panel of the pressed Next hides', () => {
+        const { items } = setup({ buttons: false })
+
+        pressAndClick(fixtureEl.querySelector('#pane-next-1'))
+
+        expect(document.activeElement).toBe(items[1].querySelector('.stepper-label'))
+      })
+
+      it('should leave focus on the body for a pressed action in .stepper-actions that stays visible', () => {
+        const { element } = setup({ actions: true }, { linear: false })
+
+        pressAndClick(element.querySelector('.stepper-actions [data-coreui-stepper-action="next"]'))
+
+        expect(document.activeElement).toBe(document.body)
+      })
+
+      it('should move focus from a pressed Next that hides to Finish in .stepper-actions', () => {
+        const { element } = setup({ actions: true }, { linear: false })
+        const next = element.querySelector('.stepper-actions [data-coreui-stepper-action="next"]')
+
+        next.click()
+        pressAndClick(next)
+
+        expect(document.activeElement).toBe(element.querySelector('.stepper-actions [data-coreui-stepper-action="finish"]'))
+      })
+
+      it('should move focus to the new step button in a stepper the data API creates on the click', () => {
+        fixtureEl.innerHTML = steps({})
+        const element = fixtureEl.querySelector('.stepper')
+        element.setAttribute('data-coreui-stepper', '')
+
+        pressAndClick(fixtureEl.querySelector('#pane-next-1'))
+
+        expect(Stepper.getInstance(element)).not.toBeNull()
+        expect(document.activeElement).toBe(element.querySelectorAll('.stepper-item')[1].querySelector('.stepper-button'))
+      })
+
+      it('should move focus to the start step button after a press on a Reset the reset handler hides', () => {
+        fixtureEl.innerHTML = steps({}).replace('</ol>', '</ol><div id="message" hidden><button type="button" data-coreui-stepper-action="reset" id="reset">Reset</button></div>')
+        const element = fixtureEl.querySelector('.stepper')
+        const stepper = new Stepper(element, { linear: false })
+        const message = fixtureEl.querySelector('#message')
+        element.addEventListener('reset.coreui.stepper', () => {
+          message.hidden = true
+        })
+
+        stepper.showStep(3)
+        stepper.finish()
+        message.hidden = false
+        pressAndClick(fixtureEl.querySelector('#reset'))
+
+        expect(document.activeElement).toBe(element.querySelector('.stepper-button'))
+      })
+    })
   })
 
   describe('vertical content', () => {
