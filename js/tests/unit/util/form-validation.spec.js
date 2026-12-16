@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import {
-  alignValueField, armValueFieldBubble, clearValidationState, closeValueFieldBubble, configureValueField, createValueField, dispatchValueChange, focusFirstInvalidControl, followFormInput, followUserValidities, followUserValidity,
-  getFeedbackIds, getFeedbackText, getUserValidity, getValidationState, isFormValid,
+  alignValueField, armValueFieldBubble, clearValidationState, closeValueFieldBubble, configureValueField, createValueField, dispatchValueChange, focusFirstInvalidControl, followFormInput, followFormValidation, followUserValidities, followUserValidity,
+  getFeedbackIds, getFeedbackText, getFormValidationState, getUserValidity, getValidationState, isFormValid,
   ownValidationState, splitIds, updateValidationState, validateForm,
   writeValueField
 } from '../../../src/util/form-validation.js'
@@ -628,7 +628,7 @@ describe('Form validation utilities', () => {
       const hook = vi.fn(() => false)
       fixtureEl.querySelector('#send').focus()
 
-      expect(validateForm(form, new WeakMap(), hook)).toEqual({ handled: true, isValid: false })
+      expect(validateForm(form, new WeakMap(), hook)).toEqual({ focus: expect.any(Function), handled: true, isValid: false })
       expect(hook).toHaveBeenCalledWith(false)
       expect(name).toHaveClass('is-invalid')
       expect(describedBy(name)).toBe('nameError')
@@ -643,7 +643,7 @@ describe('Form validation utilities', () => {
       name.addEventListener('invalid', handleInvalid)
       fixtureEl.querySelector('#send').focus()
 
-      expect(validateForm(form, new WeakMap(), () => true)).toEqual({ handled: false, isValid: false })
+      expect(validateForm(form, new WeakMap(), () => true)).toEqual({ focus: expect.any(Function), handled: false, isValid: false })
       expect(handleInvalid).not.toHaveBeenCalled()
       expect(name).not.toHaveClass('is-invalid')
       expect(document.activeElement).toBe(fixtureEl.querySelector('#send'))
@@ -661,7 +661,7 @@ describe('Form validation utilities', () => {
         return !isValid
       })
 
-      expect(result).toEqual({ handled: true, isValid: false })
+      expect(result).toEqual({ focus: expect.any(Function), handled: true, isValid: false })
       expect(confirm).toHaveClass('is-invalid')
       expect(document.activeElement).toBe(summary)
     })
@@ -673,8 +673,47 @@ describe('Form validation utilities', () => {
       root.innerHTML = '<form><input id="name" required><button id="send">Send</button></form>'
       root.querySelector('#send').focus()
 
-      expect(validateForm(root.querySelector('form'), new WeakMap())).toEqual({ handled: true, isValid: false })
+      expect(validateForm(root.querySelector('form'), new WeakMap())).toEqual({ focus: expect.any(Function), handled: true, isValid: false })
       expect(root.activeElement).toBe(root.querySelector('#name'))
+    })
+
+    it('should leave focus to the returned function when asked to defer it', () => {
+      fixtureEl.innerHTML = '<form><input id="name" required><button id="send">Send</button></form>'
+      const form = fixtureEl.querySelector('form')
+      const send = fixtureEl.querySelector('#send')
+      send.focus()
+
+      const result = validateForm(form, new WeakMap(), undefined, true)
+
+      expect(document.activeElement).toBe(send)
+      result.focus()
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#name'))
+    })
+
+    it('should move focus from the returned function when the focused element was removed meanwhile', () => {
+      fixtureEl.innerHTML = '<form><input id="name" required><button id="send">Send</button></form>'
+      const form = fixtureEl.querySelector('form')
+      const send = fixtureEl.querySelector('#send')
+      send.focus()
+
+      const result = validateForm(form, new WeakMap(), undefined, true)
+      send.remove()
+      result.focus()
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#name'))
+    })
+
+    it('should not move focus from the returned function once focus moved after the validation', () => {
+      fixtureEl.innerHTML = '<form><input id="name" required><input id="other"><button id="send">Send</button></form>'
+      const form = fixtureEl.querySelector('form')
+      const other = fixtureEl.querySelector('#other')
+      fixtureEl.querySelector('#send').focus()
+
+      const result = validateForm(form, new WeakMap(), undefined, true)
+      other.focus()
+      result.focus()
+
+      expect(document.activeElement).toBe(other)
     })
   })
 
@@ -1199,6 +1238,99 @@ describe('Form validation utilities', () => {
 
       expect(select.getAttribute('aria-invalid')).toBe('true')
       expect(search.classList.contains('is-valid')).toBeTrue()
+    })
+
+    it('should keep a control two components took over until both hand it back', () => {
+      fixtureEl.innerHTML = '<form><input id="search" required></form>'
+      const form = fixtureEl.querySelector('form')
+      const search = fixtureEl.querySelector('#search')
+      const marks = new WeakMap()
+      const handBackOuter = ownValidationState(search)
+      const handBackInner = ownValidationState(search)
+
+      handBackInner()
+      handBackInner()
+      updateValidationState(form, marks)
+      expect(search.hasAttribute('aria-invalid')).toBeFalse()
+
+      handBackOuter()
+      updateValidationState(form, marks)
+      expect(search.getAttribute('aria-invalid')).toBe('true')
+    })
+  })
+
+  describe('getFormValidationState', () => {
+    it('should read nothing until an owner shows the validation of the form, and nothing after it clears it', () => {
+      fixtureEl.innerHTML = '<form><input id="name" required></form>'
+      const form = fixtureEl.querySelector('form')
+      const name = fixtureEl.querySelector('#name')
+      const marks = new WeakMap()
+
+      expect(getFormValidationState(name)).toBeUndefined()
+      updateValidationState(form, marks)
+      expect(getFormValidationState(name)).toBe('invalid')
+      clearValidationState(form, marks)
+      expect(getFormValidationState(name)).toBeUndefined()
+    })
+
+    it('should read valid only in a form that shows success, also for a control outside the form element', () => {
+      fixtureEl.innerHTML = '<form id="order" data-coreui-validate="valid"><input id="name" value="Ada" required></form><input id="note" form="order" value="x" required><form id="plain"><input id="other" value="x" required></form>'
+      updateValidationState(fixtureEl.querySelector('#order'), new WeakMap())
+      updateValidationState(fixtureEl.querySelector('#plain'), new WeakMap())
+
+      expect(getFormValidationState(fixtureEl.querySelector('#name'))).toBe('valid')
+      expect(getFormValidationState(fixtureEl.querySelector('#note'))).toBe('valid')
+      expect(getFormValidationState(fixtureEl.querySelector('#other'))).toBeUndefined()
+    })
+
+    it('should read nothing for a control left out of validation or outside any form', () => {
+      fixtureEl.innerHTML = '<form><input id="name" required disabled></form><input id="loose" required>'
+      updateValidationState(fixtureEl.querySelector('form'), new WeakMap())
+
+      expect(getFormValidationState(fixtureEl.querySelector('#name'))).toBeUndefined()
+      expect(getFormValidationState(fixtureEl.querySelector('#loose'))).toBeUndefined()
+    })
+  })
+
+  describe('followFormValidation', () => {
+    it('should call the reader when an owner shows or clears the state, or leaves a validation to the page, until stopped', () => {
+      fixtureEl.innerHTML = '<form><input id="name" required></form><input id="note" form="order">'
+      const form = fixtureEl.querySelector('form')
+      form.id = 'order'
+      const reader = vi.fn()
+      const noteReader = vi.fn()
+      const marks = new WeakMap()
+      const stop = followFormValidation(fixtureEl.querySelector('#name'), reader)
+      followFormValidation(fixtureEl.querySelector('#note'), noteReader)
+
+      updateValidationState(form, marks)
+      expect(reader).toHaveBeenCalledTimes(1)
+      expect(noteReader).toHaveBeenCalledTimes(1)
+
+      validateForm(form, marks, () => true)
+      expect(reader).toHaveBeenCalledTimes(2)
+
+      clearValidationState(form, marks)
+      expect(reader).toHaveBeenCalledTimes(3)
+
+      stop()
+      updateValidationState(form, marks)
+      expect(reader).toHaveBeenCalledTimes(3)
+      expect(noteReader).toHaveBeenCalledTimes(4)
+    })
+
+    it('should let the reader see the state of the validation it is called for', () => {
+      fixtureEl.innerHTML = '<form><input id="name" required></form>'
+      const form = fixtureEl.querySelector('form')
+      const name = fixtureEl.querySelector('#name')
+      const states = []
+      followFormValidation(name, () => states.push(getFormValidationState(name)))
+
+      validateForm(form, new WeakMap())
+      name.value = 'Ada'
+      updateValidationState(form, new WeakMap())
+
+      expect(states).toEqual(['invalid', undefined])
     })
   })
 
