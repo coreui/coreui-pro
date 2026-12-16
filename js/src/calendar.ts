@@ -45,6 +45,7 @@ import {
   getDateBySelectionType,
   getMonthDetails,
   getMonthsNames,
+  getPageIndex,
   getStartOfView,
   getStartOfWeek,
   getWeekLabel,
@@ -68,6 +69,8 @@ import {
   type PeriodTypes,
   type PeriodViewTypes,
   type SelectionTypes,
+  slideCalendarPage,
+  stopCalendarSlide,
   setRovingTabIndex,
   setTimeFromDate,
   type ViewTypes,
@@ -118,6 +121,7 @@ const SELECTOR_CALENDAR_ROW = '.calendar-row'
 const SELECTOR_CALENDAR_ROW_FOCUSABLE = `${SELECTOR_CALENDAR_ROW}[tabindex]`
 const SELECTOR_CALENDAR_ROW_SELECTABLE = `${SELECTOR_CALENDAR_ROW}[data-coreui-selectable]`
 const SELECTOR_DATA_CALENDAR = '[data-coreui-calendar]'
+const SELECTOR_GRID_BODY = '[role="grid"] > tbody'
 
 const CELL_RENDERERS: Record<ViewTypes, keyof CalendarConfig> = {
   days: 'renderDayCell',
@@ -149,6 +153,7 @@ type CalendarDayCellMeta = CalendarCellMeta & {
 type CalendarConfig = {
   allowDisabledDatesInRange: boolean
   allowList: SanitizerAllowList
+  animation: boolean
   ariaNavNextMonthLabel: string
   ariaNavNextYearLabel: string
   ariaNavNextYearsLabel: string
@@ -195,6 +200,7 @@ type CalendarConfig = {
 const Default: CalendarConfig = {
   allowDisabledDatesInRange: false,
   allowList: SVGAllowlist,
+  animation: true,
   ariaNavNextMonthLabel: 'Next month',
   ariaNavNextYearLabel: 'Next year',
   ariaNavNextYearsLabel: 'Next 12 years',
@@ -241,6 +247,7 @@ const Default: CalendarConfig = {
 const DefaultType: Record<string, string> = {
   allowDisabledDatesInRange: 'boolean',
   allowList: 'object',
+  animation: 'boolean',
   ariaNavNextMonthLabel: 'string',
   ariaNavNextYearLabel: 'string',
   ariaNavNextYearsLabel: 'string',
@@ -292,6 +299,7 @@ class Calendar extends BaseComponent {
   declare ['constructor']: typeof Calendar
   protected declare _anchorDate: Date | null
   protected declare _calendarDate: Date
+  protected declare _drawnPage: [ViewTypes, number] | null
   protected declare _startDate: Date | null
   protected declare _endDate: Date | null
   protected declare _minDate: Date | null
@@ -309,6 +317,7 @@ class Calendar extends BaseComponent {
     super(element)
 
     this._anchorDate = null
+    this._drawnPage = null
     this._formatter = createDateFormatter()
     this._announcements = []
     this._selectionAnnouncement = null
@@ -836,7 +845,7 @@ class Calendar extends BaseComponent {
     return calendarPanelEl
   }
 
-  _renderCalendarPanel(panel: HTMLElement, order: number): void {
+  _renderCalendarPanel(panel: HTMLElement, order: number, turn = 0): void {
     const calendarDate = getCalendarDate(this._calendarDate, order, this._view)
     const days = this._view === 'days'
     const years = this._view === 'years'
@@ -858,7 +867,7 @@ class Calendar extends BaseComponent {
       calendarTable.removeAttribute('aria-multiselectable')
     }
 
-    calendarTable.innerHTML = days ? this._daysHtml(calendarDate) : this._periodsHtml(calendarDate)
+    this._slidePage(calendarTable as HTMLTableElement, turn, days ? this._daysHtml(calendarDate) : this._periodsHtml(calendarDate))
 
     if (turned) {
       const month = days ? `<button type="button" class="calendar-nav-btn btn-month">${monthLabel}</button>` : ''
@@ -1108,6 +1117,7 @@ class Calendar extends BaseComponent {
     }
 
     this._updateRovingTabIndex()
+    this._turnPage()
   }
 
   _setCalendarClasses(): void {
@@ -1182,15 +1192,15 @@ class Calendar extends BaseComponent {
 
   _updateCalendar(callback?: () => void): void {
     const pages = this._pages()
-
     this._keepingFocus(() => {
       const panels = this._panels()
 
       if (panels.length === this._config.calendars) {
         this._setCalendarClasses()
+        const turn = this._turnPage()
 
         for (const [index, panel] of panels.entries()) {
-          this._renderCalendarPanel(panel, index)
+          this._renderCalendarPanel(panel, index, turn)
         }
 
         this._updateRovingTabIndex()
@@ -1205,6 +1215,30 @@ class Calendar extends BaseComponent {
     })
 
     this._announcePages(pages)
+  }
+
+  _turnPage(): number {
+    const [view, page] = this._drawnPage ?? []
+    this._drawnPage = [this._view, getPageIndex(this._calendarDate, this._view)]
+
+    if (view !== this._view) {
+      stopCalendarSlide(this._element)
+    }
+
+    return this._config.animation && view === this._view ? this._drawnPage[1] - page! : 0
+  }
+
+  _slidePage(grid: HTMLTableElement, turn: number, html: string): void {
+    const body = grid.tBodies[0]
+    const from = turn && body ? getComputedStyle(body).left : ''
+    const running = body?.getAnimations()[0]
+    grid.innerHTML = html
+
+    if (from) {
+      slideCalendarPage(grid, body, from, turn)
+    } else if (running) {
+      (running.effect as KeyframeEffect).target = grid.tBodies[0]
+    }
   }
 
   _keepingFocus(render: () => void): void {
@@ -1240,7 +1274,7 @@ class Calendar extends BaseComponent {
     const pages = this._pages()
 
     if (this._rowsAreTargets()) {
-      for (const row of SelectorEngine.find(SELECTOR_CALENDAR_ROW, this._element as ParentNode)) {
+      for (const row of SelectorEngine.find(`${SELECTOR_GRID_BODY} > ${SELECTOR_CALENDAR_ROW}`, this._element as ParentNode)) {
         const firstCell = SelectorEngine.findOne(SELECTOR_CALENDAR_CELL, row)
 
         if (firstCell) {

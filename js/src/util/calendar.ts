@@ -1,5 +1,6 @@
 import { convert12hTo24h } from './time.js'
-import { isForwardKey } from './index.js'
+import { getTransitionDurationFromElement } from './transition.js'
+import { isForwardKey, isRTL } from './index.js'
 
 export type DisabledDate = ((date: Date) => boolean) | Date | Date[]
 
@@ -1340,6 +1341,82 @@ export const getStartOfView = (date: Date, view: ViewTypes) : Date => {
   }
 
   return value
+}
+
+/**
+ * Numbers the page a calendar panel shows, so two drawings can be compared:
+ * the month in the days view and the year in the others, since a page of
+ * years is built around its year.
+ *
+ * @param date - The date the panel is drawn for
+ * @param view - The view of the calendar
+ * @returns The year times twelve plus the month in the days view, the year otherwise
+ */
+export const getPageIndex = (date: Date, view: ViewTypes) : number =>
+  view === 'days' ? (date.getFullYear() * 12) + date.getMonth() : date.getFullYear()
+
+/**
+ * Stops the slides that `slideCalendarPage` started in a calendar, for a
+ * change that should not wait for them, such as a new view: the outgoing
+ * pages are removed and the grid bodies stand at their place.
+ *
+ * @param root - The calendar or one of its panels
+ */
+export const stopCalendarSlide = (root: ParentNode) : void => {
+  for (const ghost of root.querySelectorAll('.calendar-ghost')) {
+    ghost.remove()
+  }
+
+  for (const body of root.querySelectorAll('[role="grid"] > tbody')) {
+    for (const animation of body.getAnimations()) {
+      animation.finish()
+    }
+  }
+}
+
+/**
+ * Slides the grid of a calendar panel to the page it has just been drawn with.
+ * The new body comes in from one side, and the previous one leaves to the other
+ * and fades inside an inert, hidden table that is removed once it has left.
+ * The previous body loses the attributes that the focus and cell queries look
+ * for. The duration and the easing are those of the transition on the new
+ * body, so nothing moves when the stylesheet sets none.
+ *
+ * @param grid - The grid, already showing the new page
+ * @param leaving - The previous body, out of the document or a copy of it
+ * @param from - The computed `left` of the previous body when it was taken
+ * @param turn - Above zero when the new page follows the previous one, below zero when it comes before it
+ */
+export const slideCalendarPage = (grid: HTMLTableElement, leaving: HTMLElement, from: string, turn: number) : void => {
+  const body = grid.tBodies[0]
+  const duration = getTransitionDurationFromElement(body)
+
+  if (!duration) {
+    return
+  }
+
+  const panel = grid.parentElement as HTMLElement
+  const ghost = document.createElement('table')
+
+  for (const element of [leaving, ...leaving.querySelectorAll('*')]) {
+    for (const name of ['aria-describedby', 'data-coreui-date', 'data-coreui-selectable', 'id', 'tabindex']) {
+      element.removeAttribute(name)
+    }
+  }
+
+  ghost.className = 'calendar-ghost'
+  ghost.ariaHidden = 'true'
+  ghost.inert = true
+  panel.append(ghost)
+  ghost.style.top = `${body.offsetTop}px`
+  ghost.style.left = `${grid.offsetLeft}px`
+  ghost.append(leaving)
+
+  const distance = ((turn > 0) === isRTL(panel) ? -1 : 1) * (grid.offsetLeft + grid.offsetWidth)
+  const timing = { duration, easing: getComputedStyle(body).transitionTimingFunction }
+
+  leaving.animate({ left: [from, `${-distance}px`], opacity: [1, 0] }, timing).onfinish = () => ghost.remove()
+  body.animate({ left: [`${distance}px`, '0px'] }, timing)
 }
 
 /**
