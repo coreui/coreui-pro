@@ -277,8 +277,9 @@ describe('forced colors indicators', () => {
   describe('calendar in forced colors', () => {
     let calendars = []
 
-    const calendar = options => {
+    const calendar = (options, theme = '') => {
       const element = document.createElement('div')
+      element.className = theme
       host.append(element)
       calendars.push(new Calendar(element, options))
       return element
@@ -359,44 +360,54 @@ describe('forced colors indicators', () => {
       expect(getComputedStyle(focused.querySelector('.calendar-cell-inner')).outlineColor).toBe(resolved('outline-color', 'CanvasText'))
     })
 
-    it('should give a selected adjacent day Highlight', () => {
-      const element = calendar({
+    for (const [label, theme] of [['', ''], [' in a themed calendar', 'theme-success']]) {
+      const ADJACENT = {
         calendarDate: new Date(2026, 10, 1),
         endDate: new Date(2026, 11, 2),
         range: true,
         selectAdjacentDays: true,
         showAdjacentDays: true,
         startDate: new Date(2026, 10, 25)
+      }
+
+      it(`should pair Highlight with HighlightText on a selected adjacent day${label}`, () => {
+        const day = inner(calendar(ADJACENT, theme), '.calendar-cell.next.selected')
+
+        expect(getComputedStyle(day).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+        expect(getComputedStyle(day).color).toBe(resolved('color', 'HighlightText'))
       })
 
-      expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
-      expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).getPropertyValue('--cui-calendar-cell-selected-adjacent-color').trim()).toBe('HighlightText')
-    })
+      it(`should keep a selected adjacent day Highlight under the pointer${label}`, async () => {
+        const element = calendar(ADJACENT, theme)
 
-    it('should keep a selected adjacent day Highlight under the pointer', async () => {
-      const element = calendar({
-        calendarDate: new Date(2026, 10, 1),
-        endDate: new Date(2026, 11, 2),
-        range: true,
-        selectAdjacentDays: true,
-        showAdjacentDays: true,
-        startDate: new Date(2026, 10, 25)
+        await userEvent.hover(element.querySelector('.calendar-cell.next.selected'))
+
+        expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+        expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).color).toBe(resolved('color', 'HighlightText'))
       })
 
-      await userEvent.hover(element.querySelector('.calendar-cell.next.selected'))
+      it(`should keep the range lines visible on a day under the pointer${label}`, async () => {
+        const element = calendar(RANGE, theme)
+        const day = element.querySelector('.calendar-cell.range:not(.selected)')
 
-      expect(getComputedStyle(inner(element, '.calendar-cell.next.selected')).backgroundColor).toBe(resolved('background-color', 'Highlight'))
-    })
+        await userEvent.hover(day)
 
-    it('should keep the range lines visible on a day under the pointer', async () => {
-      const element = calendar(RANGE)
-      const day = element.querySelector('.calendar-cell.range:not(.selected)')
+        expect(getComputedStyle(day.querySelector('.calendar-cell-inner')).backgroundColor).toMatch(/, 0\)$/)
+        expect(getComputedStyle(day.querySelector('.calendar-cell-inner'), '::after').borderTopStyle).toBe('solid')
+      })
 
-      await userEvent.hover(day)
+      it(`should keep the range lines visible on a week under the pointer${label}`, async () => {
+        const element = calendar({
+          calendarDate: new Date(2026, 10, 1), endDate: new Date(2026, 10, 25), range: true, selectionType: 'week', startDate: new Date(2026, 10, 4)
+        }, theme)
+        const row = element.querySelector('.calendar-row.range:not(.selected)')
 
-      expect(getComputedStyle(day.querySelector('.calendar-cell-inner')).backgroundColor).toMatch(/, 0\)$/)
-      expect(getComputedStyle(day.querySelector('.calendar-cell-inner'), '::after').borderTopStyle).toBe('solid')
-    })
+        await userEvent.hover(row)
+
+        expect(getComputedStyle(row.querySelector('.calendar-cell-inner')).backgroundColor).toMatch(/, 0\)$/)
+        expect(getComputedStyle(row.querySelector('.calendar-cell-inner'), '::after').borderTopStyle).toBe('solid')
+      })
+    }
 
     it('should leave only the dashed preview where it overlaps the committed range', async () => {
       const element = calendar({

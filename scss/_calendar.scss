@@ -76,12 +76,11 @@ $calendar-tokens: defaults(
 
     @include forced-colors() {
       --#{$prefix}calendar-cell-disabled-color: GrayText;
-      --#{$prefix}calendar-cell-selected-adjacent-color: HighlightText;
-      --#{$prefix}calendar-cell-selected-adjacent-bg: Highlight;
-      --#{$prefix}calendar-cell-selected-adjacent-hover-bg: Highlight;
-      --#{$prefix}primary-bg-muted: transparent;
       --#{$prefix}theme-bg: Highlight;
+      --#{$prefix}theme-bg-muted: transparent;
+      --#{$prefix}theme-bg-subtle: Highlight;
       --#{$prefix}theme-contrast: HighlightText;
+      --#{$prefix}theme-fg-emphasis: HighlightText;
       --#{$prefix}theme-hover: Highlight;
       --#{$prefix}theme-focus-ring: CanvasText;
     }
@@ -246,6 +245,7 @@ $calendar-tokens: defaults(
         background: var(--#{$prefix}theme-bg-subtle, var(--#{$prefix}calendar-cell-range-bg));
 
         @include forced-colors() {
+          background: none;
           border-block: var(--#{$prefix}border-width) solid;
         }
       }
@@ -330,6 +330,10 @@ $calendar-tokens: defaults(
     .calendars:not(.select-week) &.selected.clickable:is(.next, .previous):not(.disabled):hover .calendar-cell-inner {
       color: var(--#{$prefix}theme-fg-emphasis, var(--#{$prefix}calendar-cell-selected-adjacent-hover-color));
       background-color: var(--#{$prefix}theme-bg-muted, var(--#{$prefix}calendar-cell-selected-adjacent-hover-bg));
+
+      @include forced-colors() {
+        background-color: Highlight;
+      }
     }
 
     .calendars:not(.select-week) &.range:not(.range ~ *) .calendar-cell-inner::after {
