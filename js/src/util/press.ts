@@ -1,13 +1,33 @@
+import { rootActiveElement } from './focus.js'
+
 const SELECTOR_CONTROL = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'
 
 const listening = new WeakSet<Document>()
 let pressPath: EventTarget[] | null = null
 let lastPressed: Element | null = null
+let clicked: Element | null = null
 let releaseTarget: EventTarget | null = null
 let pressPoints: PointerEvent[] = []
 const clickPresses = new WeakMap<Event, EventTarget[]>()
 const clickReleases = new WeakMap<Event, EventTarget>()
 const clickPoints = new WeakMap<Event, PointerEvent[]>()
+
+/**
+ * Returns the first link, button, form field or element with `tabindex` on an event path.
+ *
+ * @param path - The composed path of the event, from the target up
+ * @returns The control, or `null` when the path holds none
+ */
+const controlIn = (path: EventTarget[]): Element | null =>
+  (path.find(target => target instanceof Element && target.matches(SELECTOR_CONTROL)) as Element | undefined) ?? null
+
+/**
+ * Tells whether the focus of a document is on its body or nowhere.
+ *
+ * @param doc - The document
+ * @returns `true` when no element other than the body holds the focus
+ */
+const focusIsLoose = (doc: Document): boolean => !doc.activeElement || doc.activeElement === doc.body
 
 /**
  * Forgets a press that no click has taken yet, so that only presses made from now on count.
@@ -33,14 +53,18 @@ export const trackPress = (doc: Document = document): void => {
     pressPath = event.button === 0 ? event.composedPath() : null
     releaseTarget = null
     pressPoints = [event]
-    lastPressed = (pressPath?.find(target => target instanceof Element && target.matches(SELECTOR_CONTROL)) as Element | undefined) ?? null
+    lastPressed = controlIn(pressPath ?? [])
   }, true)
   doc.addEventListener('pointerup', event => {
     releaseTarget = event.button === 0 ? event.composedPath()[0] : null
     pressPoints[1] = event
   }, true)
   doc.addEventListener('click', event => {
-    if (pressPath?.includes(event.composedPath()[0])) {
+    const path = event.composedPath()
+
+    clicked = focusIsLoose(doc) || path.includes(doc.activeElement!) ? controlIn(path) : null
+
+    if (pressPath?.includes(path[0])) {
       clickPresses.set(event, pressPath)
       clickPoints.set(event, pressPoints)
 
@@ -57,6 +81,9 @@ export const trackPress = (doc: Document = document): void => {
     if (event.key === 'Enter' || event.key === ' ') {
       forgetPress()
     }
+  }, true)
+  doc.addEventListener('focusin', () => {
+    clicked = null
   }, true)
   doc.addEventListener('contextmenu', forgetPress, true)
   doc.addEventListener('pointercancel', forgetPress, true)
@@ -121,3 +148,29 @@ export const isBackdropClick = (event: MouseEvent, dialog: Element): boolean => 
  * no control or nothing was pressed
  */
 export const lastPressedElement = (): Element | null => lastPressed
+
+/**
+ * Returns the element holding the focus of the document or shadow root a node sits in or, when the
+ * document's focus is on the body or nowhere, the control the last click went to, until the focus
+ * moves anywhere, as the host in the node's tree when the control sits in a shadow root. Browsers
+ * that focus a clicked control would have that control focused; it stands for the focus where the
+ * browser does not focus it (Safari, buttons).
+ *
+ * @param node - The node whose document or shadow root to ask
+ * @returns The focused element, the clicked control, or `null`
+ */
+export const activeOrClickedElement = (node: Node): Element | null => {
+  const active = rootActiveElement(node)
+
+  if (!focusIsLoose(node.ownerDocument!)) {
+    return active
+  }
+
+  let control = clicked
+
+  while (control && control.getRootNode() !== node.getRootNode()) {
+    control = (control.getRootNode() as ShadowRoot).host ?? null
+  }
+
+  return control ?? active
+}

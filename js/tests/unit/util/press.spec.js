@@ -1,5 +1,5 @@
 import {
-  forgetPress, isBackdropClick, isPressOn, lastPressedElement, pressPathOf, trackPress
+  activeOrClickedElement, forgetPress, isBackdropClick, isPressOn, lastPressedElement, pressPathOf, trackPress
 } from '../../../src/util/press.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
 
@@ -355,6 +355,127 @@ describe('Press utilities', () => {
       press(button, { button: 2 })
 
       expect(lastPressedElement()).toBeNull()
+    })
+  })
+
+  describe('activeOrClickedElement', () => {
+    const clickOn = element => {
+      press(element)
+      click(element)
+    }
+
+    it('should return the focused element, ignoring a click elsewhere', () => {
+      fixtureEl.innerHTML = '<div id="node"><input></div><button type="button">Open</button>'
+      const input = fixtureEl.querySelector('input')
+
+      input.focus()
+      clickOn(fixtureEl.querySelector('button'))
+
+      expect(activeOrClickedElement(fixtureEl.querySelector('#node'))).toBe(input)
+    })
+
+    it('should return the clicked control while the focus is on the body, inside the node or not', () => {
+      fixtureEl.innerHTML = '<div id="node"><button type="button" id="inside"><span>Next</span></button></div><button type="button" id="outside">Reset</button>'
+      const node = fixtureEl.querySelector('#node')
+      const inside = fixtureEl.querySelector('#inside')
+
+      document.activeElement.blur()
+      clickOn(inside.querySelector('span'))
+
+      expect(activeOrClickedElement(node)).toBe(inside)
+
+      click(fixtureEl.querySelector('#outside'))
+
+      expect(activeOrClickedElement(node)).toBe(fixtureEl.querySelector('#outside'))
+    })
+
+    it('should keep the clicked control after a key and forget it once the focus moves', () => {
+      fixtureEl.innerHTML = '<div id="node"><button type="button">Next</button><p tabindex="-1">Done</p></div>'
+      const node = fixtureEl.querySelector('#node')
+      const button = fixtureEl.querySelector('button')
+
+      document.activeElement.blur()
+      clickOn(button)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }))
+
+      expect(activeOrClickedElement(node)).toBe(button)
+
+      fixtureEl.querySelector('p').focus()
+      document.activeElement.blur()
+
+      expect(activeOrClickedElement(node)).toBe(document.body)
+    })
+
+    it('should ignore a click that comes while the focus is on another element, as Enter in a form field sends', () => {
+      fixtureEl.innerHTML = '<div id="node"><form><input><button type="submit">Next</button></form></div>'
+      const input = fixtureEl.querySelector('input')
+      fixtureEl.querySelector('form').addEventListener('submit', event => event.preventDefault())
+
+      input.focus()
+      click(fixtureEl.querySelector('button'))
+      input.blur()
+
+      expect(activeOrClickedElement(fixtureEl.querySelector('#node'))).toBe(document.body)
+    })
+
+    it('should ignore a press that gave no click and forget the control for a click on no control', () => {
+      fixtureEl.innerHTML = '<div id="node"><button type="button" id="next">Next</button><input><p>Text</p></div>'
+      const node = fixtureEl.querySelector('#node')
+      const next = fixtureEl.querySelector('#next')
+      const input = fixtureEl.querySelector('input')
+
+      document.activeElement.blur()
+      clickOn(next)
+      press(input)
+      input.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))
+
+      expect(activeOrClickedElement(node)).toBe(next)
+
+      clickOn(fixtureEl.querySelector('p'))
+
+      expect(activeOrClickedElement(node)).toBe(document.body)
+    })
+
+    it('should return the host in the tree of the node for a click inside a shadow root, two roots deep', () => {
+      fixtureEl.innerHTML = '<div id="node"></div><div id="outer"></div>'
+      const outer = fixtureEl.querySelector('#outer')
+      outer.attachShadow({ mode: 'open' }).innerHTML = '<div id="inner"></div>'
+      const inner = outer.shadowRoot.querySelector('#inner')
+      inner.attachShadow({ mode: 'open' }).innerHTML = '<button type="button">Next</button>'
+
+      document.activeElement.blur()
+      clickOn(inner.shadowRoot.querySelector('button'))
+
+      expect(activeOrClickedElement(fixtureEl.querySelector('#node'))).toBe(outer)
+    })
+
+    it('should return null for a node inside a shadow root while the focus is on the page outside it', () => {
+      fixtureEl.innerHTML = '<input><div id="host"></div>'
+      const root = fixtureEl.querySelector('#host').attachShadow({ mode: 'open' })
+      root.innerHTML = '<div id="node"><button type="button">Next</button></div>'
+
+      document.activeElement.blur()
+      clickOn(root.querySelector('button'))
+      fixtureEl.querySelector('input').focus()
+
+      expect(activeOrClickedElement(root.querySelector('#node'))).toBeNull()
+    })
+
+    it('should return the clicked control for a node inside the same shadow root, and null for one clicked outside it', () => {
+      fixtureEl.innerHTML = '<button type="button" id="outside">Open</button><div id="host"></div>'
+      const root = fixtureEl.querySelector('#host').attachShadow({ mode: 'open' })
+      root.innerHTML = '<div id="node"><button type="button">Next</button></div>'
+      const node = root.querySelector('#node')
+      const button = root.querySelector('button')
+
+      document.activeElement.blur()
+      clickOn(button)
+
+      expect(activeOrClickedElement(node)).toBe(button)
+
+      clickOn(fixtureEl.querySelector('#outside'))
+
+      expect(activeOrClickedElement(node)).toBeNull()
     })
   })
 })

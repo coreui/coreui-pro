@@ -14,6 +14,7 @@ import { focusFirstUsable, rootActiveElement } from './util/focus.js'
 import {
   defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, jQueryDispatch, reflow
 } from './util/index.js'
+import { activeOrClickedElement, trackPress } from './util/press.js'
 
 /**
  * Constants
@@ -238,7 +239,7 @@ class Stepper extends BaseComponent {
       return
     }
 
-    const focused = rootActiveElement(this._element)
+    const focused = activeOrClickedElement(this._element)
     const start = Math.max(this._initialIndex, 0)
     const changes = this._isFinished || start !== this._activeIndex
     const part = focused?.closest(`${SELECTOR_STEPPER_PANE}, ${SELECTOR_STEPPER_STEP_CONTENT}`)
@@ -371,7 +372,7 @@ class Stepper extends BaseComponent {
 
   _goTo(target: number): void {
     const previous = this._activeIndex
-    const focused = rootActiveElement(this._element)
+    const focused = activeOrClickedElement(this._element)
     const part = previous >= 0 ? this._getStepPart(previous) : null
     const taken = Boolean(part?.contains(focused)) || this._isStepTarget(focused)
     const content = this._getStepContent(this._steps[target])
@@ -419,7 +420,7 @@ class Stepper extends BaseComponent {
   }
 
   _restoreFocus(focused: Element | null, index: number, taken: boolean): void {
-    const active = rootActiveElement(this._element) ?? document.activeElement
+    const active = activeOrClickedElement(this._element) ?? document.activeElement
 
     if (!focused || focused === document.body || !(active === document.body || (active === focused && (taken || !isVisible(focused) || focused.matches(':disabled'))))) {
       return
@@ -762,6 +763,9 @@ class Stepper extends BaseComponent {
 /**
  * Data API implementation
  */
+
+trackPress()
+
 EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_STEPPER_BUTTON, function (event) {
   const stepper = Stepper._getStepperOf(this)
 
