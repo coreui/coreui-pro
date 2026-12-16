@@ -70,7 +70,9 @@ const SELECTOR_USER_INVALID = '[data-coreui-validate] :user-invalid'
 const SELECTOR_USER_VALID = '[data-coreui-validate~="valid"] :user-valid'
 const SELECTOR_VALIDATE = '[data-coreui-validate]'
 
-const ownedControls = new WeakSet<Element>()
+const ownedControls = new WeakMap<Element, number>()
+
+const validationReaders = new WeakMap<Element, Set<() => void>>()
 
 const armedValueFields = new WeakMap<ValueField, () => void>()
 
@@ -346,7 +348,7 @@ const setStateClasses = (control: Element, mark: ValidationMark, classes: string
  * @param marks - What the marking functions added, per control
  */
 const updateControlValidationState = (control: Element, form: HTMLFormElement, marks: ValidationMarks): void => {
-  if (!isValidatable(control) || ownedControls.has(control)) {
+  if (!isValidatable(control) || ownedControls.get(control)) {
     const mark = marks.get(control)
 
     if (mark) {
@@ -383,6 +385,19 @@ const trackValidatedForm = (form: HTMLFormElement, marks: ValidationMarks): void
 }
 
 /**
+ * Calls the readers `followFormValidation()` registered for the controls of a form.
+ *
+ * @param form - The form
+ */
+const notifyValidationReaders = (form: HTMLFormElement): void => {
+  for (const control of form.elements) {
+    for (const read of validationReaders.get(control) ?? []) {
+      read()
+    }
+  }
+}
+
+/**
  * Shows the validation state of every control of a form: `.is-invalid` and `aria-invalid` on the
  * invalid ones, with their invalid feedback added to `aria-describedby`, and `.is-valid` on the
  * valid ones when the form has `data-coreui-validate="valid"`. The controls a component took over
@@ -399,6 +414,8 @@ export const updateValidationState = (form: HTMLFormElement, marks: ValidationMa
   for (const control of form.elements) {
     updateControlValidationState(control, form, marks)
   }
+
+  notifyValidationReaders(form)
 }
 
 /**
@@ -421,6 +438,8 @@ export const clearValidationState = (form: HTMLFormElement, marks: ValidationMar
     unmarkControl(control, marks)
     marks.delete(control)
   }
+
+  notifyValidationReaders(form)
 }
 
 /**
@@ -582,31 +601,88 @@ export const isFormValid = (form: HTMLFormElement): boolean =>
  * @param marks - What the marking functions added, per control; keep one map per owner
  * @param onValidate - Called with the validity before anything is shown; returns `true` to take the
  * result over
- * @returns Whether the result was shown, and whether the form is valid
+ * @param deferFocus - Leaves moving focus to the returned `focus()`, for a component that has to
+ * draw the state before focus reaches it
+ * @returns Whether the result was shown, whether the form is valid, and `focus()`, which moves focus
+ * to the first invalid control unless focus moved since the validation; focus that fell to the body
+ * because its element was removed counts as not moved
  */
 export const validateForm = (
   form: HTMLFormElement,
   marks: ValidationMarks,
-  onValidate?: (isValid: boolean) => boolean
-): { handled: boolean, isValid: boolean } => {
+  onValidate?: (isValid: boolean) => boolean,
+  deferFocus = false
+): { focus: () => void, handled: boolean, isValid: boolean } => {
   const focusedElement = getFocusedElement(form)
   const isValid = isFormValid(form)
 
   if (onValidate?.(isValid)) {
-    return { handled: false, isValid }
+    notifyValidationReaders(form)
+    return { focus() {}, handled: false, isValid }
   }
 
   trackValidatedForm(form, marks)
 
   const isValidAfterHook = form.checkValidity()
+  const focus = () => {
+    const focused = getFocusedElement(form)
+    const lost = focusedElement !== null && !focusedElement.isConnected && (!focused || focused === form.ownerDocument.body)
+
+    if (!isValidAfterHook && (focused === focusedElement || lost)) {
+      focusFirstInvalidControl(form)
+    }
+  }
 
   updateValidationState(form, marks)
 
-  if (!isValidAfterHook && getFocusedElement(form) === focusedElement) {
-    focusFirstInvalidControl(form)
+  if (!deferFocus) {
+    focus()
   }
 
-  return { handled: true, isValid: isValidAfterHook }
+  return { focus, handled: true, isValid: isValidAfterHook }
+}
+
+/**
+ * Reads the state an owner that shows the validation of a form, see `updateValidationState()`, shows
+ * for one of its controls: `'invalid'` for an invalid value, `'valid'` for a valid one when the form
+ * has `data-coreui-validate="valid"`, none for a control left out of validation or a form no owner
+ * validates. The form is the one the control belongs to, also through the `form` attribute.
+ *
+ * @param control - The control
+ * @returns The state, or `undefined`
+ */
+export const getFormValidationState = (control: Element): ValidationState | undefined => {
+  const { form } = control as FormControl
+
+  if (!form || !validatedForms.get(form)?.size || !isValidatable(control)) {
+    return undefined
+  }
+
+  if (!control.validity.valid) {
+    return 'invalid'
+  }
+
+  return form.matches(SELECTOR_FORM_VALIDATE_VALID) ? 'valid' : undefined
+}
+
+/**
+ * Calls a function after an owner shows or clears the validation state of the form a control
+ * belongs to, or leaves a validation to the page, so a component that took the control over with
+ * `ownValidationState()` reads its state again, see `getFormValidationState()`.
+ *
+ * @param control - The control
+ * @param onValidation - Called after every such change
+ * @returns A function that stops calling it
+ */
+export const followFormValidation = (control: Element, onValidation: () => void): (() => void) => {
+  const readers = validationReaders.get(control) ?? new Set()
+
+  readers.add(onValidation)
+  validationReaders.set(control, readers)
+
+  return () => {
+    readers.delete(onValidation)
+  }
 }
 
 /**
@@ -788,7 +864,9 @@ export const followUserValidities = <T extends FormControl>(
 
 /**
  * Hands the validation state of form controls to the component that draws them: `updateValidationState()`
- * leaves their classes and ARIA to it, while validation and focus still go through them.
+ * leaves their classes and ARIA to it, while validation and focus still go through them. A control
+ * two components took over, such as a field component inside another component, stays taken over
+ * until both hand it back.
  *
  * @param controls - The controls the component shows the state of, such as the value it carries in
  * a hidden control and its own inputs
@@ -796,13 +874,17 @@ export const followUserValidities = <T extends FormControl>(
  */
 export const ownValidationState = (...controls: Element[]): (() => void) => {
   for (const control of controls) {
-    ownedControls.add(control)
+    ownedControls.set(control, (ownedControls.get(control) ?? 0) + 1)
   }
 
+  let owned = true
+
   return () => {
-    for (const control of controls) {
-      ownedControls.delete(control)
+    for (const control of owned ? controls : []) {
+      ownedControls.set(control, ownedControls.get(control)! - 1)
     }
+
+    owned = false
   }
 }
 
