@@ -2653,6 +2653,174 @@ describe('Autocomplete', () => {
       autocomplete.deselectAll()
       expect(autocomplete._selectedOptions()).toEqual([])
     })
+
+    it('should empty the label of the selection so leaving the field does not select it again', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Kraków', value: 'krk' }],
+        value: 'krk'
+      })
+      const input = autocomplete._inputElement
+      const events = []
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => events.push(['change', event.value]))
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => events.push(['input', event.value]))
+      const validate = spyOn(autocomplete._validation, 'update').and.callThrough()
+
+      expect(input.value).toBe('Kraków')
+
+      autocomplete.deselectAll()
+
+      expect(validate).toHaveBeenCalled()
+
+      input.focus()
+      input.blur()
+
+      expect(input.value).toBe('')
+      expect(autocomplete._selectedOptions()).toEqual([])
+      expect(events).toEqual([])
+    })
+
+    it('should keep the label of a disabled selection it does not deselect', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Kraków', value: 'krk', disabled: true }],
+        value: 'krk'
+      })
+
+      autocomplete.deselectAll()
+
+      expect(autocomplete._inputElement.value).toBe('Kraków')
+      expect(autocomplete._selectedOptions().map(option => option.value)).toEqual(['krk'])
+    })
+
+    it('should drop the search with the label so the list opens full', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        clearSearchOnSelect: false,
+        options: [{ label: 'Apple', value: 'apple' }, { label: 'Banana', value: 'banana' }]
+      })
+      const input = autocomplete._inputElement
+      const searches = []
+
+      input.focus()
+      input.value = 'Ap'
+      input.dispatchEvent(new Event('input'))
+      autocomplete._optionsElement.querySelector('.list-box-option:not([hidden])').dispatchEvent(new Event('click', { bubbles: true }))
+
+      expect(input.value).toBe('Apple')
+      expect(autocomplete._search).toBe('ap')
+
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => searches.push(event.value))
+      autocomplete.deselectAll()
+      autocomplete.show()
+
+      const visibleOptions = Array.from(autocomplete._optionsElement.querySelectorAll('.list-box-option'))
+        .filter(option => !option.hasAttribute('hidden'))
+
+      expect(input.value).toBe('')
+      expect(searches).toEqual([])
+      expect(visibleOptions.map(option => option.textContent)).toEqual(['Apple', 'Banana'])
+    })
+
+    it('should leave an external search to the page, so a form reset still asks for the start options', async () => {
+      fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        clearSearchOnSelect: false,
+        options: [{ label: 'React.js', value: 'react' }],
+        search: 'external',
+        value: 'react'
+      })
+      const input = autocomplete._inputElement
+      const searches = []
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => searches.push(event.value))
+
+      input.value = 'vu'
+      input.dispatchEvent(new Event('input'))
+      autocomplete.setOptions([{ label: 'Vue.js', value: 'vue' }])
+      autocomplete.setValue('vue')
+      autocomplete.deselectAll()
+
+      expect(searches).toEqual(['vu'])
+
+      form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(searches).toEqual(['vu', ''])
+    })
+  })
+
+  describe('setValue and the typed text', () => {
+    it('should drop the search of the typed text so later options can open', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Apple']
+      })
+      const input = autocomplete._inputElement
+
+      input.focus()
+      input.value = 'Ap'
+      input.dispatchEvent(new Event('input'))
+      autocomplete.setValue(null)
+      autocomplete.setOptions(['Banana'])
+      autocomplete.show()
+
+      const visibleOptions = Array.from(autocomplete._optionsElement.querySelectorAll('.list-box-option'))
+        .filter(option => !option.hasAttribute('hidden'))
+
+      expect(input.value).toBe('')
+      expect(visibleOptions.map(option => option.textContent)).toEqual(['Banana'])
+    })
+
+    it('should drop the hint so Tab in the emptied field picks nothing', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Apple', value: 'apple' }, { label: 'Banana', value: 'banana' }],
+        showHints: true
+      })
+      const input = autocomplete._inputElement
+      const changes = []
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => changes.push(event.value))
+
+      input.focus()
+      input.value = 'Ba'
+      input.dispatchEvent(new Event('input'))
+      autocomplete.setValue(null)
+
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      const tab = createEvent('keydown')
+      tab.key = 'Tab'
+      input.dispatchEvent(tab)
+
+      expect(input.value).toBe('')
+      expect(changes).toEqual([])
+    })
+
+    it('should not open the emptied field for options that arrive later', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Apple']
+      })
+      const input = autocomplete._inputElement
+
+      input.focus()
+      input.value = 'zzz'
+      input.dispatchEvent(new Event('input'))
+      autocomplete.setValue(null)
+      autocomplete.setOptions(['Banana'])
+
+      expect(autocomplete._isShown()).toBeFalse()
+    })
   })
 
   describe('_isExternalSearch', () => {
