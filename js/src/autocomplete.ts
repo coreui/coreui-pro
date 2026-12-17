@@ -397,18 +397,28 @@ class Autocomplete extends ComboboxBase {
     this._reportSeed = false
     this._clearSelection()
     this._setText('')
+    this._clearHint()
+    this._clearSearch()
     this._seedSelection()
     this._validation.update()
   }
 
   deselectAll(): void {
+    const namedSelection = this._namesSelection(this._shownText)
+
     for (const option of this._selectedOptions()) {
       if (!option.disabled) {
         this._deselectOption(option.value)
       }
     }
 
+    if (namedSelection && !this._namesSelection(this._shownText)) {
+      this._setText('')
+      this._clearSearch()
+    }
+
     this._updateCleaner()
+    this._validation.update()
   }
 
   // Helpers
@@ -826,6 +836,15 @@ class Autocomplete extends ComboboxBase {
 
   _optionsLabelled(text: string): any[] {
     return getSelectableOptions(this._options).filter(option => option.label.trim().toLowerCase() === text.trim().toLowerCase())
+  }
+
+  _clearSearch(): void {
+    this._awaitingOptions = false
+
+    if (!this._isExternalSearch()) {
+      this._search = ''
+      this._filterOptionsList()
+    }
   }
 
   _clearHint(): void {

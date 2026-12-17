@@ -195,7 +195,7 @@ The state comes from three places, in this order:
   <div data-coreui-autocomplete data-coreui-validation-state="invalid" data-coreui-id="autocompleteServerCountry" data-coreui-name="country" data-coreui-options="Germany, Poland, Spain" data-coreui-value="Spain"></div>
   <div class="invalid-feedback">We do not ship to Spain yet.</div>`} />
 
-A state you give stays until you change it: the user's changes of the value, a native form reset and your own code keep it. Every change the user makes fires `change.coreui.autocomplete`, `input.coreui.autocomplete` or both: typing, a pick, the cleaner, <kbd>Backspace</kbd> or <kbd>Delete</kbd> on the selected option, and with `allowOnlyDefinedOptions` an <kbd>Escape</kbd>, a click outside or leaving the field that empties it. `input.coreui.autocomplete` also fires when the text stays as it was: when a click outside or <kbd>Tab</kbd> closes the panel, and on <kbd>Enter</kbd> over text that names no option. A given state is a verdict on the text of the input, so remember that text and, in a listener for both events, give the state while the input holds that text and drop it while it holds another:
+A state you give stays until you change it: the user's changes of the value, a native form reset and your own code keep it. Every change the user makes fires `change.coreui.autocomplete`, `input.coreui.autocomplete` or both: typing, a pick, the cleaner, <kbd>Backspace</kbd> or <kbd>Delete</kbd> on the selected option, and with `allowOnlyDefinedOptions` an <kbd>Escape</kbd>, a click outside or leaving the field that empties it. `input.coreui.autocomplete` also fires when the text stays as it was: when a click outside or <kbd>Tab</kbd> closes the panel, and, with free text and `clearSearchOnSelect`, on <kbd>Enter</kbd> over text that names no option. A given state is a verdict on the text of the input, so remember that text and, in a listener for both events, give the state while the input holds that text and drop it while it holds another:
 
 ```js
 const element = document.getElementById('country')
@@ -373,7 +373,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | Method | Description |
 | --- | --- |
 | `clear` | Deselects the option, a disabled one included, and empties the typed text. The cleaner, typing over the selection, <kbd>Backspace</kbd> or <kbd>Delete</kbd> on it and a native form reset back to no value drop a disabled option the same way. |
-| `deselectAll` | Deselects all currently selected options. |
+| `deselectAll` | Deselects all currently selected options without firing an event. Text that showed the dropped selection empties, together with the search; a disabled option it cannot drop keeps its label. With `search: 'external'` the search and the options stay yours, so load the options for the emptied text yourself. |
 | `dispose` | Destroys the instance and removes the input, buttons and panel it created. An autocomplete disposed while open is closed first; the other classes it wrote on the host stay, and a new instance writes them again from its options. |
 | `getInstance` | Static method to get the Bootstrap autocomplete instance associated with a DOM element. |
 | `hide` | Hides the Bootstrap autocomplete dropdown options. |
@@ -383,7 +383,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `setLoading(loading)` | Sets `loading` on a live autocomplete. |
 | `setOptions(options)` | Replaces the options, as an array or a comma-separated string. The value stays, unless `resetSelectionOnOptionsChange` empties it or the new options mark another option `selected`, and a value `setValue()` gave that the earlier options lacked is picked without an event; a start value a form reset waits for is reported with `change` when the options bring it. A pick, typing or clearing ends the wait of either value. |
 | `setValidationState(state)` | Gives the field a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
-| `setValue(value)` | Sets the value without firing a change event, also after a form reset; a value the options lack waits for `setOptions()` until the user picks, types or the field is cleared. It replaces the whole selection, a disabled option included, as a native select takes a value from a script. |
+| `setValue(value)` | Sets the value without firing a change event, also after a form reset; a value the options lack waits for `setOptions()` until the user picks, types or the field is cleared. It replaces the whole selection, a disabled option included, as a native select takes a value from a script, and empties the hint and the search; with `search: 'external'` the search and the options stay yours. |
 | `show` | Shows the Bootstrap autocomplete dropdown options. |
 | `toggle` | Toggles the visibility of the dropdown options. |
 
