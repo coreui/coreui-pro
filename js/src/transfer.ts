@@ -41,7 +41,6 @@ const EVENT_INPUT = 'input'
 const EVENT_LIST_BOX_CHANGE = 'change.coreui.list-box'
 const EVENT_LIST_BOX_SEARCH = 'search.coreui.list-box'
 
-const CLASS_NAME_DISABLED = 'disabled'
 const CLASS_NAME_OPTIONS = 'list-box-options'
 
 const SELECTOR_DATA_TRANSFER = '[data-coreui-transfer]'
@@ -56,7 +55,12 @@ const SIDE_SOURCE = 'source'
 const SIDE_TARGET = 'target'
 const SUFFIX_ALL = '-all'
 
-const MOVE_KINDS = new Set([SIDE_SOURCE, SIDE_TARGET, `${SIDE_SOURCE}${SUFFIX_ALL}`, `${SIDE_TARGET}${SUFFIX_ALL}`])
+const MOVE_OPTIONS: Record<string, [string, string]> = {
+  [SIDE_SOURCE]: ['ariaMoveToSourceLabel', 'moveToSourceIcon'],
+  [`${SIDE_SOURCE}${SUFFIX_ALL}`]: ['ariaMoveAllToSourceLabel', 'moveAllToSourceIcon'],
+  [SIDE_TARGET]: ['ariaMoveToTargetLabel', 'moveToTargetIcon'],
+  [`${SIDE_TARGET}${SUFFIX_ALL}`]: ['ariaMoveAllToTargetLabel', 'moveAllToTargetIcon']
+}
 
 type TransferSide = {
   element: HTMLElement
@@ -166,7 +170,6 @@ const DefaultType: Record<string, string> = {
 
 class Transfer extends BaseComponent {
   protected declare _createdNodes: HTMLElement[]
-  protected declare _itemRanks: Map<string, number>
   protected declare _entries: ListBoxEntry[] | null
   protected declare _onListBoxChange: () => void
   protected declare _onListBoxSearch: (event: Event) => void
@@ -179,7 +182,6 @@ class Transfer extends BaseComponent {
     super(element, config)
 
     this._createdNodes = []
-    this._itemRanks = new Map()
     this._entries = this._config.options
     this._sides = {
       [SIDE_SOURCE]: this._createSide(SIDE_SOURCE),
@@ -197,6 +199,7 @@ class Transfer extends BaseComponent {
 
     this._addEventListeners()
     this.update()
+    this._rendered = true
   }
 
   // Getters
@@ -326,7 +329,7 @@ class Transfer extends BaseComponent {
         indicator: this._config.indicator,
         loading: this._config.loading,
         loadingLabel: this._config.loadingLabel,
-        resetSelectionOnOptionsChange: true,
+        resetSelectionOnOptionsChange: false,
         sanitize: this._config.sanitize,
         sanitizeFn: this._config.sanitizeFn,
         search: this._config.search,
@@ -381,13 +384,14 @@ class Transfer extends BaseComponent {
     for (const button of this._moveButtons()) {
       const kind = this._moveKind(button)
       const side = this._moveSide(kind)
+      const [label, icon] = MOVE_OPTIONS[kind]
 
       if (!button.hasAttribute('aria-label')) {
-        button.setAttribute('aria-label', this._moveLabel(kind))
+        button.setAttribute('aria-label', this._config[label])
       }
 
       if (button.innerHTML.trim() === '') {
-        button.innerHTML = sanitizeByConfig(this._moveIcon(kind), this._config)
+        button.innerHTML = sanitizeByConfig(this._config[icon], this._config)
       }
 
       button.setAttribute('aria-controls', this._sides[side].options.id)
@@ -400,7 +404,7 @@ class Transfer extends BaseComponent {
 
   _moveKind(button: HTMLElement): string {
     const kind = button.dataset.coreuiTransferMove ?? ''
-    return MOVE_KINDS.has(kind) ? kind : SIDE_TARGET
+    return kind in MOVE_OPTIONS ? kind : SIDE_TARGET
   }
 
   _moveSide(kind: string): string {
@@ -409,22 +413,6 @@ class Transfer extends BaseComponent {
 
   _movesAll(kind: string): boolean {
     return kind.endsWith(SUFFIX_ALL)
-  }
-
-  _moveLabel(kind: string): string {
-    if (this._movesAll(kind)) {
-      return this._moveSide(kind) === SIDE_TARGET ? this._config.ariaMoveAllToTargetLabel : this._config.ariaMoveAllToSourceLabel
-    }
-
-    return this._moveSide(kind) === SIDE_TARGET ? this._config.ariaMoveToTargetLabel : this._config.ariaMoveToSourceLabel
-  }
-
-  _moveIcon(kind: string): string {
-    if (this._movesAll(kind)) {
-      return this._moveSide(kind) === SIDE_TARGET ? this._config.moveAllToTargetIcon : this._config.moveAllToSourceIcon
-    }
-
-    return this._moveSide(kind) === SIDE_TARGET ? this._config.moveToTargetIcon : this._config.moveToSourceIcon
   }
 
   _moveButtons(): HTMLButtonElement[] {
@@ -439,12 +427,10 @@ class Transfer extends BaseComponent {
     return this._options(side).filter(option => !option.hasAttribute('hidden'))
   }
 
-  _applyItems(values: string[]): void {
+  _applyItems(values: string[], cleared: TransferSide | null = null): void {
     const items = this._entries ?? []
     const flat = this._flatOptions(items)
     const byValue = new Map(flat.map(item => [getOptionValue(item), item]))
-
-    this._itemRanks = new Map([...byValue.keys()].map((value, index) => [value, index]))
 
     const chosen = (Array.isArray(values) ? values : []).filter(value => byValue.has(value))
     const taken = new Set(chosen)
@@ -452,13 +438,13 @@ class Transfer extends BaseComponent {
     this._sides[SIDE_TARGET].listBox.setOptions(this._forwardOptions(chosen.map(value => byValue.get(value) as ListBoxOption)))
     this._sides[SIDE_SOURCE].listBox.setOptions(this._forwardOptions(this._availableOptions(items, taken)))
 
-    if (this._rendered) {
-      for (const side of Object.values(this._sides)) {
-        side.listBox._dropSelection()
-      }
-    }
+    this._settleSelection(cleared)
+  }
 
-    this._rendered = true
+  _settleSelection(cleared: TransferSide | null): void {
+    for (const side of Object.values(this._sides)) {
+      side.listBox._commitSelection(side === cleared ? [] : this._movableSelection(side))
+    }
   }
 
   _forwardOptions(entries: ListBoxEntry[]): ListBoxEntry[] {
@@ -524,10 +510,6 @@ class Transfer extends BaseComponent {
   }
 
   _rankOptions(): void {
-    if (this._entries) {
-      return
-    }
-
     for (const side of [this._sides[SIDE_SOURCE], this._sides[SIDE_TARGET]]) {
       for (const option of this._options(side)) {
         if (!this._order.has(option)) {
@@ -538,10 +520,6 @@ class Transfer extends BaseComponent {
   }
 
   _rankOf(option: HTMLElement): number {
-    if (this._entries) {
-      return this._itemRanks.get(this._optionValue(option)) ?? Number.MAX_SAFE_INTEGER
-    }
-
     return this._order.get(option) ?? Number.MAX_SAFE_INTEGER
   }
 
@@ -573,7 +551,7 @@ class Transfer extends BaseComponent {
   }
 
   _isDisabled(option: HTMLElement): boolean {
-    return option.classList.contains(CLASS_NAME_DISABLED) || option.getAttribute('aria-disabled') === 'true'
+    return this._sides[SIDE_SOURCE].listBox._isDisabled(option)
   }
 
   _values(side: TransferSide): string[] {
@@ -581,7 +559,7 @@ class Transfer extends BaseComponent {
   }
 
   _optionValue(option: HTMLElement): string {
-    return option.dataset.coreuiValue ?? option.textContent?.trim() ?? ''
+    return this._sides[SIDE_SOURCE].listBox._optionValue(option)
   }
 
   _sideOf(element: HTMLElement): TransferSide | null {
@@ -640,33 +618,34 @@ class Transfer extends BaseComponent {
       return
     }
 
-    for (const value of moved) {
-      from.listBox.deselect(value)
-    }
-
-    if (side === SIDE_TARGET) {
-      to.options.append(...options)
+    if (this._entries) {
+      this._applyItems(side === SIDE_TARGET ? [...this.getTarget(), ...moved] : this.getTarget().filter(value => !moved.includes(value)), to)
     } else {
-      this._insertInOriginalOrder(to, options)
+      if (side === SIDE_TARGET) {
+        to.options.append(...options)
+      } else {
+        this._insertInOriginalOrder(to, options)
+      }
+
+      this._settleSelection(to)
     }
 
-    to.listBox.clear()
-    from.listBox.update()
-    to.listBox.update()
     this._refresh()
-    this._restoreFocus(trigger, options[0])
+    this._restoreFocus(trigger, to, moved)
 
     this._announce(moved.length, to.title)
     EventHandler.trigger(this._element, this.constructor.eventName(EVENT_MOVED), { direction: side, values: moved })
     this._triggerChange()
   }
 
-  _restoreFocus(trigger: HTMLElement | null, option: HTMLElement): void {
-    if (!trigger || !trigger.matches(SELECTOR_MOVE) || !(trigger as HTMLButtonElement).disabled) {
-      return
-    }
+  _restoreFocus(trigger: HTMLElement | null, to: TransferSide, moved: string[]): void {
+    if (trigger?.matches(SELECTOR_OPTION) && rootActiveElement(this._element) !== trigger) {
+      const value = this._optionValue(trigger)
 
-    option.focus()
+      SelectorEngine.find(SELECTOR_OPTION, this._element).find(option => this._optionValue(option) === value)?.focus()
+    } else if (trigger?.matches(SELECTOR_MOVE) && (trigger as HTMLButtonElement).disabled) {
+      this._visibleOptions(to).find(option => moved.includes(this._optionValue(option)))?.focus()
+    }
   }
 
   _triggerChange(): void {
