@@ -234,20 +234,10 @@ class ChipSet extends BaseComponent {
       return false
     }
 
-    const removeEvent = EventHandler.trigger(this._element, this.constructor.eventName(EVENT_REMOVE), {
-      value,
-      chip,
-      relatedTarget: this._input ?? null
-    })
-
-    if (removeEvent.defaultPrevented) {
-      return false
-    }
-
     const instance = Chip.getInstance(chip)
     if (instance) {
       instance.remove()
-    } else {
+    } else if (this._confirmRemoval(chip, value)) {
       const row = this._chipRoot(chip)
 
       row.remove()
@@ -680,7 +670,28 @@ class ChipSet extends BaseComponent {
 
   _handleChipRemove(event: any): void {
     const chip = (event.target as HTMLElement).closest<HTMLElement>(SELECTOR_CHIP)
-    this._pendingFocus = chip ? this._getRemovalFocusTarget(chip) : null
+    this._pendingFocus = null
+
+    if (!chip || event.defaultPrevented) {
+      return
+    }
+
+    if (!this._confirmRemoval(chip, this._getChipValue(chip)) || !this._element) {
+      event.preventDefault()
+      return
+    }
+
+    this._pendingFocus = this._getRemovalFocusTarget(chip)
+  }
+
+  _confirmRemoval(chip: HTMLElement, value: string): boolean {
+    const removeEvent = EventHandler.trigger(this._element, this.constructor.eventName(EVENT_REMOVE), {
+      value,
+      chip,
+      relatedTarget: this._input ?? null
+    })
+
+    return !removeEvent.defaultPrevented
   }
 
   _handleChipRemoved(event: any): void {
@@ -719,22 +730,28 @@ class ChipSet extends BaseComponent {
   }
 
   _removeChips(chips: HTMLElement[]): void {
+    this._batchChanges(() => {
+      for (const chip of chips) {
+        if (this._element?.contains(chip)) {
+          this.remove(chip)
+        }
+      }
+    })
+  }
+
+  _batchChanges(callback: () => void): void {
     const outer = !this._batch
     const batch = this._batch ?? { added: false, removed: false }
 
     this._batch = batch
 
     try {
-      for (const chip of chips) {
-        if (this._element.contains(chip)) {
-          this.remove(chip)
-        }
-      }
+      callback()
     } finally {
       if (outer) {
         this._batch = null
 
-        if (batch.removed || batch.added) {
+        if (this._element && (batch.removed || batch.added)) {
           this._triggerChange()
         }
       }

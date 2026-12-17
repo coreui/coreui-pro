@@ -271,6 +271,8 @@ class MultiSelectChipSet extends ChipSet {
       chip.tabIndex = -1
     }
   }
+
+  override _handleChipRemove(): void {}
 }
 
 class MultiSelect extends ComboboxBase {

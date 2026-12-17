@@ -3062,6 +3062,23 @@ describe('MultiSelect', () => {
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['1'])
     })
 
+    it('should deselect an option by its chip without a chip set removal event', () => {
+      fixtureEl.innerHTML = '<select multiple><option value="1" selected>One</option><option value="2" selected>Two</option></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { selectionType: 'chips' })
+      const removals = []
+      const listener = event => {
+        removals.push(event.value)
+        event.preventDefault()
+      }
+
+      document.addEventListener('remove.coreui.chip-set', listener)
+      multiSelect._selectionElement.querySelector('.chip-remove').click()
+      document.removeEventListener('remove.coreui.chip-set', listener)
+
+      expect(removals).toEqual([])
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['2'])
+    })
+
     it('should send one change when the clear button deselects several options', () => {
       fixtureEl.innerHTML = '<select multiple><option value="1" selected>One</option><option value="2" selected>Two</option><option value="3" selected>Three</option></select>'
       const selectEl = fixtureEl.querySelector('select')

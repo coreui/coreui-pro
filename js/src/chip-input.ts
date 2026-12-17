@@ -292,6 +292,7 @@ class ChipInput extends ChipSet {
 
   _restoreChips(): void {
     const values = this.getValues().join('\0')
+    const stop = this._getFocusableChips().find(chip => chip.tabIndex === 0)
 
     this._text = ''
     let hadFocus = false
@@ -328,6 +329,9 @@ class ChipInput extends ChipSet {
     }
 
     this._syncRoles()
+
+    const chips = this._getFocusableChips()
+    this._moveTabStop(chips.includes(stop!) ? stop! : chips[0])
 
     this._chips = this._getResetValues()
     this._setInputSize()
@@ -481,23 +485,34 @@ class ChipInput extends ChipSet {
   _addPieces(pieces: string[], text: string): void {
     const added: string[] = []
 
-    for (const piece of pieces) {
-      const count = this._chips.length
+    this._batchChanges(() => {
+      for (const piece of pieces) {
+        const count = this._chips.length
 
-      this.add(piece)
+        this.add(piece)
 
-      if (this._chips.length > count) {
-        added.push(piece.trim())
+        if (this._chips.length > count) {
+          added.push(piece.trim())
+        }
       }
-    }
+    })
 
     this._writeText(removeChipText(text, added, this._config.separator))
   }
 
   _writeText(text: string): void {
+    const isChanged = text !== this._text
+
     this._input.value = text
     this._text = text
     this._setInputSize()
+
+    if (isChanged) {
+      EventHandler.trigger(this._element, EVENT_INPUT, {
+        value: text,
+        relatedTarget: this._input
+      })
+    }
   }
 
   _applyInteractionState(): void {
@@ -570,11 +585,6 @@ class ChipInput extends ChipSet {
     } else {
       this._writeText(text)
     }
-
-    EventHandler.trigger(this._element, EVENT_INPUT, {
-      value: this._input.value,
-      relatedTarget: this._input
-    })
   }
 
   _handlePaste(event: any): void {

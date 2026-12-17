@@ -573,6 +573,61 @@ describe('ChipSet', () => {
 
       expect(el.querySelectorAll('.chip')).toHaveSize(1)
     })
+
+    it('should emit remove.coreui.chip-set once for each chip remove() takes', () => {
+      const el = setMarkup(['First', 'Second'])
+      const chipSet = new ChipSet(el, { removable: true })
+      const removals = []
+
+      el.addEventListener('remove.coreui.chip-set', event => removals.push([event.value, event.chip.isConnected]))
+      chipSet.remove('First')
+      chipSet.remove(el.querySelector('.chip'))
+
+      expect(removals).toEqual([['First', true], ['Second', true]])
+      expect(chipSet.getValues()).toEqual([])
+    })
+
+    it.each([
+      ['the remove button', chip => chip.querySelector('.chip-remove').click()],
+      ['Backspace', chip => chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }))],
+      ['Delete', chip => chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))]
+    ])('should emit remove.coreui.chip-set before a removal by %s and keep the chip when it is prevented', (_, act) => {
+      const el = setMarkup(['First', 'Second'])
+      const chipSet = new ChipSet(el, { removable: true })
+      const chip = el.querySelector('.chip')
+      const removals = []
+      const changes = []
+
+      el.addEventListener('remove.coreui.chip-set', event => {
+        removals.push([event.value, event.chip])
+        event.preventDefault()
+      })
+      el.addEventListener('change.coreui.chip-set', event => changes.push(event.value))
+      chip.focus()
+      act(chip)
+
+      expect(removals).toEqual([['First', chip]])
+      expect(chip.isConnected).toBeTrue()
+      expect(document.activeElement).toEqual(chip)
+      expect(chipSet.getValues()).toEqual(['First', 'Second'])
+      expect(changes).toEqual([])
+    })
+
+    it('should remove a chip by its button once remove.coreui.chip-set lets it go', () => {
+      const el = setMarkup(['First', 'Second'])
+      const chipSet = new ChipSet(el, { removable: true })
+      const [first, second] = el.querySelectorAll('.chip')
+      const removals = []
+
+      el.addEventListener('remove.coreui.chip-set', event => removals.push(event.value))
+      first.focus()
+      first.querySelector('.chip-remove').click()
+
+      expect(removals).toEqual(['First'])
+      expect(first.isConnected).toBeFalse()
+      expect(document.activeElement).toEqual(second)
+      expect(chipSet.getValues()).toEqual(['Second'])
+    })
   })
 
   describe('chip management', () => {
@@ -1244,6 +1299,28 @@ describe('ChipSet', () => {
       chipSet.remove('Manual')
 
       expect(el.querySelectorAll('.chip-row')).toHaveSize(1)
+    })
+
+    it('should ask remove.coreui.chip-set before removing a chip that has no instance', () => {
+      const el = setMarkup(['First'])
+      const chipSet = new ChipSet(el, { removable: true })
+      const raw = document.createElement('span')
+      const removals = []
+
+      raw.className = 'chip'
+      raw.textContent = 'Manual'
+      el.append(raw)
+      chipSet.add(raw)
+      Chip.getInstance(raw).dispose()
+      el.addEventListener('remove.coreui.chip-set', event => {
+        removals.push(event.value)
+        event.preventDefault()
+      })
+
+      expect(chipSet.remove('Manual')).toBeFalse()
+      expect(removals).toEqual(['Manual'])
+      expect(raw.isConnected).toBeTrue()
+      expect(chipSet.getValues()).toEqual(['First', 'Manual'])
     })
 
     it('should ignore a removable attribute on a chip of a static set', () => {

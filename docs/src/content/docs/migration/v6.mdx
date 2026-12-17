@@ -2598,6 +2598,25 @@ in a paste used to leave the field even when no chip came of it: an `add.coreui.
 called `preventDefault()`, `maxChips` or `unique`. The text now stays, so the user
 can correct it, the way Chip Input already behaves in React and Vue.
 
+#### Chip Input reports one change per action
+
+A paste, <kbd>Enter</kbd>, a typed separator or leaving the field that adds several
+chips used to fire `change.coreui.chip-input`, and the native `input` and `change` of
+the value field, once per chip. They now fire once, with the full list, as `clear()`
+already did; `add.coreui.chip-input` still fires for every chip.
+`input.coreui.chip-input` now fires whenever the text in the field changes, also when
+a paste leaves a refused value in it or <kbd>Enter</kbd>, leaving the field or
+<kbd>Escape</kbd> empties it, and no longer when the text stays the same. A chip
+removed with its button, <kbd>Backspace</kbd> or <kbd>Delete</kbd> fires
+`remove.coreui.chip-input` first, so `preventDefault()` keeps it, as it does for
+`remove()`.
+
+#### Chip Set lets a listener keep a chip the user removes
+
+A chip removed with its button, <kbd>Backspace</kbd> or <kbd>Delete</kbd> now fires
+`remove.coreui.chip-set` first, as `remove()` and `clear()` already did, so a
+listener that calls `preventDefault()` keeps it.
+
 #### Chip Input is submitted only once you name it
 
 <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>

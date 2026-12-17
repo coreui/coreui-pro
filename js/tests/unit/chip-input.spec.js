@@ -75,17 +75,49 @@ describe('ChipInput', () => {
       const { element, form, chipInput } = start(undefined, '', { name: 'tags' })
       const grid = element.querySelector('.chip-input-grid')
       const [one, two] = element.querySelectorAll('.chip')
+      const removals = []
 
       chipInput.remove('One')
       chipInput.add('Three')
+      element.addEventListener('remove.coreui.chip-input', event => removals.push(event.value))
       form.reset()
       await tick()
+
+      expect(removals).toEqual([])
 
       expect([...element.querySelectorAll('.chip')]).toEqual([one, two])
       expect(one.parentElement.parentElement).toEqual(grid)
       expect(one.parentElement.getAttribute('role')).toEqual('row')
       expect(grid.querySelectorAll('.chip-row')).toHaveSize(2)
       expect([...new FormData(form).entries()]).toEqual([['tags', 'One'], ['tags', 'Two']])
+    })
+
+    it('should leave one tab stop after a reset takes away the focused chip', async () => {
+      const { element, form, chipInput } = start()
+      const tabStops = () => [...element.querySelectorAll('.chip')].filter(chip => chip.getAttribute('tabindex') === '0')
+
+      chipInput.add('Three')
+      element.querySelectorAll('.chip')[2].focus()
+      form.reset()
+      await tick()
+
+      expect(tabStops()).toEqual([element.querySelector('.chip')])
+      expect(document.activeElement).toEqual(chipInput._input)
+    })
+
+    it('should keep the tab stop through a reset that puts back a removed chip', async () => {
+      const { element, form } = start('<span class="chip">One</span><span class="chip">Two</span><span class="chip">Three</span>')
+      const [, two, three] = element.querySelectorAll('.chip')
+      const tabStops = () => [...element.querySelectorAll('.chip')].filter(chip => chip.getAttribute('tabindex') === '0')
+
+      two.focus()
+      two.querySelector('.chip-remove').click()
+      form.reset()
+      await tick()
+
+      expect(two.isConnected).toBeTrue()
+      expect(tabStops()).toEqual([three])
+      expect(document.activeElement).toEqual(three)
     })
 
     it('should take a start chip back from the set it moved to on a reset', async () => {
@@ -1444,6 +1476,76 @@ describe('ChipInput', () => {
     })
   })
 
+  describe('remove event', () => {
+    it.each([
+      ['the remove button', chip => chip.querySelector('.chip-remove').click()],
+      ['Backspace', chip => chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }))],
+      ['Delete', chip => chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))]
+    ])('should fire remove.coreui.chip-input before a removal by %s and keep the chip when it is prevented', (_, act) => {
+      fixtureEl.innerHTML = '<form><div class="chip-input"><span class="chip">a</span><span class="chip">b</span></div></form>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el, { name: 'tags' })
+      const chip = el.querySelector('.chip')
+      const removals = []
+      const changes = []
+
+      el.addEventListener('remove.coreui.chip-input', event => {
+        removals.push([event.value, event.chip])
+        event.preventDefault()
+      })
+      el.addEventListener('change.coreui.chip-input', event => changes.push(event.value))
+      chip.focus()
+      act(chip)
+
+      expect(removals).toEqual([['a', chip]])
+      expect(chip.isConnected).toBeTrue()
+      expect(document.activeElement).toEqual(chip)
+      expect(chipInput.getValues()).toEqual(['a', 'b'])
+      expect(new FormData(fixtureEl.querySelector('form')).getAll('tags')).toEqual(['a', 'b'])
+      expect(changes).toEqual([])
+    })
+
+    it('should fire remove.coreui.chip-input once for each chip remove() and clear() take', () => {
+      fixtureEl.innerHTML = '<div class="chip-input"><span class="chip">a</span><span class="chip">b</span><span class="chip">c</span></div>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const removals = []
+
+      el.addEventListener('remove.coreui.chip-input', event => removals.push(event.value))
+      chipInput.remove('a')
+      chipInput.clear()
+
+      expect(removals).toEqual(['a', 'b', 'c'])
+    })
+
+    it('should keep the chip when a remove.coreui.chip-input listener disposes the instance', () => {
+      fixtureEl.innerHTML = '<div class="chip-input"><span class="chip">a</span><span class="chip">b</span></div>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const chip = el.querySelector('.chip')
+
+      el.addEventListener('remove.coreui.chip-input', () => chipInput.dispose(), { once: true })
+
+      expect(captureErrors(() => chip.querySelector('.chip-remove').click())).toEqual([])
+      expect(chip.isConnected).toBeTrue()
+      expect(ChipInput.getInstance(el)).toBeNull()
+    })
+
+    it('should keep the chips when a remove.coreui.chip-input listener disposes the instance during clear()', () => {
+      fixtureEl.innerHTML = '<div class="chip-input"><span class="chip">a</span><span class="chip">b</span></div>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const changes = []
+
+      el.addEventListener('remove.coreui.chip-input', () => chipInput.dispose(), { once: true })
+      el.addEventListener('change.coreui.chip-input', event => changes.push(event.value))
+
+      expect(() => chipInput.clear()).not.toThrow()
+      expect(el.querySelectorAll('.chip')).toHaveSize(2)
+      expect(changes).toEqual([])
+    })
+  })
+
   describe('getValues', () => {
     it('should return empty array when no chips', () => {
       fixtureEl.innerHTML = '<div class="form-control-group chip-input"></div>'
@@ -1747,6 +1849,59 @@ describe('ChipInput', () => {
       expect(chipInput._input.value).toEqual('three')
     })
 
+    it.each([
+      ['a paste', input => {
+        const clipboardData = new DataTransfer()
+        clipboardData.setData('text', 'x,y,z')
+        input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+      }],
+      ['Enter', input => {
+        input.value = 'x,y,z'
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      }],
+      ['a typed separator', input => {
+        input.value = 'x,y,z,'
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }],
+      ['leaving the field', input => {
+        input.focus()
+        input.value = 'x,y,z'
+        input.blur()
+      }]
+    ])('should report the chips that %s adds with one change', (_, act) => {
+      fixtureEl.innerHTML = '<form><div class="chip-input"></div></form>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el, { name: 'tags' })
+      const events = []
+
+      el.addEventListener('change.coreui.chip-input', event => events.push(['change', event.value, new FormData(fixtureEl.querySelector('form')).getAll('tags')]))
+      chipInput._valueField.addEventListener('input', () => events.push(['native input']))
+      chipInput._valueField.addEventListener('change', () => events.push(['native change']))
+      act(chipInput._input)
+
+      expect(events).toEqual([['change', ['x', 'y', 'z'], ['x', 'y', 'z']], ['native input'], ['native change']])
+      expect(chipInput._input.value).toEqual('')
+    })
+
+    it('should report one change without the piece an add listener refuses and keep that piece in the field', () => {
+      fixtureEl.innerHTML = '<div class="chip-input"></div>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const changes = []
+
+      el.addEventListener('add.coreui.chip-input', event => {
+        if (event.value === 'q') {
+          event.preventDefault()
+        }
+      })
+      el.addEventListener('change.coreui.chip-input', event => changes.push(event.value))
+      chipInput._input.value = 'p,q'
+      chipInput._input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+
+      expect(changes).toEqual([['p']])
+      expect(chipInput._input.value).toEqual('q')
+    })
+
     it('should split pasted text by separator', () => {
       fixtureEl.innerHTML = '<div class="form-control-group chip-input"></div>'
 
@@ -1848,6 +2003,73 @@ describe('ChipInput', () => {
         chipInput._input.value = 'Java'
         chipInput._input.dispatchEvent(new InputEvent('input', { bubbles: true }))
       })
+    })
+
+    const paste = (input, text) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text', text)
+      input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    }
+
+    const type = (input, text) => {
+      input.value = text
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    }
+
+    it.each([
+      ['a paste leaves a refused piece', '', input => paste(input, 'a,b'), ['a']],
+      ['a paste of accepted pieces leaves the text as it was', 'ab', input => paste(input, 'x,y'), []],
+      ['Enter takes the text', 'one', input => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })), ['']],
+      ['Escape clears the text', 'one', input => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), ['']],
+      ['leaving the field takes the text', 'one', input => input.blur(), ['']],
+      ['a typed separator alone', '', input => type(input, ','), []]
+    ])('should fire input.coreui.chip-input only when the text changes: %s', (_, text, act, expected) => {
+      fixtureEl.innerHTML = '<div class="chip-input"><span class="chip">a</span></div>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const input = chipInput._input
+      const texts = []
+
+      input.focus()
+      if (text) {
+        type(input, text)
+      }
+
+      el.addEventListener('input.coreui.chip-input', event => texts.push([event.value, event.relatedTarget === input, input.value]))
+      act(input)
+
+      expect(texts).toEqual(expected.map(value => [value, true, value]))
+    })
+
+    it('should fire input.coreui.chip-input after the change of the chips it leaves the text for', () => {
+      fixtureEl.innerHTML = '<form><div class="chip-input"><span class="chip">a</span></div></form>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el, { name: 'tags' })
+      const events = []
+
+      el.addEventListener('change.coreui.chip-input', () => events.push('change'))
+      el.addEventListener('input.coreui.chip-input', event => events.push(['input', event.value, chipInput.getValues(), new FormData(fixtureEl.querySelector('form')).getAll('tags')]))
+      paste(chipInput._input, 'a,b')
+
+      expect(events).toEqual(['change', ['input', 'a', ['a', 'b'], ['a', 'b']]])
+    })
+
+    it('should not fire input.coreui.chip-input on a native reset', async () => {
+      fixtureEl.innerHTML = '<form><div class="chip-input"></div></form>'
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const texts = []
+
+      type(chipInput._input, 'one')
+      el.addEventListener('input.coreui.chip-input', event => texts.push(event.value))
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+      chipInput._input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+      expect(chipInput._input.value).toEqual('')
+      expect(texts).toEqual([])
     })
   })
 
