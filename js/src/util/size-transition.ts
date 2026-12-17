@@ -11,10 +11,7 @@ import { reflow } from './index.js'
 // through `interpolate-size`; the choreography below only exists for the
 // browsers that cannot. It is safe to drop once Firefox and WebKit ship
 // `calc-size()`.
-const supportsInterpolateSize = (): boolean =>
-  typeof CSS !== 'undefined' &&
-  typeof CSS.supports === 'function' &&
-  CSS.supports('interpolate-size', 'allow-keywords')
+const supportsInterpolateSize = (): boolean => CSS.supports('interpolate-size', 'allow-keywords')
 
 type SizeProperty = 'blockSize' | 'height' | 'width'
 

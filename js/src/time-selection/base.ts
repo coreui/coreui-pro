@@ -86,7 +86,7 @@ const DefaultType = {
  * Class definition
  */
 
-class TimeSelection extends Config {
+abstract class TimeSelection extends Config {
   protected declare _element: HTMLElement | null
   protected declare _config: TimeSelectionConfig
   protected declare _partials: any
@@ -284,21 +284,17 @@ class TimeSelection extends Config {
     return !hours.some(hour => (hour >= 12) === (value === 'pm'))
   }
 
-  _renderBody(): void {
-    throw new Error('TimeSelection is abstract — use TimeRoll or TimeSelects.')
-  }
+  abstract _renderBody(): void
 
-  _stops(): HTMLElement[] {
-    return []
-  }
+  abstract _stops(): HTMLElement[]
 
   _entryStop(list: HTMLElement[]): HTMLElement | null {
     return list[0] ?? null
   }
 
-  _markPart(_part: string, _value: string, _instant: boolean): void {}
+  abstract _markPart(part: string, value: string, instant: boolean): void
 
-  _markDisabled(): void {}
+  abstract _markDisabled(): void
 
   _updateRovingTabIndex(preferred?: HTMLElement): void {
     const list = this._stops()

@@ -873,8 +873,8 @@ class ListBox extends BaseComponent {
     return this._active === null && !this._field ? (this._navigable()[0] ?? null) : null
   }
 
-  _navigableOptions(): HTMLElement[] {
-    return this._allOptions().filter(option => !this._isHidden(option) && !this._isDisabled(option))
+  _navigableOptions(root: HTMLElement = this._list): HTMLElement[] {
+    return SelectorEngine.find(SELECTOR_OPTION, root).filter(option => !this._isHidden(option) && !this._isDisabled(option))
   }
 
   _requestEntry(request: EntryRequest | null): void {
@@ -944,10 +944,6 @@ class ListBox extends BaseComponent {
     return element.hasAttribute(ATTRIBUTE_SECTION_TOGGLE)
   }
 
-  _sectionOptions(section: HTMLElement): HTMLElement[] {
-    return SelectorEngine.find(SELECTOR_OPTION, section).filter(option => !this._isHidden(option) && !this._isDisabled(option))
-  }
-
   _decorateSection(section: HTMLElement): void {
     const label = SelectorEngine.findOne(SELECTOR_SECTION_LABEL, section) as HTMLElement | null
 
@@ -964,7 +960,7 @@ class ListBox extends BaseComponent {
     label.dataset.coreuiValue = label.id
     this._decorateOption(label)
 
-    if (this._sectionOptions(section).length > 0) {
+    if (this._navigableOptions(section).length > 0) {
       if (this._disabledSections.delete(label)) {
         label.removeAttribute('aria-disabled')
       }
@@ -983,7 +979,7 @@ class ListBox extends BaseComponent {
 
     for (const label of SelectorEngine.find(SELECTOR_SECTION_TOGGLE, this._list)) {
       const section = label.closest(SELECTOR_SECTION) as HTMLElement
-      const options = this._sectionOptions(section)
+      const options = this._navigableOptions(section)
       const shown = SelectorEngine.find(SELECTOR_OPTION, section).filter(option => !this._isHidden(option))
       const state = options.length > 0 ?
         this._scopeState(options) :
@@ -1006,7 +1002,7 @@ class ListBox extends BaseComponent {
       return
     }
 
-    const options = this._sectionOptions(section)
+    const options = this._navigableOptions(section)
     const values = options.map(option => this._optionValue(option))
     const all = this._scopeState(options) === 'all'
     let changed = false
@@ -1025,7 +1021,7 @@ class ListBox extends BaseComponent {
   }
 
   _isHidden(option: HTMLElement): boolean {
-    return option.hasAttribute('hidden') || option.closest('[hidden]') !== null
+    return option.closest('[hidden]') !== null
   }
 
   _isDisabled(option: HTMLElement): boolean {

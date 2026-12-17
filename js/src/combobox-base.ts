@@ -600,7 +600,7 @@ class ComboboxBase extends BaseComponent {
   }
 
   _isOptionDisplayed(element: Element): boolean {
-    return !element.hasAttribute('hidden') && element.closest('[hidden]') === null
+    return element.closest('[hidden]') === null
   }
 
   // Templates
