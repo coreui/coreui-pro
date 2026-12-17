@@ -261,6 +261,8 @@ const otherOptions = [
   new Menu(element, { submenuTrigger: 'hovr' }),
   // @ts-expect-error — not a chip selection mode
   new ChipFilter(element, { selectionMode: 'singel' }),
+  // @ts-expect-error — not a chip filter option
+  new ChipFilter(element, { maxChips: 1 }),
   // @ts-expect-error — a multi select takes a list of options or false
   new MultiSelect(element, { options: true }),
   // @ts-expect-error — not a spinner type
