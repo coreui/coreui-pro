@@ -58,6 +58,8 @@ describe('ChipFilter', () => {
       }))
       expect(Object.keys(ChipFilter.Default)).not.toContain('removable')
       expect(Object.keys(ChipFilter.DefaultType)).not.toContain('removable')
+      expect(Object.keys(ChipFilter.Default)).not.toContain('maxChips')
+      expect(Object.keys(ChipFilter.DefaultType)).not.toContain('maxChips')
       expect(ChipFilter.DefaultType).toEqual(jasmine.objectContaining({ name: '(string|null)', required: 'boolean' }))
     })
   })
@@ -168,6 +170,24 @@ describe('ChipFilter', () => {
       })
 
       expect(document.querySelector('[data-coreui-live-announcer] [aria-live="polite"] > *')).toBeNull()
+    })
+  })
+
+  describe('no cap', () => {
+    it('should add an option beyond a maxChips attribute', () => {
+      const el = setMarkup(['First'], ' data-coreui-max-chips="1"')
+      const chipFilter = new ChipFilter(el)
+
+      expect(chipFilter.add('Second')).not.toBeNull()
+      expect(el.querySelectorAll('.chip').length).toEqual(2)
+    })
+
+    it('should add an option beyond a maxChips option', () => {
+      const el = setMarkup(['First'])
+      const chipFilter = new ChipFilter(el, { maxChips: 1 })
+
+      expect(chipFilter.add('Second')).not.toBeNull()
+      expect(el.querySelectorAll('.chip').length).toEqual(2)
     })
   })
 

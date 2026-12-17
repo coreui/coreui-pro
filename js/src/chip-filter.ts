@@ -11,6 +11,7 @@ import EventHandler from './dom/event-handler.js'
 import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
+import type { ComponentConfig } from './util/config.js'
 import { onLabelClick } from './util/field-label.js'
 import FieldValidation from './util/field-validation.js'
 import { focusWithTemporaryTabindex } from './util/focus.js'
@@ -51,13 +52,13 @@ const CLASS_NAME_DISABLED = 'disabled'
 
 const SELECTION_MODE_SINGLE = 'single'
 
-const OMITTED_OPTIONS = new Set(['ariaAddedAnnouncement', 'ariaRemovedAnnouncement', 'ariaRemoveLabel', 'removable', 'removeIcon'])
+const OMITTED_OPTIONS = new Set(['ariaAddedAnnouncement', 'ariaRemovedAnnouncement', 'ariaRemoveLabel', 'maxChips', 'removable', 'removeIcon'])
 
 const withoutOmitted = <T extends object>(options: T): any => Object.fromEntries(
   Object.entries(options).filter(([key]) => !OMITTED_OPTIONS.has(key))
 )
 
-type ChipFilterConfig = Omit<ChipSetConfig, 'ariaAddedAnnouncement' | 'ariaRemovedAnnouncement' | 'ariaRemoveLabel' | 'removable' | 'removeIcon'> & {
+type ChipFilterConfig = Omit<ChipSetConfig, 'ariaAddedAnnouncement' | 'ariaRemovedAnnouncement' | 'ariaRemoveLabel' | 'maxChips' | 'removable' | 'removeIcon'> & {
   id: string | null
   name: string | null
   required: boolean
@@ -189,6 +190,10 @@ class ChipFilter extends ChipSet {
   }
 
   // Private
+  override _configAfterMerge(config: ComponentConfig): ComponentConfig {
+    return { ...config, maxChips: null }
+  }
+
   override _containerRole(): string {
     return 'listbox'
   }
