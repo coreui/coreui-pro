@@ -118,7 +118,7 @@ class Stepper extends BaseComponent {
     this._refresh(true)
 
     const list = this._getList()
-    if (list && typeof ResizeObserver !== 'undefined') {
+    if (list) {
       this._resizeObserver = new ResizeObserver(() => this._setOrientation())
       this._resizeObserver.observe(list)
     }

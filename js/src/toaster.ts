@@ -306,7 +306,7 @@ class Toaster extends BaseComponent {
     this._resizeObserver = null
     if (this._config.stack) {
       this._element.classList.add(CLASS_NAME_STACK)
-      this._resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._layoutStack()) : null
+      this._resizeObserver = new ResizeObserver(() => this._layoutStack())
     }
   }
 
@@ -816,7 +816,7 @@ class Toaster extends BaseComponent {
   }
 
   _prefersReducedMotion(): boolean {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 
   _settlePromise<Value>(id: string, theme: string, state: PromiseState<Value>, value: Value): void {
