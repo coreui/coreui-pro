@@ -269,10 +269,6 @@ class ChipInput extends ChipSet {
     }
   }
 
-  override _getRemovalFallback(): HTMLElement {
-    return this._input ?? super._getRemovalFallback()
-  }
-
   override _triggerChange(): void {
     const isChanged = this._valueField ?
       writeValueField(this._valueField, this.getValues(), this._getResetValues()) :

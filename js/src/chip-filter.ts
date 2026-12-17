@@ -257,10 +257,6 @@ class ChipFilter extends ChipSet {
     this._leaving = null
   }
 
-  override _triggerChange(): void {
-    this._reportSelection()
-  }
-
   override _applyDisabledState(): void {
     super._applyDisabledState()
     this._valueField.toggleAttribute('disabled', this._disabled)
@@ -293,11 +289,11 @@ class ChipFilter extends ChipSet {
 
     if (outer) {
       this._batching = false
-      this._reportSelection()
+      this._triggerChange()
     }
   }
 
-  _reportSelection(): void {
+  override _triggerChange(): void {
     const value = this.getSelectedValues()
     const key = value.join('\0')
     const isChanged = writeValueField(this._valueField, value, this._getResetValues())
@@ -367,7 +363,7 @@ class ChipFilter extends ChipSet {
       return
     }
 
-    this._reportSelection()
+    this._triggerChange()
   }
 
   _getResetValues(): string[] {

@@ -114,7 +114,7 @@ class ChipSet extends BaseComponent {
   protected declare _input: HTMLElement | null
   protected declare _typeaheadBuffer: TypeaheadBuffer
   protected declare _announcedFrom: string[] | null
-  protected declare _batch: { added: boolean, removed: boolean } | null
+  protected declare _batch: { changed: boolean } | null
   protected declare _settled: boolean
 
   constructor(element?: string | Element | null, config?: Partial<ChipSetConfig> | null) {
@@ -206,7 +206,7 @@ class ChipSet extends BaseComponent {
     }
 
     if (this._batch) {
-      this._batch.added = true
+      this._batch.changed = true
     } else {
       this._triggerChange()
     }
@@ -653,14 +653,6 @@ class ChipSet extends BaseComponent {
     return null
   }
 
-  _getRemovalFocusTarget(chip: HTMLElement): HTMLElement {
-    return getRemovalNeighbor(this._getFocusableChips(), chip) ?? this._getRemovalFallback()
-  }
-
-  _getRemovalFallback(): HTMLElement {
-    return this._element
-  }
-
   _navigateToEdge(targetIndex: number): HTMLElement | null {
     const chips = this._getFocusableChips()
     const target = chips[targetIndex < 0 ? chips.length + targetIndex : targetIndex] ?? null
@@ -681,7 +673,7 @@ class ChipSet extends BaseComponent {
       return
     }
 
-    this._pendingFocus = this._getRemovalFocusTarget(chip)
+    this._pendingFocus = getRemovalNeighbor(this._getFocusableChips(), chip) ?? this._input ?? this._element
   }
 
   _confirmRemoval(chip: HTMLElement, value: string): boolean {
@@ -723,7 +715,7 @@ class ChipSet extends BaseComponent {
     }
 
     if (this._batch) {
-      this._batch.removed = true
+      this._batch.changed = true
     } else {
       this._triggerChange()
     }
@@ -741,7 +733,7 @@ class ChipSet extends BaseComponent {
 
   _batchChanges(callback: () => void): void {
     const outer = !this._batch
-    const batch = this._batch ?? { added: false, removed: false }
+    const batch = this._batch ?? { changed: false }
 
     this._batch = batch
 
@@ -751,7 +743,7 @@ class ChipSet extends BaseComponent {
       if (outer) {
         this._batch = null
 
-        if (this._element && (batch.removed || batch.added)) {
+        if (this._element && batch.changed) {
           this._triggerChange()
         }
       }

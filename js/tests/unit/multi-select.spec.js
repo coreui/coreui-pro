@@ -1127,9 +1127,9 @@ describe('MultiSelect', () => {
     it('should use config name', () => {
       fixtureEl.innerHTML = '<select name="my-name"></select>'
       const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, { options: [], name: 'custom-name' })
+      new MultiSelect(selectEl, { options: [], name: 'custom-name' }) // eslint-disable-line no-new
 
-      expect(multiSelect._uniqueName).toBe('custom-name')
+      expect(selectEl.getAttribute('name')).toBe('custom-name')
     })
 
     it('should handle pre-selected options from config', () => {

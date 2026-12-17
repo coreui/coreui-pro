@@ -19,7 +19,9 @@ import FieldValidation from './util/field-validation.js'
 import { containsFocus, keepFocusInField, rootActiveElement } from './util/focus.js'
 import { watchFieldset } from './util/fieldset.js'
 import FocusTrap from './util/focustrap.js'
-import { armValueFieldBubble, closeValueFieldBubble, type ValidationState } from './util/form-validation.js'
+import {
+  armValueFieldBubble, closeValueFieldBubble, dispatchValueChange, type ValidationState
+} from './util/form-validation.js'
 import { isComposingKey, settleClick } from './util/layers.js'
 import {
   getRemovalNeighbor, isOpeningF4, isShortcutPress, isTypingKey
@@ -276,7 +278,6 @@ class MultiSelectChipSet extends ChipSet {
 }
 
 class MultiSelect extends ComboboxBase {
-  protected declare _uniqueName: any
   protected declare _hostAttributes: Map<string, string | null>
   protected declare _hostOptions: ChildNode[]
   protected declare _initialSelection: any[]
@@ -339,7 +340,7 @@ class MultiSelect extends ComboboxBase {
     this._sourceOptions = this._config.options || this._getOptionsFromElement()
     this._total = this._config.total
     this._store = createSelectionStore(next => this._fit(next))
-    this._options = this._getOptions()
+    this._options = this._getOptionsFromConfig()
     this._store.commit(this._markedValues())
     this._configureNativeSelect()
     this._anchoredPosition = null
@@ -570,7 +571,7 @@ class MultiSelect extends ComboboxBase {
 
     this._givenValues = values ? new Set(values) : new Set()
     this._givenApplies = true
-    this._options = this._getOptions()
+    this._options = this._getOptionsFromConfig()
     select.selectedIndex = -1
     this._commit(this._markedValues(), false)
   }
@@ -856,10 +857,6 @@ class MultiSelect extends ComboboxBase {
     }
   }
 
-  _getOptions(): any[] {
-    return this._getOptionsFromConfig(this._sourceOptions)
-  }
-
   _getOptionsFromConfig(options: any = this._sourceOptions, disabled = false): any[] {
     const _options = []
     for (const option of options) {
@@ -1031,11 +1028,11 @@ class MultiSelect extends ComboboxBase {
       this._updateSearch()
     }
 
-    this._uniqueName = this._config.name || this._hostAttributes.get('name')
+    const name = this._config.name || this._hostAttributes.get('name')
     this._element.setAttribute('id', this._uniqueId)
 
-    if (this._uniqueName) {
-      this._element.setAttribute('name', this._uniqueName)
+    if (name) {
+      this._element.setAttribute('name', name)
     }
 
     this._writeDisabled()
@@ -1435,8 +1432,7 @@ class MultiSelect extends ComboboxBase {
       EventHandler.trigger(element, EVENT_CHANGE, {
         value: this._selectedOptions()
       })
-      element.dispatchEvent(new Event('input', { bubbles: true }))
-      element.dispatchEvent(new Event('change', { bubbles: true }))
+      dispatchValueChange(element as HTMLSelectElement)
     }
   }
 
