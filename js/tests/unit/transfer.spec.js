@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import ListBox from '../../src/list-box.js'
 import Transfer from '../../src/transfer.js'
 import { announce } from '../../src/util/announce.js'
 import { clearFixture, getFixture, jQueryMock } from '../helpers/fixture.js'
@@ -385,6 +386,71 @@ describe('Transfer', () => {
       expect(transfer.getTarget()).toEqual(['four', 'five'])
     })
 
+    it('should give the focus back to an option that moves from code while it has it', () => {
+      const el = setMarkup()
+      const transfer = new Transfer(el)
+
+      option(el, 'source', 'one').focus()
+      transfer.moveToTarget(['one'])
+
+      expect(document.activeElement).toEqual(option(el, 'target', 'one'))
+    })
+
+    it('should move an option a deselect listener holds on to and leave it unchecked on both sides', () => {
+      const el = setMarkup()
+      const transfer = new Transfer(el)
+      const source = side(el, 'source')
+
+      source.addEventListener('deselect.coreui.list-box', event => event.preventDefault())
+      ListBox.getInstance(source).select('one')
+      transfer.moveToTarget()
+
+      expect(transfer.getTarget()).toEqual(['four', 'one'])
+      expect(transfer.getSelectedValues('source')).toEqual([])
+      expect(option(el, 'target', 'one').getAttribute('aria-selected')).toEqual('false')
+
+      transfer.moveToSource(['one'])
+
+      expect(transfer.getSelectedValues('source')).toEqual([])
+      expect(option(el, 'source', 'one').getAttribute('aria-selected')).toEqual('false')
+    })
+
+    it.each([
+      ['markup', () => {
+        const el = setMarkup()
+        return { el, transfer: new Transfer(el) }
+      }],
+      ['options', () => {
+        const el = setMarkup('', [], [])
+        return { el, transfer: new Transfer(el, { options: ['one', 'two', 'three'].map(value => ({ value, label: value })) }) }
+      }]
+    ])('should keep the rest of the source selection on a move of other values (%s)', (_, start) => {
+      const { el, transfer } = start()
+
+      ListBox.getInstance(side(el, 'source')).selectAll(['two', 'three'])
+      transfer.moveToTarget(['two'])
+
+      expect(transfer.getSelectedValues('source')).toEqual(['three'])
+    })
+
+    it('should send no select, deselect or change of the list boxes for a move', () => {
+      const el = setMarkup()
+      const transfer = new Transfer(el)
+      const events = []
+
+      ListBox.getInstance(side(el, 'source')).select('one')
+      ListBox.getInstance(side(el, 'target')).select('four')
+
+      for (const name of ['change', 'deselect', 'deselected', 'select', 'selected']) {
+        el.addEventListener(`${name}.coreui.list-box`, () => events.push(name))
+      }
+
+      el.addEventListener('change.coreui.transfer', () => events.push(['transfer', transfer.getSelectedValues('source'), transfer.getSelectedValues('target')]))
+      transfer.moveToTarget()
+
+      expect(events).toEqual([['transfer', [], []]])
+    })
+
     it('should do nothing when nothing is selected', () => {
       const el = setMarkup()
       const transfer = new Transfer(el)
@@ -728,7 +794,7 @@ describe('Transfer', () => {
       expect(transfer.getSource()).toEqual(['ada'])
     })
 
-    it('should leave the target unselected after setOptions', () => {
+    it('should keep the target selection through setOptions while the options still carry it', () => {
       const el = setMarkup('', [], [])
       const transfer = new Transfer(el, { options: users, value: ['cleo'] })
 
@@ -744,9 +810,9 @@ describe('Transfer', () => {
       transfer.setOptions([...users, { value: 'dan', label: 'Dan' }])
 
       expect(transfer.getTarget()).toEqual(['cleo', 'ada'])
-      expect(transfer.getSelectedValues('target')).toEqual([])
+      expect(transfer.getSelectedValues('target')).toEqual(['cleo'])
       expect(transfer.getSelectedValues('source')).toEqual([])
-      expect(option(el, 'target', 'cleo').getAttribute('aria-selected')).toEqual('false')
+      expect(option(el, 'target', 'cleo').getAttribute('aria-selected')).toEqual('true')
     })
 
     it('should leave nothing selected after setOptions on a disabled transfer', () => {
@@ -789,9 +855,144 @@ describe('Transfer', () => {
 
       expect(transfer.getSelectedValues('source')).toEqual(['ada'])
 
+      ListBox.getInstance(side(el, 'source')).deselect('ada')
       transfer.setOptions(marked)
 
       expect(transfer.getSelectedValues('source')).toEqual([])
+    })
+
+    const sections = () => [
+      { label: 'Engineering', options: [{ value: 'ada', label: 'Ada' }, { value: 'grace', label: 'Grace' }] },
+      { label: 'Design', options: [{ value: 'ray', label: 'Ray' }, { value: 'dieter', label: 'Dieter' }] }
+    ]
+
+    const layout = el => [...side(el, 'source').querySelector('.list-box-options').children].map(node => (
+      node.classList.contains('list-box-section') ?
+        `${node.querySelector('.list-box-section-label').textContent}:${[...node.querySelectorAll('.list-box-option')].map(item => item.dataset.coreuiValue).join(',')}` :
+        node.dataset.coreuiValue
+    ))
+
+    it('should put an option moved back into its own section and leave no empty section behind', () => {
+      const el = setMarkup('', [], [])
+      const transfer = new Transfer(el, { options: sections() })
+
+      transfer.moveToTarget(['ray', 'dieter'])
+      expect(layout(el)).toEqual(['Engineering:ada,grace'])
+
+      transfer.moveToSource(['dieter'])
+      expect(layout(el)).toEqual(['Engineering:ada,grace', 'Design:dieter'])
+
+      transfer.moveToSource(['ray'])
+      expect(layout(el)).toEqual(['Engineering:ada,grace', 'Design:ray,dieter'])
+    })
+
+    it('should put the last option of a section back into that section, not the next one', () => {
+      const el = setMarkup('', [], [])
+      const transfer = new Transfer(el, {
+        options: [
+          { label: 'A', options: [{ value: 'a1', label: 'a1' }, { value: 'a2', label: 'a2' }] },
+          { label: 'B', options: [{ value: 'b1', label: 'b1' }] }
+        ]
+      })
+
+      transfer.moveToTarget(['a2'])
+      transfer.moveToSource(['a2'])
+
+      expect(layout(el)).toEqual(['A:a1,a2', 'B:b1'])
+    })
+
+    it('should keep the options of each list box in step with the moves', () => {
+      const el = setMarkup('', [], [])
+      const transfer = new Transfer(el, { options: users })
+      const values = name => ListBox.getInstance(side(el, name)).getOptions().map(item => item.value)
+
+      transfer.moveToTarget(['ada'])
+
+      expect(values('source')).toEqual(['bob', 'cleo'])
+      expect(values('target')).toEqual(['ada'])
+    })
+
+    it('should put the focus on the moved option when the button it came from turns off', () => {
+      const el = setMarkup('', [], [])
+      // eslint-disable-next-line no-new
+      new Transfer(el, { options: users })
+      const button = moveButton(el, 'target')
+
+      ListBox.getInstance(side(el, 'source')).select('ada')
+      button.focus()
+      click(button)
+
+      expect(document.activeElement).toEqual(option(el, 'target', 'ada'))
+    })
+
+    it('should put the focus on the first moved option the search of the destination shows', () => {
+      const el = setMarkup('', [], [])
+      // eslint-disable-next-line no-new
+      new Transfer(el, { options: users, search: true })
+      const button = moveButton(el, 'target')
+
+      type(searchField(el, 'target'), 'cle')
+      ListBox.getInstance(side(el, 'source')).selectAll(['ada', 'cleo'])
+      button.focus()
+      click(button)
+
+      expect(document.activeElement).toEqual(option(el, 'target', 'cleo'))
+    })
+
+    it.each([
+      ['an option that stays', 'bob', 'target', 'bob'],
+      ['the option that moves', 'ada', 'source', 'ada']
+    ])('should keep the focus on %s when a move from code rebuilds the lists', (_, focused, from, expected) => {
+      const el = setMarkup('', [], [])
+      const transfer = new Transfer(el, { options: users, value: ['bob'] })
+
+      option(el, from, focused).focus()
+      transfer.moveToTarget(['ada'])
+
+      expect(document.activeElement).toEqual(option(el, 'target', expected))
+    })
+
+    it.each([
+      ['the same values', items => items.map(item => ({ ...item }))],
+      ['other values', items => [...items, { value: 'dan', label: 'Dan' }]]
+    ])('should keep the selection and send no change of the list boxes on setOptions with %s', (_, next) => {
+      const el = setMarkup('', [], [])
+      const transfer = new Transfer(el, { options: users, search: 'external' })
+      const changes = []
+
+      ListBox.getInstance(side(el, 'source')).select('ada')
+      el.addEventListener('change.coreui.list-box', event => changes.push(event.target.dataset.coreuiTransferList))
+      transfer.setOptions(next(users))
+
+      expect(transfer.getSelectedValues('source')).toEqual(['ada'])
+      expect(changes).toEqual([])
+    })
+
+    it('should forget the selection of a value that leaves the options or turns disabled', () => {
+      const el = setMarkup('', [], [])
+      const transfer = new Transfer(el, { options: users, search: 'external' })
+
+      ListBox.getInstance(side(el, 'source')).selectAll(['ada', 'bob'])
+      transfer.setOptions([{ value: 'bob', label: 'Bob', disabled: true }, { value: 'cleo', label: 'Cleo' }])
+
+      expect(transfer.getSelectedValues('source')).toEqual([])
+
+      transfer.setOptions(users)
+
+      expect(transfer.getSelectedValues('source')).toEqual([])
+      expect(option(el, 'source', 'ada').getAttribute('aria-selected')).toEqual('false')
+    })
+
+    it('should not check an option marked selected in setOptions after a start from the markup', () => {
+      const el = setMarkup()
+      const transfer = new Transfer(el, { search: 'external' })
+      const changes = []
+
+      el.addEventListener('change.coreui.list-box', () => changes.push('change'))
+      transfer.setOptions([{ value: 'ada', label: 'Ada', selected: true }])
+
+      expect(transfer.getSelectedValues('source')).toEqual([])
+      expect(changes).toEqual([])
     })
 
     it('should clear the destination selection after a move', () => {
@@ -1156,7 +1357,7 @@ describe('Transfer', () => {
       expect(() => transfer.setOptions('x')).toThrowError(/Option "options"/)
     })
 
-    it('should leave nothing selected after setOptions with the same values on a disabled transfer', () => {
+    it('should keep a selection through setOptions with the same values on a disabled transfer', () => {
       const users = [{ value: 'ada', label: 'Ada' }, { value: 'bob', label: 'Bob' }]
       const transfer = new Transfer(setMarkup(), { disabled: true, options: users })
       const list = transfer._sides.source.listBox
@@ -1164,7 +1365,7 @@ describe('Transfer', () => {
       list._store.commit(['ada'])
       transfer.setOptions(users)
 
-      expect(list.getSelectedValues()).toEqual([])
+      expect(list.getSelectedValues()).toEqual(['ada'])
     })
   })
 

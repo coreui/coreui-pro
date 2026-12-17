@@ -14,7 +14,7 @@ import transferItems from './snippets/transfer-items.js?raw'
 
 <AddedIn version="6.0.0" />
 
-A transfer moves values between two lists — what is available on the left, what has been chosen on the right. It is two [list boxes](/components/list-box/) and a column of buttons: the plugin puts each list in `multiple` selection mode with the checkbox indicator, enables each button while it has something to move, and moves the option elements from one `.list-box-options` to the other.
+A transfer moves values between two lists — what is available on the left, what has been chosen on the right. It is two [list boxes](/components/list-box/) and a column of buttons: the plugin puts each list in `multiple` selection mode with the checkbox indicator, enables each button while it has something to move, and moves the option elements from one `.list-box-options` to the other. With an `options` array a move rebuilds both lists from it instead, so a value goes back into its section and each list box's `getOptions()` matches what the list shows.
 
 <Example code={`<div class="transfer" data-coreui-transfer>
     <div class="list-box transfer-list" data-coreui-transfer-list="source">
@@ -126,7 +126,7 @@ The search belongs to the list box — `search` and `searchPlaceholder` are pass
 
 `loading` covers the wait: `setLoading(true, 'source')` writes `aria-busy="true"` on that list's options element and shows a loading row with `loadingLabel` below its options until the answer arrives. The second argument is what scopes it — `setLoading(true)` and the `loading` option both cover *both* lists, so a list you never fetch for keeps its loading row until something releases it. Fetch one list, mark one list.
 
-Rebuilding is a fresh start for the selection: after `setOptions()` neither list has anything checked, and `selected` on an option applies to the first render only, so a re-fetch never brings the checkboxes back. Moving options across clears the destination's selection too — what arrives is ready to be picked, not already picked.
+Rebuilding keeps what the user checked while it is still there: after `setOptions()` each list keeps checked the values it still shows and that are not disabled, so an answer that carries the same users leaves their checkboxes alone. A value that leaves the list, or turns disabled, leaves the selection too and comes back unchecked, and `selected` on an option applies to the first render only. Moving options across clears the destination's selection too — what arrives is ready to be picked, not already picked.
 
 <Example code={`<div class="transfer" id="transferExternalSearch">
     <div class="list-box transfer-list" data-coreui-transfer-list="source">
@@ -396,7 +396,7 @@ const transfer = new coreui.Transfer('#myTransfer', {
 | `moveAllToTarget()` | Moves every visible, enabled option of the source list — the same scope the select-all button works on. |
 | `moveToSource(values?)` | The same in the other direction. Does nothing with `oneWay`. |
 | `moveToTarget(values?)` | Moves the source list's selection to the target list. Pass an array of values to move exactly those, selected or not. |
-| `setOptions(options)` | Rebuilds both lists from a new `options` array. The values the target holds keep their place as long as the new options still carry them; everything else goes to the source in the order of `options`. Both selections come back empty. |
+| `setOptions(options)` | Rebuilds both lists from a new `options` array. The values the target holds keep their place as long as the new options still carry them; everything else goes to the source in the order of `options`. Each list keeps checked the values it still shows and that are not disabled. |
 | `setTotal(total)` | Sets `{total}` of the available list, the one an external search feeds. `null` goes back to counting its options. |
 | `setLoading(loading, list?)` | Marks a list busy while you fetch: pass `'source'` or `'target'` for one of them, nothing for both. A list left busy keeps its loading row, so release every list you marked. |
 | `update` | Re-reads the DOM: options added or removed reach both list boxes, which re-apply their search and counter, and the move buttons are re-evaluated. |
@@ -411,6 +411,8 @@ Events fire on the `.transfer` element.
 | `move.coreui.transfer` | Fires before options are moved; `event.direction` is `'source'` or `'target'` and `event.values` the values about to move. Cancelable — calling `preventDefault()` leaves both lists as they were. |
 | `moved.coreui.transfer` | Fired after the options were moved, with the same `direction` and `values`. |
 | `search.coreui.transfer` | Fired on every keystroke in a search field with `search: 'external'`; `event.side` is `'source'` or `'target'` and `event.query` what was typed. Nothing is filtered — answer with `setOptions()`. |
+
+A move and `setOptions()` write the selection of both lists themselves: the list boxes send no `select`, `deselect` or `change` for it, and a `deselect.coreui.list-box` listener cannot keep a moved value checked. Read both selections with `getSelectedValues()` after `change.coreui.transfer`.
 
 ```js
 const myTransfer = document.getElementById('myTransfer')

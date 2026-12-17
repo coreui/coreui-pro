@@ -1452,6 +1452,15 @@ check, radio, carousel and toggler icons already work:
   a pair of buttons that move the selected options between them, with a
   select-all header and counter per list, an optional search, a one-way mode and
   an announcement of every move through `announce()`.
+- Since alpha.0 the transfer writes the selection of both lists itself on a move
+  and on `setOptions()`: its list boxes send no `select`, `deselect` or `change`
+  for it, and a `deselect.coreui.list-box` listener no longer keeps a moved value
+  checked. Read both selections with `getSelectedValues()` after
+  `change.coreui.transfer`. With an `options` array a move rebuilds both lists, so
+  keep values, not option elements.
+- `setOptions()` no longer empties both selections: each list keeps checked the
+  values it still shows and that are not disabled, as the React and Vue transfers
+  do with new `options`.
 
 #### Form (new)
 

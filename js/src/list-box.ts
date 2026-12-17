@@ -1345,8 +1345,8 @@ class ListBox extends BaseComponent {
     }
   }
 
-  _dropSelection(): void {
-    this._store.commit([])
+  _commitSelection(values: string[]): void {
+    this._store.commit(values)
     this.update()
   }
 
