@@ -262,9 +262,9 @@ chipInput.clear()
 | Event | Description |
 | --- | --- |
 | `add.coreui.chip-input` | Fired before a chip is added. Call `event.preventDefault()` to cancel; a value then stays in the field, whether confirmed with <kbd>Enter</kbd>, by leaving the field, with a separator or in a paste, as it does when `maxChips` or `unique` turns the value down. |
-| `change.coreui.chip-input` | Fired after any chip is added or removed; `event.value` is the array of chip values. `clear()` fires it once, after the last chip is gone and only when the chips changed, and the value field sends one native `input` and `change` when its value changed, while `remove.coreui.chip-input` still fires for every chip. |
-| `input.coreui.chip-input` | Fired when the inline input value changes; `event.value` is the typed text, not the chips. Contains `relatedTarget`. |
-| `remove.coreui.chip-input` | Fired before a chip is removed. Call `event.preventDefault()` to cancel. |
+| `change.coreui.chip-input` | Fired after any chip is added or removed; `event.value` is the array of chip values. One action fires it once, after its last chip and only when the chips changed: a paste, <kbd>Enter</kbd>, a typed separator or leaving the field that adds several chips, and `clear()`. The value field then sends one native `input` and `change` when its value changed, while `add.coreui.chip-input` and `remove.coreui.chip-input` still fire for every chip. |
+| `input.coreui.chip-input` | Fired when the text in the field changes: typing, a paste, a separator, <kbd>Enter</kbd>, leaving the field or <kbd>Escape</kbd>, but not a native reset of the form. `event.value` is the text, not the chips. When the same action also changed the chips, it fires after `change.coreui.chip-input`. Contains `relatedTarget`. |
+| `remove.coreui.chip-input` | Fired before a chip is removed by `remove()`, by `clear()` for every chip, or with its button, <kbd>Backspace</kbd> or <kbd>Delete</kbd>. Call `event.preventDefault()` to keep the chip. A native reset of the form that puts back the chips the field started with does not fire it. |
 
 ```js
 const chipInputElement = document.querySelector('.chip-input')

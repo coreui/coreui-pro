@@ -114,7 +114,7 @@ class ChipSet extends BaseComponent {
   protected declare _input: HTMLElement | null
   protected declare _typeaheadBuffer: TypeaheadBuffer
   protected declare _announcedFrom: string[] | null
-  protected declare _batch: { added: boolean, removed: boolean } | null
+  protected declare _batch: { changed: boolean } | null
   protected declare _settled: boolean
 
   constructor(element?: string | Element | null, config?: Partial<ChipSetConfig> | null) {
@@ -206,7 +206,7 @@ class ChipSet extends BaseComponent {
     }
 
     if (this._batch) {
-      this._batch.added = true
+      this._batch.changed = true
     } else {
       this._triggerChange()
     }
@@ -234,20 +234,10 @@ class ChipSet extends BaseComponent {
       return false
     }
 
-    const removeEvent = EventHandler.trigger(this._element, this.constructor.eventName(EVENT_REMOVE), {
-      value,
-      chip,
-      relatedTarget: this._input ?? null
-    })
-
-    if (removeEvent.defaultPrevented) {
-      return false
-    }
-
     const instance = Chip.getInstance(chip)
     if (instance) {
       instance.remove()
-    } else {
+    } else if (this._confirmRemoval(chip, value)) {
       const row = this._chipRoot(chip)
 
       row.remove()
@@ -663,14 +653,6 @@ class ChipSet extends BaseComponent {
     return null
   }
 
-  _getRemovalFocusTarget(chip: HTMLElement): HTMLElement {
-    return getRemovalNeighbor(this._getFocusableChips(), chip) ?? this._getRemovalFallback()
-  }
-
-  _getRemovalFallback(): HTMLElement {
-    return this._element
-  }
-
   _navigateToEdge(targetIndex: number): HTMLElement | null {
     const chips = this._getFocusableChips()
     const target = chips[targetIndex < 0 ? chips.length + targetIndex : targetIndex] ?? null
@@ -680,7 +662,28 @@ class ChipSet extends BaseComponent {
 
   _handleChipRemove(event: any): void {
     const chip = (event.target as HTMLElement).closest<HTMLElement>(SELECTOR_CHIP)
-    this._pendingFocus = chip ? this._getRemovalFocusTarget(chip) : null
+    this._pendingFocus = null
+
+    if (!chip || event.defaultPrevented) {
+      return
+    }
+
+    if (!this._confirmRemoval(chip, this._getChipValue(chip)) || !this._element) {
+      event.preventDefault()
+      return
+    }
+
+    this._pendingFocus = getRemovalNeighbor(this._getFocusableChips(), chip) ?? this._input ?? this._element
+  }
+
+  _confirmRemoval(chip: HTMLElement, value: string): boolean {
+    const removeEvent = EventHandler.trigger(this._element, this.constructor.eventName(EVENT_REMOVE), {
+      value,
+      chip,
+      relatedTarget: this._input ?? null
+    })
+
+    return !removeEvent.defaultPrevented
   }
 
   _handleChipRemoved(event: any): void {
@@ -712,29 +715,35 @@ class ChipSet extends BaseComponent {
     }
 
     if (this._batch) {
-      this._batch.removed = true
+      this._batch.changed = true
     } else {
       this._triggerChange()
     }
   }
 
   _removeChips(chips: HTMLElement[]): void {
+    this._batchChanges(() => {
+      for (const chip of chips) {
+        if (this._element?.contains(chip)) {
+          this.remove(chip)
+        }
+      }
+    })
+  }
+
+  _batchChanges(callback: () => void): void {
     const outer = !this._batch
-    const batch = this._batch ?? { added: false, removed: false }
+    const batch = this._batch ?? { changed: false }
 
     this._batch = batch
 
     try {
-      for (const chip of chips) {
-        if (this._element.contains(chip)) {
-          this.remove(chip)
-        }
-      }
+      callback()
     } finally {
       if (outer) {
         this._batch = null
 
-        if (batch.removed || batch.added) {
+        if (this._element && batch.changed) {
           this._triggerChange()
         }
       }
