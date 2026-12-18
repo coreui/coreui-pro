@@ -904,25 +904,28 @@ class Autocomplete extends ComboboxBase {
 
   _restoreInitialSelection(): void {
     const previous = this._selectedOptions()[0]?.value
+    const shownText = this._shownText
+    const isSearched = this._search !== ''
     this._reportSeed = false
     this._clearSelection()
     this._setText('')
 
     this._clearHint()
-
-    if (this._search !== '') {
-      this.search('')
-    }
-
     this._givenValue = this._initialValue
     this._valueApplied = false
     this._seenOptionValues.clear()
     this._seedSelection()
     this._validation.update()
 
+    const isChangedTo = (option: any): boolean => option ? option.value !== previous : previous !== undefined
+
+    if (isSearched || (!isChangedTo(this._selectedOptions()[0]) && this._shownText !== shownText)) {
+      this.search('')
+    }
+
     const current = this._selectedOptions()[0]
 
-    if (current ? current.value !== previous : previous !== undefined) {
+    if (isChangedTo(current)) {
       this._triggerChangeEvent(current ?? null)
     }
 
