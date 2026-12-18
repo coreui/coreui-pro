@@ -625,6 +625,27 @@ describe('DateRangeInput', () => {
         }, 10)
       })
     })
+
+    it('should restore both ends before the first change event of a native reset', async () => {
+      fixtureEl.innerHTML = '<form><div id="range"></div></form>'
+      const range = new DateRangeInput(root(), { endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) })
+      const seen = []
+      const record = event => seen.push([event.type, range.getStartDate(), range.getEndDate()])
+
+      instances.push(range)
+      range.setRange(new Date(2026, 6, 1), new Date(2026, 6, 5))
+      root().addEventListener('startDateChange.coreui.date-range-input', record)
+      root().addEventListener('endDateChange.coreui.date-range-input', record)
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(seen).toEqual([
+        ['startDateChange.coreui.date-range-input', new Date(2026, 6, 14), new Date(2026, 6, 20)],
+        ['endDateChange.coreui.date-range-input', new Date(2026, 6, 14), new Date(2026, 6, 20)]
+      ])
+    })
   })
 
   describe('sizing', () => {

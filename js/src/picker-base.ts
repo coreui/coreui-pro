@@ -80,7 +80,8 @@ abstract class PickerBase extends BaseComponent {
       config: () => this._config,
       fields: () => [],
       frames: () => this._stateFrames(),
-      invalidTargets: () => []
+      invalidTargets: () => [],
+      restore: () => this.reset()
     })
   }
 

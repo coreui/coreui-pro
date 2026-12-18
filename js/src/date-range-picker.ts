@@ -285,6 +285,19 @@ class DateRangePicker extends PickerBase {
     this._calendar?.setRange(this.getStartDate(), this.getEndDate())
   }
 
+  _followFields(): void {
+    const startDate = this.getStartDate()
+    const endDate = this.getEndDate()
+
+    if (this._calendar && !isSameDateAs(this._calendar._startDate, startDate)) {
+      this._calendar.setStartDate(startDate)
+    }
+
+    if (this._calendar && !isSameDateAs(this._calendar._endDate, endDate)) {
+      this._calendar.setEndDate(endDate)
+    }
+  }
+
   _createDateRangePicker(): void {
     this._element.classList.add(CLASS_NAME_DATE_PICKER, CLASS_NAME_DATE_RANGE_PICKER, CLASS_NAME_PICKER)
 
@@ -316,25 +329,13 @@ class DateRangePicker extends PickerBase {
     inputGroup.setAttribute('role', 'none')
     this._validation.adopt(this._input._validation)
 
-    EventHandler.on(inputGroup, DateRangeInput.eventName('startDateChange'), (event: any) => {
-      this._nameToggle()
-
-      if (this._calendar && !isSameDateAs(this._calendar._startDate, event.date)) {
-        this._calendar.setStartDate(event.date)
-      }
-
-      this._triggerDateChange(EVENT_START_DATE_CHANGE, event.date)
-    })
-
-    EventHandler.on(inputGroup, DateRangeInput.eventName('endDateChange'), (event: any) => {
-      this._nameToggle()
-
-      if (this._calendar && !isSameDateAs(this._calendar._endDate, event.date)) {
-        this._calendar.setEndDate(event.date)
-      }
-
-      this._triggerDateChange(EVENT_END_DATE_CHANGE, event.date)
-    })
+    for (const [name, eventName] of [['startDateChange', EVENT_START_DATE_CHANGE], ['endDateChange', EVENT_END_DATE_CHANGE]]) {
+      EventHandler.on(inputGroup, DateRangeInput.eventName(name), (event: any) => {
+        this._nameToggle()
+        this._followFields()
+        this._triggerDateChange(eventName, event.date)
+      })
+    }
 
     this._appendCleaner(inputGroup, this._config.ariaCleanerLabel)
     this._appendToggle(inputGroup, this._config.ariaPickerLabel, CALENDAR_ICON)
@@ -371,14 +372,22 @@ class DateRangePicker extends PickerBase {
       this._selectEndDate = event.value
     })
 
-    EventHandler.on(this._calendar._element, 'startDateChange.coreui.calendar', event => {
-      this._input.setRange(event.dateObject, this._calendar._endDate, true)
-    })
-
     EventHandler.on(this._calendar._element, 'endDateChange.coreui.calendar', event => {
+      const shownDate = this._calendar._calendarDate
+
       this._input.setRange(this._calendar._startDate, event.dateObject, true)
 
-      if (this.getEndDate() && this.getStartDate() && !this._footerTemplate) {
+      if (!this._element) {
+        return
+      }
+
+      this._followFields()
+
+      if (this._calendar._calendarDate !== shownDate && isSameDateAs(this._calendar._endDate, event.dateObject)) {
+        this._calendar.setCalendarDate(shownDate)
+      }
+
+      if (!this._footerTemplate) {
         this.hide()
         holdAnnouncements()
       }

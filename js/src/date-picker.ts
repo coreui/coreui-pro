@@ -165,7 +165,6 @@ const DefaultType: Record<string, string> = {
  */
 
 class DatePicker extends PickerBase {
-  protected declare _initialDate: any
   protected declare _calendar: any
   protected declare _calendarElement: any
   protected declare _selection: any
@@ -175,7 +174,6 @@ class DatePicker extends PickerBase {
   constructor(element?: string | Element | null, config?: DatePickerOptions | null) {
     super(element, config)
 
-    this._initialDate = config?.date ?? this._config.date
     this._calendar = null
     this._calendarElement = null
     this._selection = null
@@ -219,7 +217,7 @@ class DatePicker extends PickerBase {
   }
 
   reset(): void {
-    this._write(this._initialDate)
+    this._write(this._input._initialDate)
   }
 
   today(): void {

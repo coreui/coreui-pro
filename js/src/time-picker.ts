@@ -127,14 +127,12 @@ const DefaultType: Record<string, string> = {
  */
 
 class TimePicker extends PickerBase {
-  protected declare _initialTime: any
   protected declare _selection: any
   protected declare _selectionElement: any
 
   constructor(element?: string | Element | null, config?: TimePickerOptions | null) {
     super(element, config)
 
-    this._initialTime = config?.time ?? this._config.time
     this._selection = null
     this._selectionElement = null
 
@@ -179,7 +177,7 @@ class TimePicker extends PickerBase {
   }
 
   reset(): void {
-    this._write(this._initialTime)
+    this._write(this._input._initialDate)
   }
 
   override getContext(): Record<string, any> {

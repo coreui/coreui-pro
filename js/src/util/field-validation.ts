@@ -24,7 +24,8 @@ export type FieldValidationConfig = {
  * - `lift`: with `true`, as a native reset of the form starts, lifts the block the component's own
  *   error puts on the submit, so a submit in the same task meets the value the reset puts back; with
  *   `false`, once the reset task ran, after `restore` or when a listener cancelled the reset, sets
- *   it again from the value the component holds.
+ *   it again from the value the component holds. Called only when the component or an owner of it
+ *   has `restore`.
  * - `owned`: the elements the form utilities leave to the component; `fields` by default.
  * - `ownError`: whether the component has an error of its own, such as a value outside its limits
  *   or a range in the wrong order, which it shows as `'invalid'` over the given and the reported
@@ -33,7 +34,8 @@ export type FieldValidationConfig = {
  *   whether the state is `'invalid'`, and the host itself when it keeps that description, which the
  *   other targets then get as well, as the host had it at the start. By default the first described
  *   target, and every described target while the state is `'invalid'`.
- * - `restore`: puts back the value the component had when it was built, on a native reset.
+ * - `restore`: puts back the value the component had when it was built, on a native reset. An owner
+ *   that has it puts back the values of its parts as well, which then leave the reset to it.
  */
 export type FieldValidationOptions = {
   aliases?: boolean
@@ -360,28 +362,63 @@ class FieldValidation {
   }
 
   /**
-   * Answers a native reset of the form of a value field: lifts the component's own block at once
-   * and, in the next task, unless a listener cancelled the reset, restores the value, then sets the
-   * block again from the value; of several resets of the form in one task, the last decides.
+   * Answers a native reset of the form of a value field of the component or of its parts, unless an
+   * owner restores them: lifts the block of the component and its parts at once and, in the next
+   * task, unless a listener cancelled the reset, restores the value, then sets the blocks again from
+   * the value; of several resets of the form in one task, the last decides.
    * The given state stays. The followers of the fields draw the state of the restored value right
    * after, in their own tasks for the same reset.
    *
    * @param event - The `reset` event
    */
   _handleReset(event: Event): void {
-    if (!this._options.fields().some(field => field.form === event.target)) {
+    if (this._restorer() !== this || !this._followsForm(event.target)) {
       return
     }
 
-    this._options.lift?.(true)
+    this._lift(true)
     clearTimeout(this._resetTimeout)
     this._resetTimeout = setTimeout(() => {
       if (!event.defaultPrevented) {
         this._options.restore?.()
       }
 
-      this._options.lift?.(false)
+      this._lift(false)
     })
+  }
+
+  /**
+   * Finds the controller that answers a native reset for this one: the topmost owner up the chain
+   * that restores a value, else this controller when it restores one itself.
+   *
+   * @returns The restoring controller, or `null` when nothing in the chain restores a value
+   */
+  _restorer(): FieldValidation | null {
+    return this._owner?._restorer() ?? (this._options.restore ? this : null)
+  }
+
+  /**
+   * Tells whether a value field of the component or of one of its parts, at any depth, belongs to a
+   * form.
+   *
+   * @param form - The target of a `reset` event
+   * @returns `true` when the form owns one of the fields
+   */
+  _followsForm(form: EventTarget | null): boolean {
+    return this._options.fields().some(field => field.form === form) || this._parts.some(part => part._followsForm(form))
+  }
+
+  /**
+   * Lifts or sets again the block of the component and of its parts at any depth, see `lift`.
+   *
+   * @param isLifted - Whether the reset starts
+   */
+  _lift(isLifted: boolean): void {
+    this._options.lift?.(isLifted)
+
+    for (const part of this._parts) {
+      part._lift(isLifted)
+    }
   }
 }
 

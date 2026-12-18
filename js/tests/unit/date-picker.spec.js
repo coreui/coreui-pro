@@ -1951,6 +1951,23 @@ describe('DatePicker', () => {
       expect(sectionStates().every(([ariaInvalid]) => ariaInvalid === 'true')).toBeTrue()
     })
 
+    it('should put back on a native reset the date the field started with, also from inputOptions', async () => {
+      const picker = buildPicker({ inputOptions: { date: new Date(2026, 6, 14) }, locale: 'en-US' }, '<form><div id="picker"></div></form>')
+
+      picker.setDate(new Date(2026, 6, 20))
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(picker.getDate()).toEqual(new Date(2026, 6, 14))
+
+      picker.setDate(new Date(2026, 6, 20))
+      picker.reset()
+
+      expect(picker.getDate()).toEqual(new Date(2026, 6, 14))
+    })
+
     it('should keep the given state when the user picks the day it already holds', () => {
       const picker = buildPicker({ date: new Date(2026, 6, 14), locale: 'en-US', validationState: 'invalid' }, '<form><div id="picker"></div></form>')
 

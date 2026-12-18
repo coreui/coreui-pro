@@ -619,7 +619,7 @@ describe('DateRangePicker', () => {
       expect([...fixtureEl.querySelectorAll('.date-picker-popup .calendar-cell.selected')].map(cell => cell.textContent.trim())).toEqual(['5', '24'])
     })
 
-    it('should show each end in the calendar before its change event fires', () => {
+    it('should show the whole range the fields hold in the calendar before the first change event', () => {
       const picker = buildPicker({ endDate: new Date(2026, 6, 10), locale: 'en-US', startDate: new Date(2026, 6, 1) })
       const el = fixtureEl.querySelector('#picker')
       const selected = []
@@ -630,7 +630,7 @@ describe('DateRangePicker', () => {
       picker.show()
       picker.getContext().setRange(new Date(2026, 6, 5), new Date(2026, 6, 20))
 
-      expect(selected).toEqual([['5', '10'], ['5', '20']])
+      expect(selected).toEqual([['5', '20'], ['5', '20']])
     })
 
     it('should report the start date before the field error', () => {
@@ -669,6 +669,84 @@ describe('DateRangePicker', () => {
       expect(events.some(([type]) => type === 'start')).toBeTrue()
       expect(events.some(([type]) => type === 'end')).toBeTrue()
       expect(picker._popup.isShown).toBeFalse()
+    })
+
+    it.each([
+      ['close the panel after an end the field refuses', '<div id="picker"></div>', false],
+      ['show the end the field refuses as missing in the calendar', '<div id="picker"><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="close">OK</button></template></div>', true]
+    ])('should %s', (_, html, isShown) => {
+      const picker = buildPicker({
+        calendarDate: new Date(2026, 6, 1), calendars: 1, inputOptions: { maxDate: new Date(2026, 6, 25) }, locale: 'en-US'
+      }, html)
+      const pick = day => [...fixtureEl.querySelectorAll('.date-picker-popup .calendar-cell[data-coreui-selectable]')]
+        .find(cell => cell.textContent.trim() === day)
+        .click()
+
+      picker.show()
+      pick('10')
+      pick('28')
+
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 6, 10), null])
+      expect(picker._popup.isShown).toBe(isShown)
+      expect([picker._calendar._startDate, picker._calendar._endDate]).toEqual([new Date(2026, 6, 10), null])
+    })
+
+    it('should keep the month of an end picked after navigating, with a footer', () => {
+      const picker = buildPicker({ calendarDate: new Date(2026, 6, 1), calendars: 1, locale: 'en-US' }, [
+        '<div id="picker">',
+        '  <template data-coreui-template="footer">',
+        '    <button type="button" data-coreui-picker-action="close">OK</button>',
+        '  </template>',
+        '</div>'
+      ].join(''))
+      const pick = day => [...fixtureEl.querySelectorAll('.date-picker-popup .calendar-cell[data-coreui-selectable]')]
+        .find(cell => cell.textContent.trim() === day && !cell.classList.contains('previous') && !cell.classList.contains('next'))
+        .click()
+
+      picker.show()
+      pick('10')
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      pick('20')
+
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 6, 10), new Date(2026, 7, 20)])
+      expect(picker._calendar._calendarDate.getMonth()).toBe(7)
+    })
+
+    it('should keep the months shown after an end picked in the second panel when the mask moves the start, with a footer', () => {
+      const picker = buildPicker({
+        calendarDate: new Date(2026, 6, 1), format: 'MMMM yyyy', locale: 'en-US', startDate: new Date(2026, 6, 1)
+      }, '<div id="picker"><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="close">OK</button></template></div>')
+      const cells = day => [...fixtureEl.querySelectorAll('.date-picker-popup .calendar-cell[data-coreui-selectable]')]
+        .filter(cell => cell.textContent.trim() === day && !cell.classList.contains('previous') && !cell.classList.contains('next'))
+
+      picker.show()
+      cells('10')[0].click()
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      cells('1')[1].click()
+
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 6, 1), new Date(2026, 9, 1)])
+      expect([picker._calendar._startDate, picker._calendar._endDate]).toEqual([new Date(2026, 6, 1), new Date(2026, 9, 1)])
+      expect(picker._calendar._calendarDate.getMonth()).toBe(8)
+    })
+
+    it('should show in the open calendar a range an endDateChange listener sets, with a footer', () => {
+      const picker = buildPicker({ calendarDate: new Date(2026, 6, 1), calendars: 1, locale: 'en-US' }, '<div id="picker"><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="close">OK</button></template></div>')
+      const pick = day => [...fixtureEl.querySelectorAll('.date-picker-popup .calendar-cell[data-coreui-selectable]')]
+        .find(cell => cell.textContent.trim() === day && !cell.classList.contains('previous') && !cell.classList.contains('next'))
+        .click()
+
+      fixtureEl.querySelector('#picker').addEventListener('endDateChange.coreui.date-range-picker', () => {
+        picker.setRange(new Date(2026, 6, 10), new Date(2026, 6, 24))
+      }, { once: true })
+      picker.show()
+      pick('10')
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      fixtureEl.querySelector('.date-picker-popup .btn-next').click()
+      pick('20')
+
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 6, 10), new Date(2026, 6, 24)])
+      expect(picker._calendar._calendarDate.getMonth()).toBe(6)
     })
 
     it('should stay open after the end date when a footer is projected', () => {
@@ -1543,6 +1621,70 @@ describe('DateRangePicker', () => {
       })
 
       expect(seen).toEqual([[false, false]])
+    })
+
+    it('should restore both ends before the first change event of a native reset', async () => {
+      const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div></form>')
+      const element = fixtureEl.querySelector('#picker')
+      const seen = []
+      const record = event => seen.push([event.type, picker.getStartDate(), picker.getEndDate(), element.classList.contains('is-invalid')])
+
+      picker.setRange(new Date(2026, 6, 1), new Date(2026, 6, 5))
+      element.addEventListener('startDateChange.coreui.date-range-picker', record)
+      element.addEventListener('endDateChange.coreui.date-range-picker', record)
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect(seen).toEqual([
+        ['startDateChange.coreui.date-range-picker', new Date(2026, 6, 14), new Date(2026, 6, 20), false],
+        ['endDateChange.coreui.date-range-picker', new Date(2026, 6, 14), new Date(2026, 6, 20), false]
+      ])
+    })
+
+    it('should go back to picking the start after a native reset', async () => {
+      const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div><button type="reset">Reset</button></form>')
+      const button = fixtureEl.querySelector('[type="reset"]')
+
+      picker.setRange(new Date(2026, 6, 1), new Date(2026, 6, 5))
+      picker._input.getEndElement().click()
+      button.focus()
+      button.click()
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+      picker.show()
+
+      expect(picker._calendar._config.selectEndDate).toBeFalse()
+      expect(picker._calendar._config.calendarDate).toBeNull()
+    })
+
+    it('should lift the order block of the fields as a native reset starts', () => {
+      const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div></form>')
+      const form = fixtureEl.querySelector('form')
+
+      picker.setRange(new Date(2026, 6, 14), new Date(2026, 6, 10))
+
+      expect(form.checkValidity()).toBeFalse()
+
+      form.reset()
+
+      expect(form.checkValidity()).toBeTrue()
+    })
+
+    it('should leave the restore of a cancelled native reset to the page', async () => {
+      const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div></form>')
+      const form = fixtureEl.querySelector('form')
+
+      picker.setRange(new Date(2026, 6, 1), new Date(2026, 6, 5))
+      form.addEventListener('reset', event => event.preventDefault())
+      form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve, 20)
+      })
+
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 6, 1), new Date(2026, 6, 5)])
     })
 
     it('should keep a state the page gives the picker after a native reset started', async () => {
