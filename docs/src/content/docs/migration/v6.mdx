@@ -3369,6 +3369,18 @@ field behind that kept submitting.
   through `update()` used to render the stars again and reset the rating to its
   initial value.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **`change.coreui.rating` and `hover.coreui.rating` carry a number.**
+  `event.value` is the value of the star, such as `3` or `2.5`, or `null`; a
+  pick, a form reset and the hover used to give a string, so compare with a
+  number (`event.value === 3`). A star taking the keyboard focus no longer fires
+  `hover.coreui.rating`; it reports the pointer only. `reset()` checks its
+  argument like `setValue()`: a string such as `'3'` throws a `TypeError`.
+- **The hover preview ends when the value changes**, by a pick, an arrow key,
+  a form reset or `setValue()`, and does not show while the rating is disabled
+  or read-only.
+- **Inside a disabled `<fieldset>` the rating looks disabled** and shows no
+  hover preview, as with the `disabled` option.
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **The rating takes a validation state.** The new `validationState` option
   (`data-coreui-validation-state`) colors the focus ring, and a given
   `'invalid'` sets `aria-invalid` on the group, without blocking the submit,
