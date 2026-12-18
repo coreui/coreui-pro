@@ -4136,6 +4136,139 @@ describe('Autocomplete', () => {
       setTimeout(resolve)
     })
 
+    it('should report the free text a native reset empties after Enter left the search empty', async () => {
+      fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Option 1', value: '1' }]
+      })
+      const input = autocomplete._inputElement
+      const events = []
+
+      form.addEventListener('submit', event => event.preventDefault())
+      input.focus()
+      await userEvent.keyboard('Zed{Enter}')
+
+      expect(input.value).toBe('Zed')
+      expect(autocomplete._search).toBe('')
+
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => events.push(['input', event.value]))
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => events.push(['change', event.value]))
+      form.reset()
+      await settle()
+
+      expect(input.value).toBe('')
+      expect(events).toEqual([['input', '']])
+    })
+
+    it('should report the search a native reset clears once the text is back', async () => {
+      fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        clearSearchOnSelect: false,
+        options: [{ label: 'Option 1', value: '1' }],
+        value: '1'
+      })
+      const input = autocomplete._inputElement
+      const events = []
+
+      input.focus()
+      input.select()
+      await userEvent.keyboard('op')
+      autocomplete._optionsElement.querySelector('[data-coreui-value="1"]').click()
+
+      expect(input.value).toBe('Option 1')
+      expect(autocomplete._search).toBe('op')
+
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => events.push(['input', event.value, input.value]))
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => events.push(['change', event.value, input.value]))
+      form.reset()
+      await settle()
+
+      expect(events).toEqual([['input', '', 'Option 1']])
+    })
+
+    it('should report the selection a native reset leaves after an external search answers its input at once', async () => {
+      fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const all = [{ label: 'Alpha', value: 'a' }, { label: 'Beta', value: 'b' }]
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        clearSearchOnSelect: false,
+        options: all,
+        search: 'external',
+        value: 'a'
+      })
+      const input = autocomplete._inputElement
+      const changes = []
+
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => {
+        autocomplete.setOptions(all.filter(option => option.label.toLowerCase().includes(event.value.toLowerCase())))
+      })
+      input.focus()
+      input.select()
+      await userEvent.keyboard('be')
+      autocomplete._optionsElement.querySelector('[data-coreui-value="b"]').click()
+
+      expect(input.value).toBe('Beta')
+
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => changes.push(event.value?.label ?? null))
+      form.reset()
+      await settle()
+
+      expect(input.value).toBe('Alpha')
+      expect(changes).toEqual(['Alpha'])
+    })
+
+    it('should report the new label a native reset writes for the same value', async () => {
+      fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Old', value: 'a' }],
+        value: 'a'
+      })
+      const events = []
+
+      autocomplete.setOptions([{ label: 'New', value: 'a' }])
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => events.push(['input', event.value]))
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => events.push(['change', event.value]))
+      form.reset()
+      await settle()
+
+      expect(autocomplete._inputElement.value).toBe('New')
+      expect(events).toEqual([['input', '']])
+    })
+
+    it('should report only the change when a native reset brings back the text it found', async () => {
+      fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Alpha', value: 'a', selected: true, disabled: true }]
+      })
+      const input = autocomplete._inputElement
+      const events = []
+
+      input.focus()
+      input.setSelectionRange(input.value.length, input.value.length)
+      await userEvent.keyboard('{Delete}')
+      input.blur()
+
+      expect(autocomplete._store.size()).toBe(0)
+      expect(input.value).toBe('Alpha')
+
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => events.push(['input', event.value]))
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => events.push(['change', event.value.label]))
+      form.reset()
+      await settle()
+
+      expect(input.value).toBe('Alpha')
+      expect(events).toEqual([['change', 'Alpha']])
+    })
+
     it('should go back to its initial selection and report the change', async () => {
       fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
       const form = fixtureEl.querySelector('form')

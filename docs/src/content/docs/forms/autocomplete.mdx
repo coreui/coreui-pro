@@ -49,7 +49,7 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
     <div class="form-text">Start typing to filter the list.</div>
   </div>`} />
 
-Inside a `<form>`, <kbd>Enter</kbd> with the list closed submits the form. A form reset brings the autocomplete back to the `value` it was created with, or to the first option marked `selected`, or to an empty field, and fires `change.coreui.autocomplete` when that differs from the selection the field held. A reset that a listener cancels changes nothing.
+Inside a `<form>`, <kbd>Enter</kbd> with the list closed submits the form. A form reset brings the autocomplete back to the `value` it was created with, or to the first option marked `selected`, or to an empty field, and fires `change.coreui.autocomplete` when that differs from the selection the field held. When the reset clears a search, or changes the text of the input without changing the selection, it also fires `input.coreui.autocomplete` with an empty value, once the input shows the restored text and before the change event. A reset that a listener cancels changes nothing.
 
 ## Data source
 
