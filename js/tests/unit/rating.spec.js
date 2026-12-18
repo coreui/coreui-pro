@@ -1019,7 +1019,7 @@ describe('Rating', () => {
         new Rating(div, { itemCount: 3 }) // eslint-disable-line no-new
 
         div.addEventListener('change.coreui.rating', event => {
-          expect(event.value).toBe('2')
+          expect(event.value).toBe(2)
           resolve()
         })
 
@@ -1076,7 +1076,7 @@ describe('Rating', () => {
 
         const label = div.querySelectorAll('.rating-item-label')[1]
         div.addEventListener('hover.coreui.rating', event => {
-          expect(event.value).toBe('2')
+          expect(event.value).toBe(2)
           resolve()
         })
 
@@ -1159,44 +1159,21 @@ describe('Rating', () => {
       expect(activeLabels).toHaveSize(4)
     })
 
-    it('should emit "hover.coreui.rating" on focusin', () => {
-      return new Promise(resolve => {
-        fixtureEl.innerHTML = '<div></div>'
-        const div = fixtureEl.querySelector('div')
-        new Rating(div, { itemCount: 3 }) // eslint-disable-line no-new
+    it('should neither paint nor emit "hover.coreui.rating" when a star takes or loses the focus', () => {
+      fixtureEl.innerHTML = '<div></div>'
+      const div = fixtureEl.querySelector('div')
+      const hoverSpy = jasmine.createSpy('hover')
+      new Rating(div, { itemCount: 3 }) // eslint-disable-line no-new
 
-        div.addEventListener('hover.coreui.rating', event => {
-          expect(event.value).toBe('2')
-          resolve()
-        })
+      div.addEventListener('hover.coreui.rating', hoverSpy)
+      const input = div.querySelectorAll('.rating-item-input')[1]
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
 
-        const input = div.querySelectorAll('.rating-item-input')[1]
-        const focusin = createEvent('focusin', { bubbles: true })
-        input.dispatchEvent(focusin)
-      })
-    })
+      expect(div.querySelectorAll('.rating-item-label.active')).toHaveSize(0)
 
-    it('should emit "hover.coreui.rating" with null on focusout', () => {
-      return new Promise(resolve => {
-        fixtureEl.innerHTML = '<div></div>'
-        const div = fixtureEl.querySelector('div')
-        new Rating(div, { itemCount: 3 }) // eslint-disable-line no-new
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
 
-        const input = div.querySelectorAll('.rating-item-input')[1]
-
-        // First focus in
-        const focusin = createEvent('focusin', { bubbles: true })
-        input.dispatchEvent(focusin)
-
-        div.addEventListener('hover.coreui.rating', event => {
-          if (event.value === null) {
-            resolve()
-          }
-        })
-
-        const focusout = createEvent('focusout', { bubbles: true })
-        input.dispatchEvent(focusout)
-      })
+      expect(hoverSpy).not.toHaveBeenCalled()
     })
 
     it('should update currentValue on change event from input', () => {
@@ -1207,7 +1184,7 @@ describe('Rating', () => {
       const label = div.querySelectorAll('.rating-item-label')[2]
       label.click()
 
-      expect(rating._currentValue).toBe('3')
+      expect(rating._currentValue).toBe(3)
     })
   })
 
@@ -1934,7 +1911,7 @@ describe('Rating', () => {
       expect(new FormData(form).get('score')).toEqual('2')
       expect(div.querySelectorAll('.rating-item-label.active')).toHaveLength(2)
       expect(changeSpy).toHaveBeenCalledTimes(1)
-      expect(changeSpy.calls.mostRecent().args[0].value).toEqual('2')
+      expect(changeSpy.calls.mostRecent().args[0].value).toEqual(2)
     })
 
     it('should move the tab stop of a readonly rating to its first star when a form reset empties it', async () => {
@@ -2650,7 +2627,7 @@ describe('Rating', () => {
         new Rating(div, { itemCount: 5, value: 2 }) // eslint-disable-line no-new
 
         div.addEventListener('change.coreui.rating', event => {
-          expect(event.value).toBe('3')
+          expect(event.value).toBe(3)
           resolve()
         })
 
@@ -2669,7 +2646,7 @@ describe('Rating', () => {
         new Rating(div, { itemCount: 5, value: 3 }) // eslint-disable-line no-new
 
         div.addEventListener('change.coreui.rating', event => {
-          expect(event.value).toBe('2')
+          expect(event.value).toBe(2)
           resolve()
         })
 
@@ -2701,7 +2678,7 @@ describe('Rating', () => {
         new Rating(div, { itemCount: 5 }) // eslint-disable-line no-new
 
         div.addEventListener('change.coreui.rating', event => {
-          expect(event.value).toBe('4')
+          expect(event.value).toBe(4)
           resolve()
         })
 
@@ -2730,7 +2707,7 @@ describe('Rating', () => {
       const label = div.querySelectorAll('.rating-item-label')[4] // 5th star
       label.click()
 
-      expect(rating._currentValue).toBe('5')
+      expect(rating._currentValue).toBe(5)
     })
   })
 
@@ -2794,7 +2771,7 @@ describe('Rating', () => {
         new Rating(div, { precision: 0.5, itemCount: 5 }) // eslint-disable-line no-new
 
         div.addEventListener('change.coreui.rating', event => {
-          expect(event.value).toBe('0.5')
+          expect(event.value).toBe(0.5)
           resolve()
         })
 
@@ -2813,7 +2790,7 @@ describe('Rating', () => {
         new Rating(div, { precision: 0.5, itemCount: 5 }) // eslint-disable-line no-new
 
         div.addEventListener('change.coreui.rating', event => {
-          expect(event.value).toBe('1')
+          expect(event.value).toBe(1)
           resolve()
         })
 
@@ -2934,6 +2911,225 @@ describe('Rating', () => {
       instance.enable()
 
       expect(drawing(fieldset)).toEqual({ ariaInvalid: true, isInvalid: true })
+      instance.dispose()
+    })
+  })
+
+  describe('hover preview and value writes', () => {
+    const label = (div, index) => div.querySelectorAll('.rating-item-label')[index]
+    const enter = (div, index) => label(div, index).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    const leave = (div, index) => label(div, index).dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+    const activeCount = div => div.querySelectorAll('.rating-item-label.active').length
+    const mount = (config = {}) => {
+      fixtureEl.innerHTML = '<form><fieldset><div></div></fieldset></form>'
+      const div = fixtureEl.querySelector('div')
+      const events = []
+      const rating = new Rating(div, { name: 'score', value: 2, ...config })
+
+      div.addEventListener('change.coreui.rating', event => events.push(['change', event.value]))
+      div.addEventListener('hover.coreui.rating', event => events.push(['hover', event.value]))
+
+      return { div, events, rating }
+    }
+
+    it('should end the preview when the page writes the value under the pointer', () => {
+      const { div, rating } = mount()
+
+      enter(div, 3)
+      rating.setValue(1)
+
+      expect(activeCount(div)).toEqual(1)
+    })
+
+    it('should end the preview when an arrow key picks another star under the pointer', () => {
+      const { div, rating } = mount()
+
+      enter(div, 4)
+      const radio = div.querySelectorAll('.rating-item-input')[2]
+      radio.checked = true
+      radio.dispatchEvent(new Event('change', { bubbles: true }))
+      rating.disable()
+      rating.enable()
+
+      expect(activeCount(div)).toEqual(3)
+    })
+
+    it('should end the preview when the form resets to the same value under the pointer', async () => {
+      const { div } = mount()
+
+      enter(div, 4)
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(activeCount(div)).toEqual(2)
+    })
+
+    it('should show the preview again when the rating is enabled under a pointer that has not moved', () => {
+      const { div, rating } = mount()
+
+      enter(div, 3)
+      rating.disable()
+
+      expect(activeCount(div)).toEqual(2)
+
+      rating.enable()
+
+      expect(activeCount(div)).toEqual(4)
+    })
+
+    it('should paint what a change listener writes', () => {
+      const { div, rating } = mount()
+
+      div.addEventListener('change.coreui.rating', () => rating.setValue(1), { once: true })
+      label(div, 3).click()
+
+      expect(activeCount(div)).toEqual(1)
+      expect(div.querySelector('.rating-item-input:checked').value).toEqual('1')
+    })
+
+    it('should report the end of a hover after the star under the pointer was cleared', () => {
+      const { div, events } = mount({ allowClear: true })
+
+      enter(div, 1)
+      label(div, 1).click()
+
+      expect(activeCount(div)).toEqual(0)
+
+      leave(div, 1)
+
+      expect(events).toEqual([['hover', 2], ['change', null], ['hover', null]])
+    })
+
+    it('should report numbers from a pick, a native form reset and a hover', async () => {
+      const { div, events } = mount({ precision: 0.5 })
+
+      enter(div, 2)
+      label(div, 2).click()
+      leave(div, 2)
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(events).toEqual([['hover', 1.5], ['change', 1.5], ['hover', null], ['change', 2]])
+    })
+
+    it('should refuse a value that is not a number in reset() and keep the state', () => {
+      const { div, rating } = mount()
+
+      expect(() => rating.reset('3')).toThrowError(TypeError)
+      expect(div.querySelector('.rating-item-input:checked').value).toEqual('2')
+    })
+  })
+
+  describe('in a disabled fieldset', () => {
+    it('should report no hover when the pointer crosses a rating locked from the start', () => {
+      fixtureEl.innerHTML = '<fieldset disabled><div></div></fieldset>'
+      const div = fixtureEl.querySelector('div')
+      const hoverSpy = jasmine.createSpy('hover')
+      const instance = new Rating(div, { value: 2 })
+      const label = div.querySelectorAll('.rating-item-label')[3]
+
+      div.addEventListener('hover.coreui.rating', hoverSpy)
+      label.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      label.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+
+      expect(hoverSpy).not.toHaveBeenCalled()
+      instance.dispose()
+    })
+
+    it('should disable its tooltip while the fieldset is disabled, from the start and on toggle', async () => {
+      fixtureEl.innerHTML = '<fieldset disabled><div></div></fieldset>'
+      const fieldset = fixtureEl.querySelector('fieldset')
+      const instance = new Rating(fixtureEl.querySelector('div'), { tooltips: true, value: 2 })
+
+      expect(instance._tooltip._isEnabled).toBeFalse()
+
+      fieldset.disabled = false
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(instance._tooltip._isEnabled).toBeTrue()
+
+      fieldset.disabled = true
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(instance._tooltip._isEnabled).toBeFalse()
+      instance.dispose()
+    })
+
+    it('should leave the radios as they are when the fieldset changes', async () => {
+      fixtureEl.innerHTML = '<fieldset><div></div></fieldset>'
+      const fieldset = fixtureEl.querySelector('fieldset')
+      const div = fixtureEl.querySelector('div')
+      const instance = new Rating(div, { value: 2 })
+      const radios = div.querySelectorAll('.rating-item-input')
+
+      radios[3].checked = true
+      fieldset.disabled = true
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(radios[3].checked).toBeTrue()
+      instance.dispose()
+    })
+
+    const hover = (div, index, type = 'mouseover') => {
+      div.querySelectorAll('.rating-item-label')[index].dispatchEvent(new MouseEvent(type, { bubbles: true }))
+    }
+
+    const activeCount = div => div.querySelectorAll('.rating-item-label.active').length
+
+    it('should look disabled and show no hover preview when the fieldset is disabled at start', () => {
+      fixtureEl.innerHTML = '<fieldset disabled><div></div></fieldset>'
+      const div = fixtureEl.querySelector('div')
+      const hoverSpy = jasmine.createSpy('hover')
+      const instance = new Rating(div, { value: 2 })
+
+      div.addEventListener('hover.coreui.rating', hoverSpy)
+      hover(div, 3)
+
+      expect(div).toHaveClass('disabled')
+      expect(activeCount(div)).toEqual(2)
+      expect(hoverSpy).not.toHaveBeenCalled()
+      instance.dispose()
+    })
+
+    it('should drop the hover preview when the fieldset is disabled under the pointer, and report the end of the hover on leave', async () => {
+      fixtureEl.innerHTML = '<fieldset><div></div></fieldset>'
+      const fieldset = fixtureEl.querySelector('fieldset')
+      const div = fixtureEl.querySelector('div')
+      const values = []
+      const instance = new Rating(div, { value: 2 })
+
+      div.addEventListener('hover.coreui.rating', event => values.push(event.value))
+      hover(div, 3)
+
+      expect(activeCount(div)).toEqual(4)
+
+      fieldset.disabled = true
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(div).toHaveClass('disabled')
+      expect(activeCount(div)).toEqual(2)
+
+      hover(div, 3, 'mouseout')
+      fieldset.disabled = false
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(div).not.toHaveClass('disabled')
+      expect(activeCount(div)).toEqual(2)
+      expect(values).toEqual([4, null])
       instance.dispose()
     })
   })

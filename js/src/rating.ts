@@ -29,8 +29,6 @@ const DATA_API_KEY = '.data-api'
 
 const EVENT_CHANGE = `change${EVENT_KEY}`
 const EVENT_CLICK = `click${EVENT_KEY}`
-const EVENT_FOCUSIN = `focusin${EVENT_KEY}`
-const EVENT_FOCUSOUT = `focusout${EVENT_KEY}`
 const EVENT_HOVER = `hover${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
@@ -123,12 +121,14 @@ const DefaultType = {
  */
 
 class Rating extends BaseComponent {
-  protected declare _currentValue: number | string | null
+  protected declare _currentValue: number | null
   protected declare _disabled: boolean
   protected declare _fieldsetWatch: HTMLElement
+  protected declare _hoverReported: boolean
+  protected declare _hoverValue: number | null
   protected declare _items: HTMLElement[]
   protected declare _name: string
-  protected declare _startValue: number | string | null
+  protected declare _startValue: number | null
   protected declare _tooltip: Tooltip | null
   protected declare _validation: FieldValidation
 
@@ -139,6 +139,8 @@ class Rating extends BaseComponent {
     this._config = this._getConfig(config)
     this._currentValue = this._config.value
     this._disabled = this._config.disabled
+    this._hoverReported = false
+    this._hoverValue = null
     this._startValue = this._config.value
     this._name = this._config.name || getUID(`${this.constructor.NAME}-name-`).toString()
     this._items = Array.from({ length: this._config.itemCount }, (_, index) => this._createRatingItem(index))
@@ -156,7 +158,8 @@ class Rating extends BaseComponent {
     this._tooltip = null
 
     this._createRating()
-    this._fieldsetWatch = watchFieldset(this._element.lastElementChild!, () => this._validation.update())
+    this._fieldsetWatch = watchFieldset(this._element.lastElementChild!, () => this._applyDisabledState())
+    this._element.classList.toggle(CLASS_NAME_DISABLED, this._isDisabled())
     this._addEventListeners()
     this._createTooltip()
   }
@@ -190,23 +193,12 @@ class Rating extends BaseComponent {
 
   setValue(value: RatingConfig['value']): void {
     this._typeCheckConfig({ value }, { value: DefaultType.value })
-    this._currentValue = this._starValue(value)
-    this._paintValue()
+    this._writeValue(this._starValue(value))
   }
 
   reset(value: number | null = null): void {
-    const starValue = this._starValue(value)
-    // eslint-disable-next-line eqeqeq
-    const isChanged = starValue != this._currentValue
-
-    this._currentValue = starValue
-    this._paintValue()
-
-    if (isChanged) {
-      EventHandler.trigger(this._element, EVENT_CHANGE, {
-        value: starValue
-      })
-    }
+    this._typeCheckConfig({ value }, { value: DefaultType.value })
+    this._commitValue(this._starValue(value))
   }
 
   override dispose(): void {
@@ -228,11 +220,18 @@ class Rating extends BaseComponent {
     }
 
     this._disabled = disabled
-    this._element.classList.toggle(CLASS_NAME_DISABLED, disabled)
 
     for (const radio of this._radios()) {
       radio.disabled = disabled
     }
+
+    this._applyDisabledState()
+  }
+
+  _applyDisabledState(): void {
+    const disabled = this._isDisabled()
+
+    this._element.classList.toggle(CLASS_NAME_DISABLED, disabled)
 
     if (disabled) {
       this._tooltip?.disable()
@@ -240,24 +239,50 @@ class Rating extends BaseComponent {
       this._tooltip?.enable()
     }
 
-    this._paintValue()
+    this._paintLabels()
+    this._validation.update()
   }
 
-  _paintValue(): void {
-    let checked: HTMLInputElement | null = null
+  _isDisabled(): boolean {
+    return this._disabled || this._fieldsetWatch.matches(':disabled')
+  }
+
+  _writeValue(value: number | null): void {
+    this._currentValue = value
+    this._hoverValue = null
 
     for (const radio of this._radios()) {
-      // eslint-disable-next-line eqeqeq
-      radio.checked = radio.value == this._currentValue
-
-      if (radio.checked) {
-        checked = radio
-      }
+      radio.checked = Number(radio.value) === value
     }
 
-    this._highlightLabels(checked)
+    this._paintLabels()
     this._updateTabStop()
     this._validation.update()
+  }
+
+  _commitValue(value: number | null): void {
+    const isChanged = value !== this._currentValue
+
+    this._writeValue(value)
+
+    if (isChanged) {
+      EventHandler.trigger(this._element, EVENT_CHANGE, {
+        value
+      })
+    }
+  }
+
+  _paintLabels(): void {
+    const isPreview = this._hoverValue !== null && !this._isDisabled() && !this._config.readonly
+    const value = isPreview ? this._hoverValue : this._currentValue
+
+    for (const input of this._radios()) {
+      const label = SelectorEngine.findOne(SELECTOR_RATING_ITEM_LABEL, input.parentElement as ParentNode)!
+      const inputValue = Number(input.value)
+      const isActive = value !== null && (this._config.highlightOnlySelected ? inputValue === value : inputValue <= value)
+
+      label.classList.toggle(CLASS_NAME_ACTIVE, isActive)
+    }
   }
 
   _radios(): HTMLInputElement[] {
@@ -282,114 +307,60 @@ class Rating extends BaseComponent {
 
   _addEventListeners(): void {
     EventHandler.on(this._element, EVENT_CLICK, SELECTOR_RATING_ITEM_INPUT, (event: any) => {
-      const { target } = event
-
       if (this._config.readonly) {
         event.preventDefault()
         return
       }
 
-      if (this._disabled) {
-        return
-      }
-
-      // eslint-disable-next-line eqeqeq
-      if (this._config.allowClear && this._currentValue == target.value) {
-        this._currentValue = null
-        target.checked = false
-        this._resetLabels()
-        this._validation.update()
-
-        EventHandler.trigger(this._element, EVENT_CHANGE, {
-          value: null
-        })
+      if (!this._isDisabled() && this._config.allowClear && Number(event.target.value) === this._currentValue) {
+        this._commitValue(null)
       }
     })
 
     EventHandler.on(this._element, EVENT_CHANGE, SELECTOR_RATING_ITEM_INPUT, ({ target }: any) => {
-      if (this._disabled || this._config.readonly) {
+      if (this._isDisabled() || this._config.readonly) {
         return
       }
 
-      this._currentValue = target.value
-
-      EventHandler.trigger(this._element, EVENT_CHANGE, {
-        value: target.value
-      })
-
-      if (target.isConnected) {
-        this._highlightLabels(target)
-      }
+      this._commitValue(Number(target.value))
     })
 
     EventHandler.on(this._element, EVENT_MOUSEENTER, SELECTOR_RATING_ITEM_LABEL, ({ target }) => {
-      if (this._disabled || this._config.readonly) {
+      if (this._isDisabled() || this._config.readonly) {
         return
       }
 
-      const label = (target as HTMLElement).closest(SELECTOR_RATING_ITEM_LABEL)
-      const labels = SelectorEngine.find(SELECTOR_RATING_ITEM_LABEL, this._element as ParentNode)
-      this._resetLabels()
+      const label = (target as HTMLElement).closest(SELECTOR_RATING_ITEM_LABEL)!
+      const input = SelectorEngine.findOne<HTMLInputElement>(SELECTOR_RATING_ITEM_INPUT, label.parentElement as ParentNode)!
 
-      const input = SelectorEngine.findOne(SELECTOR_RATING_ITEM_INPUT, label!.parentElement as ParentNode)
+      this._hoverReported = true
+      this._hoverValue = Number(input.value)
+      this._paintLabels()
 
       EventHandler.trigger(this._element, EVENT_HOVER, {
-        value: (input as HTMLInputElement).value
+        value: this._hoverValue
       })
-
-      if (this._config.highlightOnlySelected) {
-        label!.classList.add(CLASS_NAME_ACTIVE)
-
-        return
-      }
-
-      for (const _label of labels) {
-        _label.classList.add(CLASS_NAME_ACTIVE)
-        if (_label === label) {
-          break
-        }
-      }
     })
 
     EventHandler.on(this._element, EVENT_MOUSELEAVE, SELECTOR_RATING_ITEM_LABEL, () => {
-      if (this._disabled || this._config.readonly) {
+      this._hoverValue = null
+      this._paintLabels()
+
+      if (!this._hoverReported) {
         return
       }
 
-      const checkedInput = SelectorEngine.findOne(`${SELECTOR_RATING_ITEM_INPUT}[value="${this._currentValue}"]`, this._element as ParentNode)
-      this._resetLabels()
+      this._hoverReported = false
 
       EventHandler.trigger(this._element, EVENT_HOVER, {
         value: null
       })
-
-      this._highlightLabels(checkedInput)
     })
 
     EventHandler.on(this._element, EVENT_KEYDOWN, SELECTOR_RATING_ITEM_INPUT, (event: any) => {
       if (this._config.readonly && event.key?.startsWith('Arrow')) {
         event.preventDefault()
       }
-    })
-
-    EventHandler.on(this._element, EVENT_FOCUSIN, SELECTOR_RATING_ITEM_INPUT, ({ target }: any) => {
-      if (this._disabled || this._config.readonly) {
-        return
-      }
-
-      EventHandler.trigger(this._element, EVENT_HOVER, {
-        value: target.value
-      })
-    })
-
-    EventHandler.on(this._element, EVENT_FOCUSOUT, SELECTOR_RATING_ITEM_INPUT, () => {
-      if (this._disabled || this._config.readonly) {
-        return
-      }
-
-      EventHandler.trigger(this._element, EVENT_HOVER, {
-        value: null
-      })
     })
   }
 
@@ -402,7 +373,7 @@ class Rating extends BaseComponent {
 
     this._tooltip = new Tooltip(this._element, {
       anchors: `${SELECTOR_RATING_ITEM}, ${SELECTOR_RATING_ITEM} > div`,
-      disabled: this._disabled || this._config.readonly,
+      disabled: this._isDisabled() || this._config.readonly,
       title(anchor: Element) {
         const { value } = SelectorEngine.findOne<HTMLInputElement>(SELECTOR_RATING_ITEM_INPUT, anchor)!
 
@@ -423,38 +394,6 @@ class Rating extends BaseComponent {
     return config
   }
 
-  _resetLabels(): void {
-    const labels = SelectorEngine.find(SELECTOR_RATING_ITEM_LABEL, this._element as ParentNode)
-
-    for (const label of labels) {
-      label.classList.remove(CLASS_NAME_ACTIVE)
-    }
-  }
-
-  _highlightLabels(checkedInput: Element | null): void {
-    this._resetLabels()
-
-    if (!checkedInput) {
-      return
-    }
-
-    if (this._config.highlightOnlySelected) {
-      const label = SelectorEngine.findOne(SELECTOR_RATING_ITEM_LABEL, checkedInput.parentElement as ParentNode)
-      label!.classList.add(CLASS_NAME_ACTIVE)
-
-      return
-    }
-
-    for (const input of SelectorEngine.find(SELECTOR_RATING_ITEM_INPUT, this._element as ParentNode)) {
-      const label = SelectorEngine.findOne(SELECTOR_RATING_ITEM_LABEL, input.parentElement as ParentNode)
-      label!.classList.add(CLASS_NAME_ACTIVE)
-
-      if (input === checkedInput) {
-        break
-      }
-    }
-  }
-
   _createRating(): void {
     this._element.classList.add(CLASS_NAME_RATING)
     this._element.classList.toggle(CLASS_NAME_DISABLED, this._disabled)
@@ -471,16 +410,17 @@ class Rating extends BaseComponent {
     writeAttribute(this._element, 'aria-required', this._isRequired() ? 'true' : null)
 
     this._element.append(...this._items)
+    this._paintLabels()
     this._updateTabStop()
     this._validation.refresh()
   }
 
-  _starValue(value: number | string | null): number | string | null {
+  _starValue(value: number | null): number | null {
     if (value !== null && value !== 0 && !this._items.some(item => item.querySelector(`${SELECTOR_RATING_ITEM_INPUT}[value="${value}"]`))) {
       throw new TypeError(`${NAME.toUpperCase()}: Option "value" provided value "${value}" but expected the value of a star.`)
     }
 
-    return value || null
+    return value ? Number(value) : null
   }
 
   _isRequired(): boolean {
@@ -501,21 +441,8 @@ class Rating extends BaseComponent {
 
   _restoreValue(): void {
     const checkedInput = SelectorEngine.findOne<HTMLInputElement>(`${SELECTOR_RATING_ITEM_INPUT}:checked`, this._element as ParentNode)
-    const value = checkedInput?.value ?? null
 
-    // eslint-disable-next-line eqeqeq
-    if (value == this._currentValue) {
-      return
-    }
-
-    this._currentValue = value
-    this._highlightLabels(checkedInput)
-
-    this._updateTabStop()
-
-    EventHandler.trigger(this._element, EVENT_CHANGE, {
-      value
-    })
+    this._commitValue(checkedInput ? Number(checkedInput.value) : null)
   }
 
   _createRatingItem(index: number): HTMLElement {
@@ -534,15 +461,6 @@ class Rating extends BaseComponent {
       const ratingItemLabelElement = document.createElement('label')
       ratingItemLabelElement.classList.add(CLASS_NAME_RATING_ITEM_LABEL)
       ratingItemLabelElement.setAttribute('for', ratingItemId)
-
-      // eslint-disable-next-line eqeqeq
-      if (this._config.highlightOnlySelected && this._currentValue == value) {
-        ratingItemLabelElement.classList.add(CLASS_NAME_ACTIVE)
-      }
-
-      if (!this._config.highlightOnlySelected && (this._currentValue as number) >= value) {
-        ratingItemLabelElement.classList.add(CLASS_NAME_ACTIVE)
-      }
 
       if (isNotLastItem) {
         ratingItemLabelElement.style.zIndex = ((1 / this._config.precision) - _index) as any
@@ -596,10 +514,8 @@ class Rating extends BaseComponent {
 
       ratingItemInputElement.required = this._isRequired()
 
-      // eslint-disable-next-line eqeqeq
-      ratingItemInputElement.defaultChecked = this._startValue == value
-      // eslint-disable-next-line eqeqeq
-      ratingItemInputElement.checked = this._currentValue == value
+      ratingItemInputElement.defaultChecked = this._startValue === value
+      ratingItemInputElement.checked = this._currentValue === value
 
       // Append elements
 

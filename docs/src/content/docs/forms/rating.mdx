@@ -32,7 +32,7 @@ Inside a `<form>`, the rating follows a form reset: it goes back to the `value` 
 
 ## Allow clear
 
-Enable users to clear their selected rating by clicking on the current rating again. This functionality is activated by setting `data-coreui-allow-clear="true"`.
+Enable users to clear their selected rating by clicking on the current rating again. This functionality is activated by setting `data-coreui-allow-clear="true"`. Whether <kbd>Space</kbd> on the checked star clears it too depends on the browser.
 
 <Example pro code={`<div data-coreui-allow-clear="true" data-coreui-rating data-coreui-value="3"></div>`} />
 
@@ -232,8 +232,8 @@ Note that for security reasons the `sanitize`, `sanitizeFn`, and `allowList` opt
 
 | Event | Description |
 | --- | --- |
-| `change.coreui.rating` | Fired when the value changes: a pick, a cleared star, `reset()`, or a form reset that changes it. `setValue()` does not fire it. |
-| `hover.coreui.rating` | The callback fired when the cursor entered and leave the item. |
+| `change.coreui.rating` | Fired when the value changes: a pick, a cleared star, `reset()`, or a form reset that changes it. `setValue()` does not fire it. `event.value` is a number, such as `3` or `2.5`, or `null` for no rating. |
+| `hover.coreui.rating` | Fired when the pointer enters a star, with its value in `event.value`, and when it leaves, with `null`. A star taking the keyboard focus does not fire it. |
 
 ```js
 const myRating = document.getElementById('myRating')
@@ -253,7 +253,7 @@ myRating.addEventListener('change.coreui.rating', event => {
 | --- | --- |
 | <kbd>Tab</kbd> | Move into the group, to the checked star or to the first one when none is checked. The group is one tab stop. |
 | <kbd>←</kbd> <kbd>↑</kbd> / <kbd>→</kbd> <kbd>↓</kbd> | Check the previous or next value. Blocked when the rating is `readonly`. |
-| <kbd>Space</kbd> | Check the focused star. |
+| <kbd>Space</kbd> | Check the focused star. With `allowClear`, on the checked star it clears the rating in browsers that report the key as a click on the radio. |
 
 The arrow keys and the single tab stop come from the browser's radio group: the stars share one name, the `name` option or a generated one.
 
