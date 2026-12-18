@@ -153,7 +153,8 @@ Options can be passed using data attributes or JavaScript. To do this, append an
 
 - The filter is a `role="listbox"` with `aria-orientation="horizontal"`, and `aria-multiselectable` in multiple mode. Each chip is a `role="option"` with `aria-selected`.
 - Name the listbox with `aria-label`, `aria-labelledby`, or a `<label for>` pointing at its `id`.
-- `required` puts `aria-required` on the listbox; a validation state puts `aria-invalid` on it and links the message with `aria-describedby`. A submit blocked by an empty filter sends focus to its tab stop.
+- `required` puts `aria-required` on the listbox; a validation state puts `aria-invalid` on it and links the message with `aria-describedby`. A submit blocked by an empty filter sends focus to its tab stop, or to the listbox when no chip can take focus.
+- While the state is invalid, every chip that takes focus links the message through its own `aria-describedby` too, next to any description it has, so a screen reader reads the error with the chip focus lands on. A state you give stays on the chips until you change it, so the message is read on every chip the user moves to.
 - The check icon shows the selected state without relying on color, also in forced colors.
 
 ### Keyboard support

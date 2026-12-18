@@ -284,7 +284,6 @@ const COVERAGE = new Map([
 const KNOWN_FAILURES = [
   ['submit m1/m2: invalid colour in the field', ['chipfilter', 'rating'], ['m1', 'm2'], ['']],
   ['submit m2: the focused element is invalid for assistive technology', ['chipfilter'], ['m2'], ['']],
-  ['submit m2: the focused element is described by BAD', ['chipfilter'], ['m2'], ['']],
   ['reset after submit, no given state: no invalid colour', ['checkbox', 'radio', 'switch'], ['m1'], ['']],
   ['reset after submit, no given state: no BAD', ['checkbox', 'radio', 'switch'], ['m1'], ['']],
   ['given invalid at load: invalid colour', ['chipfilter', 'rangeslider', 'rating'], ALL_MODES, ['invalid']],
