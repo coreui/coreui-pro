@@ -776,11 +776,11 @@ describe('Autocomplete', () => {
       ['an open and an outside close', {}, async ({ autocomplete }) => {
         autocomplete.show()
         document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
-      }, [['input', 'Option 1']]],
+      }, []],
       ['Tab out of the open panel', { text: 'Opt' }, async ({ autocomplete }) => {
         expect(autocomplete._isShown()).toBeTrue()
         await userEvent.keyboard('{Tab}')
-      }, [['input', 'Opt']]],
+      }, []],
       ['Enter on unchanged text', { text: 'Opt' }, async () => {
         await userEvent.keyboard('{Enter}')
       }, [['input', 'Opt']]],
@@ -828,7 +828,12 @@ describe('Autocomplete', () => {
         input.focus()
         input.setSelectionRange(0, 0)
         await userEvent.keyboard('{Delete}')
-      }, [['change', 'Option 1'], ['input', 'ption 1']]]
+      }, [['change', 'Option 1'], ['input', 'ption 1']]],
+      ['Backspace over the whole selected label', async ({ input }) => {
+        input.focus()
+        input.select()
+        await userEvent.keyboard('{Backspace}')
+      }, [['change', 'Option 1'], ['input', '']]]
     ])('clears a given state on %s when the page clears it only for a changed text', async (_, act, events) => {
       const check = async symmetric => {
         const mounted = mountInForm({ cleaner: true, value: '1' })
@@ -896,7 +901,7 @@ describe('Autocomplete', () => {
           autocomplete.show()
           document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
           await settle()
-        }, [['input', 'Option 1']]],
+        }, []],
         ['an open and Escape, then leaving the field', async ({ input }) => {
           input.focus()
           await userEvent.keyboard('{ArrowDown}')
@@ -5738,19 +5743,63 @@ describe('Autocomplete', () => {
         expect(autocomplete._inputElement.value).toBe('')
       })
 
-      it('should reset the search when an outside click closes the panel', () => {
-        fixtureEl.innerHTML = '<div class="autocomplete" data-coreui-autocomplete></div>'
+      const mountCities = config => {
+        fixtureEl.innerHTML = '<div class="autocomplete"></div>'
         const autocompleteEl = fixtureEl.querySelector('.autocomplete')
         const autocomplete = new Autocomplete(autocompleteEl, {
-          options: [{ label: 'Option 1', value: '1' }]
+          options: ['Kraków', 'Krems', 'Berlin', 'Paris'],
+          ...config
         })
+        const searches = []
 
-        autocomplete.show()
-        autocomplete.search('Opt')
+        autocompleteEl.addEventListener('input.coreui.autocomplete', event => searches.push(event.value))
 
+        return {
+          autocomplete,
+          input: autocomplete._inputElement,
+          searches,
+          shown: () => autocomplete._getDisplayedOptions().map(option => option.textContent)
+        }
+      }
+
+      it.each([
+        ['a click outside', () => document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))],
+        ['Tab', () => userEvent.keyboard('{Tab}')]
+      ])('should keep the search of free text when %s closes the panel', async (_, leave) => {
+        const { input, searches, shown } = mountCities()
+
+        input.focus()
+        await userEvent.keyboard('kr')
+        searches.length = 0
+        await leave()
+        input.focus()
+        await userEvent.keyboard('{ArrowDown}')
+
+        expect(input.value).toBe('kr')
+        expect(searches).toEqual([])
+        expect(shown()).toEqual(['Kraków', 'Krems'])
+      })
+
+      it('should not ask an external search for an empty query when a click outside closes the panel', async () => {
+        const { input, searches } = mountCities({ search: 'external' })
+
+        input.focus()
+        await userEvent.keyboard('kr')
+        searches.length = 0
         document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
 
-        expect(autocomplete._search).toBe('')
+        expect(input.value).toBe('kr')
+        expect(searches).toEqual([])
+      })
+
+      it('should report nothing when a click outside closes the panel of an empty field', () => {
+        const { autocomplete, input, searches } = mountCities()
+
+        input.focus()
+        autocomplete.show()
+        document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+
+        expect(searches).toEqual([])
       })
 
       it('should keep the typed text when the page prevents an outside close', () => {
@@ -6238,6 +6287,34 @@ describe('Autocomplete', () => {
       input.value = value
       input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType }))
     }
+
+    it('should open the full list when new options select one over the typed text', () => {
+      const { autocomplete, element, input } = start()
+      const searches = []
+
+      element.addEventListener('input.coreui.autocomplete', event => searches.push(event.value))
+      input.focus()
+      type(input, 'a')
+      searches.length = 0
+      autocomplete.setOptions([{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }, { label: 'C', value: 'c', selected: true }])
+      autocomplete.show()
+
+      expect(input.value).toBe('C')
+      expect(autocomplete._search).toBe('')
+      expect(autocomplete._getDisplayedOptions().map(option => option.textContent)).toEqual(['A', 'B', 'C'])
+      expect(searches).toEqual([])
+    })
+
+    it('should leave an external search to the page when new options select one over the typed text', () => {
+      const { autocomplete, input } = start({ search: 'external' })
+
+      input.focus()
+      type(input, 'a')
+      autocomplete.setOptions([{ label: 'A', value: 'a' }, { label: 'C', value: 'c', selected: true }])
+
+      expect(input.value).toBe('C')
+      expect(autocomplete._search).toBe('a')
+    })
 
     it('should keep the selection when new options bring other values and the option is off', () => {
       const { autocomplete, changes } = start({ value: 'a' })

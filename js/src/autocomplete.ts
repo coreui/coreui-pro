@@ -276,9 +276,8 @@ class Autocomplete extends ComboboxBase {
   override _afterOutsideHide(): void {
     if (this._config.allowOnlyDefinedOptions && this._store.size() === 0) {
       this._emptyText()
+      this.search('')
     }
-
-    this.search('')
   }
 
   override dispose(): void {
@@ -324,11 +323,8 @@ class Autocomplete extends ComboboxBase {
   }
 
   search(label: string): void {
-    this._search = label.toLowerCase()
     this._awaitingOptions = false
-    if (!this._isExternalSearch()) {
-      this._filterOptionsList()
-    }
+    this._setSearch(label.toLowerCase())
 
     EventHandler.trigger(this._element, EVENT_INPUT, {
       value: label
@@ -842,7 +838,14 @@ class Autocomplete extends ComboboxBase {
     this._awaitingOptions = false
 
     if (!this._isExternalSearch()) {
-      this._search = ''
+      this._setSearch('')
+    }
+  }
+
+  _setSearch(search: string): void {
+    this._search = search
+
+    if (!this._isExternalSearch()) {
       this._filterOptionsList()
     }
   }
@@ -944,6 +947,10 @@ class Autocomplete extends ComboboxBase {
 
     if (seed && !this._store.has(String(seed.value))) {
       this._applySelection(seed)
+
+      if (!this._isExternalSearch() && this._search !== '') {
+        this._setSearch('')
+      }
 
       if (this._reportSeed && this._store.has(String(seed.value))) {
         this._reportSeed = false
