@@ -235,7 +235,10 @@ class RangeSlider extends BaseComponent {
     this._onPointerDown = event => this._pointerDown(event as PointerEvent)
     this._onPress = event => this._pressEvent(event as PointerEvent)
     this._build(this._config.value as number[])
-    this._fieldsetWatch = watchFieldset(this._wrapper!, () => this._validation.update())
+    this._fieldsetWatch = watchFieldset(this._wrapper!, () => {
+      this._updateClickableTicks()
+      this._validation.update()
+    }, () => this._releasePress())
   }
 
   // Getters
@@ -271,12 +274,7 @@ class RangeSlider extends BaseComponent {
     this._checkOrder(values)
 
     if (values.length !== this._inputs.length) {
-      const focused = this._inputs.findIndex(input => containsFocus(input))
-
-      this._startValues = values.map((value, index) => this._startValues[index] ?? value)
-      this._teardown()
-      this._build(values)
-      this._inputs[Math.min(focused, this._inputs.length - 1)]?.focus()
+      this._rebuild(values)
       return
     }
 
@@ -364,6 +362,14 @@ class RangeSlider extends BaseComponent {
     this._update()
     this._setChangedValues()
     this._validation.refresh()
+  }
+
+  _rebuild(values: number[]): void {
+    const focused = this._inputs.findIndex(input => containsFocus(input))
+
+    this._teardown()
+    this._build(values)
+    this._inputs[Math.min(focused, this._inputs.length - 1)]?.focus()
   }
 
   _teardown(): void {
@@ -499,11 +505,18 @@ class RangeSlider extends BaseComponent {
   }
 
   _restoreValue(): void {
-    if (this._setValues(this._startValues, false)) {
-      EventHandler.trigger(this._element, EVENT_CHANGE, { value: [...this._values] })
+    const isRebuilt = this._startValues.length !== this._inputs.length
+
+    if (isRebuilt) {
+      this._rebuild(this._startValues)
     }
 
+    const isChanged = isRebuilt || this._setValues(this._startValues, false)
     this._setChangedValues()
+
+    if (isChanged) {
+      EventHandler.trigger(this._element, EVENT_CHANGE, { value: [...this._values] })
+    }
   }
 
   _checkOrder(values: number[]): void {

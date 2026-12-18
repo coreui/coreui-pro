@@ -448,6 +448,26 @@ describe('RangeSlider', () => {
       expect(element.querySelector('.form-range-ticks')).not.toHaveClass('form-range-ticks-clickable')
     })
 
+    it('should make the ticks clickable once a disabled fieldset is enabled, and take that back when it is disabled again', () => {
+      fixtureEl.innerHTML = '<fieldset disabled><div id="slider"></div></fieldset>'
+      const fieldset = fixtureEl.querySelector('fieldset')
+      const element = fixtureEl.querySelector('#slider')
+      new RangeSlider(element, { ticks: 'Low, Mid, High', value: [20] }) // eslint-disable-line no-new
+      const ticks = element.querySelector('.form-range-ticks')
+
+      fieldset.disabled = false
+
+      expect(ticks).toHaveClass('form-range-ticks-clickable')
+
+      element.querySelectorAll('.form-range-tick-label')[1].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1 }))
+
+      expect(inputsOf(element)[0].value).toBe('50')
+
+      fieldset.disabled = true
+
+      expect(ticks).not.toHaveClass('form-range-ticks-clickable')
+    })
+
     it('should ignore a press on the wrapper outside the track', () => {
       const { element } = mount({ value: [25, 75] })
       const wrapper = wrapperOf(element)
@@ -742,38 +762,6 @@ describe('RangeSlider', () => {
       })
 
       expect(values).toEqual([[25, 75]])
-    })
-
-    it('should restore a handle setValue added to the value it was added with', async () => {
-      fixtureEl.innerHTML = '<form><div id="slider"></div></form>'
-      const element = fixtureEl.querySelector('#slider')
-      const rangeSlider = new RangeSlider(element, { value: [10, 80] })
-
-      rangeSlider.setValue([10, 80, 90])
-      rangeSlider.setValue([20, 50, 70])
-      fixtureEl.querySelector('form').reset()
-      await new Promise(resolve => {
-        setTimeout(resolve)
-      })
-
-      expect(inputsOf(element).map(input => input.value)).toEqual(['10', '80', '90'])
-    })
-
-    it('should restore a handle setValue removed and added again to the value it was added with the last time', async () => {
-      fixtureEl.innerHTML = '<form><div id="slider"></div></form>'
-      const element = fixtureEl.querySelector('#slider')
-      const rangeSlider = new RangeSlider(element, { value: [10, 80] })
-
-      rangeSlider.setValue([10, 80, 90])
-      rangeSlider.setValue([10, 80])
-      rangeSlider.setValue([10, 80, 95])
-      rangeSlider.setValue([20, 70, 80])
-      fixtureEl.querySelector('form').reset()
-      await new Promise(resolve => {
-        setTimeout(resolve)
-      })
-
-      expect(inputsOf(element).map(input => input.value)).toEqual(['10', '80', '95'])
     })
 
     it('should restore the values it was built with, not the ones setValue gave later', async () => {
@@ -1537,6 +1525,22 @@ describe('RangeSlider', () => {
       expect(rangeSlider._press).toBeNull()
     })
 
+    it('should stop a drag in progress when its fieldset is disabled', async () => {
+      fixtureEl.innerHTML = '<fieldset><div id="slider"></div></fieldset>'
+      const fieldset = fixtureEl.querySelector('fieldset')
+      const element = fixtureEl.querySelector('#slider')
+      const rangeSlider = new RangeSlider(element, { value: [25, 75] })
+      const wrapper = wrapperOf(element)
+
+      pressAt(wrapper, 60)
+      fieldset.disabled = true
+      await Promise.resolve()
+      pressAt(wrapper, 90, 'pointermove')
+
+      expect(inputsOf(element).map(input => input.value)).toEqual(['25', '60'])
+      expect(rangeSlider._press).toBeNull()
+    })
+
     it('should go back to the start value on a form reset after setValue', () => {
       fixtureEl.innerHTML = '<form><div></div></form>'
       const form = fixtureEl.querySelector('form')
@@ -1549,7 +1553,7 @@ describe('RangeSlider', () => {
       expect(inputsOf(element)[0].value).toBe('40')
     })
 
-    it('should reset each handle to the value it was added with, through every change in the count', async () => {
+    it('should go back to the handles it was built with, through every change in the count', async () => {
       fixtureEl.innerHTML = '<form><div></div><div></div></form>'
       const form = fixtureEl.querySelector('form')
       const [growing, shrinking] = form.querySelectorAll('div')
@@ -1559,14 +1563,84 @@ describe('RangeSlider', () => {
       grown.setValue([10, 50, 90])
       grown.setValue([1, 2, 3, 95])
       shrunk.setValue([10])
-      shrunk.setValue([10, 50])
+      shrunk.setValue([10, 50, 60])
       form.reset()
       await new Promise(resolve => {
         setTimeout(resolve)
       })
 
-      expect(inputsOf(growing).map(input => input.value)).toEqual(['20', '80', '90', '95'])
-      expect(inputsOf(shrinking).map(input => input.value)).toEqual(['20', '50'])
+      expect(inputsOf(growing).map(input => input.value)).toEqual(['20', '80'])
+      expect(inputsOf(shrinking).map(input => input.value)).toEqual(['20', '80'])
+    })
+
+    it('should bring back the handles setValue removed, and the start values when the count comes back', async () => {
+      fixtureEl.innerHTML = '<form><div></div><div></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const [shrunkElement, restoredElement] = form.querySelectorAll('div')
+      const shrunk = new RangeSlider(shrunkElement, { value: [20, 80] })
+      const restored = new RangeSlider(restoredElement, { value: [20, 80] })
+      const changes = []
+      shrunkElement.addEventListener('change.coreui.range-slider', event => changes.push(['shrunk', event.value]))
+      restoredElement.addEventListener('change.coreui.range-slider', event => changes.push(['restored', event.value]))
+
+      shrunk.setValue([10])
+      restored.setValue([10])
+      restored.setValue([10, 50])
+      form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(inputsOf(shrunkElement).map(input => input.value)).toEqual(['20', '80'])
+      expect(inputsOf(restoredElement).map(input => input.value)).toEqual(['20', '80'])
+      expect(changes).toEqual([['shrunk', [20, 80]], ['restored', [20, 80]]])
+    })
+
+    it('should let a change listener dispose the slider during a form reset', async () => {
+      fixtureEl.innerHTML = '<form><div></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const element = form.querySelector('div')
+      const rangeSlider = new RangeSlider(element, { value: [20, 95] })
+      const errors = []
+      const onError = event => {
+        errors.push(event.error)
+        event.preventDefault()
+      }
+
+      element.addEventListener('change.coreui.range-slider', () => rangeSlider.dispose())
+      window.addEventListener('error', onError)
+      rangeSlider.setValue([10, 50, 90])
+      form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+      window.removeEventListener('error', onError)
+
+      expect(errors).toEqual([])
+      expect(RangeSlider.getInstance(element)).toBeNull()
+    })
+
+    it('should report the handles it was built with once when a form reset takes back the handles setValue added', async () => {
+      fixtureEl.innerHTML = '<form><div></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const element = form.querySelector('div')
+      const rangeSlider = new RangeSlider(element, { name: 'price', value: [20, 95] })
+      const changes = []
+      element.addEventListener('change.coreui.range-slider', event => changes.push(event.value))
+
+      rangeSlider.setValue([10, 50, 90])
+
+      expect(inputsOf(element).map(input => input.defaultValue)).toEqual(['20', '95', '90'])
+
+      form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(inputsOf(element).map(input => input.value)).toEqual(['20', '95'])
+      expect(inputsOf(element).map(input => input.defaultValue)).toEqual(['20', '95'])
+      expect([...new FormData(form).keys()]).toEqual(['price-0', 'price-1'])
+      expect(changes).toEqual([[20, 95]])
     })
 
     it('should go on with a drag through setValue and fire no change for the value the code set', () => {
