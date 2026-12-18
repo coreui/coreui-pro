@@ -62,15 +62,11 @@ class TimeRoll extends TimeSelection {
     return column ? this._entryCell(column) : (list[0] ?? null)
   }
 
-  override _markPart(part: string, value: string, instant: boolean): void {
+  override _markPart(part: string, value: string): void {
     for (const cell of SelectorEngine.find(`[data-coreui-${part}]`, this._element as ParentNode)) {
       const isSelected = String(Manipulator.getDataAttribute(cell, part)) === String(value)
       cell.classList.toggle(CLASS_NAME_SELECTED, isSelected)
       cell.setAttribute('aria-selected', isSelected ? 'true' : 'false')
-
-      if (isSelected && cell.parentElement) {
-        this._scrollToSelected(cell.parentElement, cell, instant)
-      }
     }
   }
 
@@ -81,6 +77,18 @@ class TimeRoll extends TimeSelection {
 
         cell?.classList.toggle(CLASS_NAME_DISABLED, option.disabled)
         cell?.setAttribute('aria-disabled', option.disabled ? 'true' : 'false')
+      }
+    }
+  }
+
+  override _markSelected(instant = false): void {
+    super._markSelected(instant)
+
+    for (const column of SelectorEngine.find(SELECTOR_COL, this._element as HTMLElement)) {
+      const cell = this._entryCell(column)
+
+      if (cell) {
+        column.scrollTo({ behavior: instant ? 'instant' : 'smooth', top: cell.offsetTop })
       }
     }
   }
@@ -182,10 +190,6 @@ class TimeRoll extends TimeSelection {
     return SelectorEngine.findOne(SELECTOR_CELL_SELECTED, column) ??
       SelectorEngine.findOne(`${SELECTOR_CELL}:not(.${CLASS_NAME_DISABLED})`, column) ??
       SelectorEngine.findOne(SELECTOR_CELL, column)
-  }
-
-  _scrollToSelected(column: any, cell: any, instant?: boolean): void {
-    column.scrollTo({ behavior: instant ? 'instant' : 'smooth', top: cell.offsetTop })
   }
 }
 

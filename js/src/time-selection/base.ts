@@ -292,7 +292,7 @@ abstract class TimeSelection extends Config {
     return list[0] ?? null
   }
 
-  abstract _markPart(part: string, value: string, instant: boolean): void
+  abstract _markPart(part: string, value: string): void
 
   abstract _markDisabled(): void
 
@@ -360,7 +360,7 @@ abstract class TimeSelection extends Config {
     execute(this._config.onChange, [undefined, date])
   }
 
-  _markSelected(instant = false): void {
+  _markSelected(_instant = false): void {
     const time = this._date
     const selected = {
       hours: getSelectedHour(time, this._config.locale, this._ampmOption()),
@@ -370,7 +370,7 @@ abstract class TimeSelection extends Config {
     }
 
     for (const [part, value] of Object.entries(selected)) {
-      this._markPart(part, value as string, instant)
+      this._markPart(part, value as string)
     }
 
     this._markDisabled()
