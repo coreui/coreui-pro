@@ -1182,6 +1182,12 @@ describe('TimePicker', () => {
       expect(field.getAttribute('aria-label')).toEqual('Pick a time')
     })
 
+    it('should give its field the aria-label of inputOptions over floatingLabel', () => {
+      buildPicker({ floatingLabel: 'Pick a time', inputOptions: { ariaLabel: 'Opening time' } })
+
+      expect(fixtureEl.querySelector('.form-date-time').getAttribute('aria-label')).toEqual('Opening time')
+    })
+
     it('should move the aria-label and aria-describedby of the picker to its field', () => {
       buildPicker({}, '<div id="picker" aria-label="Opening time" aria-describedby="opening-help"></div>')
       const field = fixtureEl.querySelector('.form-date-time')

@@ -23,7 +23,7 @@ import {
 } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
-  constrainDateTime, convertValue, getHourCycle, getPickerFormat
+  constrainDateTime, convertValue, getPickerFormat
 } from './util/date-sections.js'
 import type { ValidationState } from './util/form-validation.js'
 import { CALENDAR_ICON, CLEANER_ICON } from './util/icons.js'
@@ -208,18 +208,6 @@ class DatePicker extends PickerBase {
     this._write(date, 'code', false)
   }
 
-  clear(): void {
-    this._clearValue(this.getDate() !== null)
-  }
-
-  override _emptyValue(): void {
-    this._write(null)
-  }
-
-  reset(): void {
-    this._write(this._input._initialDate)
-  }
-
   today(): void {
     this._write(new Date())
   }
@@ -275,24 +263,9 @@ class DatePicker extends PickerBase {
 
     const format = getPickerFormat(this._config.format, this._config.selectionType)
 
-    this._input = new DateInput(inputEl, this._forwardConfig(DateInput, {
-      date: this._config.date,
-      disabled: this._config.disabled,
-      locale: this._config.locale,
-      name: this._config.name,
-      seconds: Boolean(this._config.seconds),
+    this._createInput(DateInput, inputEl, this._config.date, {
       type: this._config.timepicker ? 'datetime' : 'date',
       ...(format ? { format } : {})
-    }, {
-      ...(this._config.floatingLabel ? { ariaLabel: this._config.floatingLabel } : {}),
-      ...this._config.inputOptions,
-      readonly: this._config.readonly,
-      validationState: null
-    }))
-    this._validation.adopt(this._input._validation)
-
-    EventHandler.on(inputEl, DateInput.eventName(DateInput.CHANGE_EVENT_NAME), (event: any) => {
-      this._onFieldChange(event.date)
     })
 
     this._calendarElement = this._createDiv(CLASS_NAME_CALENDAR)
@@ -340,16 +313,7 @@ class DatePicker extends PickerBase {
       return
     }
 
-    const hourCycle = getHourCycle(this._input._sections)
-
-    this._selection = new TimeSelects(this._selectionElement, this._forwardConfig(TimeSelects, {
-      locale: this._config.locale
-    }, {
-      ...this._config.selectionOptions,
-      ...(hourCycle && { hourCycle }),
-      onChange: (time: Date | null) => this._applyTime(time),
-      time: this.getDate()
-    }))
+    this._selection = this._createSelection(TimeSelects, this._selectionElement, {}, (time: Date | null) => this._applyTime(time))
   }
 
   _withinTimeLimits(date: Date): Date {
@@ -389,7 +353,7 @@ class DatePicker extends PickerBase {
     }
   }
 
-  _onFieldChange(date: Date | null): void {
+  override _onFieldChange(date: Date | null): void {
     this._syncParts()
 
     EventHandler.trigger(this._element, EVENT_DATE_CHANGE, { date, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
