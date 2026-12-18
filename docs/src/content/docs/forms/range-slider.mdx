@@ -49,7 +49,7 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 ## Multiple handles
 
-Enable multiple handles to allow the selection of a range or/and multiple values. The handles share one track and the band runs from the lowest handle to the highest. Each handle holds a native range input, so form submission and form reset work as they do for one field. The handles stay in order and `distance` apart: each input's `min` and `max` are set by its neighbours, so a handle stops at its neighbour whether it is dragged, moved with the keyboard or set by assistive technology. A press on the track moves the nearest handle, a press on a handle picks it up where it was grabbed, and either follows the pointer until it is released; when handles lie on each other, a drag moves the one on the side it goes to.
+Enable multiple handles to allow the selection of a range or/and multiple values. The handles share one track and the band runs from the lowest handle to the highest. Each handle holds a native range input, so form submission works as it does for one field. A native form reset puts back the handles and values the slider was built with, also after `setValue()` changed how many handles there are. The handles stay in order and `distance` apart: each input's `min` and `max` are set by its neighbours, so a handle stops at its neighbour whether it is dragged, moved with the keyboard or set by assistive technology. A press on the track moves the nearest handle, a press on a handle picks it up where it was grabbed, and either follows the pointer until it is released; when handles lie on each other, a drag moves the one on the side it goes to.
 
 <Example pro code={`<div class="mb-4" data-coreui-range-slider data-coreui-value="20,40" data-coreui-aria-thumb-label='["Minimum price", "Maximum price"]'></div>
   <div class="mb-4" data-coreui-range-slider data-coreui-value="20,40,60" data-coreui-aria-thumb-label='["Checkpoint 1", "Checkpoint 2", "Checkpoint 3"]'></div>
@@ -271,7 +271,7 @@ Please note that for security reasons, the `sanitize`, `sanitizeFn`, and `allowL
 | `disable()` | Disables the slider. |
 | `enable()` | Enables the slider. |
 | `setValidationState(state)` | Gives the slider a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
-| `setValue(value)` | Sets the value of each handle without firing a change event. The handles, their tooltips and the focus stay; a value with another number of entries builds the handles again. Values out of order or closer than `distance` throw a `TypeError` and leave the handles as they were. |
+| `setValue(value)` | Sets the value of each handle without firing a change event. The handles, their tooltips and the focus stay; a value with another number of entries builds the handles again. A native form reset still goes back to the handles and values the slider was built with. Values out of order or closer than `distance` throw a `TypeError` and leave the handles as they were. |
 
 ### Events
 
@@ -280,7 +280,7 @@ Please note that for security reasons, the `sanitize`, `sanitizeFn`, and `allowL
 | `change.coreui.range-slider` | Fired when a handle's value changes and the user finishes interacting: on release of the pointer, and on every key press that moves a handle; also when a native form reset moves, adds or removes a handle. A key press that leaves a handle where it was, because its neighbour holds it in place, fires no event, neither the native events of the input nor `input.coreui.range-slider` and `change.coreui.range-slider`. The event's `value` holds the values of all handles as numbers. |
 | `input.coreui.range-slider` | Fired continuously while a handle moves. The event's `value` holds the values of all handles as numbers. |
 
-A drag, a press on the track or on a clickable tick and a key that moves a handle dispatch the native `input` event on the input of that handle, and `change` when the pointer is released or the key moved it, so listeners on the inputs see the events of a native range. A form reset puts the slider back as it was built, with the handles and values it started with, not the ones a later `setValue()` gave: handles that `setValue()` added are removed and handles it removed come back.
+A drag, a press on the track or on a clickable tick and a key that moves a handle dispatch the native `input` event on the input of that handle, and `change` when the pointer is released or the key moved it, so listeners on the inputs see the events of a native range.
 
 ```js
 const myRangeSlider = document.getElementById('myRangeSlider')
