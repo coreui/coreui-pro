@@ -345,6 +345,7 @@ class Autocomplete extends ComboboxBase {
 
     const previous = this._optionValues()
     const selected = this._selectedOptions()[0]?.value
+    const isSeedPending = this._reportSeed
 
     this._options = this._getOptionsFromConfig(normalized)
     this._setListBoxOptions()
@@ -371,7 +372,11 @@ class Autocomplete extends ComboboxBase {
 
     const current = this._selectedOptions()[0]
 
-    if (reset && current?.value !== selected && current?.value !== String(this._givenValue)) {
+    if (reset && isSeedPending) {
+      this._reportSeed = !current
+    }
+
+    if (reset && current?.value !== selected && (isSeedPending || current?.value !== String(this._givenValue))) {
       this._triggerChangeEvent(current ?? null)
     }
 
