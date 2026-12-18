@@ -42,7 +42,9 @@ describe('FieldValidation', () => {
     }
   }
 
-  const mountOwner = ({ config = {}, error = false, frames = false } = {}) => {
+  const mountOwner = ({
+    config = {}, error = false, frames = false, ...options
+  } = {}) => {
     const host = document.createElement('div')
     const state = { config: { validationState: null, ...config }, error }
     const validation = new FieldValidation(host, {
@@ -50,7 +52,8 @@ describe('FieldValidation', () => {
       fields: () => [],
       frames: () => (frames ? [host] : []),
       invalidTargets: () => [],
-      ownError: () => state.error
+      ownError: () => state.error,
+      ...options
     })
 
     fixtureEl.append(host)
@@ -808,6 +811,33 @@ describe('FieldValidation', () => {
       await tick()
 
       expect(stateClasses(host)).toEqual(['is-invalid'])
+    })
+
+    it('should leave the restore to an owner that restores, which lifts the blocks of its parts around it', async () => {
+      const calls = []
+      const part = mount({ lift: isLifted => calls.push(['part', isLifted]), restore: () => calls.push(['part restore']) })
+      const owner = mountOwner({ lift: isLifted => calls.push(['owner', isLifted]), restore: () => calls.push(['owner restore']) })
+
+      owner.validation.adopt(part.validation)
+      part.form.reset()
+
+      expect(calls).toEqual([['owner', true], ['part', true]])
+
+      await tick()
+
+      expect(calls).toEqual([['owner', true], ['part', true], ['owner restore'], ['owner', false], ['part', false]])
+    })
+
+    it('should leave the restore to a part whose owner restores nothing', async () => {
+      const restore = vi.fn()
+      const part = mount({ restore })
+      const owner = mountOwner()
+
+      owner.validation.adopt(part.validation)
+      part.form.reset()
+      await tick()
+
+      expect(restore).toHaveBeenCalledTimes(1)
     })
 
     it('should stop after a restore that disposes it', async () => {

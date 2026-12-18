@@ -205,6 +205,16 @@ describe('TimeSelection', () => {
       )
     })
 
+    it('should scroll a column without a selected cell to its first enabled cell', () => {
+      const scrollSpy = spyOn(Element.prototype, 'scrollTo')
+
+      build({ maxDate: new Date(1970, 0, 1, 17, 0), minDate: new Date(1970, 0, 1, 9, 0) })
+
+      expect(scrollSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({ top: fixtureEl.querySelector('[data-coreui-hours="9"]').offsetTop })
+      )
+    })
+
     it('should keep one tab stop for the whole body, on the first selected cell', () => {
       build({ time: new Date(2026, 0, 1, 2, 30, 0) })
 

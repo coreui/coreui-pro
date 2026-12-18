@@ -220,8 +220,6 @@ class DateRangeInput extends BaseComponent {
   protected declare _createdElements: HTMLElement[]
   protected declare _hostDescribedBy: string | null
   protected declare _describedFields: [HTMLElement, string | null, string][]
-  protected declare _initialStartDate: any
-  protected declare _initialEndDate: any
   protected declare _batching: boolean
   protected declare _generation: number
   protected declare _reported: { end: Date | null, start: Date | null }
@@ -238,10 +236,9 @@ class DateRangeInput extends BaseComponent {
       fields: () => [],
       frames: () => [this._element],
       invalidTargets: () => [],
-      ownError: () => !this.isRangeValid()
+      ownError: () => !this.isRangeValid(),
+      restore: () => this.reset()
     })
-    this._initialStartDate = config?.startDate ?? this._config.startDate
-    this._initialEndDate = config?.endDate ?? this._config.endDate
     this._batching = false
     this._generation = 0
 
@@ -284,7 +281,7 @@ class DateRangeInput extends BaseComponent {
   }
 
   reset(): void {
-    this._applyRange(this._initialStartDate, this._initialEndDate)
+    this._applyRange(this._startInput._initialDate, this._endInput._initialDate)
   }
 
   isDateSelectable(date: Date | null): boolean {
