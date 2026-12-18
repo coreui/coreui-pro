@@ -255,7 +255,7 @@ class TimePicker extends PickerBase {
     this._write(time, 'selection')
 
     if (this._element && isSameInstantAs(this._selection.getTime(), picked)) {
-      this._selection.setTime(this.getTime() ?? time)
+      this._selection.setTime(this.getTime())
     }
   }
 

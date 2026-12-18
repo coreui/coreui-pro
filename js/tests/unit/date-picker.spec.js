@@ -1190,10 +1190,12 @@ describe('DatePicker', () => {
       expect(fixtureEl.querySelector('select.date-picker-time-select.minutes').value).toEqual('15')
     })
 
-    it('should keep a time the field refuses in the time panel, so the next pick builds on it', () => {
-      const picker = buildPicker({
-        date: new Date(2026, 6, 14, 10, 15), disabledDates: date => date.getHours() >= 12, locale: 'en-GB', timepicker: true
-      })
+    it('should show the time panel as empty after a time the field refuses on a disabled day', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 19, 9, 0))
+      onTestFinished(() => vi.useRealTimers())
+
+      const picker = buildPicker({ disabledDates: date => date.getDay() === 0 || date.getDay() === 6, locale: 'en-GB', timepicker: true })
       const select = part => fixtureEl.querySelector(`.date-picker-popup select.date-picker-time-select.${part}`)
 
       picker.show()
@@ -1201,8 +1203,12 @@ describe('DatePicker', () => {
       select('hours').dispatchEvent(new Event('change'))
 
       expect(picker.getDate()).toBeNull()
-      expect(select('hours').value).toEqual('14')
-      expect(select('minutes').value).toEqual('15')
+      expect([select('hours').value, select('minutes').value]).toEqual(['', ''])
+
+      pickMinutes(30)
+
+      expect(picker.getDate()).toBeNull()
+      expect([select('hours').value, select('minutes').value]).toEqual(['', ''])
     })
 
     it('should show in the time panel a time the field takes from a listener during a panel pick', () => {

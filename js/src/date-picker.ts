@@ -385,7 +385,7 @@ class DatePicker extends PickerBase {
     this._write(limited, 'selection')
 
     if (this._element && isSameInstantAs(this._selection?.getTime(), time)) {
-      this._selection.setTime(this.getDate() ?? limited)
+      this._selection.setTime(this.getDate())
     }
   }
 

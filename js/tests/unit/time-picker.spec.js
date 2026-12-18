@@ -759,7 +759,7 @@ describe('TimePicker', () => {
       expect(emitted.length).toEqual(0)
     })
 
-    it('should report null when the field refuses a panel pick, and let the next pick build on the panel', () => {
+    it('should report null when the field refuses a panel pick, and show the panel as empty', () => {
       const picker = buildPicker({ time: '09:15', seconds: false, inputOptions: { disabledDates: date => date.getHours() >= 12 } })
       const emitted = listen()
 
@@ -768,10 +768,11 @@ describe('TimePicker', () => {
 
       expect(picker.getTime()).toBeNull()
       expect(emitted).toEqual([null])
+      expect(fixtureEl.querySelectorAll('.time-picker-popup .time-picker-cell[aria-selected="true"]')).toHaveLength(0)
 
       cell('meridiem', 'am').click()
 
-      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 9, 15))
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 0, 0))
     })
 
     it('should show in the panel a time a listener writes straight into the field during a panel pick', () => {
