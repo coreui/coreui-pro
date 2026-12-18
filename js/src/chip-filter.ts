@@ -114,9 +114,11 @@ class ChipFilter extends ChipSet {
     this._valueField = this._createValueField()
     this._validation = new FieldValidation(this._element, {
       config: () => this._config,
+      describedTargets: () => [this._element, ...this._getFocusableChips().filter(chip => chip !== this._leaving)],
       fields: () => [this._valueField],
       frames: () => [this._element],
       invalidTargets: () => [this._element],
+      pageDescribed: () => [this._element],
       restore: () => this._restoreSelection()
     })
 
@@ -207,6 +209,7 @@ class ChipFilter extends ChipSet {
 
     this._element.setAttribute('aria-orientation', 'horizontal')
     writeAttribute(this._element, 'aria-multiselectable', this._config.selectionMode === SELECTION_MODE_SINGLE ? null : 'true')
+    this._validation?.update()
   }
 
   override _noteChange(): void {}

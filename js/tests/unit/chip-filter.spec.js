@@ -871,6 +871,136 @@ describe('ChipFilter', () => {
     })
   })
 
+  describe('error on the chips', () => {
+    const mountInvalid = (chips = '<span class="chip">First</span><span class="chip">Second</span>', options = {}) => {
+      fixtureEl.innerHTML = `<form data-coreui-validate novalidate><div class="chip-filter" aria-describedby="hint">${chips}</div><div class="invalid-feedback" id="tags-error">Pick one.</div><p id="hint">Topics</p></form>`
+      const el = fixtureEl.querySelector('.chip-filter')
+      const instance = new ChipFilter(el, { name: 'tags', required: true, ...options })
+
+      fixtureEl.querySelector('form').checkValidity()
+
+      return { el, instance }
+    }
+
+    const describedBy = element => (element.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+
+    it('should describe every chip that takes focus with the message, and keep the state and the page description on the listbox', () => {
+      const { el } = mountInvalid('<span class="chip">First</span><span class="chip" data-coreui-disabled="true">Second</span><span class="chip">Third</span>')
+      const [first, second, third] = el.querySelectorAll('.chip')
+
+      expect(describedBy(el)).toEqual(['hint', 'tags-error'])
+      expect(el.getAttribute('aria-invalid')).toBe('true')
+      expect(describedBy(first)).toEqual(['tags-error'])
+      expect(describedBy(third)).toEqual(['tags-error'])
+      expect(second.hasAttribute('aria-describedby')).toBeFalse()
+      expect(first.hasAttribute('aria-invalid')).toBeFalse()
+    })
+
+    it('should send a failed submit to a chip that carries the message', () => {
+      fixtureEl.innerHTML = '<form><div class="chip-filter"><span class="chip">First</span></div><div class="invalid-feedback" id="tags-error">Pick one.</div></form>'
+      const el = fixtureEl.querySelector('.chip-filter')
+      fixtureEl.querySelector('form').setAttribute('data-coreui-validate', '')
+      // eslint-disable-next-line no-new
+      new ChipFilter(el, { name: 'tags', required: true })
+
+      fixtureEl.querySelector('form').requestSubmit()
+
+      expect(document.activeElement).toEqual(el.querySelector('.chip'))
+      expect(describedBy(document.activeElement)).toEqual(['tags-error'])
+    })
+
+    it('should add the message next to the ids a chip carries and take back only its own', () => {
+      const { el } = mountInvalid('<span class="chip" aria-describedby="note">First</span><span class="chip">Second</span>')
+      const [first] = el.querySelectorAll('.chip')
+
+      expect(describedBy(first)).toEqual(['note', 'tags-error'])
+
+      first.click()
+
+      expect(describedBy(first)).toEqual(['note'])
+    })
+
+    it('should take the message off the chips once a selection ends the error, and give it back when the last chip is deselected', () => {
+      const { el } = mountInvalid()
+      const [first, second] = el.querySelectorAll('.chip')
+
+      first.click()
+
+      expect([first, second].map(chip => chip.hasAttribute('aria-describedby'))).toEqual([false, false])
+
+      first.click()
+
+      expect([first, second].map(chip => describedBy(chip))).toEqual([['tags-error'], ['tags-error']])
+    })
+
+    it('should take the message off the chip that Shift+Arrow focuses before the key ends', () => {
+      const { el } = mountInvalid()
+      const [first, second] = el.querySelectorAll('.chip')
+
+      first.focus()
+      keydown(first, 'ArrowRight', { shiftKey: true })
+
+      expect(document.activeElement).toEqual(second)
+      expect(second.hasAttribute('aria-describedby')).toBeFalse()
+    })
+
+    it('should give the message to a chip added while the error lasts and take it from one that leaves', () => {
+      const { instance } = mountInvalid()
+      const added = instance.add('Third')
+
+      expect(describedBy(added)).toEqual(['tags-error'])
+
+      instance.remove(added)
+
+      expect(added.hasAttribute('aria-describedby')).toBeFalse()
+    })
+
+    it('should move the message with a chip another filter takes', () => {
+      fixtureEl.innerHTML = [
+        '<form data-coreui-validate novalidate>',
+        '<div class="form-field"><div class="chip-filter" id="from"><span class="chip">First</span><span class="chip">Second</span></div><div class="invalid-feedback" id="from-error">Pick one.</div></div>',
+        '<div class="form-field"><div class="chip-filter" id="to"><span class="chip">Third</span></div><div class="invalid-feedback" id="to-error">Pick another.</div></div>',
+        '</form>'
+      ].join('')
+      const from = fixtureEl.querySelector('#from')
+      const to = fixtureEl.querySelector('#to')
+      // eslint-disable-next-line no-new
+      new ChipFilter(from, { name: 'from', required: true })
+      const target = new ChipFilter(to, { name: 'to', required: true })
+      fixtureEl.querySelector('form').checkValidity()
+      const moved = from.querySelector('.chip')
+
+      target.add(moved)
+
+      expect(describedBy(moved)).toEqual(['to-error'])
+      expect(describedBy(from.querySelector('.chip'))).toEqual(['from-error'])
+    })
+
+    it('should follow a state the page gives and takes back', () => {
+      const el = setMarkup()
+      el.insertAdjacentHTML('afterend', '<div class="invalid-feedback" id="tags-error">Pick one.</div>')
+      el.dataset.coreuiInvalidFeedback = 'tags-error'
+      const instance = new ChipFilter(el, { validationState: 'invalid' })
+      const [first] = el.querySelectorAll('.chip')
+
+      first.click()
+
+      expect(describedBy(first)).toEqual(['tags-error'])
+
+      instance.setValidationState(null)
+
+      expect(first.hasAttribute('aria-describedby')).toBeFalse()
+    })
+
+    it('should take the message off the chips while the filter is disabled', () => {
+      const { el, instance } = mountInvalid()
+
+      instance.disable()
+
+      expect([...el.querySelectorAll('.chip')].some(chip => chip.hasAttribute('aria-describedby'))).toBeFalse()
+    })
+  })
+
   describe('labels and state', () => {
     it('should do nothing on a click on the label of a disabled filter', () => {
       fixtureEl.innerHTML = '<label for="topics">Topics</label><div id="topics" class="chip-filter"><span class="chip">First</span></div>'
