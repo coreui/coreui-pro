@@ -340,7 +340,7 @@ class MultiSelect extends ComboboxBase {
     this._sourceOptions = this._config.options || this._getOptionsFromElement()
     this._total = this._config.total
     this._store = createSelectionStore(next => this._fit(next))
-    this._options = this._getOptionsFromConfig()
+    this._options = this._getOptionsFromConfig(this._sourceOptions)
     this._store.commit(this._markedValues())
     this._configureNativeSelect()
     this._anchoredPosition = null
@@ -571,7 +571,7 @@ class MultiSelect extends ComboboxBase {
 
     this._givenValues = values ? new Set(values) : new Set()
     this._givenApplies = true
-    this._options = this._getOptionsFromConfig()
+    this._options = this._getOptionsFromConfig(this._sourceOptions)
     select.selectedIndex = -1
     this._commit(this._markedValues(), false)
   }
@@ -857,38 +857,13 @@ class MultiSelect extends ComboboxBase {
     }
   }
 
-  _getOptionsFromConfig(options: any = this._sourceOptions, disabled = false): any[] {
-    const _options = []
-    for (const option of options) {
-      if (isOptionGroup(option)) {
-        _options.push({
-          ...option,
-          options: this._getOptionsFromConfig(option.options, disabled || option.disabled)
-        })
+  override _readOption(option: any): Record<string, any> {
+    const value = String(option.value)
+    const values = this._givenApplies || !this._seenValues.has(value) ? this._givenValues : null
 
-        continue
-      }
+    this._seenValues.add(value)
 
-      const value = String(option.value)
-      const values = this._givenApplies || !this._seenValues.has(value) ? this._givenValues : null
-      const isSelected = values ? values.has(value) : option.selected
-
-      this._seenValues.add(value)
-
-      const customProperties = typeof option === 'object' ? { ...option } : {}
-
-      delete customProperties.selected
-      delete customProperties.disabled
-
-      _options.push({
-        ...customProperties,
-        value,
-        ...(isSelected && { selected: true }),
-        ...((disabled || option.disabled) && { disabled: true })
-      })
-    }
-
-    return _options
+    return { selected: values ? values.has(value) : option.selected, value }
   }
 
   _getOptionsFromElement(node: any = this._element): any[] {
@@ -1084,7 +1059,6 @@ class MultiSelect extends ComboboxBase {
 
     if (this._config.pickerIcon) {
       this._indicatorElement = this._createIndicator()
-      this._indicatorElement.tabIndex = -1
     }
 
     this._updateSelectionCleaner()

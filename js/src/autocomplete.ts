@@ -21,7 +21,7 @@ import { isComposingKey, settleClick } from './util/layers.js'
 import { containsFocus } from './util/focus.js'
 import { isOpeningF4 } from './util/list-navigation.js'
 import {
-  filterOptionTree, findOptionByValue, flattenOptions, getSelectableOptions, hasSameValues, highlightMatches, isOptionGroup
+  filterOptionTree, findOptionByValue, flattenOptions, getSelectableOptions, hasSameValues, highlightMatches
 } from './util/option-tree.js'
 import { createSelectionStore } from './util/selection-state.js'
 import {
@@ -653,36 +653,10 @@ class Autocomplete extends ComboboxBase {
     writeAttribute(this._inputElement, 'name', this._config.name ? String(this._config.name) : null)
   }
 
-  _getOptionsFromConfig(options: any, disabled = false): any[] {
-    const _options = []
-    for (const option of options ?? []) {
-      if (isOptionGroup(option)) {
-        _options.push({
-          ...option,
-          options: this._getOptionsFromConfig(option.options, disabled || option.disabled)
-        })
+  override _readOption(option: any): Record<string, any> {
+    const label = typeof option === 'string' ? option : option.label
 
-        continue
-      }
-
-      const label = typeof option === 'string' ? option : option.label
-      const value = option.value ?? label
-
-      const customProperties = typeof option === 'object' ? { ...option } : {}
-
-      delete customProperties.selected
-      delete customProperties.disabled
-
-      _options.push({
-        ...customProperties,
-        label,
-        value: String(value),
-        ...(option.selected && { selected: true }),
-        ...((disabled || option.disabled) && { disabled: true })
-      })
-    }
-
-    return _options
+    return { label, selected: option.selected, value: String(option.value ?? label) }
   }
 
   _createAutocomplete(): void {
@@ -766,7 +740,6 @@ class Autocomplete extends ComboboxBase {
 
     if (this._config.pickerIcon) {
       this._indicatorElement = this._createIndicator()
-      this._indicatorElement.tabIndex = -1
     }
 
     this._updateCleaner()

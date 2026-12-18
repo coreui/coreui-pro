@@ -247,6 +247,7 @@ describe('Autocomplete', () => {
 
       expect(autocomplete._indicatorElement).toBeTruthy()
       expect(autocomplete._indicatorElement.classList.contains('form-control-action')).toBe(true)
+      expect(autocomplete._indicatorElement.tabIndex).toBe(-1)
     })
 
     it('should create autocomplete with options', () => {
