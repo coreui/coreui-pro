@@ -393,7 +393,7 @@ The Autocomplete component exposes several events for integrating with applicati
 
 | Event | Description |
 | --- | --- |
-| `change.coreui.autocomplete` | Fires when the user selects an option, types over a selection or clears it, when `clear()` or the cleaner empties a selection or typed text, and when `setOptions()` changes the selection for `resetSelectionOnOptionsChange`. `event.value` is the option or `null`; text the user typed without a matching option is never reported, read it from the field. The initial `value`, a preselected option and a `setValue()` call do not fire it. |
+| `change.coreui.autocomplete` | Fires when the user selects an option, types over a selection or clears it, when `clear()` or the cleaner empties a selection or typed text, and when `setOptions()` changes the selection for `resetSelectionOnOptionsChange`. `event.value` is the option or `null`; text the user typed without a matching option is never reported, read it from the field. The initial `value`, a preselected option and a `setValue()` call do not fire it, except a start value or preselected option a form reset waits for, which fires it when `setOptions()` brings it. |
 | `clear.coreui.autocomplete` | Fires after `change.coreui.autocomplete` when `clear()` or the cleaner empties a selection or typed text. Typing over a selection, or leaving a field that takes only defined options, does not fire it. An empty field fires nothing, and `preventDefault()` has no effect. |
 | `hidden.coreui.autocomplete` | Fired when the dropdown has been hidden and CSS transitions completed. |
 | `hide.coreui.autocomplete` | Event fires immediately when the hide method is called. Call `event.preventDefault()` to keep the menu open. |
