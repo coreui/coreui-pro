@@ -21,7 +21,7 @@ import { isComposingKey, settleClick } from './util/layers.js'
 import { containsFocus } from './util/focus.js'
 import { isOpeningF4 } from './util/list-navigation.js'
 import {
-  filterOptionTree, findOptionByValue, flattenOptions, getSelectableOptions, hasSameValues, highlightMatches
+  filterOptionTree, findOptionByValue, flattenOptions, getSelectableOptions, highlightMatches
 } from './util/option-tree.js'
 import { createSelectionStore } from './util/selection-state.js'
 import {
@@ -98,7 +98,6 @@ type AutocompleteConfig = {
   pickerIcon: string | boolean
   placeholder: string | null
   required: boolean
-  resetSelectionOnOptionsChange: boolean
   sanitize: boolean
   sanitizeFn: ((unsafeHtml: string) => string) | null
   search: 'external' | null
@@ -132,7 +131,6 @@ const Default: AutocompleteConfig = {
   pickerIcon: false,
   placeholder: null,
   required: false,
-  resetSelectionOnOptionsChange: false,
   sanitize: true,
   sanitizeFn: null,
   search: null,
@@ -166,7 +164,6 @@ const DefaultType: Record<string, string> = {
   pickerIcon: '(string|boolean)',
   placeholder: '(string|null)',
   required: 'boolean',
-  resetSelectionOnOptionsChange: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   search: '(string|null)',
@@ -343,38 +340,10 @@ class Autocomplete extends ComboboxBase {
     const normalized = this._normalizeOptions(options)
     this._typeCheckConfig({ options: normalized }, { options: DefaultType.options })
 
-    const previous = this._optionValues()
-    const selected = this._selectedOptions()[0]?.value
-    const isSeedPending = this._reportSeed
-
     this._options = this._getOptionsFromConfig(normalized)
     this._setListBoxOptions()
-
-    const reset = this._config.resetSelectionOnOptionsChange && !hasSameValues(previous, this._optionValues())
-
-    if (reset) {
-      if (this._namesSelection(this._shownText)) {
-        this._setText('')
-        this.search('')
-      }
-
-      this._reportSeed = false
-      this._seenOptionValues.clear()
-      this._clearSelection()
-    }
-
     this._seedSelection()
     this._validation.update()
-
-    const current = this._selectedOptions()[0]
-
-    if (reset && isSeedPending) {
-      this._reportSeed = !current
-    }
-
-    if (reset && current?.value !== selected && (isSeedPending || !this._hasGivenValue() || current?.value !== String(this._givenValue))) {
-      this._triggerChangeEvent(current ?? null)
-    }
 
     if (this._awaitingOptions && containsFocus(this._inputElement)) {
       this._showForText()
@@ -437,10 +406,6 @@ class Autocomplete extends ComboboxBase {
   _showForText(): void {
     this.show()
     this._awaitingOptions = !this._isShown()
-  }
-
-  _optionValues(): Set<string> {
-    return new Set(flattenOptions(this._options).map(option => option.value))
   }
 
   // Private

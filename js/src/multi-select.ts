@@ -130,7 +130,6 @@ type MultiSelectConfig = {
   pickerIcon: string | boolean
   placeholder: string
   required: boolean
-  resetSelectionOnOptionsChange: boolean
   sanitize: boolean
   sanitizeFn: ((unsafeHtml: string) => string) | null
   search: boolean | 'external'
@@ -180,7 +179,6 @@ const Default: MultiSelectConfig = {
   pickerIcon: true,
   placeholder: 'Select...',
   required: false,
-  resetSelectionOnOptionsChange: false,
   sanitize: true,
   sanitizeFn: null,
   search: false,
@@ -230,7 +228,6 @@ const DefaultType: Record<string, string> = {
   pickerIcon: '(string|boolean)',
   placeholder: 'string',
   required: 'boolean',
-  resetSelectionOnOptionsChange: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   search: '(boolean|string)',
@@ -490,19 +487,16 @@ class MultiSelect extends ComboboxBase {
 
     const hadFocus = containsFocus(this._menu)
     const active = this._listBox?.getActive()
-    const previous = new Set(flattenOptions(this._options).map((option: any) => String(option.value)))
     const seen = new Set(this._seenValues)
 
     this._sourceOptions = options
     this._givenApplies = false
     this._options = this._getOptionsFromConfig(options)
 
-    const values = new Set(flattenOptions(this._options).map((option: any) => String(option.value)))
-    const reset = this._config.resetSelectionOnOptionsChange && !hasSameValues(values, previous)
     const marked = this._markedValues()
     const seeded = this._givenValues ? marked.filter(value => !seen.has(value)) : []
     const selected = this._store.values()
-    const next = reset ? marked : [...selected, ...(this._config.multiple || selected.length === 0 ? seeded : [])]
+    const next = [...selected, ...(this._config.multiple || selected.length === 0 ? seeded : [])]
     const listed = this._listedOptions()
     const initial = [...this._initialSelection, ...seeded.map(value => ({ value, ...this._describe(listed.get(value)) }))]
 
@@ -511,11 +505,7 @@ class MultiSelect extends ComboboxBase {
     this._createNativeOptions(this._element, this._options)
     this._listBox?.setOptions(this._getListBoxOptions())
     this._filterOptionsList()
-    this._commit(next, reset)
-
-    if (!this._config) {
-      return
-    }
+    this._commit(next, false)
 
     const focused = rootActiveElement(this._menu)
 

@@ -470,9 +470,11 @@ rather than reconfiguring the component.
   **List box, Combobox and Transfer take their data as `options`, like Multi
   Select and Autocomplete.** `items` is now `options`, a group is
   `{ label, options, disabled }`, `setItems()`/`getItems()` are
-  `setOptions()`/`getOptions()` and `resetSelectionOnItemsChange` is
-  `resetSelectionOnOptionsChange`. `options` defaults to `null`, which reads the
+  `setOptions()`/`getOptions()`. `options` defaults to `null`, which reads the
   markup; any array, an empty one included, is the list.
+  `resetSelectionOnItemsChange` is gone: a list that depends on another field
+  is emptied by the page after `setOptions()`, with `clear()` in List box and
+  `setValue(null)` in Combobox.
 
 #### A getter says what it returns
 
@@ -1198,8 +1200,9 @@ check, radio, carousel and toggler icons already work:
   `setOptions()` replaces the options without rebuilding the control or
   touching the selection; a selected value the new options lack keeps its
   chip and is still sent with the form, unless it is disabled. `setLoading()` shows a
-  `loadingLabel` row below the options meanwhile, and they stay usable. `resetSelectionOnOptionsChange` empties the selection when the new
-  options carry different values, for options that depend on another field.
+  `loadingLabel` row below the options meanwhile, and they stay usable. Options that depend on another field are swapped by
+  the page, with `setOptions()` and then `setValue([])`, see
+  [Dependent options](/forms/multi-select/#dependent-options).
 - **Multi Select without `search` puts its combobox in the selection.** The
   `role="combobox"`, the `tabindex` and the `aria-*` attributes moved from the
   `.multi-select` frame to a new `.multi-select-value` element after the chips,

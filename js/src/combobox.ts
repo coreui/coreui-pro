@@ -90,7 +90,6 @@ type ComboboxConfig = {
   options: ListBoxEntry[] | null
   placeholder: string
   required: boolean
-  resetSelectionOnOptionsChange: boolean
   sanitize: boolean
   sanitizeFn: ((unsafeHtml: string) => string) | null
   search: boolean | string
@@ -120,7 +119,6 @@ const Default: ComboboxConfig = {
   options: null,
   placeholder: '',
   required: false,
-  resetSelectionOnOptionsChange: false,
   sanitize: true,
   sanitizeFn: null,
   search: false,
@@ -150,7 +148,6 @@ const DefaultType: Record<string, string> = {
   options: '(array|null)',
   placeholder: 'string',
   required: 'boolean',
-  resetSelectionOnOptionsChange: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   search: '(boolean|string)',
@@ -500,7 +497,6 @@ class Combobox extends ComboboxBase {
       loading: this._config.loading,
       loadingLabel: this._config.loadingLabel,
       options: this._config.options,
-      resetSelectionOnOptionsChange: this._config.resetSelectionOnOptionsChange,
       sanitize: this._config.sanitize,
       sanitizeFn: this._config.sanitizeFn,
       search: this._config.search,
