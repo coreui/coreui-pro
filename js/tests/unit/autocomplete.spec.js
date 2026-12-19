@@ -6511,8 +6511,44 @@ describe('Autocomplete', () => {
       expect(input.value).toBe('typed')
     })
 
-    it('should take the option the new options mark and report it, also over a given value', () => {
+    it('should ignore the option the new options mark while a value is given, and report the emptied selection', () => {
       const { autocomplete, changes, input } = start({ resetSelectionOnOptionsChange: true, value: 'a' })
+
+      autocomplete.setOptions([{ label: 'C', value: 'c', selected: true }, { label: 'D', value: 'd' }])
+
+      expect(autocomplete._store.size()).toBe(0)
+      expect(input.value).toBe('')
+      expect(changes).toEqual([null])
+    })
+
+    it.each([
+      ['a pick', ({ autocomplete }) => autocomplete._selectOption(autocomplete._options[1], false)],
+      ['setValue()', ({ autocomplete }) => autocomplete.setValue('b')]
+    ])('should keep ignoring the option the new options mark after %s while a value is given', (_, act) => {
+      const mounted = start({ resetSelectionOnOptionsChange: true, value: 'a' })
+
+      act(mounted)
+      mounted.changes.length = 0
+      mounted.autocomplete.setOptions([{ label: 'C', value: 'c', selected: true }, { label: 'D', value: 'd' }])
+
+      expect(mounted.autocomplete._store.size()).toBe(0)
+      expect(mounted.input.value).toBe('')
+      expect(mounted.changes).toEqual([null])
+    })
+
+    it('should report the option the new options mark over an empty start value, also one with an empty value', () => {
+      const { autocomplete, changes, input } = start({ resetSelectionOnOptionsChange: true, value: '' })
+
+      autocomplete._selectOption(autocomplete._options[1], false)
+      changes.length = 0
+      autocomplete.setOptions([{ label: 'Any', value: '', selected: true }, { label: 'C', value: 'c' }])
+
+      expect(input.value).toBe('Any')
+      expect(changes).toEqual([''])
+    })
+
+    it('should take the option the new options mark when no value is given', () => {
+      const { autocomplete, changes, input } = start({ options: [{ label: 'A', value: 'a', selected: true }, { label: 'B', value: 'b' }], resetSelectionOnOptionsChange: true })
 
       autocomplete.setOptions([{ label: 'C', value: 'c', selected: true }, { label: 'D', value: 'd' }])
 

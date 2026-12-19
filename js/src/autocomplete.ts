@@ -358,10 +358,6 @@ class Autocomplete extends ComboboxBase {
         this.search('')
       }
 
-      if (this._valueApplied) {
-        this._givenValue = null
-      }
-
       this._reportSeed = false
       this._seenOptionValues.clear()
       this._clearSelection()
@@ -376,7 +372,7 @@ class Autocomplete extends ComboboxBase {
       this._reportSeed = !current
     }
 
-    if (reset && current?.value !== selected && (isSeedPending || current?.value !== String(this._givenValue))) {
+    if (reset && current?.value !== selected && (isSeedPending || !this._hasGivenValue() || current?.value !== String(this._givenValue))) {
       this._triggerChangeEvent(current ?? null)
     }
 
@@ -910,15 +906,20 @@ class Autocomplete extends ComboboxBase {
     this._reportSeed = !current
   }
 
+  _hasGivenValue(): boolean {
+    const value = this._givenValue
+
+    return value !== null && value !== undefined && value !== ''
+  }
+
   _seedSelection(): void {
     const options = flattenOptions(this._options)
-    const value = this._givenValue
     let seed
 
-    if (value === null || value === undefined || value === '') {
+    if (!this._hasGivenValue()) {
       seed = options.find(option => option.selected && !this._seenOptionValues.has(option.value))
     } else if (!this._valueApplied) {
-      seed = findOptionByValue(options, value)
+      seed = findOptionByValue(options, this._givenValue)
       this._valueApplied = Boolean(seed)
     }
 
