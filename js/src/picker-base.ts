@@ -11,6 +11,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { convertToDateObject } from './util/calendar.js'
 import { getForwardedOptions } from './util/composite.js'
 import type { ComponentConfig } from './util/config.js'
+import { getHourCycle } from './util/date-sections.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
 import { holdsFocusOrNone } from './util/focus.js'
@@ -97,6 +98,14 @@ abstract class PickerBase extends BaseComponent {
 
   toggle(): void {
     return this._popup.isShown ? this.hide() : this.show()
+  }
+
+  clear(): void {
+    this._clearValue(this._input.getDate() !== null)
+  }
+
+  reset(): void {
+    this._write(this._input._initialDate)
   }
 
   setValidationState(validationState: ValidationState | null): void {
@@ -219,6 +228,27 @@ abstract class PickerBase extends BaseComponent {
     return field
   }
 
+  _createInput(Input: any, element: HTMLElement, date: Date | null, overrides: Record<string, any> = {}): void {
+    this._input = new Input(element, this._forwardConfig(Input, {
+      date,
+      disabled: this._config.disabled,
+      locale: this._config.locale,
+      name: this._config.name,
+      seconds: Boolean(this._config.seconds),
+      ...overrides
+    }, {
+      ...(this._config.floatingLabel ? { ariaLabel: this._config.floatingLabel } : {}),
+      ...this._config.inputOptions,
+      readonly: this._config.readonly,
+      validationState: null
+    }))
+    this._validation.adopt(this._input._validation)
+
+    EventHandler.on(element, Input.eventName(Input.CHANGE_EVENT_NAME), (event: any) => {
+      this._onFieldChange(event.date)
+    })
+  }
+
   _appendCleaner(group: HTMLElement, label: string): void {
     if (this._config.cleaner) {
       this._cleanerElement = this._appendAction(group, CLASS_NAME_CLEANER, this._config.cleanerIcon, label)
@@ -279,6 +309,20 @@ abstract class PickerBase extends BaseComponent {
     return body
   }
 
+  _createSelection(Selection: any, element: HTMLElement, overrides: Record<string, any>, onChange: (time: Date | null) => void): any {
+    const hourCycle = getHourCycle(this._input._sections)
+
+    return new Selection(element, this._forwardConfig(Selection, {
+      locale: this._config.locale,
+      ...overrides
+    }, {
+      ...this._config.selectionOptions,
+      ...(hourCycle && { hourCycle }),
+      onChange,
+      time: this._input.getDate()
+    }))
+  }
+
   _write(value: Date | null, source: WriteSource = 'code', triggerChange = true): void {
     const previous = this._source
     this._source = source
@@ -302,7 +346,9 @@ abstract class PickerBase extends BaseComponent {
     }
   }
 
-  abstract _emptyValue(): void
+  _emptyValue(): void {
+    this._write(null)
+  }
 
   _syncParts(): void {}
 
@@ -451,13 +497,11 @@ abstract class PickerBase extends BaseComponent {
 
   _onPopupHide(): void {}
 
+  _onFieldChange(_date: Date | null): void {}
+
   abstract _disposeParts(): void
 
   abstract getContext(): Record<string, any>
-
-  abstract clear(): void
-
-  abstract reset(): void
 }
 
 export default PickerBase

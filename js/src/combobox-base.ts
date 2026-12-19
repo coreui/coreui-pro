@@ -332,6 +332,7 @@ class ComboboxBase extends BaseComponent {
       { ...this._config, allowList: SVGAllowlist }
     ))
 
+    indicator.tabIndex = -1
     this._togglerElement.append(indicator)
 
     return indicator
@@ -562,6 +563,39 @@ class ComboboxBase extends BaseComponent {
   _onSelectionLimit(limit: number, value: string): void {} // eslint-disable-line @typescript-eslint/no-unused-vars
 
   // Option model
+
+  _getOptionsFromConfig(options: any, disabled = false): any[] {
+    const _options = []
+    for (const option of options ?? []) {
+      if (isOptionGroup(option)) {
+        _options.push({
+          ...option,
+          options: this._getOptionsFromConfig(option.options, disabled || option.disabled)
+        })
+
+        continue
+      }
+
+      const customProperties = typeof option === 'object' ? { ...option } : {}
+      const { selected, ...entry } = this._readOption(option)
+
+      delete customProperties.selected
+      delete customProperties.disabled
+
+      _options.push({
+        ...customProperties,
+        ...entry,
+        ...(selected && { selected: true }),
+        ...((disabled || option.disabled) && { disabled: true })
+      })
+    }
+
+    return _options
+  }
+
+  _readOption(option: any): Record<string, any> {
+    return option
+  }
 
   // Anchored positioning (shared wiring around util/floating-ui)
 

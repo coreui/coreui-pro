@@ -862,6 +862,12 @@ describe('DatePicker', () => {
       expect(fixtureEl.querySelector('[data-coreui-picker-field]').getAttribute('aria-label')).toEqual('Arrival date')
     })
 
+    it('should give its field the aria-label of inputOptions over floatingLabel', () => {
+      buildPicker({ floatingLabel: 'When', inputOptions: { ariaLabel: 'Arrival date' } })
+
+      expect(fixtureEl.querySelector('.form-date-time').getAttribute('aria-label')).toEqual('Arrival date')
+    })
+
     it('should move focus to the first empty section of its field when a label of the picker is clicked', () => {
       buildPicker({ format: 'dd.MM.yyyy' }, '<label for="picker" class="form-label">Delivery</label><span id="delivery-label" class="form-label">Delivery date</span><div id="picker" aria-labelledby="delivery-label"></div>')
       const firstSection = fixtureEl.querySelector('.form-date-time-section')

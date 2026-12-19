@@ -135,8 +135,7 @@ describe('MultiSelect', () => {
       ]
       const multiSelect = new MultiSelect(selectEl, { options })
 
-      expect(multiSelect._options).toEqual(jasmine.any(Array))
-      expect(multiSelect._options.length).toBe(3)
+      expect(multiSelect._options.map(option => option.value)).toEqual(['1', 'string', 'true'])
     })
 
     it('should handle grouped options', () => {

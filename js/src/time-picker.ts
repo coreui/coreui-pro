@@ -15,7 +15,7 @@ import { onDocumentReady } from './util/component-functions.js'
 import { type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 import { createDate, isSameInstantAs } from './util/calendar.js'
 import {
-  constrainDateTime, convertValue, getDateWithin, getHourCycle
+  constrainDateTime, convertValue, getDateWithin
 } from './util/date-sections.js'
 import type { ValidationState } from './util/form-validation.js'
 import { CLEANER_ICON, CLOCK_ICON } from './util/icons.js'
@@ -168,18 +168,6 @@ class TimePicker extends PickerBase {
     this._write(new Date())
   }
 
-  clear(): void {
-    this._clearValue(this.getTime() !== null)
-  }
-
-  override _emptyValue(): void {
-    this._write(null)
-  }
-
-  reset(): void {
-    this._write(this._input._initialDate)
-  }
-
   override getContext(): Record<string, any> {
     return {
       ...this._baseContext(),
@@ -208,24 +196,7 @@ class TimePicker extends PickerBase {
     this._cleanerElement?.setAttribute('tabindex', '-1')
     this._appendToggle(this._element, this._config.ariaPickerLabel, CLOCK_ICON)
 
-    this._input = new TimeInput(inputEl, this._forwardConfig(TimeInput, {
-      date: this._config.time,
-      disabled: this._config.disabled,
-      locale: this._config.locale,
-      name: this._config.name,
-      seconds: Boolean(this._config.seconds)
-    }, {
-      ...(this._config.floatingLabel ? { ariaLabel: this._config.floatingLabel } : {}),
-      ...this._config.inputOptions,
-      readonly: this._config.readonly,
-      validationState: null
-    }))
-
-    this._validation.adopt(this._input._validation)
-
-    EventHandler.on(inputEl, TimeInput.eventName(TimeInput.CHANGE_EVENT_NAME), (event: any) => {
-      this._onFieldChange(event.date)
-    })
+    this._createInput(TimeInput, inputEl, this._config.time)
 
     this._selectionElement = this._createMenu(CLASS_NAME_TIME_PICKER, [], SELECTOR_ACTION_NOW)
   }
@@ -237,18 +208,11 @@ class TimePicker extends PickerBase {
 
     const { locale, maxDate: max, minDate: min } = this._input._config
     const [minDate, maxDate] = [min, max].map(limit => getDateWithin(this._input._sections, convertValue(limit, 'time', locale)))
-    const hourCycle = getHourCycle(this._input._sections)
 
-    this._selection = new TimeRoll(this._selectionElement, this._forwardConfig(TimeRoll, {
-      locale: this._config.locale,
+    this._selection = this._createSelection(TimeRoll, this._selectionElement, {
       maxDate: maxDate ?? (minDate && createDate(1970)),
       minDate
-    }, {
-      ...this._config.selectionOptions,
-      ...(hourCycle && { hourCycle }),
-      onChange: (time: Date | null) => this._applyTime(time && constrainDateTime(time, minDate, maxDate), time),
-      time: this.getTime()
-    }))
+    }, (time: Date | null) => this._applyTime(time && constrainDateTime(time, minDate, maxDate), time))
   }
 
   _applyTime(time: Date | null, picked: Date | null): void {
@@ -259,7 +223,7 @@ class TimePicker extends PickerBase {
     }
   }
 
-  _onFieldChange(time: Date | null): void {
+  override _onFieldChange(time: Date | null): void {
     this._syncParts()
     EventHandler.trigger(this._element, EVENT_TIME_CHANGE, { time })
   }
