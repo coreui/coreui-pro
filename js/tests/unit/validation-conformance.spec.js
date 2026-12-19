@@ -107,8 +107,7 @@ const ADAPTERS = [
       }, 'focus']
     ],
     changeMethods: [
-      ['clear()', t => t.instance.clear()],
-      ['setOptions() with resetSelectionOnOptionsChange', t => t.instance.setOptions([{ label: 'Option 3', value: '3' }]), { config: { resetSelectionOnOptionsChange: true, value: '1' }, prepare: noop }]
+      ['clear()', t => t.instance.clear()]
     ],
     changeFromCode: t => t.instance.setValue('2'),
     clearFromCode: t => t.instance.clear(),
@@ -139,8 +138,7 @@ const ADAPTERS = [
     },
     changeEvents: t => [[t.root.querySelector('.combobox-toggle'), 'change.coreui.combobox'], ...nativeChange(t.instance._valueField)],
     changeMethods: [
-      ['clear()', t => t.instance.clear()],
-      ['setOptions() with resetSelectionOnOptionsChange', t => t.instance.setOptions([{ label: 'Mexico', value: 'mx' }]), { config: { resetSelectionOnOptionsChange: true } }]
+      ['clear()', t => t.instance.clear()]
     ],
     changeFromCode: t => t.instance.setValue('ca'),
     clearFromCode: t => t.instance.clear(),

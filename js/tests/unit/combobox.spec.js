@@ -109,7 +109,6 @@ describe('Combobox', () => {
         name: null,
         placeholder: '',
         required: false,
-        resetSelectionOnOptionsChange: false,
         sanitize: true,
         sanitizeFn: null,
         search: false,
@@ -1288,31 +1287,6 @@ describe('Combobox', () => {
       combobox.setValue(['ca', 'us'])
 
       expect(combobox.getValue()).toEqual(['ca', 'us'])
-    })
-
-    it('should keep the value of a combobox built from markup when resetSelectionOnOptionsChange is set and the values stay', () => {
-      const toggle = setMarkup()
-      const combobox = new Combobox(toggle, { resetSelectionOnOptionsChange: true })
-
-      combobox.setValue('ca')
-      combobox.setOptions([
-        { value: 'us', label: 'United States' },
-        { value: 'uk', label: 'United Kingdom' },
-        { value: 'ca', label: 'Canada' }
-      ])
-
-      expect(combobox.getValue()).toEqual('ca')
-    })
-
-    it('should drop the value and take the marked option when resetSelectionOnOptionsChange is set', () => {
-      const toggle = setMarkup()
-      const combobox = new Combobox(toggle, { resetSelectionOnOptionsChange: true })
-
-      combobox.setValue('ca')
-      combobox.setOptions([{ value: 'de', label: 'Germany', selected: true }, { value: 'fr', label: 'France' }])
-
-      expect(combobox.getValue()).toEqual('de')
-      expect(value(toggle)).toEqual('Germany')
     })
 
     it('should label a value the new options no longer carry once it is the only one left', () => {

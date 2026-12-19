@@ -4163,14 +4163,11 @@ describe('Autocomplete', () => {
       expect(events).toEqual([['input', '']])
     })
 
-    it.each([
-      ['keeps', false],
-      ['resets', true]
-    ])('should report the start value a native reset waits for when options that %s the selection bring it', async (_, resetSelectionOnOptionsChange) => {
+    it('should report the start value a native reset waits for when new options bring it', async () => {
       fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
       const form = fixtureEl.querySelector('form')
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, { options: [], resetSelectionOnOptionsChange, value: 'a' })
+      const autocomplete = new Autocomplete(autocompleteEl, { options: [], value: 'a' })
       const changes = []
 
       form.reset()
@@ -6473,7 +6470,7 @@ describe('Autocomplete', () => {
       expect(autocomplete._search).toBe('a')
     })
 
-    it('should keep the selection when new options bring other values and the option is off', () => {
+    it('should keep the selection when new options bring other values', () => {
       const { autocomplete, changes } = start({ value: 'a' })
 
       autocomplete.setOptions([{ label: 'C', value: 'c' }])
@@ -6482,83 +6479,8 @@ describe('Autocomplete', () => {
       expect(changes).toEqual([])
     })
 
-    it('should empty the selection and its text and report it when new options bring other values', () => {
-      const { autocomplete, changes, input } = start({ resetSelectionOnOptionsChange: true, value: 'a' })
-
-      autocomplete.setOptions([{ label: 'C', value: 'c' }])
-
-      expect(autocomplete._store.size()).toBe(0)
-      expect(input.value).toBe('')
-      expect(changes).toEqual([null])
-    })
-
-    it('should keep the selection when new options bring the same values in another order', () => {
-      const { autocomplete, changes, input } = start({ resetSelectionOnOptionsChange: true, value: 'a' })
-
-      autocomplete.setOptions([{ label: 'B', value: 'b' }, { label: 'A', value: 'a' }])
-
-      expect(autocomplete._store.values()).toEqual(['a'])
-      expect(input.value).toBe('A')
-      expect(changes).toEqual([])
-    })
-
-    it('should keep the text the user typed when new options empty the selection', () => {
-      const { autocomplete, input } = start({ resetSelectionOnOptionsChange: true })
-
-      type(input, 'typed')
-      autocomplete.setOptions([{ label: 'C', value: 'c' }])
-
-      expect(input.value).toBe('typed')
-    })
-
-    it('should ignore the option the new options mark while a value is given, and report the emptied selection', () => {
-      const { autocomplete, changes, input } = start({ resetSelectionOnOptionsChange: true, value: 'a' })
-
-      autocomplete.setOptions([{ label: 'C', value: 'c', selected: true }, { label: 'D', value: 'd' }])
-
-      expect(autocomplete._store.size()).toBe(0)
-      expect(input.value).toBe('')
-      expect(changes).toEqual([null])
-    })
-
-    it.each([
-      ['a pick', ({ autocomplete }) => autocomplete._selectOption(autocomplete._options[1], false)],
-      ['setValue()', ({ autocomplete }) => autocomplete.setValue('b')]
-    ])('should keep ignoring the option the new options mark after %s while a value is given', (_, act) => {
-      const mounted = start({ resetSelectionOnOptionsChange: true, value: 'a' })
-
-      act(mounted)
-      mounted.changes.length = 0
-      mounted.autocomplete.setOptions([{ label: 'C', value: 'c', selected: true }, { label: 'D', value: 'd' }])
-
-      expect(mounted.autocomplete._store.size()).toBe(0)
-      expect(mounted.input.value).toBe('')
-      expect(mounted.changes).toEqual([null])
-    })
-
-    it('should report the option the new options mark over an empty start value, also one with an empty value', () => {
-      const { autocomplete, changes, input } = start({ resetSelectionOnOptionsChange: true, value: '' })
-
-      autocomplete._selectOption(autocomplete._options[1], false)
-      changes.length = 0
-      autocomplete.setOptions([{ label: 'Any', value: '', selected: true }, { label: 'C', value: 'c' }])
-
-      expect(input.value).toBe('Any')
-      expect(changes).toEqual([''])
-    })
-
-    it('should take the option the new options mark when no value is given', () => {
-      const { autocomplete, changes, input } = start({ options: [{ label: 'A', value: 'a', selected: true }, { label: 'B', value: 'b' }], resetSelectionOnOptionsChange: true })
-
-      autocomplete.setOptions([{ label: 'C', value: 'c', selected: true }, { label: 'D', value: 'd' }])
-
-      expect(autocomplete._store.values()).toEqual(['c'])
-      expect(input.value).toBe('C')
-      expect(changes).toEqual(['c'])
-    })
-
     it('should keep a given value that still waits for its option and pick it without an event', () => {
-      const { autocomplete, changes, input } = start({ options: [], resetSelectionOnOptionsChange: true, value: 'b' })
+      const { autocomplete, changes, input } = start({ options: [], value: 'b' })
 
       autocomplete.setOptions([{ label: 'B', value: 'b' }])
 
@@ -6567,35 +6489,13 @@ describe('Autocomplete', () => {
       expect(changes).toEqual([])
     })
 
-    it('should empty the search with the text, so the new options can open', () => {
-      const { autocomplete, input } = start({ clearSearchOnSelect: false, resetSelectionOnOptionsChange: true })
-
-      type(input, 'a')
-      autocomplete._selectOption(autocomplete._options[0], false)
-      autocomplete.setOptions([{ label: 'C', value: 'c' }])
-
-      expect(autocomplete._search).toBe('')
-    })
-
     it('should report once when new options bring a marked option after a form reset', () => {
-      const { autocomplete, changes } = start({ resetSelectionOnOptionsChange: true })
+      const { autocomplete, changes } = start()
 
       autocomplete._reportSeed = true
       autocomplete.setOptions([{ label: 'C', value: 'c', selected: true }])
 
       expect(changes).toEqual(['c'])
-    })
-
-    it('should take a marked option the earlier options already carried', () => {
-      const { autocomplete, changes } = start({
-        options: [{ label: 'A', value: 'a', selected: true }, { label: 'B', value: 'b' }],
-        resetSelectionOnOptionsChange: true
-      })
-
-      autocomplete.setOptions([{ label: 'A', value: 'a', selected: true }, { label: 'C', value: 'c' }])
-
-      expect(autocomplete._store.values()).toEqual(['a'])
-      expect(changes).toEqual([])
     })
 
     it('should open the panel when a late answer brings options for the typed text', () => {

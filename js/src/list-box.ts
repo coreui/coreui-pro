@@ -145,7 +145,6 @@ type ListBoxConfig = {
   loading: boolean
   loadingLabel: string
   options: ListBoxEntry[] | null
-  resetSelectionOnOptionsChange: boolean
   sanitize: boolean
   sanitizeFn: ((unsafeHtml: string) => string) | null
   search: boolean | string
@@ -172,7 +171,6 @@ const Default: ListBoxConfig = {
   loading: false,
   loadingLabel: 'Loading…',
   options: null,
-  resetSelectionOnOptionsChange: false,
   sanitize: true,
   sanitizeFn: null,
   search: false,
@@ -199,7 +197,6 @@ const DefaultType: Record<string, string> = {
   loading: 'boolean',
   loadingLabel: 'string',
   options: '(array|null)',
-  resetSelectionOnOptionsChange: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   search: '(boolean|string)',
@@ -358,15 +355,12 @@ class ListBox extends BaseComponent {
     this._typeCheckConfig({ options: items }, { options: DefaultType.options })
 
     const previous = this.getSelectedValues()
-    const previousValues = new Set(this._allOptions().map(option => this._optionValue(option)))
 
     this._entries = this._normalizeOptions(items)
     this._render()
 
-    const values = new Set(this._allOptions().map(option => this._optionValue(option)))
-    const reset = this._config.resetSelectionOnOptionsChange && !hasSameValues(values, previousValues)
     const marked = this._flatOptions().filter(item => item.selected).map(item => item.value)
-    const { refused, values: filled } = fillSelection(reset ? [] : previous, marked, this._selectionLimit())
+    const { refused, values: filled } = fillSelection(previous, marked, this._selectionLimit())
 
     this._anchor = null
 

@@ -329,7 +329,6 @@ class Transfer extends BaseComponent {
         indicator: this._config.indicator,
         loading: this._config.loading,
         loadingLabel: this._config.loadingLabel,
-        resetSelectionOnOptionsChange: false,
         sanitize: this._config.sanitize,
         sanitizeFn: this._config.sanitizeFn,
         search: this._config.search,

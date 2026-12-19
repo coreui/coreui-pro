@@ -100,7 +100,6 @@ describe('ListBox', () => {
         options: null,
         loading: false,
         loadingLabel: 'Loading…',
-        resetSelectionOnOptionsChange: false,
         sanitize: true,
         sanitizeFn: null,
         search: false,
@@ -2176,101 +2175,6 @@ describe('ListBox', () => {
 
       expect(listBox.getSelectedValues()).toEqual(['lettuce'])
       expect(changed).toEqual([])
-    })
-
-    it('should start from the marked options when resetSelectionOnOptionsChange is set and the values change', () => {
-      const el = setEmptyMarkup()
-      const listBox = new ListBox(el, {
-        options: [{ value: 'lettuce', label: 'Lettuce' }],
-        resetSelectionOnOptionsChange: true,
-        selected: 'lettuce'
-      })
-      const changed = []
-
-      el.addEventListener('change.coreui.list-box', event => changed.push(event.value))
-      listBox.setOptions([{ value: 'tomato', label: 'Tomato', selected: true }, { value: 'onion', label: 'Onion' }])
-
-      expect(listBox.getSelectedValues()).toEqual(['tomato'])
-      expect(changed).toEqual([['tomato']])
-    })
-
-    it('should not report a reset to new options that marks the same values in another order', () => {
-      const el = setEmptyMarkup(' data-coreui-selection-mode="multiple"')
-      const listBox = new ListBox(el, {
-        options: [{ value: 'lettuce', label: 'Lettuce' }, { value: 'tomato', label: 'Tomato' }],
-        resetSelectionOnOptionsChange: true
-      })
-      const changed = []
-
-      listBox.select('tomato')
-      listBox.select('lettuce')
-      el.addEventListener('change.coreui.list-box', event => changed.push(event.value))
-      listBox.setOptions([
-        { value: 'lettuce', label: 'Lettuce', selected: true },
-        { value: 'tomato', label: 'Tomato', selected: true },
-        { value: 'onion', label: 'Onion' }
-      ])
-
-      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato'])
-      expect(changed).toEqual([])
-    })
-
-    it('should keep the selection when resetSelectionOnOptionsChange is set and the values stay the same', () => {
-      const el = setEmptyMarkup(' data-coreui-selection-mode="multiple"')
-      const items = [{ value: 'lettuce', label: 'Lettuce' }, { value: 'tomato', label: 'Tomato' }]
-      const listBox = new ListBox(el, { options: items, resetSelectionOnOptionsChange: true, selected: 'tomato' })
-      const changed = []
-
-      el.addEventListener('change.coreui.list-box', event => changed.push(event.value))
-      listBox.setOptions([{ value: 'tomato', label: 'Tomato, fresh' }, { value: 'lettuce', label: 'Lettuce, fresh' }])
-
-      expect(listBox.getSelectedValues()).toEqual(['tomato'])
-      expect(changed).toEqual([])
-
-      listBox.setOptions([{ value: 'onion', label: 'Onion' }])
-
-      expect(listBox.getSelectedValues()).toEqual([])
-      expect(changed).toEqual([[]])
-    })
-
-    it('should reset the selection when resetSelectionOnOptionsChange is set and the selected values are still listed', () => {
-      const el = setEmptyMarkup(' data-coreui-selection-mode="multiple"')
-      const listBox = new ListBox(el, {
-        options: [{ value: 'lettuce', label: 'Lettuce' }, { value: 'tomato', label: 'Tomato' }],
-        resetSelectionOnOptionsChange: true,
-        selected: 'lettuce'
-      })
-      const changed = []
-
-      el.addEventListener('change.coreui.list-box', event => changed.push(event.value))
-      listBox.setOptions([{ value: 'lettuce', label: 'Lettuce' }, { value: 'onion', label: 'Onion' }])
-
-      expect(listBox.getSelectedValues()).toEqual([])
-      expect(changed).toEqual([[]])
-    })
-
-    it('should compare the values of a list box built from markup when resetSelectionOnOptionsChange is set', () => {
-      const el = setMarkup(' data-coreui-reset-selection-on-options-change="true"')
-      const listBox = new ListBox(el)
-
-      click(item(el, 'tomato'))
-      listBox.setOptions([...el.querySelectorAll('.list-box-option')].map(option => ({ value: option.dataset.coreuiValue, label: option.textContent })))
-
-      expect(listBox.getSelectedValues()).toEqual(['tomato'])
-    })
-
-    it('should reset the selection of a disabled list box with resetSelectionOnOptionsChange', () => {
-      const el = setEmptyMarkup(' data-coreui-selection-mode="multiple"')
-      const listBox = new ListBox(el, {
-        disabled: true,
-        options: [{ value: 'lettuce', label: 'Lettuce' }],
-        resetSelectionOnOptionsChange: true,
-        selected: 'lettuce'
-      })
-
-      listBox.setOptions([{ value: 'tomato', label: 'Tomato' }])
-
-      expect(listBox.getSelectedValues()).toEqual([])
     })
 
     it('should keep a selected value that comes back disabled', () => {

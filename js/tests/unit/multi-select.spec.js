@@ -7371,18 +7371,6 @@ describe('MultiSelect', () => {
       expect(errors).toEqual([])
     })
 
-    it('should let a change listener dispose the component during setOptions()', () => {
-      fixtureEl.innerHTML = '<select multiple></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, { search: 'external', options: [{ value: 'b', text: 'B', selected: true }], resetSelectionOnOptionsChange: true })
-      const dispose = vi.fn(() => multiSelect.dispose())
-
-      selectEl.addEventListener('change.coreui.multi-select', dispose, { once: true })
-
-      expect(() => multiSelect.setOptions([{ value: 'a', text: 'A' }])).not.toThrow()
-      expect(dispose).toHaveBeenCalledTimes(1)
-    })
-
     it('should let a native change listener dispose the component', () => {
       fixtureEl.innerHTML = '<select multiple><option value="a">A</option><option value="b">B</option></select>'
       const selectEl = fixtureEl.querySelector('select')
@@ -7813,29 +7801,6 @@ describe('MultiSelect', () => {
       expect([...select.options].map(option => option.value)).toEqual(['a', 'r'])
     })
 
-    it('should start from the marked options when resetSelectionOnOptionsChange is set and the values change', () => {
-      fixtureEl.innerHTML = '<form><select multiple name="city"><option value="waw" selected>Warsaw</option><option value="krk">Krakow</option></select></form>'
-      const select = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(select, { resetSelectionOnOptionsChange: true })
-      const changes = []
-
-      select.addEventListener('change', () => changes.push(true))
-      multiSelect.setOptions([{ value: 'ber', text: 'Berlin', selected: true }, { value: 'muc', text: 'Munich' }])
-
-      expect(multiSelect.getValue().map(option => option.value)).toEqual(['ber'])
-      expect(new FormData(fixtureEl.querySelector('form')).getAll('city')).toEqual(['ber'])
-      expect(changes).toHaveSize(1)
-    })
-
-    it('should keep the selection when resetSelectionOnOptionsChange is set and the values stay the same', () => {
-      fixtureEl.innerHTML = '<form><select multiple name="city"><option value="waw" selected>Warsaw</option><option value="krk">Krakow</option></select></form>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { resetSelectionOnOptionsChange: true })
-
-      multiSelect.setOptions([{ value: 'krk', text: 'Kraków' }, { value: 'waw', text: 'Warszawa' }])
-
-      expect(multiSelect.getValue().map(option => option.value)).toEqual(['waw'])
-    })
-
     it('should tick a selected value that comes back enabled', () => {
       fixtureEl.innerHTML = '<select multiple></select>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
@@ -7895,30 +7860,6 @@ describe('MultiSelect', () => {
 
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
       expect(new FormData(fixtureEl.querySelector('form')).getAll('tech')).toEqual([])
-    })
-
-    it('should start from a marked disabled option when resetSelectionOnOptionsChange is set', () => {
-      fixtureEl.innerHTML = '<select multiple><option value="a" selected>A</option></select>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { resetSelectionOnOptionsChange: true })
-
-      multiSelect.setOptions([{
-        value: 'x', text: 'X', selected: true, disabled: true
-      }, { value: 'y', text: 'Y' }])
-
-      expect(multiSelect.getValue().map(option => option.value)).toEqual(['x'])
-    })
-
-    it('should start from the marked option of a single select once, when resetSelectionOnOptionsChange is set', () => {
-      fixtureEl.innerHTML = '<form><select name="city"><option value="waw" selected>Warsaw</option><option value="krk">Krakow</option></select></form>'
-      const select = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(select, { multiple: false, resetSelectionOnOptionsChange: true })
-      const changes = []
-
-      select.addEventListener('change', () => changes.push(true))
-      multiSelect.setOptions([{ value: 'ber', text: 'Berlin', selected: true }, { value: 'muc', text: 'Munich' }])
-
-      expect(multiSelect.getValue().map(option => option.value)).toEqual(['ber'])
-      expect(changes).toHaveSize(1)
     })
 
     it('should send nothing from a single select that gets options later', () => {
@@ -8051,23 +7992,14 @@ describe('MultiSelect', () => {
       expect(select.value).toBe('')
     })
 
-    it('should not bring back the initial value when resetSelectionOnOptionsChange takes new options', () => {
+    it('should not bring back the initial value when new options come', () => {
       fixtureEl.innerHTML = '<select multiple></select>'
       const poland = [{ value: 'waw', text: 'Warsaw' }, { value: 'krk', text: 'Krakow' }]
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: poland, resetSelectionOnOptionsChange: true, value: ['waw'] })
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options: poland, value: ['waw'] })
 
       multiSelect.deselectAll()
       multiSelect.setOptions([{ value: 'ber', text: 'Berlin' }])
       multiSelect.setOptions(poland)
-
-      expect(multiSelect.getValue()).toEqual([])
-    })
-
-    it('should reset when the new options carry only some of the values', () => {
-      fixtureEl.innerHTML = '<select multiple><option value="waw" selected>Warsaw</option><option value="krk">Krakow</option></select>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { resetSelectionOnOptionsChange: true })
-
-      multiSelect.setOptions([{ value: 'waw', text: 'Warsaw' }])
 
       expect(multiSelect.getValue()).toEqual([])
     })

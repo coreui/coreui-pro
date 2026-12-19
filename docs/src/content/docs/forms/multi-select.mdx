@@ -9,6 +9,7 @@ otherFrameworks:
 
 import multiSelectArrayData from './snippets/multi-select-array-data.js?raw'
 import multiSelectCustomOptions from './snippets/multi-select-custom-options.js?raw'
+import multiSelectDependentOptions from './snippets/multi-select-dependent-options.js?raw'
 import multiSelectExternalSearch from './snippets/multi-select-external-search.js?raw'
 import multiSelectHeader from './snippets/multi-select-header.js?raw'
 import multiSelectIndeterminate from './snippets/multi-select-indeterminate.js?raw'
@@ -87,7 +88,24 @@ We use the following JavaScript to set up our multi-select:
 
 <Code code={multiSelectArrayData} lang="js" />
 
-`setOptions(options)` swaps the options later without rebuilding the control, and the selection stays as it is. A multi select whose options depend on another field, such as the cities of the chosen country, sets `resetSelectionOnOptionsChange: true`: when the values of the new options differ, `setOptions()` empties the selection and takes the options marked `selected`, so the cities of the previous country never travel on. The same values in any order keep the selection. Leave it off with `search: 'external'`, where every answer brings different values and would drop the picks.
+`setOptions(options)` swaps the options later without rebuilding the control, and the selection stays as it is.
+
+### Dependent options
+
+Options that depend on another field, such as the cities of the chosen country, are swapped by the page in the `change.coreui.multi-select` listener of that field: `setOptions()` brings the new cities and `setValue([])` empties the selection without an event, so the city of the previous country never travels on with the next one. To start on a city, pass its value to `setValue()` in place of `[]`.
+
+<Example pro code={`<div class="row g-3">
+    <div class="col-md-6">
+      <label for="multiSelectCountry" class="form-label">Country</label>
+      <select id="multiSelectCountry"></select>
+    </div>
+    <div class="col-md-6">
+      <label for="multiSelectCity" class="form-label">City</label>
+      <select id="multiSelectCity"></select>
+    </div>
+  </div>`} sandboxJs={multiSelectDependentOptions} />
+
+<Code code={multiSelectDependentOptions} lang="js" />
 
 ## Search
 
@@ -585,7 +603,6 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `pickerIcon` | string, boolean | `true` | The button that toggles the options list: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. Clicking the control only opens the list, so without the button a pointer closes it by clicking away. |
 | `placeholder` | string | `'Select...'` | Specifies a short hint that is visible in the input. |
 | `required` | boolean | `false` | Makes the input field required for form validation. The option decides: a `required` attribute on the `<select>` is overwritten, so set this option or `data-coreui-required`. |
-| `resetSelectionOnOptionsChange` | boolean | `false` | Empties the selection when `setOptions()` brings options with different values, then takes the options marked `selected`. For options that depend on another field. |
 | `sanitize` | boolean | `true` | Enables HTML sanitization for custom templates to prevent XSS attacks. |
 | `sanitizeFn` | function, null | `null` | Custom sanitization function. If provided, it will be used instead of the built-in sanitizer. |
 | `search` | boolean, string | `false` | Renders a search box in the control. `true` filters the options as the user types; `'external'` filters nothing and fires `search.coreui.multi-select`, which you answer with `setOptions()`. Any other string throws a `TypeError`. The box takes the focus when the panel opens, and typing anywhere in the component reaches it unless `globalSearch` is off. |
@@ -615,7 +632,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `selectAll` | Select all options. |
 | `selectFiltered` | Select only the currently filtered (search-matched) options. |
 | `setLoading` | Sets `loading` on a live multi select: while you wait for options, for example with `search: 'external'`, a row with `loadingLabel` shows below the options and is announced, and the options it shows can still be picked. |
-| `setOptions` | Replaces the options without rebuilding the control: the selection, an open panel and the search box keep their state, and the focus stays where it was unless the element holding it goes. A selected option the new list lacks stays selected and is still sent with the form unless it is disabled; `selected` flags in the new options are ignored unless `resetSelectionOnOptionsChange` empties the selection first. |
+| `setOptions` | Replaces the options without rebuilding the control: the selection, an open panel and the search box keep their state, and the focus stays where it was unless the element holding it goes. A selected option the new list lacks stays selected and is still sent with the form unless it is disabled; `selected` flags in the new options are ignored. |
 | `disable()` | Disables the select. |
 | `enable()` | Enables the select. |
 | `setTotal(total)` | Sets the number of all results an external search has, for the counter. |
@@ -629,7 +646,7 @@ Multi Select component exposes a few events for hooking into multi select functi
 
 | Event | Description |
 | --- | --- |
-| `change.coreui.multi-select` | Fires, with the native `input` and `change` of the select, once for every change of the selection the user or the component makes: a pick, `selectAll()`, `deselectAll()`, `setOptions()` emptying the selection for `resetSelectionOnOptionsChange`, and a native reset of the form that brings the initial selection back. It fires after the native select holds the new value; `event.value` is the selection. An action that selects or deselects several options sends one event, and an action that changes nothing sends none. A selection you give sends nothing: the start, `setValue()`, and a given `value` that options from `setOptions()` bring later, unless `resetSelectionOnOptionsChange` puts it in place of the selection. |
+| `change.coreui.multi-select` | Fires, with the native `input` and `change` of the select, once for every change of the selection the user or the component makes: a pick, `selectAll()`, `deselectAll()` and a native reset of the form that brings the initial selection back. It fires after the native select holds the new value; `event.value` is the selection. An action that selects or deselects several options sends one event, and an action that changes nothing sends none. The start, `setValue()` and `setOptions()` send nothing, a given `value` that options from `setOptions()` bring later included. |
 | `clear.coreui.multi-select` | Fires after `change.coreui.multi-select` when the cleaner removes the selection, apart from disabled options, which stay. `preventDefault()` has no effect. |
 | `hidden.coreui.multi-select` | Fired when the multi select options have finished being hidden from the user and CSS transitions have completed. |
 | `hide.coreui.multi-select` | Fires immediately when the hide instance method has been called. Call `event.preventDefault()` to keep the menu open. |
