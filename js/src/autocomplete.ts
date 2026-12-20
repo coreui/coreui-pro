@@ -411,8 +411,8 @@ class Autocomplete extends ComboboxBase {
   }
 
   _showForText(): void {
+    this._awaitingOptions = !this._canShow()
     this.show()
-    this._awaitingOptions = !this._isShown()
   }
 
   // Private
@@ -447,7 +447,10 @@ class Autocomplete extends ComboboxBase {
       if (event.key === ESCAPE_KEY) {
         const handled = event.defaultPrevented
 
-        this._awaitingOptions = false
+        if (!handled && !event.repeat && !isComposingKey(event)) {
+          this._awaitingOptions = false
+        }
+
         this._handleFieldEscape(event)
 
         if (!this._element) {
@@ -578,8 +581,6 @@ class Autocomplete extends ComboboxBase {
       return
     }
 
-    this._awaitingOptions = false
-
     if (this._isShown()) {
       event.preventDefault()
       event.stopPropagation()
@@ -591,12 +592,19 @@ class Autocomplete extends ComboboxBase {
       return
     }
 
+    const options = this._optionsLabelled(value)
+
+    if (this._config.allowOnlyDefinedOptions && options.length === 0 && !this._namesSelection(value)) {
+      event.preventDefault()
+      return
+    }
+
+    this._awaitingOptions = false
+
     if (this._namesSelection(value)) {
       this.hide()
       return
     }
-
-    const options = this._optionsLabelled(value)
 
     if (options.length > 0) {
       if (this._store.has(String(options[0].value))) {
@@ -605,11 +613,6 @@ class Autocomplete extends ComboboxBase {
         this._selectOption(options[0])
       }
 
-      return
-    }
-
-    if (this._config.allowOnlyDefinedOptions) {
-      event.preventDefault()
       return
     }
 

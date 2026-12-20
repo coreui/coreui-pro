@@ -6607,6 +6607,74 @@ describe('Autocomplete', () => {
       expect(autocomplete._isShown()).toBeTrue()
     })
 
+    it('should open on a late answer after Escape that ends an IME composition', () => {
+      const { autocomplete, input } = start({ options: [], search: 'external' })
+
+      input.focus()
+      type(input, 'a')
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }))
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+
+      expect(autocomplete._isShown()).toBeTrue()
+    })
+
+    for (const [name, init] of [['repeats', { repeat: true }], ['another listener handled', {}]]) {
+      it(`should open on a late answer after an Escape that ${name}`, () => {
+        const { autocomplete, input } = start({ options: [], search: 'external' })
+        const handle = event => event.preventDefault()
+
+        if (name === 'another listener handled') {
+          input.addEventListener('keydown', handle)
+        }
+
+        input.focus()
+        type(input, 'a')
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init }))
+        input.removeEventListener('keydown', handle)
+        autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+
+        expect(autocomplete._isShown()).toBeTrue()
+      })
+    }
+
+    it('should hide on Enter over the label of a selection the late answer no longer lists in a strict field', () => {
+      const { autocomplete, input } = start({ allowOnlyDefinedOptions: true, options: [{ label: 'Alpha', value: 'a' }], value: 'a' })
+
+      input.focus()
+      autocomplete.show()
+      autocomplete.setOptions([{ label: 'Beta', value: 'b' }])
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      input.dispatchEvent(event)
+
+      expect(input.value).toBe('Alpha')
+      expect(autocomplete._isShown()).toBeFalse()
+    })
+
+    it('should open on a late answer after Enter that a strict field refuses', () => {
+      const { autocomplete, input } = start({ allowOnlyDefinedOptions: true, options: [], search: 'external' })
+
+      input.focus()
+      type(input, 'a')
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+
+      expect(autocomplete._isShown()).toBeTrue()
+    })
+
+    it('should stay closed on a later answer after the page refused to open the panel for the late one', () => {
+      const { autocomplete, input } = start({ options: [], search: 'external' })
+      const refuse = event => event.preventDefault()
+
+      autocomplete._element.addEventListener('show.coreui.autocomplete', refuse)
+      input.focus()
+      type(input, 'a')
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+      autocomplete._element.removeEventListener('show.coreui.autocomplete', refuse)
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }, { label: 'Atlas', value: 'b' }])
+
+      expect(autocomplete._isShown()).toBeFalse()
+    })
+
     it('should stay closed on a late answer after Enter confirmed the text', () => {
       const { autocomplete, input } = start({ clearSearchOnSelect: false, options: [], search: 'external' })
 
