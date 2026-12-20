@@ -267,6 +267,7 @@ class Autocomplete extends ComboboxBase {
   }
 
   override _onHideEnd(): void {
+    this._awaitingOptions = false
     this._clearHint()
   }
 
@@ -345,8 +346,14 @@ class Autocomplete extends ComboboxBase {
     this._seedSelection()
     this._validation.update()
 
-    if (this._awaitingOptions && containsFocus(this._inputElement)) {
+    if (!this._awaitingOptions) {
+      return
+    }
+
+    if (containsFocus(this._inputElement)) {
       this._showForText()
+    } else if (this._canShow()) {
+      this._awaitingOptions = false
     }
   }
 
@@ -479,8 +486,6 @@ class Autocomplete extends ComboboxBase {
 
     EventHandler.on(this._inputElement, EVENT_BLUR, () => {
       const inputValue = this._inputElement.value
-
-      this._awaitingOptions = false
 
       if (this._disabled || inputValue.length === 0) {
         return
