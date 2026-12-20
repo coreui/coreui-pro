@@ -6534,7 +6534,55 @@ describe('Autocomplete', () => {
       expect(autocomplete._isShown()).toBeFalse()
     })
 
-    it('should stay closed on a late answer after the field was left and entered again', () => {
+    it('should stay closed and leave the focus on a late answer that comes after the user left the field', () => {
+      const { autocomplete, input } = start({ options: [], search: 'external' })
+      const button = document.createElement('button')
+      fixtureEl.append(button)
+
+      input.focus()
+      type(input, 'a')
+      button.focus()
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+
+      expect(autocomplete._isShown()).toBeFalse()
+      expect(document.activeElement).toBe(button)
+    })
+
+    it('should stay closed when the user comes back after the late answer arrived elsewhere', () => {
+      const { autocomplete, input } = start({ options: [], search: 'external' })
+      const button = document.createElement('button')
+      fixtureEl.append(button)
+
+      input.focus()
+      type(input, 'a')
+      button.focus()
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+      input.focus()
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }, { label: 'Atlas', value: 'b' }])
+
+      expect(autocomplete._isShown()).toBeFalse()
+    })
+
+    it('should stay closed on a later answer after the user opened and closed the panel the page refused to open', async () => {
+      const { autocomplete, input } = start({ options: [], search: 'external' })
+      const refuse = event => event.preventDefault()
+
+      autocomplete._element.addEventListener('show.coreui.autocomplete', refuse)
+      input.focus()
+      type(input, 'a')
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+      autocomplete._element.removeEventListener('show.coreui.autocomplete', refuse)
+      autocomplete.show()
+      autocomplete.hide()
+      await new Promise(resolve => {
+        setTimeout(resolve, 50)
+      })
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }, { label: 'Atlas', value: 'b' }])
+
+      expect(autocomplete._isShown()).toBeFalse()
+    })
+
+    it('should open on a late answer that finds the focus back in the field after a window switch', () => {
       const { autocomplete, input } = start({ options: [], search: 'external' })
 
       input.focus()
@@ -6542,7 +6590,21 @@ describe('Autocomplete', () => {
       input.dispatchEvent(createEvent('blur'))
       autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
 
-      expect(autocomplete._isShown()).toBeFalse()
+      expect(autocomplete._isShown()).toBeTrue()
+    })
+
+    it('should open on a late answer that finds the focus back in the field after a round trip through the next control', () => {
+      const { autocomplete, input } = start({ options: [], search: 'external' })
+      const button = document.createElement('button')
+      fixtureEl.append(button)
+
+      input.focus()
+      type(input, 'a')
+      button.focus()
+      input.focus()
+      autocomplete.setOptions([{ label: 'Alpha', value: 'a' }])
+
+      expect(autocomplete._isShown()).toBeTrue()
     })
 
     it('should stay closed on a late answer after Enter confirmed the text', () => {

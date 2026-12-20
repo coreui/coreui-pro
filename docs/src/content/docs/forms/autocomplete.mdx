@@ -143,7 +143,7 @@ myAutoCompleteExternalDataExample.addEventListener('input.coreui.autocomplete', 
 ```
 
 <Callout color="info">
-When `search: 'external'` is used, the component no longer filters options internally — you must handle all data fetching and filtering logic manually. It opens the panel for whatever options you set, whether or not they contain the typed text.
+When `search: 'external'` is used, the component no longer filters options internally — you must handle all data fetching and filtering logic manually. It opens the panel for whatever options you set, whether or not they contain the typed text. Options that answer the typed text open the panel only while the field has the focus; an answer that arrives after the user moved on shows the next time they open the panel.
 </Callout>
 
 `setOptions()` keeps the selection. Options that depend on another field, such as the cities of the chosen country, are swapped by the page in the listener of that field: `setOptions()` brings the new cities and `setValue(null)` empties the selection and the text without an event, so the city of the previous country never travels on with the next one. To start on a city, pass its value to `setValue()` in place of `null`.
