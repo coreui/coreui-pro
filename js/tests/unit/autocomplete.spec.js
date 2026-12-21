@@ -5305,6 +5305,52 @@ describe('Autocomplete', () => {
       expect(autocomplete._inputElement.value).toBe('Option 2')
     })
 
+    it('should leave the hint on Shift+Tab and let the focus move back', async () => {
+      fixtureEl.innerHTML = '<button id="previous" type="button"></button><div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Apple', value: 'apple' }, { label: 'Banana', value: 'banana' }],
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Ap')
+
+      expect(autocomplete._inputHintElement.value).toBe('Apple')
+
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#previous'))
+      expect(autocomplete._inputElement.value).toBe('Ap')
+      expect(autocomplete._selectedOptions()).toEqual([])
+      expect(autocomplete._isShown()).toBe(false)
+      expect(autocomplete._inputHintElement.value).toBe('')
+    })
+
+    it('should leave the hint to Tab with Alt, Ctrl or Cmd held', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Apple', value: 'apple' }, { label: 'Banana', value: 'banana' }],
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Ap')
+
+      for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+        const tab = new KeyboardEvent('keydown', {
+          bubbles: true, cancelable: true, key: 'Tab', [modifier]: true
+        })
+        autocomplete._inputElement.dispatchEvent(tab)
+
+        expect(tab.defaultPrevented).toBe(false)
+      }
+
+      expect(autocomplete._inputElement.value).toBe('Ap')
+      expect(autocomplete._selectedOptions()).toEqual([])
+    })
+
     it('should leave Tab alone once the hint is dismissed', async () => {
       fixtureEl.innerHTML = '<div class="autocomplete"></div>'
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
