@@ -2198,6 +2198,19 @@ describe('DatePicker', () => {
       expect(document.querySelector('.date-picker-popup .calendar-nav-date').textContent).toContain('June')
     })
 
+    it('should show the page of the date a time select sets during a press in the panel', () => {
+      const picker = buildPicker({ locale: 'en-US', timepicker: true })
+      picker.show()
+      document.querySelector('.date-picker-popup .btn-next').click()
+      const hours = fixtureEl.querySelector('select.date-picker-time-select.hours')
+
+      hours.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      hours.value = '11'
+      hours.dispatchEvent(new Event('change', { bubbles: true }))
+
+      expect(document.querySelector('.date-picker-popup .calendar-nav-date').textContent).toContain(new Date().toLocaleString('en-US', { month: 'long' }))
+    })
+
     it('should publish an entry still waiting for a digit and keep the calendar under the pointer, so a click picks what it lands on', async () => {
       const { events, picker, sections } = await open()
 

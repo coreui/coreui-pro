@@ -380,13 +380,17 @@ abstract class PickerBase extends BaseComponent {
       return
     }
 
-    const types = ['click', 'keydown', 'pointercancel']
+    const types = ['change', 'click', 'keydown', 'pointercancel']
     const release = (event: Event) => {
+      if (event.type === 'change' && !this._menu.contains(event.target as Node)) {
+        return
+      }
+
       for (const type of types) {
         window.removeEventListener(type, release, true)
       }
 
-      if (event.type === 'keydown') {
+      if (event.type === 'change' || event.type === 'keydown') {
         this._releaseParts()
       } else {
         setTimeout(() => this._releaseParts())
