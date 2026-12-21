@@ -463,8 +463,14 @@ class DateRangeInput extends BaseComponent {
       return
     }
 
-    this._applyOrder()
-    this._reportDate(end)
+    this._endInput._holdErrors(true)
+
+    try {
+      this._applyOrder()
+      this._reportDate(end)
+    } finally {
+      this._endInput?._holdErrors(false)
+    }
   }
 
   _reportDate(end: 'end' | 'start'): void {

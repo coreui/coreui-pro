@@ -256,6 +256,22 @@ describe('DateRangeInput', () => {
       expect(log).toEqual(['startDateChange:15', 'error:maxDate', 'startDateChange:20', 'endDateChange:25', 'error:maxDate'])
     })
 
+    it('should report a typed start before the order error it gives the end', () => {
+      build({ endDate: new Date(2026, 5, 20), startDate: new Date(2026, 5, 15) })
+      const [day] = fields()[0].querySelectorAll('.form-date-time-section')
+      const log = []
+
+      root().addEventListener('startDateChange.coreui.date-range-input', event => log.push(`start:${event.date.getDate()}`))
+      fields()[1].addEventListener('errorChange.coreui.date-input', event => log.push(`end error:${event.error}`))
+      day.focus()
+
+      for (let step = 0; step < 6; step++) {
+        day.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+      }
+
+      expect(log.slice(-2)).toEqual(['start:21', 'end error:order'])
+    })
+
     it('should change one end through setStartDate and setEndDate, keeping the other', () => {
       const range = build({ endDate: new Date(2026, 6, 20), startDate: new Date(2026, 6, 14) })
 
