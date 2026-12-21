@@ -2132,6 +2132,23 @@ describe('DatePicker', () => {
   })
 
   describe('an entry in a section', () => {
+    it('should report nothing while the user types the same year over the whole selected value', () => {
+      buildPicker({ date: new Date(2026, 0, 1), selectionType: 'year' })
+      const host = fixtureEl.querySelector('#picker')
+      const year = host.querySelector('[data-coreui-section="year"]')
+      const events = []
+
+      host.addEventListener('dateChange.coreui.date-picker', event => events.push(event.formattedDate))
+      year.focus()
+      year.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'a' }))
+
+      for (const digit of '2026') {
+        year.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: digit }))
+      }
+
+      expect(events).toEqual([])
+    })
+
     const open = async (config, html = '<div></div>') => {
       const host = document.createElement('div')
       host.innerHTML = html

@@ -20,6 +20,8 @@ export type FieldValidationConfig = {
  *   `invalidTargets` by default.
  * - `fields`: the value fields, in order; the first one gives the invalid feedback.
  * - `frames`: the elements that get the state class.
+ * - `holds`: whether the component keeps what it last drew for now, such as while an entry in a
+ *   section waits for its next character; an owner keeps it while one of its parts does.
  * - `invalidTargets`: the elements that get `aria-invalid`.
  * - `owned`: the elements the form utilities leave to the component; `fields` by default.
  * - `ownError`: whether the component has an error of its own, such as a value outside its limits
@@ -38,6 +40,7 @@ export type FieldValidationOptions = {
   describedTargets?: () => Element[]
   fields: () => ValueField[]
   frames: () => Element[]
+  holds?: () => boolean
   invalidTargets: () => Element[]
   owned?: () => Element[]
   ownError?: () => boolean
@@ -154,7 +157,9 @@ class FieldValidation {
       return
     }
 
-    this._draw()
+    if (!this._holds()) {
+      this._draw()
+    }
   }
 
   /**
@@ -237,6 +242,15 @@ class FieldValidation {
    */
   _hasError(): boolean {
     return Boolean(this._options.ownError?.()) || this._parts.some(part => part._hasError())
+  }
+
+  /**
+   * Tells whether the component or one of its parts, at any depth, keeps what it last drew.
+   *
+   * @returns `true` while drawing waits, see `holds`
+   */
+  _holds(): boolean {
+    return Boolean(this._options.holds?.()) || this._parts.some(part => part._holds())
   }
 
   /**

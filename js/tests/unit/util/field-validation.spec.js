@@ -563,6 +563,24 @@ describe('FieldValidation', () => {
   })
 
   describe('update', () => {
+    it('should keep what it drew while it or a part holds, and draw once neither does', () => {
+      let isHeld = true
+      const { host, state, validation } = mount({ holds: () => isHeld })
+      const owner = mountOwner({ frames: true })
+
+      owner.validation.adopt(validation)
+      state.config.validationState = 'invalid'
+      owner.state.error = true
+      validation.update()
+
+      expect([stateClasses(host), stateClasses(owner.host)]).toEqual([[], []])
+
+      isHeld = false
+      validation.update()
+
+      expect([stateClasses(host), stateClasses(owner.host)]).toEqual([['is-invalid'], ['is-invalid']])
+    })
+
     it('should draw no state once the given invalid goes, also on a field a validation reported because of it', () => {
       const { field, host, state, targets, validation } = mount({ config: { validationState: 'invalid' } })
 

@@ -1899,6 +1899,23 @@ describe('DateInput', () => {
   })
 
   describe('paste', () => {
+    it('should publish a pending digit when a paste it cannot read ends the entry', () => {
+      const field = createDateInput({ date: new Date(2026, 4, 5), minDate: new Date(2026, 1, 1) })
+      const [, month] = getSections(field._element)
+      const paste = new Event('paste', { bubbles: true, cancelable: true })
+      const log = []
+
+      field._element.addEventListener('dateChange.coreui.date-input', event => log.push([event.date.getMonth(), event.error]))
+      field._element.addEventListener('errorChange.coreui.date-input', event => log.push(event.error))
+      paste.clipboardData = { getData: () => 'not a date' }
+      month.focus()
+      pressKey(month, '1')
+      month.dispatchEvent(paste)
+
+      expect(log).toEqual([[0, 'minDate'], 'minDate'])
+      expect(field._element).toHaveClass('is-invalid')
+    })
+
     const paste = (element, text) => {
       const event = new Event('paste', { bubbles: true, cancelable: true })
       event.clipboardData = { getData: () => text }
@@ -2000,6 +2017,19 @@ describe('DateInput', () => {
   })
 
   describe('an entry in a section', () => {
+    it('should hold the drawn error of a pending digit also after a submit the field blocked', () => {
+      fixtureEl.innerHTML = '<form data-coreui-validate><div></div><button>Send</button></form>'
+      const field = new DateInput(fixtureEl.querySelector('div'), { date: new Date(2026, 0, 5), format: 'dd.MM.yyyy', minDate: new Date(2026, 1, 1) })
+      const [, month] = getSections(field._element)
+
+      fixtureEl.querySelector('button').click()
+      month.focus()
+      pressKey(month, 'ArrowUp')
+      pressKey(month, '1')
+
+      expect([field._element.classList.contains('is-invalid'), month.getAttribute('aria-invalid')]).toEqual([false, null])
+    })
+
     const start = (config = {}) => {
       fixtureEl.innerHTML = '<form><div class="date-input"></div></form>'
       const form = fixtureEl.querySelector('form')

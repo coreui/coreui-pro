@@ -163,7 +163,17 @@ class DateRangeInput extends BaseComponent {
 
     this._createDateRangeInput()
     this._reported = { end: this.getEndDate(), start: this.getStartDate() }
+    const applyOrder = () => {
+      if (!this._batching) {
+        this._applyOrder()
+      }
+    }
+
+    this._startInput._onValue = applyOrder
+    this._endInput._onValue = applyOrder
+
     this._applyOrder()
+    this._endInput._announceError()
     this._validation.update()
     this._addEventListeners()
   }
@@ -468,14 +478,8 @@ class DateRangeInput extends BaseComponent {
       return
     }
 
-    this._endInput._holdErrors(true)
-
-    try {
-      this._applyOrder()
-      this._reportDate(end)
-    } finally {
-      this._endInput?._holdErrors(false)
-    }
+    this._reportDate(end)
+    this._endInput?._announceError()
   }
 
   _reportDate(end: 'end' | 'start'): void {

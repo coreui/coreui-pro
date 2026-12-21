@@ -972,6 +972,31 @@ describe('DateRangeInput', () => {
   })
 
   describe('the order of the ends', () => {
+    it('should block the submit at once for a pending digit that puts the end before the start, and draw it once the entry ends', () => {
+      const range = build({ endDate: new Date(2026, 6, 20), endName: 'to', startDate: new Date(2026, 6, 10) }, '<form><div id="range"></div></form>')
+      const form = fixtureEl.querySelector('form')
+      const day = fields()[1].querySelector('[data-coreui-section="day"]')
+
+      day.focus()
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+
+      expect([range.getEndDate(), new FormData(form).get('to'), form.checkValidity(), root().classList.contains('is-invalid'), day.getAttribute('aria-invalid')]).toEqual([new Date(2026, 6, 1), '01.07.2026', false, false, null])
+
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight' }))
+
+      expect([root().classList.contains('is-invalid'), day.getAttribute('aria-invalid')]).toEqual([true, 'true'])
+    })
+
+    it('should lift the block at once for a pending digit that puts the start back before the end, and keep the drawn order until the entry ends', () => {
+      build({ endDate: new Date(2026, 6, 10), startDate: new Date(2026, 6, 20) }, '<form><div id="range"></div></form>')
+      const day = fields()[0].querySelector('[data-coreui-section="day"]')
+
+      day.focus()
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+
+      expect([fixtureEl.querySelector('form').checkValidity(), root().classList.contains('is-invalid')]).toEqual([true, true])
+    })
+
     const orderMessage = Object.assign(document.createElement('input'), { min: '2026-06-15', type: 'date', value: '2026-06-10' }).validationMessage
     const errorFields = () => getValueFields(root()).map(field => field.previousElementSibling)
     const mountForm = (config = {}, attributes = '') => {

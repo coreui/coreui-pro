@@ -147,6 +147,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _fieldsetWatch: HTMLElement
   protected declare _minDate: Date | null
   protected declare _notifying: number
+  declare _onValue?: () => void
   protected declare _orderMessage: string
   protected declare _maxDate: Date | null
   protected declare _sections: DateSection[]
@@ -164,7 +165,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _initialDate: Date | null
   protected declare _isBuilt: boolean
   protected declare _rejected: boolean
-  protected declare _shownRejected: boolean
   protected declare _removeLabelClick: () => void
   protected declare _publishedValue: string
   protected declare _reportedDate: Date | null
@@ -191,7 +191,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._inputElement = null
     this._isBuilt = false
     this._rejected = false
-    this._shownRejected = false
     this._validationError = null
     this._hostAriaLabel = this._element.getAttribute('aria-label')
     this._hostNodes = [...this._element.childNodes]
@@ -199,8 +198,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       config: () => this._config as DateInputConfig,
       fields: () => [this._inputElement!, this._errorElement!],
       frames: () => [this._element],
+      holds: () => Boolean(this._draft),
       invalidTargets: () => this._getSectionElements(),
-      ownError: () => this._shownRejected,
+      ownError: () => this._rejected,
       pageDescribed: isInvalid => [this._element, ...this._getSectionElements().filter((_, index) => index === 0 || isInvalid)],
       restore: () => this.reset()
     })
@@ -208,7 +208,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._createSectionInput()
     this._initialDate = getDateFromSections(this._sections)
     this._applyValidationState()
-    this._shownRejected = this._rejected
     this._reportedDate = this._date
     this._publishedValue = this._fieldValue
     this._announceError()
@@ -531,10 +530,14 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     event.preventDefault()
-    const firstSection = this._clearAndFocus()
+    this._setAllSelected(false)
+    this._draft = ''
+    this._sections = setSectionsFromDate(this._sections, null)
+    const [firstSection] = this._getSectionElements()
+    firstSection.focus()
 
-    if (isCharacter) {
-      this._applyCharacter(firstSection, key)
+    if (!isCharacter || !this._applyCharacter(firstSection, key)) {
+      this._commitSections()
     }
 
     return true
@@ -550,14 +553,14 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._focusSibling(sectionElement, isForwardKey(key, isRTL(this._element)))
   }
 
-  _applyCharacter(sectionElement: HTMLElement, character: string): void {
+  _applyCharacter(sectionElement: HTMLElement, character: string): boolean {
     const section = this._getSection(this._getSectionIndex(sectionElement))
     const result = /^\d$/.test(character) ?
       applyDigitToSection(section, this._draft, character, this._getSectionMax(section)) :
       applyLetterToSection(section, this._draft, character)
 
     if (!result) {
-      return
+      return false
     }
 
     this._draft = result.completed ? '' : result.draft
@@ -569,6 +572,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     } else {
       this._selectSectionContent(sectionElement)
     }
+
+    return true
   }
 
   _clearAndFocus(): HTMLElement {
@@ -585,21 +590,15 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       return
     }
 
-    this._draft = ''
-
-    const sections = this._config.inputDateParse ? null : getSectionsFromString(text, this._sections)
+    const parsed = this._config.inputDateParse ? null : getSectionsFromString(text, this._sections)
+    const date = parsed ? null : (this._config.inputDateParse ? this._config.inputDateParse(text) : getLocalDateFromString(text, this._config.locale))
+    const sections = parsed ?? (date instanceof Date && !Number.isNaN(date.getTime()) ? setSectionsFromDate(this._sections, date) : null)
 
     if (sections) {
+      this._draft = ''
       this._commitSections(sections)
-      return
-    }
-
-    const date = this._config.inputDateParse ?
-      this._config.inputDateParse(text) :
-      getLocalDateFromString(text, this._config.locale)
-
-    if (date instanceof Date && !Number.isNaN(date.getTime())) {
-      this._commitSections(setSectionsFromDate(this._sections, date))
+    } else {
+      this._endEntry()
     }
   }
 
@@ -650,7 +649,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     if (!this._notifying) {
-      this._shownRejected = this._rejected
       this._announceError()
       this._validation.update()
     }
@@ -708,6 +706,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._date = date
     this._validationError = error
     this._writeErrorMessage()
+    this._onValue?.()
     this._validation.update()
   }
 
@@ -722,10 +721,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _setOrderMessage(message: string): void {
     this._orderMessage = message
     this._writeErrorMessage()
-
-    if (!this._notifying) {
-      this._announceError()
-    }
   }
 
   _writeErrorMessage(): void {
