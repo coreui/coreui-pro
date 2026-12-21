@@ -156,7 +156,7 @@ Restrict users to only select from predefined options by setting `data-coreui-al
 
 <Example pro code={`<div data-coreui-autocomplete data-coreui-allow-only-defined-options="true" data-coreui-options="Angular, Bootstrap, React.js, Vue.js" data-coreui-placeholder="Only predefined options allowed..."></div>`} />
 
-Text that names no option a user can select is cleared when the field loses focus, unless it is the label of the current selection, and <kbd>Enter</kbd> does not submit the form while the field holds it.
+Text that names no option a user can select is cleared when the field loses focus or when <kbd>Escape</kbd> is pressed with the list closed, unless it is the label of the current selection, and <kbd>Enter</kbd> does not submit the form while the field holds it.
 
 ## Hints and completion
 
@@ -446,7 +446,7 @@ Typing opens the list once the text is not empty and something can be shown, and
 | <kbd>Arrow Up</kbd> | Open the list on the selected or the last option; once it is open, highlight the previous option |
 | <kbd>F4</kbd> | Open the list without highlighting an option; with a modifier held, the key stays with the browser |
 | <kbd>Enter</kbd> | Select the highlighted option, or the option whose label is the typed text; with the list closed, also submit the form |
-| <kbd>Escape</kbd> | Close the dropdown; the input keeps focus and the highlighted option clears |
+| <kbd>Escape</kbd> | Close the dropdown; the input keeps focus and the highlighted option clears. With `allowOnlyDefinedOptions`, an Escape with the list already closed clears text that names no option |
 | <kbd>Tab</kbd> | With no modifier held, select the highlighted option and move to the next element of the page; without a highlighted option, accept the hint completion and keep the focus in the field; otherwise move to the next element of the page and close the list |
 | <kbd>Shift</kbd> + <kbd>Tab</kbd> | Move to the previous element of the page and close the list; neither the highlighted option nor the hint is taken |
 | <kbd>Backspace</kbd>/<kbd>Delete</kbd> | Delete one character and search with what's left; a held selection is deselected first |

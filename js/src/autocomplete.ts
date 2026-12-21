@@ -437,6 +437,7 @@ class Autocomplete extends ComboboxBase {
     EventHandler.on(this._element, EVENT_KEYDOWN, (event: any) => {
       if (event.key === ESCAPE_KEY) {
         const handled = event.defaultPrevented
+        const wasShown = this._isShown()
 
         if (!handled && !event.repeat && !isComposingKey(event)) {
           this._awaitingOptions = false
@@ -448,7 +449,11 @@ class Autocomplete extends ComboboxBase {
           return
         }
 
-        if (!handled && !event.repeat && !isComposingKey(event) && this._config.allowOnlyDefinedOptions && this._store.size() === 0) {
+        const { value } = this._inputElement
+
+        if (!handled && !wasShown && !event.repeat && !isComposingKey(event) && this._config.allowOnlyDefinedOptions && this._store.size() === 0 && value.trim() !== '' && this._optionsLabelled(value).length === 0) {
+          event.preventDefault()
+          event.stopPropagation()
           this._emptyText()
           this.search('')
         }
