@@ -77,6 +77,22 @@ describe('DateInput', () => {
       expect([...new FormData(fixtureEl.querySelector('#form')).entries()]).toEqual([['from', '28.02.0002']])
     })
 
+    it('should show, submit and report the 29th of February of a field without a year', () => {
+      fixtureEl.innerHTML = '<form id="form"><div class="date-input"></div></form>'
+      const dateInput = new DateInput(fixtureEl.querySelector('.date-input'), { format: 'MM/dd', name: 'from' })
+      const month = getSections(dateInput._element)[0]
+
+      month.focus()
+
+      for (const key of '0229') {
+        pressKey(document.activeElement, key)
+      }
+
+      expect([...getSections(dateInput._element)].map(section => section.textContent)).toEqual(['02', '29'])
+      expect(dateInput.getDate()).toEqual(new Date(2000, 1, 29))
+      expect([...new FormData(fixtureEl.querySelector('#form')).entries()]).toEqual([['from', '02/29']])
+    })
+
     it('should submit a date the field rejects, as getDate does', () => {
       fixtureEl.innerHTML = '<form id="form"><div class="date-input"></div></form>'
       const dateInputEl = fixtureEl.querySelector('.date-input')

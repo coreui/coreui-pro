@@ -632,8 +632,9 @@ export const isBeforeYearOne = (sections: DateSection[]): boolean => {
  * Builds a date from filled sections, cutting the day to the length of the
  * month. A week section gives the Monday of the ISO week (the year section then
  * holds the ISO week-numbering year), and a quarter section the first day of
- * the quarter. A layout without a date part gets 1 January 1970, and one
- * without a time part gets midnight.
+ * the quarter. A layout without a date part gets 1 January 1970, one with a
+ * day but no year the leap year 2000, as the day section does, and one without
+ * a time part gets midnight.
  *
  * @param sections - The sections and literals of a field
  * @returns The date, or `null` while any section is empty or below its minimum, such as a day of `0` before its second digit
@@ -658,7 +659,7 @@ export const getDateFromSections = (sections: DateSection[]): Date | null => {
     }
   }
 
-  const year = values.year === undefined ? 1970 : values.year
+  const year = values.year === undefined ? (values.day === undefined ? 1970 : 2000) : values.year
   const month = values.month === undefined ?
     (values.quarter === undefined ? 1 : ((values.quarter - 1) * 3) + 1) :
     values.month

@@ -87,6 +87,8 @@ The format doesn't have to include every section — a month-and-year mask works
     <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="MMMM yyyy" data-coreui-locale="en-US" aria-labelledby="dateInputMMMMYyyyLabel"></div>
   </div>`} />
 
+A day-and-month mask without a year reports its date in 2000, a leap year, so it can hold 29 February.
+
 Week and quarter masks work the same way. A week mask edits the ISO week directly and reports the Monday of that week; its year section holds the ISO week-numbering year, which can differ from the calendar year around January 1st. Combine a quoted label with the `ww` token for the native week input's presentation, or use `yyyy-Www` (the uppercase `W` is a literal) for the ISO wire format. A quarter mask reports the first day of the quarter:
 
 <Example pro code={`<div class="mb-4">
