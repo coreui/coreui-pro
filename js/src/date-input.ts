@@ -248,6 +248,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _initialDate: Date | null
   protected declare _isBuilt: boolean
   protected declare _rejected: boolean
+  protected declare _removeSubmit: () => void
+  protected declare _shownRejected: boolean
+  protected declare _typing: boolean
   protected declare _removeLabelClick: () => void
   protected declare _publishedValue: string
   protected declare _reportedDate: Date | null
@@ -274,6 +277,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._inputElement = null
     this._isBuilt = false
     this._rejected = false
+    this._shownRejected = false
+    this._typing = false
     this._validationError = null
     this._hostAriaLabel = this._element.getAttribute('aria-label')
     this._hostNodes = [...this._element.childNodes]
@@ -283,7 +288,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       frames: () => [this._element],
       invalidTargets: () => this._getSectionElements(),
       lift: isLifted => this._writeErrorMessage(isLifted),
-      ownError: () => this._rejected,
+      ownError: () => this._shownRejected,
       pageDescribed: isInvalid => [this._element, ...this._getSectionElements().filter((_, index) => index === 0 || isInvalid)],
       restore: () => this.reset()
     })
@@ -291,6 +296,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._createSectionInput()
     this._initialDate = getDateFromSections(this._sections)
     this._applyValidationState()
+    this._shownRejected = this._rejected
     this._reportedDate = this._date
     this._publishedValue = this._fieldValue
     this._announceError()
@@ -298,6 +304,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._isBuilt = true
     this._addEventListeners()
     this._removeLabelClick = onLabelClick(this._element, () => this._focusFirstEmptySection())
+    this._removeSubmit = this._listenSubmit()
 
     if (this._config.autofocus && !this._isDisabled()) {
       this._getSectionElements()[0]?.focus()
@@ -370,6 +377,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     this._fieldsetWatch.remove()
     this._removeLabelClick()
+    this._removeSubmit()
     EventHandler.off(this._element, this.constructor.EVENT_KEY)
     this._validation.dispose()
 
@@ -710,6 +718,11 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._syncSections()
     this._applyValidationState()
 
+    if (this._typing !== Boolean(this._draft)) {
+      this._typing = !this._typing
+      this._holds += this._typing ? 1 : -1
+    }
+
     if (!notify) {
       this._publishedValue = this._fieldValue
     }
@@ -738,8 +751,30 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     if (!this._notifying) {
+      this._shownRejected = this._rejected
       this._announceError()
+      this._validation.update()
     }
+  }
+
+  _discardEntry(): void {
+    if (this._draft) {
+      this._draft = ''
+      this._commitSections(setSectionsFromDate(this._sections, this._reportedDate), false)
+    }
+  }
+
+  _listenSubmit(): () => void {
+    const root = this._element.getRootNode()
+    const listener = (event: Event) => {
+      if (this._draft && event.target === this._inputElement!.form) {
+        this._draft = ''
+        this._commitSections()
+      }
+    }
+
+    root.addEventListener('submit', listener, true)
+    return () => root.removeEventListener('submit', listener, true)
   }
 
   _report(): void {

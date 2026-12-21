@@ -379,8 +379,6 @@ class DateRangePicker extends PickerBase {
         return
       }
 
-      this._followFields()
-
       if (this._calendar._calendarDate !== shownDate && isSameDateAs(this._calendar._endDate, event.dateObject)) {
         this._calendar.setCalendarDate(shownDate)
       }

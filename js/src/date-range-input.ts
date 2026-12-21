@@ -520,14 +520,21 @@ class DateRangeInput extends BaseComponent {
       this._startInput?._holdErrors(false)
       this._endInput?._holdErrors(false)
 
-      if (this._element && !batching && (triggerChange || startDate !== undefined)) {
-        this._reported.start = this.getStartDate()
-      }
+      if (this._element && !batching) {
+        if (triggerChange || startDate !== undefined) {
+          this._reported.start = this.getStartDate()
+        }
 
-      if (this._element && !batching && (triggerChange || endDate !== undefined)) {
-        this._reported.end = this.getEndDate()
+        if (triggerChange || endDate !== undefined) {
+          this._reported.end = this.getEndDate()
+        }
       }
     }
+  }
+
+  _discardEntry(): void {
+    this._startInput._discardEntry()
+    this._endInput._discardEntry()
   }
 
   _isFilled(): boolean {

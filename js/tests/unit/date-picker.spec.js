@@ -2099,6 +2099,28 @@ describe('DatePicker', () => {
     })
   })
 
+  describe('an entry in a section', () => {
+    it('should drop an entry still waiting for a digit when the pointer goes down in the panel, so the click picks what it lands on', async () => {
+      const host = document.createElement('div')
+      host.innerHTML = '<div></div>'
+      document.body.append(host)
+      onTestFinished(() => host.remove())
+
+      const picker = new DatePicker(host.firstElementChild, { date: new Date(2026, 4, 5), format: 'dd.MM.yyyy', locale: 'en-US' })
+      const events = []
+
+      onTestFinished(() => picker.dispose())
+      host.firstElementChild.addEventListener('dateChange.coreui.date-picker', event => events.push(event.date.toDateString()))
+      picker.show()
+      await userEvent.click(host.querySelectorAll('.form-date-time-section')[1])
+      await userEvent.keyboard('1')
+      await userEvent.click(document.querySelector(`.date-picker-popup td[data-coreui-date="${new Date(2026, 4, 20).toDateString()}"]`))
+
+      expect([picker.getDate(), picker._popup.isShown]).toEqual([new Date(2026, 4, 20), false])
+      expect(events).toEqual([new Date(2026, 4, 20).toDateString()])
+    })
+  })
+
   describe('min/max validation', () => {
     it('should open on the nearest page within the limits for a date outside them, select it there and take the focus into the calendar', () => {
       for (const [date, minDate, page] of [[new Date(2026, 5, 20), new Date(2026, 6, 10), 6], [new Date(2026, 6, 5), new Date(2026, 6, 10), 6]]) {

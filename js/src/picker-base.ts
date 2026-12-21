@@ -197,6 +197,8 @@ abstract class PickerBase extends BaseComponent {
 
     EventHandler.on(this._toggleElement, eventName, () => this.toggle())
 
+    EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._input._discardEntry())
+
     EventHandler.on(this._menu, eventName, SELECTOR_ACTION, (event: any) => {
       const action = event.target.closest(SELECTOR_ACTION).dataset.coreuiPickerAction
       const context = this.getContext()

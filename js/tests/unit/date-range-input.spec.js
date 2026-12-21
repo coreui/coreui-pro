@@ -991,6 +991,12 @@ describe('DateRangeInput', () => {
       expect(form.checkValidity()).toBeFalse()
     })
 
+    it('should give both ends the message for a disabled date it is given', () => {
+      mountForm({ disabledDateMessage: 'Closed that day', disabledDates: [new Date(2026, 5, 15)], endDate: new Date(2026, 5, 15), startDate: new Date(2026, 5, 15) })
+
+      expect(errorFields().map(field => field.validationMessage)).toEqual(['Closed that day', 'Closed that day'])
+    })
+
     it('should report each end with its own error, and the order only through errorChange of the end', () => {
       const instance = build({ maxDate: new Date(2026, 5, 20) })
       const seen = []

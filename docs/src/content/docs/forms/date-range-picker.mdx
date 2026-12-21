@@ -243,17 +243,14 @@ A given state stays on both ends and the picker element until you change it: the
 
 ### Blocking the submit
 
-A `required` end that is empty or incomplete blocks the submit by itself. An end holding a date the limits reject blocks it whether it is required or not, and so does an end before the start, with the browser's message naming the start date. An optional end that is empty or incomplete does not block, and submits no date. In a form with `novalidate` the browser blocks none of these, so to ask for both dates without `required`, or to check the range there, check it in your `submit` listener; `getStartDate()` and `getEndDate()` return `null` for an end that is empty, incomplete or rejected, so one condition covers both:
+A `required` end that is empty or incomplete blocks the submit by itself. An end holding a date the limits reject blocks it whether it is required or not, and so does an end before the start, with the browser's message naming the start date. An optional end that is empty or incomplete does not block, and submits no date. In a form with `novalidate` the browser blocks none of these, so to ask for both dates without `required`, or to check the range there, check it in your `submit` listener. `getStartDate()` and `getEndDate()` return `null` only for an end that is empty or incomplete, and keep a date the limits reject, so ask the form for the rest: `checkValidity()` is `false` while an end holds a rejected date or comes before the start:
 
 ```js
 const element = document.querySelector('#stayRange')
 const range = coreui.DateRangePicker.getOrCreateInstance(element)
 
 element.closest('form').addEventListener('submit', event => {
-  const start = range.getStartDate()
-  const end = range.getEndDate()
-
-  if (!start || !end || end < start) {
+  if (!range.getStartDate() || !range.getEndDate() || !event.target.checkValidity()) {
     event.preventDefault()
   }
 })
@@ -436,10 +433,10 @@ and `selectEndDate` are set by the picker itself.
 | `clear` | Clears the range. |
 | `dispose` | Destroys the picker and its inner components. |
 | `getContext` | Returns the slot context (see below). |
-| `getEndDate` | Returns the end of the range (`Date` or `null`). |
+| `getEndDate` | Returns the end of the range (`Date` or `null`), also a date the field refuses. |
 | `getInstance` | Static — returns the instance for a DOM element. |
 | `getOrCreateInstance` | Static — returns the instance, creating it if needed. |
-| `getStartDate` | Returns the start of the range (`Date` or `null`). |
+| `getStartDate` | Returns the start of the range (`Date` or `null`), also a date the field refuses. |
 | `hide` | Closes the popup. |
 | `reset` | Restores the initial range. |
 | `setEndDate(date)` | Sets the end date and keeps the start, without an event. |
@@ -468,13 +465,13 @@ context.disabled               // disabled state
 
 | Event | Description |
 | --- | --- |
-| `clear.coreui.date-range-picker` | Fires after the date change events when the cleaner empties the field, an incomplete or rejected entry included, and when `clear()` or a clear action in the footer removes a range or one of its ends. `preventDefault()` has no effect. |
+| `clear.coreui.date-range-picker` | Fires after the date change events when the cleaner, `clear()` or a clear action in the footer empties a field that holds an entry, an incomplete or rejected one included; on an empty field it does not fire. `preventDefault()` has no effect. |
 | `endDateChange.coreui.date-range-picker` | Fired when the end changes, with the same payload shape. |
 | `hidden.coreui.date-range-picker` | Fired once the popup has finished its exit transition and left the page. Skipped when the popup reopens first. |
 | `hide.coreui.date-range-picker` | Fired immediately when `hide` is called. |
 | `show.coreui.date-range-picker` | Fired immediately when `show` is called. Call `event.preventDefault()` to keep the popup closed. |
 | `shown.coreui.date-range-picker` | Fired once the popup has finished its entry transition. Skipped when the popup closes first. |
-| `startDateChange.coreui.date-range-picker` | Fired when the start changes. `event.date` is the validated `Date`, or `null`; `event.formattedDate` is the same value in the shape of `selectionType` (`2026-01`, `2026W03`, `2026Q1`, `2026`, or the `Date` itself for `day`), with the year in at least four digits (`0026-01`). |
+| `startDateChange.coreui.date-range-picker` | Fired when the start changes. `event.date` is the `Date` the field holds, also one it refuses, or `null`, and `event.error` is `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null`; `event.formattedDate` is the same value in the shape of `selectionType` (`2026-01`, `2026W03`, `2026Q1`, `2026`, or the `Date` itself for `day`), with the year in at least four digits (`0026-01`). |
 
 `startDateChange` and `endDateChange` fire before the fields' `errorChange.coreui.date-input` for the same change, whether it comes from the calendar, the fields or an action such as `clear()` or `getContext().setRange()`; the setters do not fire them.
 

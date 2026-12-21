@@ -82,7 +82,7 @@ Set the initial time with the `data-coreui-date` attribute — a time string lik
 
 ## Min and max times
 
-Constrain the selectable range with `minDate` and `maxDate` — time strings work here too. A completed time outside the range blocks the submit, whether the field is required or not, with the browser's own message, which names the limit, as for a native `<input type="time">` with `min` and `max`. The field gets the `.is-invalid` class at once, and the component reports `null`, and submits no time, until the value is corrected.
+Constrain the selectable range with `minDate` and `maxDate` — time strings work here too. A completed time outside the range blocks the submit, whether the field is required or not, with the browser's own message, which names the limit, as for a native `<input type="time">` with `min` and `max`. The field gets the `.is-invalid` class at once and keeps the time as its value: `getDate()` returns it, `timeChange` carries it with the limit in `event.error`, and the value field holds it, as a native time input keeps a value past `max`.
 
 <Example pro code={`<label class="form-label" id="timeInputBusinessHours09001700Label">Business hours (09:00–17:00)</label>
   <div class="form-control form-date-time" data-coreui-time-input data-coreui-format="HH:mm" data-coreui-date="09:30"
@@ -201,6 +201,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `autofocus` | boolean | `false` | Focus the first section right after initialization |
 | `date` | date, number, string, null | `null` | Initial time — a `Date` or a time string like `'14:30'` |
 | `disabled` | boolean | `false` | Disable the component. |
+| `disabledDateMessage` | string | `'This date is not available.'` | The message the browser shows for a time among `disabledDates` when it blocks the submit. |
 | `disabledDates` | array, date, function, null | `null` | Times (or a matcher function) that can't be selected. A completed time among them blocks the submit, with the message the browser gives an empty field, see [Validation](#validation). |
 | `format` | function, string, null | `null` | Mask layout: `null` derives it from the locale, a string is parsed as format tokens, a function receives the locale and returns the section layout |
 | `hourPlaceholder` | string, null | `null` | Replaces the `HH` (`hh` on a 12-hour clock) the hour section shows while it is empty. |
@@ -222,7 +223,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | Method | Description |
 | --- | --- |
 | `clear` | Clear all sections |
-| `getDate` | Return the current time as a `Date` on 1970-01-01, or `null` when incomplete or invalid |
+| `getDate` | Return the current time as a `Date` on 1970-01-01, also one the field refuses, or `null` when the field is empty or incomplete |
 | `reset` | Reset the field to the time it was created with, emitting `timeChange` and the native `input` and `change` of the value field when the value moves. A native form reset does the same. |
 | `disable()` | Disables the field. |
 | `enable()` | Enables the field. |
@@ -241,7 +242,7 @@ timeInput.setDate('14:30')
 | Event | Description |
 | --- | --- |
 | `errorChange.coreui.time-input` | Fired when the validation state changes; `event.error` is `'incomplete'`, `'minDate'`, `'maxDate'`, `'disabledDate'`, or `null` when the value is valid or the field is empty |
-| `timeChange.coreui.time-input` | Fired when the time changes; `event.date` is a `Date` on 1970-01-01, or `null` when incomplete or invalid |
+| `timeChange.coreui.time-input` | Fired when the time changes, once the section being typed is complete or left; `event.date` is a `Date` on 1970-01-01, or `null` when the field is empty or incomplete, and `event.error` is `'minDate'`, `'maxDate'` or `'disabledDate'` for a time the field refuses, otherwise `null` |
 
 When one change moves both the value and the validation state, `timeChange` fires first and `errorChange` after it, so a time an `errorChange` listener sets replaces the one just reported.
 

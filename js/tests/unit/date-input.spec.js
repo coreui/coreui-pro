@@ -2027,6 +2027,81 @@ describe('DateInput', () => {
     })
   })
 
+  describe('an entry in a section', () => {
+    const start = (config = {}) => {
+      fixtureEl.innerHTML = '<form><div class="date-input"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const dateInput = new DateInput(form.querySelector('.date-input'), { date: new Date(2026, 4, 5), format: 'dd.MM.yyyy', name: 'when', ...config })
+      const log = []
+
+      dateInput._element.addEventListener('dateChange.coreui.date-input', event => log.push(`date:${event.date.getMonth() + 1}`))
+      dateInput._element.addEventListener('errorChange.coreui.date-input', event => log.push(`error:${event.error}`))
+      getValueField(dateInput._element).addEventListener('input', () => log.push('input'))
+
+      return { dateInput, form, log, month: getSections(dateInput._element)[1] }
+    }
+
+    it('should hold the events and the drawn error until the section is complete, while the value, the value field and the block follow every digit', () => {
+      const { dateInput, form, log, month } = start({ maxDate: new Date(2026, 9, 31) })
+
+      month.focus()
+      pressKey(month, '1')
+
+      expect(log).toEqual([])
+      expect(dateInput.getDate()).toEqual(new Date(2026, 0, 5))
+      expect(getValueField(dateInput._element).value).toEqual('05.01.2026')
+      expect(form.checkValidity()).toBeTrue()
+
+      pressKey(month, '1')
+
+      expect(log).toEqual(['input', 'date:11', 'error:maxDate'])
+      expect(dateInput._element).toHaveClass('is-invalid')
+      expect(form.checkValidity()).toBeFalse()
+    })
+
+    it('should keep the entry through a validity check of the page', () => {
+      const { dateInput, form, log, month } = start({ minDate: new Date(2026, 1, 1) })
+
+      month.focus()
+      pressKey(month, '1')
+
+      expect(form.checkValidity()).toBeFalse()
+      expect(log).toEqual([])
+
+      pressKey(month, '1')
+
+      expect(dateInput.getDate()).toEqual(new Date(2026, 10, 5))
+      expect(log).toEqual(['input', 'date:11'])
+      expect(form.checkValidity()).toBeTrue()
+    })
+
+    it('should end the entry on a submit, before the listeners of the form', () => {
+      const { form, log, month } = start()
+      const seen = []
+
+      form.addEventListener('submit', event => {
+        seen.push([...log])
+        event.preventDefault()
+      })
+      month.focus()
+      pressKey(month, '1')
+      form.requestSubmit()
+
+      expect(seen).toEqual([['input', 'date:1']])
+    })
+
+    it('should end the entry when focus leaves the section', () => {
+      const { log, month } = start()
+      const [day] = getSections(month.parentElement)
+
+      month.focus()
+      pressKey(month, '1')
+      day.focus()
+
+      expect(log).toEqual(['input', 'date:1'])
+    })
+  })
+
   describe('validation', () => {
     const createInForm = (config = {}, formAttributes = 'data-coreui-validate') => {
       fixtureEl.innerHTML = `<form ${formAttributes}><div id="mydateinput"></div></form>`
