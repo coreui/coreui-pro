@@ -709,26 +709,17 @@ describe('FieldValidation', () => {
       expect(stateClasses(host)).toEqual(['is-invalid'])
     })
 
-    it('should lift the block at once and set it again after the restore, or after a cancelled reset', async () => {
-      const calls = []
-      const lift = vi.fn(isLifted => calls.push(['lift', isLifted]))
-      const restore = vi.fn(() => calls.push(['restore']))
-      const { form } = mount({ lift, restore })
+    it('should restore the value in the task after the reset, not during it', async () => {
+      const restore = vi.fn()
+      const { form } = mount({ restore })
 
       form.reset()
 
-      expect(calls).toEqual([['lift', true]])
+      expect(restore).not.toHaveBeenCalled()
 
       await tick()
 
-      expect(calls).toEqual([['lift', true], ['restore'], ['lift', false]])
-
-      calls.length = 0
-      form.addEventListener('reset', event => event.preventDefault(), { once: true })
-      form.reset()
-      await tick()
-
-      expect(calls).toEqual([['lift', true], ['lift', false]])
+      expect(restore).toHaveBeenCalledTimes(1)
     })
 
     it('should answer the reset of its form when another form resets in the same task', async () => {
@@ -813,19 +804,16 @@ describe('FieldValidation', () => {
       expect(stateClasses(host)).toEqual(['is-invalid'])
     })
 
-    it('should leave the restore to an owner that restores, which lifts the blocks of its parts around it', async () => {
+    it('should leave the restore to an owner that restores', async () => {
       const calls = []
-      const part = mount({ lift: isLifted => calls.push(['part', isLifted]), restore: () => calls.push(['part restore']) })
-      const owner = mountOwner({ lift: isLifted => calls.push(['owner', isLifted]), restore: () => calls.push(['owner restore']) })
+      const part = mount({ restore: () => calls.push('part restore') })
+      const owner = mountOwner({ restore: () => calls.push('owner restore') })
 
       owner.validation.adopt(part.validation)
       part.form.reset()
-
-      expect(calls).toEqual([['owner', true], ['part', true]])
-
       await tick()
 
-      expect(calls).toEqual([['owner', true], ['part', true], ['owner restore'], ['owner', false], ['part', false]])
+      expect(calls).toEqual(['owner restore'])
     })
 
     it('should leave the restore to a part whose owner restores nothing', async () => {

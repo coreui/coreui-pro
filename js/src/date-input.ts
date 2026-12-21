@@ -200,7 +200,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       fields: () => [this._inputElement!, this._errorElement!],
       frames: () => [this._element],
       invalidTargets: () => this._getSectionElements(),
-      lift: isLifted => this._writeErrorMessage(isLifted),
       ownError: () => this._shownRejected,
       pageDescribed: isInvalid => [this._element, ...this._getSectionElements().filter((_, index) => index === 0 || isInvalid)],
       restore: () => this.reset()
@@ -729,10 +728,10 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
   }
 
-  _writeErrorMessage(isLifted = false): void {
-    let message = isLifted ? '' : this._orderMessage
+  _writeErrorMessage(): void {
+    let message = this._orderMessage
 
-    if (!isLifted && this._rejected) {
+    if (this._rejected) {
       message = this._validationError === 'disabledDate' ?
         this._config.disabledDateMessage :
         getDateLimitMessage(this._sections, getDateFromSections(this._sections), this._minDate, this._maxDate, this._validationError)

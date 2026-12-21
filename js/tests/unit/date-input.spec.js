@@ -589,19 +589,6 @@ describe('DateInput', () => {
       expect(dateInput.getDate()).toEqual(new Date(2026, 6, 14))
     })
 
-    it('should lift the block as a native reset starts, so a submit in the same task goes through', () => {
-      const { dateInput, form, submitted } = mount({ date: new Date(2026, 6, 14), maxDate: new Date(2026, 11, 31) })
-
-      dateInput.setDate(new Date(2027, 4, 5))
-      form.reset()
-
-      expect(form.checkValidity()).toBeTrue()
-
-      form.requestSubmit()
-
-      expect(submitted).toEqual([['other', 'when']])
-    })
-
     it('should block again once the restore runs after a native reset to a starting date it rejects, and after a cancelled reset', async () => {
       const { dateInput, form } = mount({ date: new Date(2027, 4, 5), maxDate: new Date(2026, 11, 31) })
       const nextTask = () => new Promise(resolve => {

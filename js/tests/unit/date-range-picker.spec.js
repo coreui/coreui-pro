@@ -1698,19 +1698,6 @@ describe('DateRangePicker', () => {
       expect(picker._calendar._config.calendarDate).toBeNull()
     })
 
-    it('should lift the order block of the fields as a native reset starts', () => {
-      const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div></form>')
-      const form = fixtureEl.querySelector('form')
-
-      picker.setRange(new Date(2026, 6, 14), new Date(2026, 6, 10))
-
-      expect(form.checkValidity()).toBeFalse()
-
-      form.reset()
-
-      expect(form.checkValidity()).toBeTrue()
-    })
-
     it('should leave the restore of a cancelled native reset to the page', async () => {
       const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div></form>')
       const form = fixtureEl.querySelector('form')

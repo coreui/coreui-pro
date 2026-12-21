@@ -1103,27 +1103,11 @@ describe('DateRangeInput', () => {
       expect(submitted).toEqual([['from', 'to']])
     })
 
-    it('should lift the order block as a native reset starts, so a submit in the same task goes through', () => {
-      const { form, instance, submitted } = mountForm({ endDate: new Date(2026, 5, 20), startDate: new Date(2026, 5, 15) })
-
-      instance.setRange(new Date(2026, 5, 15), new Date(2026, 5, 10))
-      form.reset()
-
-      expect(form.checkValidity()).toBeTrue()
-
-      form.requestSubmit()
-
-      expect(submitted).toEqual([['from', 'to']])
-    })
-
     it('should block again once the restore runs after a native reset to a reversed starting range', async () => {
       const { form, instance } = mountForm(reversed)
 
       instance.setRange(new Date(2026, 5, 25), new Date(2026, 5, 22))
       form.reset()
-
-      expect(form.checkValidity()).toBeTrue()
-
       await new Promise(resolve => {
         setTimeout(resolve, 20)
       })
