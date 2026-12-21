@@ -7665,6 +7665,80 @@ describe('MultiSelect', () => {
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['x'])
     })
 
+    for (const multiple of [false, true]) {
+      it(`should leave a value setValue() gave out of a form reset when the options deliver it later (multiple: ${multiple})`, async () => {
+        fixtureEl.innerHTML = `<form><select ${multiple ? 'multiple ' : ''}name="city"></select></form>`
+        const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { multiple, options: [] })
+        const changes = []
+        fixtureEl.querySelector('select').addEventListener('change.coreui.multi-select', () => changes.push(multiSelect.getValue().map(option => option.value)))
+
+        multiSelect.setValue(['berlin'])
+        multiSelect.setOptions([{ value: 'berlin', text: 'Berlin' }, { value: 'munich', text: 'Munich' }])
+
+        expect(multiSelect.getValue().map(option => option.value)).toEqual(['berlin'])
+
+        fixtureEl.querySelector('form').reset()
+        await new Promise(resolve => {
+          setTimeout(resolve)
+        })
+
+        expect(multiSelect.getValue()).toEqual([])
+        expect(changes).toEqual([[]])
+      })
+    }
+
+    it('should bring start values back in option order and within the selection limit on a form reset', async () => {
+      fixtureEl.innerHTML = '<form><select multiple name="tech"></select></form>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { search: 'external', options: [], value: ['a', 'r', 'v'], selectionLimit: 2 })
+
+      multiSelect.setOptions([{ value: 'a', text: 'Angular' }, { value: 'r', text: 'React' }, { value: 'v', text: 'Vue.js' }])
+
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a', 'r'])
+
+      multiSelect.deselectAll()
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a', 'r'])
+    })
+
+    it('should bring a start value back on a form reset after setValue() dropped it before its options came', async () => {
+      fixtureEl.innerHTML = '<form><select multiple name="tech"></select></form>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { search: 'external', options: [], value: ['a'] })
+
+      multiSelect.setValue([])
+      multiSelect.setOptions([{ value: 'a', text: 'Angular' }, { value: 'r', text: 'React' }])
+
+      expect(multiSelect.getValue()).toEqual([])
+
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
+    })
+
+    it('should bring back only the start value when setValue() also gave one the options delivered later', async () => {
+      fixtureEl.innerHTML = '<form><select multiple name="tech"></select></form>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { search: 'external', options: [], value: ['a'] })
+
+      multiSelect.setOptions([{ value: 'a', text: 'Angular' }])
+      multiSelect.setValue(['a', 'v'])
+      multiSelect.setOptions([{ value: 'a', text: 'Angular' }, { value: 'v', text: 'Vue.js' }])
+
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a', 'v'])
+
+      fixtureEl.querySelector('form').reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
+    })
+
     it('should bring the label of a start value the options delivered later back once they drop it', async () => {
       fixtureEl.innerHTML = '<form><select multiple name="tech"></select></form>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { search: 'external', options: [], value: ['a'] })

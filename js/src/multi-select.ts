@@ -498,7 +498,9 @@ class MultiSelect extends ComboboxBase {
     const selected = this._store.values()
     const next = [...selected, ...(this._config.multiple || selected.length === 0 ? seeded : [])]
     const listed = this._listedOptions()
-    const initial = [...this._initialSelection, ...seeded.map(value => ({ value, ...this._describe(listed.get(value)) }))]
+    const start = new Set(this._config.value)
+    const arrived = flattenOptions(this._options).map((option: any) => String(option.value)).filter(value => start.has(value))
+    const initial = [...this._initialSelection, ...arrived.map(value => ({ value, ...this._describe(listed.get(value)) }))]
 
     this._initialSelection = this._fit(initial.map(option => option.value)).map(value => initial.find(option => option.value === value))
     this._element.replaceChildren()
