@@ -61,7 +61,7 @@ abstract class PickerBase extends BaseComponent {
   protected declare _menu: HTMLElement
   protected declare _popup: Popup
   protected declare _source: WriteSource | null
-  protected declare _staleParts: boolean
+  protected declare _staleParts: 'code' | 'paint' | null
   protected declare _toggleElement: HTMLElement | null
   protected declare _validation: FieldValidation
 
@@ -78,7 +78,7 @@ abstract class PickerBase extends BaseComponent {
     this._menu = null as any
     this._popup = null as any
     this._source = null
-    this._staleParts = false
+    this._staleParts = null
     this._toggleElement = null
     this._validation = new FieldValidation(this._element, {
       aliases: true,
@@ -168,6 +168,12 @@ abstract class PickerBase extends BaseComponent {
         this._writeToggleAttribute('aria-expanded', 'false')
       },
       onShow: () => {
+        this._input._endEntry()
+
+        if (!this._element) {
+          return
+        }
+
         this._writeToggleAttribute('aria-controls', this._menu.id)
         this._menu.classList.add(CLASS_NAME_SHOW)
         this._element.classList.add(CLASS_NAME_SHOW)
@@ -361,7 +367,10 @@ abstract class PickerBase extends BaseComponent {
   _syncParts(_inPlace = false): void {}
 
   _deferParts(): boolean {
-    this._staleParts ||= this._gesture
+    if (this._gesture && this._staleParts !== 'code') {
+      this._staleParts = this._source === 'code' ? 'code' : 'paint'
+    }
+
     return this._gesture
   }
 
@@ -388,9 +397,12 @@ abstract class PickerBase extends BaseComponent {
 
     this._gesture = false
 
-    if (this._staleParts) {
-      this._staleParts = false
-      this._syncParts(true)
+    const stale = this._staleParts
+    this._staleParts = null
+
+    if (stale) {
+      this._source = stale === 'code' ? 'code' : null
+      this._syncParts(stale === 'paint')
     }
   }
 

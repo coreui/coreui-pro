@@ -1704,6 +1704,21 @@ describe('TimePicker', () => {
   })
 
   describe('an entry in a section', () => {
+    it('should end the entry before F4 opens the panel again, and focus the hour it gives', () => {
+      const picker = buildPicker({ locale: 'en-GB', seconds: false, time: '09:15' })
+      const hour = fixtureEl.querySelector('[data-coreui-section="hour"]')
+      const press = (element, key) => element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+
+      hour.focus()
+      press(hour, 'F4')
+      press(document.activeElement, 'Escape')
+      hour.focus()
+      press(hour, '1')
+      press(hour, 'F4')
+
+      expect([picker.getTime(), document.activeElement]).toEqual([new Date(1970, 0, 1, 1, 15), fixtureEl.querySelector('.time-picker-popup [data-coreui-hours="1"]')])
+    })
+
     it('should build a pick in the panel on a digit the field still waits on', async () => {
       const host = document.createElement('div')
       host.innerHTML = '<div></div>'

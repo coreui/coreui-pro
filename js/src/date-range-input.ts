@@ -450,6 +450,11 @@ class DateRangeInput extends BaseComponent {
     }
   }
 
+  _endEntry(): void {
+    this._startInput._endEntry()
+    this._endInput._endEntry()
+  }
+
   _isFilled(): boolean {
     return this._startInput._isFilled() || this._endInput._isFilled()
   }

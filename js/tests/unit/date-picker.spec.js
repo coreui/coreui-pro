@@ -1686,6 +1686,26 @@ describe('DatePicker', () => {
   })
 
   describe('picker toggle', () => {
+    it('should name the toggle with the picked date before focus returns to it after a pointer pick', () => {
+      buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
+      const toggle = fixtureEl.querySelector('[aria-haspopup]')
+      let nameAtFocus
+
+      toggle.focus()
+      toggle.click()
+      toggle.addEventListener('focus', () => {
+        nameAtFocus = toggle.getAttribute('aria-label')
+      })
+      const day = document.querySelector(`.date-picker-popup td.current[data-coreui-date="${new Date(2026, 7, 14).toDateString()}"]`)
+      for (const type of ['pointerdown', 'pointerup']) {
+        day.dispatchEvent(new PointerEvent(type, { bubbles: true }))
+      }
+
+      day.click()
+
+      expect([document.activeElement, nameAtFocus]).toEqual([toggle, 'Toggle calendar, Friday, August 14, 2026'])
+    })
+
     it('should not render the toggle when pickerIcon is off', () => {
       buildPicker({ date: new Date(2026, 6, 14), pickerIcon: false })
 
@@ -2471,6 +2491,30 @@ describe('DatePicker', () => {
   })
 
   describe('footer actions', () => {
+    it('should show the initial month again when a pointer clicks the reset button of the footer', () => {
+      const picker = buildPicker({ date: new Date(2026, 8, 25), locale: 'en-US' }, '<div id="picker"><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="reset">Reset</button></template></div>')
+      const caption = () => document.querySelector('.date-picker-popup table').getAttribute('aria-label')
+
+      picker.show()
+      const next = document.querySelector('.date-picker-popup .btn-next')
+      for (const type of ['pointerdown', 'pointerup']) {
+        next.dispatchEvent(new PointerEvent(type, { bubbles: true }))
+      }
+
+      next.click()
+
+      expect(caption()).toBe('October 2026')
+
+      const reset = document.querySelector('.date-picker-popup [data-coreui-picker-action="reset"]')
+      for (const type of ['pointerdown', 'pointerup']) {
+        reset.dispatchEvent(new PointerEvent(type, { bubbles: true }))
+      }
+
+      reset.click()
+
+      expect([picker.getDate(), caption()]).toEqual([new Date(2026, 8, 25), 'September 2026'])
+    })
+
     it('should run context actions from data attributes', () => {
       const picker = buildPicker({ date: new Date(2026, 5, 15) }, [
         '<div id="picker">',

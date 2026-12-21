@@ -361,6 +361,8 @@ class DatePicker extends PickerBase {
   }
 
   override _syncParts(inPlace = false): void {
+    this._nameToggle()
+
     if (this._deferParts()) {
       this._selection?._holdTime(this.getDate())
       return
@@ -381,8 +383,6 @@ class DatePicker extends PickerBase {
     } else if (source !== 'selection') {
       this._selection?.setConfig({ time: date })
     }
-
-    this._nameToggle()
   }
 
   _nameToggle(): void {
