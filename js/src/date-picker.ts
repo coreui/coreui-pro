@@ -374,13 +374,15 @@ class DatePicker extends PickerBase {
 
     if (inPlace) {
       this._calendar?._showSelection(date, null)
-    } else if (this._calendar && (source === 'code' || !isSameDateAs(this._calendar._startDate, date))) {
+      this._selection?.setTime(date)
+      return
+    }
+
+    if (this._calendar && (source === 'code' || !isSameDateAs(this._calendar._startDate, date))) {
       this._calendar.setStartDate(date)
     }
 
-    if (inPlace) {
-      this._selection?.setTime(date)
-    } else if (source !== 'selection') {
+    if (source !== 'selection') {
       this._selection?.setConfig({ time: date })
     }
   }

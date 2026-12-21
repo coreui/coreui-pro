@@ -105,7 +105,12 @@ abstract class PickerBase extends BaseComponent {
   }
 
   clear(): void {
-    this._clearValue(this._input._isFilled())
+    const isFilled = this._input._isFilled()
+    this._emptyValue()
+
+    if (isFilled) {
+      EventHandler.trigger(this._element, this.constructor.eventName('clear'))
+    }
   }
 
   reset(): void {
@@ -198,7 +203,7 @@ abstract class PickerBase extends BaseComponent {
           return
         }
 
-        this._clearValue(this._input._isFilled())
+        this.clear()
 
         if (this._element && holdsFocusOrNone(this._cleanerElement)) {
           SelectorEngine.findOne(SELECTOR_SECTION, this._popupAnchor())?.focus()
@@ -350,14 +355,6 @@ abstract class PickerBase extends BaseComponent {
       }
     } finally {
       this._source = previous
-    }
-  }
-
-  _clearValue(report: boolean): void {
-    this._emptyValue()
-
-    if (report) {
-      EventHandler.trigger(this._element, this.constructor.eventName('clear'))
     }
   }
 

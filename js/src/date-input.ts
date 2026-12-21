@@ -210,8 +210,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._applyValidationState()
     this._reportedDate = this._date
     this._publishedValue = this._fieldValue
+    this._inputElement!.defaultValue = this._fieldValue
     this._announceError()
-    this._inputElement!.defaultValue = this._getResetValue()
     this._addEventListeners()
     this._removeLabelClick = onLabelClick(this._element, () => this._focusFirstEmptySection())
 
@@ -244,9 +244,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   reset(): void {
-    this._draft = ''
-    this._setAllSelected(false)
-    this._commitSections(setSectionsFromDate(this._sections, this._initialDate))
+    this.setDate(this._initialDate, true)
   }
 
   getDate(): Date | null {
@@ -442,12 +440,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
       this._focusFirstEmptySection()
     })
-  }
-
-  _getResetValue(): string {
-    const sections = setSectionsFromDate(this._sections, this._initialDate)
-
-    return getDateFromSections(sections) ? formatSections(sections) : ''
   }
 
   _focusFirstEmptySection(): void {
@@ -726,7 +718,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     if (this._rejected) {
       message = this._validationError === 'disabledDate' ?
         this._config.disabledDateMessage :
-        getDateLimitMessage(this._sections, getDateFromSections(this._sections), this._minDate, this._maxDate, this._validationError)
+        getDateLimitMessage(this._sections, this._date, this._minDate, this._maxDate, this._validationError)
     }
 
     if (message === this._errorMessage) {
@@ -747,9 +739,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     this._error = error
 
-    EventHandler.trigger(this._element, this.constructor.eventName('errorChange'), {
-      error: this._error
-    })
+    EventHandler.trigger(this._element, this.constructor.eventName('errorChange'), { error })
     this._validation.update()
   }
 
@@ -804,7 +794,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         continue
       }
 
-      const { min, max } = getSectionBounds(section)
       const labelKey = `aria${section.type[0].toUpperCase()}${section.type.slice(1)}Label`
       const attributes: Record<string, string> = {
         role: 'spinbutton',
@@ -812,8 +801,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         autocorrect: 'off',
         spellcheck: 'false',
         'aria-label': this._config[labelKey] || this.constructor.Default[labelKey],
-        'aria-valuemin': String(min),
-        'aria-valuemax': String(max),
+        'aria-valuemin': String(getSectionBounds(section).min),
         'data-coreui-section': section.type
       }
 
@@ -856,17 +844,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       sectionElement.textContent = formatSectionValue(section, placeholder)
       sectionElement.classList.toggle(CLASS_NAME_SECTION_EMPTY, section.value === null)
 
-      if (section.type === 'day' || section.type === 'week') {
-        sectionElement.setAttribute('aria-valuemax', String(this._getSectionMax(section)))
-      }
-
+      sectionElement.setAttribute('aria-valuemax', String(this._getSectionMax(section)))
       sectionElement.setAttribute('aria-valuetext', getSectionValueText(section, this._config.locale))
-
-      if (section.value === null) {
-        sectionElement.removeAttribute('aria-valuenow')
-      } else {
-        sectionElement.setAttribute('aria-valuenow', String(section.type === 'year' ? getFullYearFromSection(section) : section.value))
-      }
+      writeAttribute(sectionElement, 'aria-valuenow', section.value === null ? null : String(section.type === 'year' ? getFullYearFromSection(section) : section.value))
     }
   }
 
