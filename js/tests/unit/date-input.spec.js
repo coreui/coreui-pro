@@ -2017,6 +2017,24 @@ describe('DateInput', () => {
   })
 
   describe('an entry in a section', () => {
+    it('should publish a pending digit when an arrow key or Delete changes the section', () => {
+      for (const key of ['ArrowUp', 'Delete']) {
+        const field = createDateInput({ date: new Date(2026, 4, 5) })
+        const [, month] = getSections(field._element)
+        const dates = []
+
+        field._element.addEventListener('dateChange.coreui.date-input', event => dates.push(event.date))
+        month.focus()
+        pressKey(month, '1')
+
+        expect(dates).toEqual([])
+
+        pressKey(month, key)
+
+        expect(dates).toEqual([key === 'Delete' ? null : new Date(2026, 1, 5)])
+      }
+    })
+
     it('should hold the drawn error of a pending digit also after a submit the field blocked', () => {
       fixtureEl.innerHTML = '<form data-coreui-validate><div></div><button>Send</button></form>'
       const field = new DateInput(fixtureEl.querySelector('div'), { date: new Date(2026, 0, 5), format: 'dd.MM.yyyy', minDate: new Date(2026, 1, 1) })

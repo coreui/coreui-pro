@@ -380,15 +380,24 @@ abstract class PickerBase extends BaseComponent {
       return
     }
 
-    const release = () => {
-      window.removeEventListener('pointerup', release, true)
-      window.removeEventListener('pointercancel', release, true)
-      setTimeout(() => this._releaseParts())
+    const types = ['click', 'keydown', 'pointercancel']
+    const release = (event: Event) => {
+      for (const type of types) {
+        window.removeEventListener(type, release, true)
+      }
+
+      if (event.type === 'keydown') {
+        this._releaseParts()
+      } else {
+        setTimeout(() => this._releaseParts())
+      }
     }
 
     this._gesture = true
-    window.addEventListener('pointerup', release, true)
-    window.addEventListener('pointercancel', release, true)
+
+    for (const type of types) {
+      window.addEventListener(type, release, true)
+    }
   }
 
   _releaseParts(): void {

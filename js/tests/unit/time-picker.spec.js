@@ -912,6 +912,16 @@ describe('TimePicker', () => {
   })
 
   describe('slot context', () => {
+    it('should give the footer the reason the field refuses the time', () => {
+      const picker = buildPicker({ locale: 'en-GB', maxDate: '12:00', time: '15:00' })
+
+      expect(picker.getContext().error).toEqual('maxDate')
+
+      picker.setTime('10:00')
+
+      expect(picker.getContext().error).toBeNull()
+    })
+
     it('should expose the time contract', () => {
       const picker = buildPicker()
 

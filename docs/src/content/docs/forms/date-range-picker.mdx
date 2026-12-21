@@ -206,7 +206,7 @@ calendar are turned off.
 
 ## Disabled dates
 
-The `disabledDates` option excludes dates from both ends. The calendar grays them out, and a date typed into either field that hits one blocks the submit, with the message the browser gives an empty field, as in the [date input](/forms/date-input/#disabled-dates). Give your own hint next to the picker and link it with `aria-describedby`.
+The `disabledDates` option excludes dates from both ends. The calendar grays them out, and a date typed into either field that hits one blocks the submit, with `disabledDateMessage` of the field (`'This date is not available.'`) in the browser's bubble, as in the [date input](/forms/date-input/#disabled-dates). Give your own hint next to the picker and link it with `aria-describedby`.
 
 <Example pro code={`<div class="row">
     <div class="col-lg-7">

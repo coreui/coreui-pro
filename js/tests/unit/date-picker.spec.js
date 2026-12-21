@@ -2167,6 +2167,37 @@ describe('DatePicker', () => {
 
     const cell = date => document.querySelector(`.date-picker-popup td[data-coreui-date="${date.toDateString()}"]`)
 
+    it('should pick the day a touch lands on when the browser sends the mouse events and the click a task after the pointer is up', async () => {
+      const { picker, sections } = await open()
+      const day = cell(new Date(2026, 4, 20))
+
+      await userEvent.click(sections[1])
+      await userEvent.keyboard('1')
+
+      for (const type of ['pointerdown', 'pointerup']) {
+        day.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch' }))
+      }
+
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+      day.focus()
+      day.click()
+
+      expect(picker.getDate()).toEqual(new Date(2026, 4, 20))
+    })
+
+    it('should move the calendar with a key in the field after a press in the panel that no release ended', async () => {
+      const { sections } = await open()
+      const month = sections[1]
+
+      document.querySelector('.date-picker-popup .calendar-cell').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      month.focus()
+      month.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+
+      expect(document.querySelector('.date-picker-popup .calendar-nav-date').textContent).toContain('June')
+    })
+
     it('should publish an entry still waiting for a digit and keep the calendar under the pointer, so a click picks what it lands on', async () => {
       const { events, picker, sections } = await open()
 
@@ -2187,6 +2218,13 @@ describe('DatePicker', () => {
 
       expect(picker.getDate()).toEqual(new Date(2026, 0, 5))
       expect(document.querySelector('.date-picker-popup .calendar-nav-date').textContent).toContain('June')
+
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+      await userEvent.click(document.querySelector('.date-picker-popup .btn-prev'))
+
+      expect(cell(new Date(2026, 4, 5)).getAttribute('aria-selected')).not.toBe('true')
     })
 
     it('should keep the digit of a time the entry waits on when a day is clicked', async () => {

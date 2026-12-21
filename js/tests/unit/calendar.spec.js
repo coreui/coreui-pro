@@ -1196,6 +1196,21 @@ describe('Calendar', () => {
   })
 
   describe('minDate and maxDate', () => {
+    it('should open on the nearest page the limits allow for a start outside them, and on the page of an explicit calendarDate', () => {
+      fixtureEl.innerHTML = '<div></div><div></div>'
+      const [first, second] = fixtureEl.querySelectorAll('div')
+      const calendars = [
+        new Calendar(first, { locale: 'en-US', maxDate: new Date(2026, 9, 31), startDate: new Date(2026, 11, 10) }),
+        new Calendar(second, { calendarDate: new Date(2026, 11, 1), locale: 'en-US', maxDate: new Date(2026, 9, 31), startDate: new Date(2026, 11, 10) })
+      ]
+
+      expect([first, second].map(element => element.querySelector('table').getAttribute('aria-label'))).toEqual(['October 2026', 'December 2026'])
+
+      for (const calendar of calendars) {
+        calendar.dispose()
+      }
+    })
+
     it('should disable dates before minDate', () => {
       fixtureEl.innerHTML = '<div></div>'
 
