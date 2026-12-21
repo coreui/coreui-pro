@@ -5319,6 +5319,240 @@ describe('Autocomplete', () => {
       expect(autocomplete._inputElement.value).toBe('Ap')
       expect(autocomplete._selectedOptions()).toEqual([])
     })
+
+    it('should drop the hint and let Tab leave when the new options no longer match the text', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div><button id="next" type="button"></button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin', 'Bern'],
+        search: 'external',
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be')
+      autocomplete.setOptions([])
+
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+      expect(autocomplete._inputElement.value).toBe('Be')
+    })
+
+    it('should hint the typed text when the options arrive after it', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [],
+        search: 'external',
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be')
+      autocomplete.setOptions(['Berlin'])
+
+      expect(autocomplete._inputHintElement.value).toBe('Berlin')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(autocomplete._selectedOptions().map(option => option.value)).toEqual(['Berlin'])
+    })
+
+    it('should not hint when the options arrive after the panel closed', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Bern'],
+        search: 'external',
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be{Escape}')
+      autocomplete.setOptions(['Berlin'])
+
+      expect(autocomplete._inputHintElement.value).toBe('')
+    })
+
+    it('should not hint the selected option when new options arrive', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin', 'Bern'],
+        showHints: true,
+        value: 'Berlin'
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('{ArrowDown}')
+      autocomplete.setOptions(['Berlin', 'Bern', 'Bergen'])
+
+      expect(autocomplete._isShown()).toBe(true)
+      expect(autocomplete._inputHintElement.value).toBe('')
+    })
+
+    it('should drop the hint when the new options select an option', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div><button id="next" type="button"></button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin'],
+        search: 'external',
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be')
+      autocomplete.setOptions([{ label: 'Paris', selected: true, value: 'paris' }])
+
+      expect(autocomplete._inputElement.value).toBe('Paris')
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+    })
+
+    it('should not hint the text a setValue() call writes while the user types', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin', 'Be'],
+        search: 'external',
+        showHints: true
+      })
+
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => {
+        if (event.value === 'x') {
+          autocomplete.setValue('Be')
+        }
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('x')
+
+      expect(autocomplete._inputElement.value).toBe('Be')
+      expect(autocomplete._inputHintElement.value).toBe('')
+    })
+
+    it('should not hint while the page keeps the panel closed', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div><button id="next" type="button"></button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin'],
+        showHints: true
+      })
+
+      autocompleteEl.addEventListener('show.coreui.autocomplete', event => event.preventDefault())
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be')
+
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+    })
+
+    it('should hint the typed text when the page opens the panel it held back', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin'],
+        search: 'external',
+        showHints: true
+      })
+      const holdBack = event => event.preventDefault()
+
+      autocompleteEl.addEventListener('show.coreui.autocomplete', holdBack)
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be')
+      autocompleteEl.removeEventListener('show.coreui.autocomplete', holdBack)
+      autocomplete.show()
+
+      expect(autocomplete._inputHintElement.value).toBe('Berlin')
+    })
+
+    it('should follow the typed text while the panel stays open', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin', 'Bonn'],
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('B')
+
+      expect(autocomplete._inputHintElement.value).toBe('Berlin')
+
+      await userEvent.keyboard('o')
+
+      expect(autocomplete._inputHintElement.value).toBe('Bonn')
+    })
+
+    it('should keep a dismissed hint away when the panel opens again without typing', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div><button id="next" type="button"></button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Apple', 'Banana'],
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Ap{Escape}{ArrowDown}')
+
+      expect(autocomplete._isShown()).toBe(true)
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(autocomplete._selectedOptions()).toEqual([])
+      expect(autocomplete._inputElement.value).toBe('Ap')
+    })
+
+    it('should drop the hint when the form resets', async () => {
+      fixtureEl.innerHTML = '<form><div class="autocomplete"></div></form>'
+      const form = fixtureEl.querySelector('form')
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: ['Berlin'],
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be')
+      form.reset()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(autocomplete._inputElement.value).toBe('')
+      expect(autocomplete._inputHintElement.value).toBe('')
+    })
+
+    it('should drop the hint when the cleaner empties the typed text', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div><button id="next" type="button"></button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        cleaner: true,
+        options: ['Paris', 'Berlin'],
+        showHints: true
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Be')
+      autocomplete._cleanerElement.click()
+
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(autocomplete._selectedOptions()).toEqual([])
+      expect(document.activeElement).not.toBe(autocomplete._inputElement)
+    })
   })
 
   describe('allowOnlyDefinedOptions', () => {
