@@ -385,24 +385,6 @@ class Autocomplete extends ComboboxBase {
     this._validation.update()
   }
 
-  deselectAll(): void {
-    const namedSelection = this._namesSelection(this._shownText)
-
-    for (const option of this._selectedOptions()) {
-      if (!option.disabled) {
-        this._deselectOption(option.value)
-      }
-    }
-
-    if (namedSelection && !this._namesSelection(this._shownText)) {
-      this._setText('')
-      this._clearSearch()
-    }
-
-    this._updateCleaner()
-    this._validation.update()
-  }
-
   // Helpers
 
   _triggerChangeEvent(value: any): void {
@@ -787,10 +769,6 @@ class Autocomplete extends ComboboxBase {
   _clearSelection(): void {
     this._commitSelection([])
     this._updateCleaner()
-  }
-
-  _deselectOption(value: any): void {
-    this._commitSelection(this._store.values().filter(selected => selected !== String(value)))
   }
 
   _selectedOptions(): any[] {

@@ -1334,6 +1334,13 @@ check, radio, carousel and toggler icons already work:
   with `data-coreui-validate`, or one the form plugin validated, and the autocomplete is the only one that writes `aria-invalid` and the
   message link on its input: the form plugin leaves the input to it. See
   [Validation](/forms/autocomplete/#validation).
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **Autocomplete has no `deselectAll()`.** The field holds one value, so the
+  method repeated two others: call `setValue(null)` to drop the selection
+  without an event, or `clear()` to empty the field the way the cleaner does,
+  with `change.coreui.autocomplete` and `clear.coreui.autocomplete`. Both drop
+  a disabled selected option and empty the text, which `deselectAll()` left in
+  place. Multi Select keeps its `deselectAll()`.
 
 #### Menu (new) and Dropdown
 
