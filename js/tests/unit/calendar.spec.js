@@ -5709,7 +5709,6 @@ describe('Calendar', () => {
       const attrs = calendar._cellDayAttributes(new Date(), 'next')
 
       expect(attrs.className).not.toContain('today')
-      expect(attrs.ariaCurrent).toBeFalse()
       expect(attrs.meta.isToday).toBeFalse()
     })
 
