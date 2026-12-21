@@ -166,6 +166,8 @@ Display completion hints as users type:
 
 <Example pro code={`<div data-coreui-autocomplete data-coreui-options="Angular, Bootstrap, React.js, Vue.js" data-coreui-placeholder="Type to see hints..." data-coreui-show-hints="true"></div>`} />
 
+The hint completes the typed text with the first enabled option that starts with it, while the list is open and nothing is selected, and <kbd>Tab</kbd> takes that option. It follows the options that `setOptions()` brings, so an answer to an external search that lacks the hinted option drops the hint and <kbd>Tab</kbd> moves on. Closing the list with <kbd>Escape</kbd> dismisses the hint until the user types again.
+
 ### Highlight matching text
 
 Highlight matching portions of suggestions during search:

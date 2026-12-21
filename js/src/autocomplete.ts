@@ -195,6 +195,7 @@ class Autocomplete extends ComboboxBase {
   protected declare _reportSeed: boolean
   protected declare _seenOptionValues: Set<string>
   protected declare _shownText: string
+  protected declare _typedSinceHide: boolean
   protected declare _validation: FieldValidation
   protected declare _valueApplied: boolean
 
@@ -209,6 +210,7 @@ class Autocomplete extends ComboboxBase {
     this._togglerElement = null
     this._openingKey = null
     this._shownText = ''
+    this._typedSinceHide = false
     this._validation = new FieldValidation(this._element, {
       aliases: true,
       config: () => this._config,
@@ -266,9 +268,14 @@ class Autocomplete extends ComboboxBase {
     return this._inputElement
   }
 
+  override _afterShow(): void {
+    this._updateHint()
+  }
+
   override _onHideEnd(): void {
     this._awaitingOptions = false
-    this._clearHint()
+    this._typedSinceHide = false
+    this._updateHint()
   }
 
   override _afterOutsideHide(): void {
@@ -346,15 +353,15 @@ class Autocomplete extends ComboboxBase {
     this._seedSelection()
     this._validation.update()
 
-    if (!this._awaitingOptions) {
-      return
+    if (this._awaitingOptions) {
+      if (containsFocus(this._inputElement)) {
+        this._showForText()
+      } else if (this._canShow()) {
+        this._awaitingOptions = false
+      }
     }
 
-    if (containsFocus(this._inputElement)) {
-      this._showForText()
-    } else if (this._canShow()) {
-      this._awaitingOptions = false
-    }
+    this._updateHint()
   }
 
   setValidationState(validationState: ValidationState | null): void {
@@ -370,7 +377,6 @@ class Autocomplete extends ComboboxBase {
     this._reportSeed = false
     this._clearSelection()
     this._setText('')
-    this._clearHint()
     this._clearSearch()
     this._seedSelection()
     this._validation.update()
@@ -545,6 +551,7 @@ class Autocomplete extends ComboboxBase {
 
       this._listBox?._requestEntry(null)
       this._shownText = value
+      this._typedSinceHide = true
       this._valueApplied = true
       this._validation.update()
 
@@ -555,10 +562,7 @@ class Autocomplete extends ComboboxBase {
 
       this._updateCleaner()
       this.search(value)
-      if (this._inputHintElement) {
-        const option = value.trim() ? this._findHintOption(value) : undefined
-        this._inputHintElement.value = option ? `${value}${option.label.slice(value.trimStart().length)}` : ''
-      }
+      this._updateHint()
 
       if (value && !this._isShown()) {
         this._showForText()
@@ -749,8 +753,6 @@ class Autocomplete extends ComboboxBase {
       return
     }
 
-    this._clearHint()
-
     this._hide(returnFocus)
 
     if (this._element && this._config.clearSearchOnSelect) {
@@ -797,9 +799,11 @@ class Autocomplete extends ComboboxBase {
     }
   }
 
-  _clearHint(): void {
+  _updateHint(): void {
     if (this._inputHintElement) {
-      this._inputHintElement.value = ''
+      const { value } = this._inputElement
+      const option = this._typedSinceHide && this._isShown() && this._store.size() === 0 && value.trim() ? this._findHintOption(value) : undefined
+      this._inputHintElement.value = option ? `${value}${option.label.slice(value.trimStart().length)}` : ''
     }
   }
 
@@ -837,6 +841,7 @@ class Autocomplete extends ComboboxBase {
     this._inputElement.value = text
     this._shownText = text
     this._updateCleaner()
+    this._updateHint()
   }
 
   _updateCleaner(): void {
@@ -857,7 +862,6 @@ class Autocomplete extends ComboboxBase {
     this._clearSelection()
     this._setText('')
 
-    this._clearHint()
     this._givenValue = this._initialValue
     this._valueApplied = false
     this._seenOptionValues.clear()
