@@ -717,7 +717,7 @@ describe('Autocomplete', () => {
       autocomplete.setOptions([...OPTIONS, { label: 'Option 3', value: '3' }])
       autocomplete.setValue('2')
       autocomplete.clear()
-      autocomplete.deselectAll()
+      autocomplete.setValue(null)
 
       expect(element).toHaveClass('is-invalid')
       expect(input.getAttribute('aria-invalid')).toBe('true')
@@ -2092,7 +2092,8 @@ describe('Autocomplete', () => {
         autocomplete._inputElement.value = 'x'
         autocomplete._inputElement.dispatchEvent(new Event('input', { bubbles: true }))
       }, [], 'x'],
-      ['clear()', autocomplete => autocomplete.clear(), [], '']
+      ['clear()', autocomplete => autocomplete.clear(), [], ''],
+      ['setValue(null)', autocomplete => autocomplete.setValue(null), [], '']
     ])('should end the wait of a setValue value on %s, so options that bring it later do not replace what the user did', (_, act, selected, text) => {
       const { autocomplete } = mount({ options: [{ label: 'A', value: 'a' }] })
 
@@ -2426,7 +2427,7 @@ describe('Autocomplete', () => {
       }
 
       autocomplete.setValue('2')
-      autocomplete.deselectAll()
+      autocomplete.setValue(null)
 
       for (const name of ['select', 'selected', 'deselect', 'deselected', 'change']) {
         document.removeEventListener(`${name}.coreui.list-box`, listener)
@@ -2587,148 +2588,30 @@ describe('Autocomplete', () => {
     })
   })
 
-  describe('deselectAll', () => {
-    it('should deselect all selected options', () => {
+  describe('setValue and the typed text', () => {
+    it('should drop a selection on setValue(null) without an event, and leaving the field keeps it empty', () => {
       fixtureEl.innerHTML = '<div class="autocomplete"></div>'
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
       const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [
-          { label: 'Option 1', value: '1' },
-          { label: 'Option 2', value: '2' }
-        ]
-      })
-
-      holdSelection(autocomplete, [{ label: 'Option 2', value: '2' }])
-
-      autocomplete.deselectAll()
-
-      expect(autocomplete._selectedOptions()).toEqual([])
-    })
-
-    it('should skip disabled options when deselecting', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [
-          { label: 'Option 1', value: '1' },
-          { label: 'Option 2', value: '2', disabled: true }
-        ]
-      })
-
-      holdSelection(autocomplete, [{ label: 'Option 1', value: '1' }])
-      autocomplete.deselectAll()
-
-      expect(autocomplete._selectedOptions()).toEqual([])
-
-      holdSelection(autocomplete, [{ label: 'Option 2', value: '2', disabled: true }])
-      autocomplete.deselectAll()
-
-      expect(autocomplete._selectedOptions()).toEqual([{ label: 'Option 2', value: '2', disabled: true }])
-    })
-
-    it('should do nothing if no options are selected', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [{ label: 'Option 1', value: '1' }]
-      })
-
-      holdSelection(autocomplete, [])
-      autocomplete.deselectAll()
-
-      expect(autocomplete._selectedOptions()).toEqual([])
-    })
-
-    it('should handle nested group options when deselecting', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [
-          {
-            label: 'Group 1',
-            options: [
-              { label: 'Option 1', value: '1' },
-              { label: 'Option 2', value: '2' }
-            ]
-          }
-        ]
-      })
-
-      holdSelection(autocomplete, [{ label: 'Option 2', value: '2' }])
-
-      autocomplete.deselectAll()
-      expect(autocomplete._selectedOptions()).toEqual([])
-    })
-
-    it('should empty the label of the selection so leaving the field does not select it again', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [{ label: 'Kraków', value: 'krk' }],
+        options: [{ label: 'Kraków', value: 'krk' }, { label: 'Warsaw', value: 'waw' }],
         value: 'krk'
       })
-      const input = autocomplete._inputElement
       const events = []
-      autocompleteEl.addEventListener('change.coreui.autocomplete', event => events.push(['change', event.value]))
-      autocompleteEl.addEventListener('input.coreui.autocomplete', event => events.push(['input', event.value]))
-      const validate = spyOn(autocomplete._validation, 'update').and.callThrough()
+      for (const name of ['change', 'input']) {
+        autocompleteEl.addEventListener(`${name}.coreui.autocomplete`, () => events.push(name))
+      }
 
-      expect(input.value).toBe('Kraków')
+      autocomplete.setValue(null)
+      autocomplete._inputElement.focus()
+      autocomplete._inputElement.blur()
 
-      autocomplete.deselectAll()
+      const option = autocomplete._optionsElement.querySelector('[data-coreui-value="krk"]')
 
-      expect(validate).toHaveBeenCalled()
-
-      input.focus()
-      input.blur()
-
-      expect(input.value).toBe('')
       expect(autocomplete._selectedOptions()).toEqual([])
+      expect(autocomplete._inputElement.value).toBe('')
+      expect(option.classList.contains('selected')).toBe(false)
+      expect(option.getAttribute('aria-selected')).toBe('false')
       expect(events).toEqual([])
-    })
-
-    it('should keep the label of a disabled selection it does not deselect', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [{ label: 'Kraków', value: 'krk', disabled: true }],
-        value: 'krk'
-      })
-
-      autocomplete.deselectAll()
-
-      expect(autocomplete._inputElement.value).toBe('Kraków')
-      expect(autocomplete._selectedOptions().map(option => option.value)).toEqual(['krk'])
-    })
-
-    it('should drop the search with the label so the list opens full', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        clearSearchOnSelect: false,
-        options: [{ label: 'Apple', value: 'apple' }, { label: 'Banana', value: 'banana' }]
-      })
-      const input = autocomplete._inputElement
-      const searches = []
-
-      input.focus()
-      input.value = 'Ap'
-      input.dispatchEvent(new Event('input'))
-      autocomplete._optionsElement.querySelector('.list-box-option:not([hidden])').dispatchEvent(new Event('click', { bubbles: true }))
-
-      expect(input.value).toBe('Apple')
-      expect(autocomplete._search).toBe('ap')
-
-      autocompleteEl.addEventListener('input.coreui.autocomplete', event => searches.push(event.value))
-      autocomplete.deselectAll()
-      autocomplete.show()
-
-      const visibleOptions = Array.from(autocomplete._optionsElement.querySelectorAll('.list-box-option'))
-        .filter(option => !option.hasAttribute('hidden'))
-
-      expect(input.value).toBe('')
-      expect(searches).toEqual([])
-      expect(visibleOptions.map(option => option.textContent)).toEqual(['Apple', 'Banana'])
     })
 
     it('should leave an external search to the page, so a form reset still asks for the start options', async () => {
@@ -2749,7 +2632,7 @@ describe('Autocomplete', () => {
       input.dispatchEvent(new Event('input'))
       autocomplete.setOptions([{ label: 'Vue.js', value: 'vue' }])
       autocomplete.setValue('vue')
-      autocomplete.deselectAll()
+      autocomplete.setValue(null)
 
       expect(searches).toEqual(['vu'])
 
@@ -2760,9 +2643,7 @@ describe('Autocomplete', () => {
 
       expect(searches).toEqual(['vu', ''])
     })
-  })
 
-  describe('setValue and the typed text', () => {
     it('should drop the search of the typed text so later options can open', () => {
       fixtureEl.innerHTML = '<div class="autocomplete"></div>'
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
@@ -6801,47 +6682,6 @@ describe('Autocomplete', () => {
       expect(autocomplete._options[0].label).toBe('one')
       expect(autocomplete._options[1].label).toBe('two')
       expect(autocomplete._options[2].label).toBe('three')
-    })
-  })
-
-  describe('_deselectOption', () => {
-    it('should remove option from selected array', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [
-          { label: 'Option 1', value: '1' },
-          { label: 'Option 2', value: '2' }
-        ]
-      })
-
-      holdSelection(autocomplete, [{ label: 'Option 2', value: '2' }])
-
-      autocomplete._deselectOption('1')
-
-      expect(autocomplete._selectedOptions().map(option => option.value)).toEqual(['2'])
-
-      autocomplete._deselectOption('2')
-
-      expect(autocomplete._selectedOptions()).toEqual([])
-    })
-
-    it('should remove selected class from DOM element', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        options: [{ label: 'Option 1', value: '1' }]
-      })
-
-      // First select
-      autocomplete._selectOption({ label: 'Option 1', value: '1' })
-      const optionEl = autocomplete._optionsElement.querySelector('[data-coreui-value="1"]')
-      expect(optionEl.classList.contains('selected')).toBe(true)
-
-      // Then deselect
-      autocomplete._deselectOption('1')
-      expect(optionEl.classList.contains('selected')).toBe(false)
-      expect(optionEl.getAttribute('aria-selected')).toBe('false')
     })
   })
 

@@ -522,6 +522,7 @@ Change events now fire only when the value changes. Code that relied on a change
 
 | v5 | v6 |
 | --- | --- |
+| `autocomplete.deselectAll()` | `autocomplete.setValue(null)` (no event) or `autocomplete.clear()` (as the cleaner, with `change` and `clear`); both also drop a disabled selection and empty the text |
 | `chipSet.getSelected()` (returned elements) | `chipSet.getSelectedValues()` |
 | `new coreui.OffCanvas(…)` | `new coreui.Offcanvas(…)` (old name kept as alias) |
 
