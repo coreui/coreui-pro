@@ -1681,6 +1681,25 @@ describe('TimePicker', () => {
     })
   })
 
+  describe('an entry in a section', () => {
+    it('should build a pick in the panel on a digit the field still waits on', async () => {
+      const host = document.createElement('div')
+      host.innerHTML = '<div></div>'
+      document.body.append(host)
+      onTestFinished(() => host.remove())
+
+      const picker = new TimePicker(host.firstElementChild, { locale: 'en-US', seconds: false, time: new Date(1970, 0, 1, 9, 0) })
+
+      onTestFinished(() => picker.dispose())
+      picker.show()
+      await userEvent.click(host.querySelectorAll('.form-date-time-section')[1])
+      await userEvent.keyboard('4')
+      await userEvent.click(document.querySelector('.time-picker-popup [data-coreui-meridiem="pm"]'))
+
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 21, 4))
+    })
+  })
+
   describe('clear event', () => {
     const start = time => {
       fixtureEl.innerHTML = '<div></div>'

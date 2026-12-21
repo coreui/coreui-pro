@@ -673,19 +673,18 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
   }
 
-  _discardEntry(): void {
+  _endEntry(): void {
     if (this._draft) {
       this._draft = ''
-      this._commitSections(setSectionsFromDate(this._sections, this._reportedDate), false)
+      this._commitSections()
     }
   }
 
   _listenSubmit(): () => void {
     const root = this._element.getRootNode()
     const listener = (event: Event) => {
-      if (this._draft && event.target === this._inputElement!.form) {
-        this._draft = ''
-        this._commitSections()
+      if (event.target === this._inputElement!.form) {
+        this._endEntry()
       }
     }
 

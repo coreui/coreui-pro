@@ -283,9 +283,18 @@ class DateRangePicker extends PickerBase {
     this._calendar?.setRange(this.getStartDate(), this.getEndDate())
   }
 
-  _followFields(): void {
+  override _syncParts(inPlace = false): void {
+    if (this._deferParts()) {
+      return
+    }
+
     const startDate = this.getStartDate()
     const endDate = this.getEndDate()
+
+    if (inPlace) {
+      this._calendar?._showSelection(startDate, endDate)
+      return
+    }
 
     if (this._calendar && !isSameDateAs(this._calendar._startDate, startDate)) {
       this._calendar.setStartDate(startDate)
@@ -330,7 +339,7 @@ class DateRangePicker extends PickerBase {
     for (const [name, eventName] of [['startDateChange', EVENT_START_DATE_CHANGE], ['endDateChange', EVENT_END_DATE_CHANGE]]) {
       EventHandler.on(inputGroup, DateRangeInput.eventName(name), (event: any) => {
         this._nameToggle()
-        this._followFields()
+        this._syncParts()
         this._triggerDateChange(eventName, event.date, event.error)
       })
     }

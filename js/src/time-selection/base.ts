@@ -123,9 +123,7 @@ abstract class TimeSelection extends Config {
   }
 
   setTime(time: Date | null): void {
-    this._config.time = time as any
-    this._date = time
-    this._ampm = this._dayPeriod()
+    this._holdTime(time)
     this._markSelected()
   }
 
@@ -143,6 +141,12 @@ abstract class TimeSelection extends Config {
   }
 
   // Private
+  _holdTime(time: Date | null): void {
+    this._config.time = time as any
+    this._date = time
+    this._ampm = this._dayPeriod()
+  }
+
   _ampmOption(): 'auto' | boolean {
     return this._config.hourCycle === null ? 'auto' : this._config.hourCycle === 'h12'
   }

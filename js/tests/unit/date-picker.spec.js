@@ -2100,24 +2100,76 @@ describe('DatePicker', () => {
   })
 
   describe('an entry in a section', () => {
-    it('should drop an entry still waiting for a digit when the pointer goes down in the panel, so the click picks what it lands on', async () => {
+    const open = async (config, html = '<div></div>') => {
       const host = document.createElement('div')
-      host.innerHTML = '<div></div>'
+      host.innerHTML = html
       document.body.append(host)
       onTestFinished(() => host.remove())
 
-      const picker = new DatePicker(host.firstElementChild, { date: new Date(2026, 4, 5), format: 'dd.MM.yyyy', locale: 'en-US' })
+      const picker = new DatePicker(host.firstElementChild, { date: new Date(2026, 4, 5), format: 'dd.MM.yyyy', locale: 'en-US', ...config })
       const events = []
 
       onTestFinished(() => picker.dispose())
       host.firstElementChild.addEventListener('dateChange.coreui.date-picker', event => events.push(event.date.toDateString()))
       picker.show()
-      await userEvent.click(host.querySelectorAll('.form-date-time-section')[1])
+
+      return { events, host, picker, sections: host.querySelectorAll('.form-date-time-section') }
+    }
+
+    const cell = date => document.querySelector(`.date-picker-popup td[data-coreui-date="${date.toDateString()}"]`)
+
+    it('should publish an entry still waiting for a digit and keep the calendar under the pointer, so a click picks what it lands on', async () => {
+      const { events, picker, sections } = await open()
+
+      await userEvent.click(sections[1])
       await userEvent.keyboard('1')
-      await userEvent.click(document.querySelector(`.date-picker-popup td[data-coreui-date="${new Date(2026, 4, 20).toDateString()}"]`))
+      await userEvent.click(cell(new Date(2026, 4, 20)))
 
       expect([picker.getDate(), picker._popup.isShown]).toEqual([new Date(2026, 4, 20), false])
-      expect(events).toEqual([new Date(2026, 4, 20).toDateString()])
+      expect(events).toEqual([new Date(2026, 0, 5).toDateString(), new Date(2026, 4, 20).toDateString()])
+    })
+
+    it('should end the entry before a click in the panel that comes without a pointer press', async () => {
+      const { events, picker, sections } = await open()
+
+      await userEvent.click(sections[1])
+      await userEvent.keyboard('1')
+      cell(new Date(2026, 4, 20)).click()
+
+      expect(picker.getDate()).toEqual(new Date(2026, 4, 20))
+      expect(events).toEqual([new Date(2026, 0, 5).toDateString(), new Date(2026, 4, 20).toDateString()])
+    })
+
+    it('should keep the page of the calendar under a click on its navigation, and the selection the entry gave', async () => {
+      const { picker, sections } = await open()
+
+      await userEvent.click(sections[1])
+      await userEvent.keyboard('1')
+      await userEvent.click(document.querySelector('.date-picker-popup .btn-next'))
+
+      expect(picker.getDate()).toEqual(new Date(2026, 0, 5))
+      expect(document.querySelector('.date-picker-popup .calendar-nav-date').textContent).toContain('June')
+    })
+
+    it('should keep the digit of a time the entry waits on when a day is clicked', async () => {
+      const { picker, sections } = await open({ date: new Date(2026, 9, 15, 9, 0), format: 'dd.MM.yyyy HH:mm', timepicker: true })
+
+      await userEvent.click(sections[4])
+      await userEvent.keyboard('5')
+      await userEvent.click(cell(new Date(2026, 9, 20)))
+
+      expect(picker.getDate()).toEqual(new Date(2026, 9, 20, 9, 5))
+    })
+
+    it('should take the entry of a section to an action in the footer', async () => {
+      const footer = '<div><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="close">OK</button></template></div>'
+      const { picker, sections } = await open({}, footer)
+
+      await userEvent.click(sections[1])
+      await userEvent.keyboard('1')
+      await userEvent.click(document.querySelector('.date-picker-popup [data-coreui-picker-action="close"]'))
+
+      expect([picker.getDate(), picker._popup.isShown]).toEqual([new Date(2026, 0, 5), false])
     })
   })
 

@@ -359,16 +359,25 @@ class DatePicker extends PickerBase {
     EventHandler.trigger(this._element, EVENT_DATE_CHANGE, { date, error, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
   }
 
-  override _syncParts(): void {
+  override _syncParts(inPlace = false): void {
+    if (this._deferParts()) {
+      this._selection?._holdTime(this.getDate())
+      return
+    }
+
     const source = this._source
     const date = this.getDate()
     this._source = null
 
-    if (this._calendar && (source === 'code' || !isSameDateAs(this._calendar._startDate, date))) {
+    if (inPlace) {
+      this._calendar?._showSelection(date, null)
+    } else if (this._calendar && (source === 'code' || !isSameDateAs(this._calendar._startDate, date))) {
       this._calendar.setStartDate(date)
     }
 
-    if (source !== 'selection') {
+    if (inPlace) {
+      this._selection?.setTime(date)
+    } else if (source !== 'selection') {
       this._selection?.setConfig({ time: date })
     }
 

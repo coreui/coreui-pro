@@ -56,10 +56,12 @@ abstract class PickerBase extends BaseComponent {
   protected declare _createdElements: Element[]
   protected declare _fieldsetWatch: HTMLElement | null
   protected declare _footerTemplate: HTMLTemplateElement | null
+  protected declare _gesture: boolean
   protected declare _input: any
   protected declare _menu: HTMLElement
   protected declare _popup: Popup
   protected declare _source: WriteSource | null
+  protected declare _staleParts: boolean
   protected declare _toggleElement: HTMLElement | null
   protected declare _validation: FieldValidation
 
@@ -71,10 +73,12 @@ abstract class PickerBase extends BaseComponent {
     this._createdElements = []
     this._fieldsetWatch = null
     this._footerTemplate = SelectorEngine.findOne(SELECTOR_TEMPLATE_FOOTER, this._element) as HTMLTemplateElement | null
+    this._gesture = false
     this._input = null
     this._menu = null as any
     this._popup = null as any
     this._source = null
+    this._staleParts = false
     this._toggleElement = null
     this._validation = new FieldValidation(this._element, {
       aliases: true,
@@ -197,7 +201,11 @@ abstract class PickerBase extends BaseComponent {
 
     EventHandler.on(this._toggleElement, eventName, () => this.toggle())
 
-    EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._input._discardEntry())
+    EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._holdParts(true))
+    this._menu.addEventListener('click', () => {
+      this._holdParts(false)
+      this._input._endEntry()
+    }, true)
 
     EventHandler.on(this._menu, eventName, SELECTOR_ACTION, (event: any) => {
       const action = event.target.closest(SELECTOR_ACTION).dataset.coreuiPickerAction
@@ -207,6 +215,8 @@ abstract class PickerBase extends BaseComponent {
         context[action]()
       }
     })
+
+    EventHandler.on(this._menu, eventName, () => this._releaseParts())
   }
 
   _stateFrames(): Element[] {
@@ -352,7 +362,44 @@ abstract class PickerBase extends BaseComponent {
     this._write(null)
   }
 
-  _syncParts(): void {}
+  _syncParts(_inPlace = false): void {}
+
+  _deferParts(): boolean {
+    this._staleParts ||= this._gesture
+    return this._gesture
+  }
+
+  _holdParts(untilRelease: boolean): void {
+    if (this._gesture) {
+      return
+    }
+
+    this._gesture = true
+
+    if (untilRelease) {
+      const release = () => {
+        window.removeEventListener('pointerup', release, true)
+        window.removeEventListener('pointercancel', release, true)
+        setTimeout(() => this._releaseParts())
+      }
+
+      window.addEventListener('pointerup', release, true)
+      window.addEventListener('pointercancel', release, true)
+    }
+  }
+
+  _releaseParts(): void {
+    if (!this._gesture || !this._element) {
+      return
+    }
+
+    this._gesture = false
+
+    if (this._staleParts) {
+      this._staleParts = false
+      this._syncParts(true)
+    }
+  }
 
   _originalDefault(): Record<string, any> {
     return this.constructor.Default
