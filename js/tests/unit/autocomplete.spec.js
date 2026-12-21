@@ -3129,7 +3129,7 @@ describe('Autocomplete', () => {
       expect(autocomplete._inputElement.value).toBe('Option 1')
     })
 
-    it('should handle Tab key for hint completion', () => {
+    it('should handle Tab key for hint completion', async () => {
       fixtureEl.innerHTML = '<div class="autocomplete"></div>'
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
       const autocomplete = new Autocomplete(autocompleteEl, {
@@ -3137,8 +3137,8 @@ describe('Autocomplete', () => {
         options: [{ label: 'Option 1', value: '1' }]
       })
 
-      autocomplete._inputElement.value = 'Opt'
-      autocomplete._inputHintElement.value = 'Option 1'
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Opt')
 
       const keydownEvent = createEvent('keydown')
       keydownEvent.key = 'Tab'
@@ -3150,6 +3150,7 @@ describe('Autocomplete', () => {
 
       expect(spy).toHaveBeenCalled()
       expect(spyStop).toHaveBeenCalled()
+      expect(autocomplete._selectedOptions().map(option => option.value)).toEqual(['1'])
     })
 
     it('should not prevent Tab default when no hint value', () => {
@@ -5555,8 +5556,258 @@ describe('Autocomplete', () => {
 
       await userEvent.keyboard('{Tab}')
 
-      expect(autocomplete._selectedOptions()).toEqual([])
-      expect(autocomplete._inputElement.value).toBe('Ap')
+      expect(autocomplete._selectedOptions().map(option => option.label)).toEqual(['Apple'])
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+    })
+
+    const tabFixture = (config = {}) => {
+      fixtureEl.innerHTML = '<button id="previous" type="button"></button><div class="autocomplete"></div><button id="next" type="button"></button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const changes = []
+      autocompleteEl.addEventListener('change.coreui.autocomplete', event => changes.push(event.value?.label ?? null))
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        options: [{ label: 'Bern', value: 'bern' }, { label: 'Berlin', value: 'berlin' }, { label: 'Paris', value: 'paris' }],
+        showHints: true,
+        ...config
+      })
+      autocomplete._inputElement.focus()
+      return { autocomplete, changes }
+    }
+
+    const activeLabel = autocomplete => {
+      const id = autocomplete._inputElement.getAttribute('aria-activedescendant')
+      return id ? document.getElementById(id).textContent.trim() : null
+    }
+
+    it('should hint again when the same character is typed over the selected one', async () => {
+      const { autocomplete } = tabFixture()
+
+      await userEvent.keyboard('Be{Escape}{ArrowDown}')
+
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      autocomplete._inputElement.setSelectionRange(1, 2)
+      await userEvent.keyboard('e')
+
+      expect(autocomplete._inputElement.value).toBe('Be')
+      expect(autocomplete._inputHintElement.value).toBe('Bern')
+    })
+
+    it('should drop the highlight when the same character is typed over the selected one', async () => {
+      const { autocomplete } = tabFixture()
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Berlin')
+
+      autocomplete._inputElement.setSelectionRange(1, 2)
+      await userEvent.keyboard('e')
+
+      expect(activeLabel(autocomplete)).toBeNull()
+    })
+
+    it('should take the highlighted option on Tab and let the focus move on', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Berlin')
+      expect(autocomplete._inputHintElement.value).toBe('Berlin')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(autocomplete._inputElement.value).toBe('Berlin')
+      expect(changes).toEqual(['Berlin'])
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+      expect(autocomplete._isShown()).toBe(false)
+    })
+
+    it('should take the highlighted option on Tab without hints', async () => {
+      const { changes } = tabFixture({ showHints: false })
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}{Tab}')
+
+      expect(changes).toEqual(['Berlin'])
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+    })
+
+    it('should take the highlighted option on Tab from an empty field', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Paris')
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(changes).toEqual(['Paris'])
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+    })
+
+    it('should not hint a highlighted option the text cannot complete, and Tab still takes it', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('er{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Bern')
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(changes).toEqual(['Bern'])
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+    })
+
+    it('should keep the highlighted option Tab takes when only defined options are allowed', async () => {
+      const { autocomplete, changes } = tabFixture({
+        allowOnlyDefinedOptions: true,
+        options: [{ label: 'Bern', value: 'bern' }, { label: 'Berlin', value: 'berlin' }, { label: 'Alberta', value: 'alberta' }]
+      })
+
+      await userEvent.keyboard('be{ArrowDown}{ArrowDown}{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Alberta')
+      expect(autocomplete._inputHintElement.value).toBe('')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(autocomplete._inputElement.value).toBe('Alberta')
+      expect(changes).toEqual(['Alberta'])
+    })
+
+    it('should drop the highlight when the user types', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('B{ArrowDown}{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Berlin')
+
+      await userEvent.keyboard('e')
+
+      expect(activeLabel(autocomplete)).toBeNull()
+      expect(autocomplete._inputHintElement.value).toBe('Bern')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(changes).toEqual(['Bern'])
+      expect(document.activeElement).toBe(autocomplete._inputElement)
+    })
+
+    it('should leave the highlight to Tab with a modifier held', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}')
+
+      for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+        const tab = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Tab', [modifier]: true })
+        autocomplete._inputElement.dispatchEvent(tab)
+
+        expect(tab.defaultPrevented).toBe(false)
+      }
+
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+
+      expect(changes).toEqual([])
+      expect(autocomplete._inputElement.value).toBe('Be')
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#previous'))
+    })
+
+    it('should not report the selected option again when Tab leaves from its highlight', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('Bern{Enter}')
+
+      expect(changes).toEqual(['Bern'])
+
+      await userEvent.keyboard('{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Bern')
+
+      const tab = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Tab' })
+      autocomplete._inputElement.dispatchEvent(tab)
+
+      expect(tab.defaultPrevented).toBe(false)
+      expect(autocomplete._isShown()).toBe(false)
+      expect(changes).toEqual(['Bern'])
+    })
+
+    it('should replace the selection with the highlighted option on Tab', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('Bern{Enter}{ArrowDown}{ArrowDown}')
+
+      expect(activeLabel(autocomplete)).toBe('Berlin')
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(changes).toEqual(['Bern', 'Berlin'])
+      expect(autocomplete._inputElement.value).toBe('Berlin')
+    })
+
+    it('should leave Enter to the typed text once typing drops the highlight', async () => {
+      const { autocomplete, changes } = tabFixture({ showHints: false })
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}r{Enter}')
+
+      expect(changes).toEqual([])
+      expect(autocomplete._inputElement.value).toBe('Ber')
+    })
+
+    it('should drop the highlight on Escape and let Tab leave without a pick', async () => {
+      const { autocomplete, changes } = tabFixture()
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}{Escape}{Tab}')
+
+      expect(changes).toEqual([])
+      expect(autocomplete._inputElement.value).toBe('Be')
+      expect(document.activeElement).toBe(fixtureEl.querySelector('#next'))
+    })
+
+    it('should drop the highlight when the cleaner, setValue() or a search from code changes the text', async () => {
+      const { autocomplete, changes } = tabFixture({ cleaner: true })
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}')
+      autocomplete._cleanerElement.click()
+
+      expect(activeLabel(autocomplete)).toBeNull()
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}')
+      autocomplete.setValue('paris')
+
+      expect(activeLabel(autocomplete)).toBeNull()
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('{Tab}')
+
+      expect(autocomplete._inputElement.value).toBe('Paris')
+      expect(changes).toEqual([null])
+    })
+
+    it('should hint what a search from code leaves when it hides the highlighted option', async () => {
+      const { autocomplete } = tabFixture()
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}')
+
+      expect(autocomplete._inputHintElement.value).toBe('Berlin')
+
+      autocomplete.search('rn')
+
+      expect(activeLabel(autocomplete)).toBeNull()
+      expect(autocomplete._inputHintElement.value).toBe('Bern')
+    })
+
+    it('should hint the first match again when new options drop the highlighted one', async () => {
+      const { autocomplete } = tabFixture({ search: 'external' })
+
+      await userEvent.keyboard('Be{ArrowDown}{ArrowDown}')
+
+      expect(autocomplete._inputHintElement.value).toBe('Berlin')
+
+      autocomplete.setOptions([{ label: 'Beirut', value: 'beirut' }, { label: 'Bern', value: 'bern' }])
+
+      expect(activeLabel(autocomplete)).toBeNull()
+      expect(autocomplete._inputHintElement.value).toBe('Beirut')
     })
 
     it('should drop the hint when the form resets', async () => {

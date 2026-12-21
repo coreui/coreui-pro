@@ -53,6 +53,7 @@ const EVENT_INPUT = `input${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
 const EVENT_MOUSEDOWN = `mousedown${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
+const EVENT_LIST_BOX_ACTIVATE = 'activate.coreui.list-box'
 
 const CLASS_NAME_AUTOCOMPLETE = 'autocomplete'
 const CLASS_NAME_DISABLED = 'disabled'
@@ -189,6 +190,7 @@ class Autocomplete extends ComboboxBase {
   protected declare _hostAria: Array<[string, string]>
   protected declare _disabled: boolean
   protected declare _givenValue: any
+  protected declare _hintOption: any
   protected declare _known: Map<string, any>
   protected declare _initialValue: any
   protected declare _awaitingOptions: boolean
@@ -207,6 +209,7 @@ class Autocomplete extends ComboboxBase {
     this._indicatorElement = null
     this._inputElement = null
     this._inputHintElement = null
+    this._hintOption = undefined
     this._togglerElement = null
     this._openingKey = null
     this._shownText = ''
@@ -482,6 +485,8 @@ class Autocomplete extends ComboboxBase {
 
     EventHandler.on(this._menu, EVENT_KEYDOWN, (event: any) => this._routeTyping(event))
 
+    EventHandler.on(this._listBoxElement, EVENT_LIST_BOX_ACTIVATE, () => this._updateHint())
+
     EventHandler.on(this._indicatorElement, EVENT_MOUSEDOWN, (event: any) => event.preventDefault())
 
     EventHandler.on(this._indicatorElement, EVENT_CLICK, (event: any) => {
@@ -530,15 +535,8 @@ class Autocomplete extends ComboboxBase {
         return
       }
 
-      if (event.key === TAB_KEY && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && this._inputHintElement?.value) {
-        event.preventDefault()
-        event.stopPropagation()
-
-        const option = this._findHintOption(this._inputElement.value)
-
-        if (option) {
-          this._selectOption(option)
-        }
+      if (event.key === TAB_KEY && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        this._handleTabKey(event)
       }
 
       if (event.key === ENTER_KEY) {
@@ -550,6 +548,7 @@ class Autocomplete extends ComboboxBase {
       const { value } = this._inputElement
 
       this._listBox?._requestEntry(null)
+      this._listBox?.setActive(null)
       this._shownText = value
       this._typedSinceHide = true
       this._valueApplied = true
@@ -562,7 +561,6 @@ class Autocomplete extends ComboboxBase {
 
       this._updateCleaner()
       this.search(value)
-      this._updateHint()
 
       if (value && !this._isShown()) {
         this._showForText()
@@ -578,6 +576,26 @@ class Autocomplete extends ComboboxBase {
         this._inputElement.focus()
       }
     })
+  }
+
+  _handleTabKey(event: KeyboardEvent): void {
+    const active = this._activeOption()
+
+    if (active) {
+      if (this._store.values().includes(String(active.value))) {
+        this._hide(false)
+      } else {
+        this._selectOption(active, false)
+      }
+
+      return
+    }
+
+    if (this._hintOption) {
+      event.preventDefault()
+      event.stopPropagation()
+      this._selectOption(this._hintOption)
+    }
   }
 
   _handleEnterKey(event: KeyboardEvent): void {
@@ -797,18 +815,26 @@ class Autocomplete extends ComboboxBase {
     if (!this._isExternalSearch()) {
       this._filterOptionsList()
     }
+
+    this._updateHint()
   }
 
   _updateHint(): void {
     if (this._inputHintElement) {
       const { value } = this._inputElement
-      const option = this._typedSinceHide && this._isShown() && this._store.size() === 0 && value.trim() ? this._findHintOption(value) : undefined
-      this._inputHintElement.value = option ? `${value}${option.label.slice(value.trimStart().length)}` : ''
+      this._hintOption = this._typedSinceHide && this._isShown() && this._store.size() === 0 && value.trim() ? this._findHintOption(value) : undefined
+      this._inputHintElement.value = this._hintOption ? `${value}${this._hintOption.label.slice(value.trimStart().length)}` : ''
     }
   }
 
   _findHintOption(text: string): any {
-    return getSelectableOptions(this._options).find(option => option.label.toLowerCase().startsWith(text.trimStart().toLowerCase()))
+    const active = this._activeOption()
+    return (active ? [active] : getSelectableOptions(this._options)).find(option => option.label.toLowerCase().startsWith(text.trimStart().toLowerCase()))
+  }
+
+  _activeOption(): any {
+    const active = this._listBox?.getActive()
+    return active === null || active === undefined ? undefined : getSelectableOptions(this._options).find(option => String(option.value) === active)
   }
 
   _namesSelection(text: string): boolean {
@@ -840,6 +866,7 @@ class Autocomplete extends ComboboxBase {
   _setText(text: string): void {
     this._inputElement.value = text
     this._shownText = text
+    this._listBox?.setActive(null)
     this._updateCleaner()
     this._updateHint()
   }

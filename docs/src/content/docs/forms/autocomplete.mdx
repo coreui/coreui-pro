@@ -166,7 +166,7 @@ Display completion hints as users type:
 
 <Example pro code={`<div data-coreui-autocomplete data-coreui-options="Angular, Bootstrap, React.js, Vue.js" data-coreui-placeholder="Type to see hints..." data-coreui-show-hints="true"></div>`} />
 
-The hint completes the typed text with the first enabled option that starts with it, while the list is open and nothing is selected, and <kbd>Tab</kbd> with no modifier held takes that option. It follows the options that `setOptions()` brings, so an answer to an external search that lacks the hinted option drops the hint and <kbd>Tab</kbd> moves on. Closing the list with <kbd>Escape</kbd> dismisses the hint until the user types again.
+The hint completes the typed text with the first enabled option that starts with it, or with the highlighted option when its label starts with the text, while the list is open and nothing is selected, and <kbd>Tab</kbd> with no modifier held takes that option: a highlighted option is selected and the focus moves to the next element, while a hint without a highlighted option keeps the focus in the field. It follows the options that `setOptions()` brings, so an answer to an external search that lacks the hinted option drops the hint and <kbd>Tab</kbd> moves on. Closing the list with <kbd>Escape</kbd> dismisses the hint until the user types again.
 
 ### Highlight matching text
 
@@ -437,7 +437,7 @@ The Autocomplete component includes several accessibility features:
 
 ### Keyboard support
 
-Typing opens the list once the text is not empty and something can be shown. <kbd>Home</kbd>, <kbd>End</kbd> and other keys that leave the text alone keep it closed. An arrow opens it on the selected option, or without one on the first option for <kbd>Arrow Down</kbd> and the last one for <kbd>Arrow Up</kbd>, and <kbd>Alt</kbd> with an arrow does the same. With <kbd>Ctrl</kbd>, <kbd>Cmd</kbd> or <kbd>Shift</kbd> held, or while an input method composes text, the arrows stay with the field, and so does an arrow when there is nothing to show.
+Typing opens the list once the text is not empty and something can be shown, and drops the highlighted option, so <kbd>Tab</kbd> and <kbd>Enter</kbd> act on the typed text. <kbd>Home</kbd>, <kbd>End</kbd> and other keys that leave the text alone keep it closed. An arrow opens it on the selected option, or without one on the first option for <kbd>Arrow Down</kbd> and the last one for <kbd>Arrow Up</kbd>, and <kbd>Alt</kbd> with an arrow does the same. With <kbd>Ctrl</kbd>, <kbd>Cmd</kbd> or <kbd>Shift</kbd> held, or while an input method composes text, the arrows stay with the field, and so does an arrow when there is nothing to show.
 
 | Key | Action |
 | --- | --- |
@@ -446,8 +446,8 @@ Typing opens the list once the text is not empty and something can be shown. <kb
 | <kbd>F4</kbd> | Open the list without highlighting an option; with a modifier held, the key stays with the browser |
 | <kbd>Enter</kbd> | Select the highlighted option, or the option whose label is the typed text; with the list closed, also submit the form |
 | <kbd>Escape</kbd> | Close the dropdown; the input keeps focus and the highlighted option clears |
-| <kbd>Tab</kbd> | Accept hint completion (when hints are enabled and no modifier is held); otherwise move to the next element of the page and close the list |
-| <kbd>Shift</kbd> + <kbd>Tab</kbd> | Move to the previous element of the page and close the list; the hint is not accepted |
+| <kbd>Tab</kbd> | With no modifier held, select the highlighted option and move to the next element of the page; without a highlighted option, accept the hint completion and keep the focus in the field; otherwise move to the next element of the page and close the list |
+| <kbd>Shift</kbd> + <kbd>Tab</kbd> | Move to the previous element of the page and close the list; neither the highlighted option nor the hint is taken |
 | <kbd>Backspace</kbd>/<kbd>Delete</kbd> | Delete one character and search with what's left; a held selection is deselected first |
 | Any character, <kbd>Backspace</kbd>, <kbd>Delete</kbd> on the picker or clear button | Move the focus to the field and type there, unless `globalSearch` is `false` |
 
