@@ -163,7 +163,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _hostNodes: ChildNode[]
   protected declare _inputElement: HTMLTextAreaElement | null
   protected declare _initialDate: Date | null
-  protected declare _isBuilt: boolean
   protected declare _rejected: boolean
   protected declare _removeLabelClick: () => void
   protected declare _publishedValue: string
@@ -189,7 +188,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._orderMessage = ''
     this._fieldValue = ''
     this._inputElement = null
-    this._isBuilt = false
     this._rejected = false
     this._validationError = null
     this._hostAriaLabel = this._element.getAttribute('aria-label')
@@ -212,7 +210,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._publishedValue = this._fieldValue
     this._announceError()
     this._inputElement!.defaultValue = this._getResetValue()
-    this._isBuilt = true
     this._addEventListeners()
     this._removeLabelClick = onLabelClick(this._element, () => this._focusFirstEmptySection())
 
@@ -428,7 +425,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         event.clipboardData.setData('text/plain', formatSections(this._sections))
 
         if (type === 'cut' && this._isEditable()) {
-          this._clearAndFocus()
+          this._setAllSelected(false)
+          this.clear()
+          this._getSectionElements()[0].focus()
         }
       })
     }
@@ -574,15 +573,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     return true
-  }
-
-  _clearAndFocus(): HTMLElement {
-    this._setAllSelected(false)
-    this._draft = ''
-    this._commitSections(setSectionsFromDate(this._sections, null))
-    const [firstSection] = this._getSectionElements()
-    firstSection.focus()
-    return firstSection
   }
 
   _handlePaste(text: string): void {
@@ -835,9 +825,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._element.append(element)
     }
 
-    this._errorElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
-    this._inputElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
-    this._inputElement.defaultValue = this._isBuilt ? this._getResetValue() : ''
+    this._errorElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
+    this._inputElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
     configureValueField(this._errorElement, { disabled, readOnly: readonly, required: false })
     configureValueField(this._inputElement, {
       disabled, name, readOnly: readonly, required

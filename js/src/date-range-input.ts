@@ -376,8 +376,10 @@ class DateRangeInput extends BaseComponent {
         start.after(separator)
       } else if (isCreated(start)) {
         end.before(separator)
+      } else if ([...this._element.children].indexOf(start) <= [...this._element.children].indexOf(end)) {
+        end.before(separator)
       } else {
-        this._placeBetweenEnds(separator)
+        end.after(separator)
       }
     }
 
@@ -387,18 +389,6 @@ class DateRangeInput extends BaseComponent {
 
     if (isCreated(end)) {
       separator.after(end)
-    }
-  }
-
-  _placeBetweenEnds(separator: HTMLElement): void {
-    const start = this._getHostChild(this._startElement)
-    const end = this._getHostChild(this._endElement)
-    const children = [...this._element.children]
-
-    if (children.indexOf(start) <= children.indexOf(end)) {
-      end.before(separator)
-    } else {
-      end.after(separator)
     }
   }
 

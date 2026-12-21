@@ -858,7 +858,7 @@ class Calendar extends BaseComponent {
     const [prev, region, next] = navigation.children
     const monthLabel = days ? this._formatDate(calendarDate, { month: 'long' }) : ''
     const yearLabel = years ? formatYearsRange(calendarDate.getFullYear(), this._config.locale) : this._formatDate(calendarDate, { year: 'numeric' })
-    const gridLabel = this._gridLabel(calendarDate)
+    const gridLabel = days ? this._formatDate(calendarDate, { month: 'long', year: 'numeric' }) : yearLabel
     const turned = calendarTable.getAttribute('aria-label') !== gridLabel
 
     prev.innerHTML = `${this._navButton('btn-double-prev', 'navPrevDoubleIcon', years ? this._config.ariaNavPrevYearsLabel : this._config.ariaNavPrevYearLabel)} ${days ? this._navButton('btn-prev', 'navPrevIcon', this._config.ariaNavPrevMonthLabel) : ''}`
@@ -927,8 +927,8 @@ class Calendar extends BaseComponent {
       return
     }
 
-    const startName = this._selectionName(start)
-    const endName = this._selectionName(end)
+    const startName = formatSelectionName(start, this._config)
+    const endName = formatSelectionName(end, this._config)
     const message = startName === endName ?
       ariaSelectedDateAnnouncement?.replaceAll('{date}', () => startName) :
       ariaSelectedRangeAnnouncement?.replaceAll('{start}', () => startName).replaceAll('{end}', () => endName)
@@ -936,14 +936,6 @@ class Calendar extends BaseComponent {
     if (message) {
       this._selectionAnnouncement = announce(message, { context: this._element })
     }
-  }
-
-  _selectionName(date: Date): string {
-    const { ariaWeekNumberLabel, firstDayOfWeek, locale, selectionType, showWeekNumber } = this._config
-
-    return formatSelectionName(date, {
-      ariaWeekNumberLabel, firstDayOfWeek, locale, selectionType, showWeekNumber
-    })
   }
 
   _announcePages(pages: Array<[string | null, boolean]>): void {
@@ -1091,18 +1083,6 @@ class Calendar extends BaseComponent {
     return !this._anchorDate && this._selectEndDate && this._endDate ? [this._endDate, this._endDate] : this._shownRange()
   }
 
-  _gridLabel(date: Date): string {
-    if (this._view === 'days') {
-      return this._formatDate(date, { month: 'long', year: 'numeric' })
-    }
-
-    if (this._view === 'years') {
-      return formatYearsRange(date.getFullYear(), this._config.locale)
-    }
-
-    return this._formatDate(date, { year: 'numeric' })
-  }
-
   _rovingSelector(): string {
     return this._rowsAreTargets() ? SELECTOR_CALENDAR_ROW_FOCUSABLE : SELECTOR_CALENDAR_CELL_FOCUSABLE
   }
@@ -1154,9 +1134,7 @@ class Calendar extends BaseComponent {
     }
 
     if (changed('calendarDate', 'startDate', 'endDate')) {
-      const source: any = values ?
-        (['calendarDate', 'startDate', 'endDate'] as const).filter(name => name in values).map(name => values[name]).find(Boolean) ?? null :
-        given.calendarDate || given.startDate || given.endDate
+      const source: any = given.calendarDate || given.startDate || given.endDate || null
 
       const value = convertToDateObject(source, this._config.selectionType)
       const date = source === given.calendarDate ?
