@@ -203,11 +203,13 @@ abstract class TimeSelection extends Config {
       })
     }
 
+    const isEmpty = Boolean(this._minDate || this._maxDate) && this._firstAllowedHour() === undefined
+
     return parts.map(part => ({
       ...part,
       options: part.options.map((option: any) => ({
         ...option,
-        disabled: this._isUnavailable(part.name, option.value) || this._isOutsideLimits(part.name, option.value)
+        disabled: isEmpty || this._isUnavailable(part.name, option.value) || this._isOutsideLimits(part.name, option.value)
       }))
     }))
   }

@@ -349,6 +349,28 @@ describe('TimePicker', () => {
   })
 
   describe('time selection', () => {
+    it('should enter the roll on the first enabled hour when the selected hour is outside the limits', () => {
+      buildPicker({ locale: 'en-GB', minDate: '09:30', seconds: false, time: '08:15' }).show()
+      const eight = fixtureEl.querySelector('[data-coreui-hours="8"]')
+      const nine = fixtureEl.querySelector('[data-coreui-hours="9"]')
+
+      expect([eight.getAttribute('aria-selected'), eight.getAttribute('aria-disabled'), eight.tabIndex, nine.tabIndex, document.activeElement]).toEqual(['true', 'true', -1, 0, nine])
+    })
+
+    it('should offer no time to pick when maxDate comes before minDate', () => {
+      const picker = buildPicker({ locale: 'en-GB', maxDate: '09:00', minDate: '17:00', seconds: false })
+      const errors = []
+
+      fixtureEl.querySelector('#picker').addEventListener('timeChange.coreui.time-picker', event => errors.push(event.error))
+      picker.show()
+      const minute = document.querySelector('[data-coreui-minutes="15"]')
+      const disabledBefore = minute.getAttribute('aria-disabled')
+
+      minute.click()
+
+      expect([disabledBefore, picker.getTime(), errors]).toEqual(['true', null, []])
+    })
+
     it('should report the time before the field error from the keyboard, and only the error from setTime', () => {
       const picker = buildPicker({ inputOptions: { maxDate: '12:00' }, locale: 'en-GB', time: '12:00' })
       const el = fixtureEl.querySelector('#picker')

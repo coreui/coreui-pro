@@ -619,6 +619,27 @@ describe('DateRangePicker', () => {
   })
 
   describe('range selection', () => {
+    it('should keep the time typed in a field when a pick in the calendar completes the range', () => {
+      const picker = buildPicker({ calendars: 1, endDate: new Date(2026, 6, 16, 10), format: 'dd.MM.yyyy HH:mm', startDate: new Date(2026, 6, 14, 9), startName: 'from', type: 'datetime' }, '<form><div id="picker"></div></form>')
+      const form = fixtureEl.querySelector('form')
+      const hour = fixtureEl.querySelector('[data-coreui-range-start] [data-coreui-section="hour"]')
+      const day = () => document.querySelector(`.date-picker-popup td.current[data-coreui-date="${new Date(2026, 6, 15).toDateString()}"]`)
+
+      picker.show()
+      hour.focus()
+      hour.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+      hour.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+
+      for (let pick = 0; pick < 2; pick++) {
+        day().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+        day().focus()
+        day().dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+        day().click()
+      }
+
+      expect([picker.getStartDate(), new FormData(form).get('from'), form.checkValidity()]).toEqual([new Date(2026, 6, 15, 11), '15.07.2026 11:00', false])
+    })
+
     it('should show in the calendar a start date the field takes from a listener during a calendar pick', () => {
       const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 10) })
       const el = fixtureEl.querySelector('#picker')
@@ -1189,6 +1210,16 @@ describe('DateRangePicker', () => {
   })
 
   describe('reopening', () => {
+    it('should open an end outside the limits on the nearest page the limits allow', () => {
+      buildPicker({ calendars: 1, endDate: new Date(2026, 11, 10), maxDate: new Date(2026, 9, 31), startDate: new Date(2026, 0, 10) })
+      const end = fixtureEl.querySelector('[data-coreui-range-end] .form-date-time-section')
+
+      end.focus()
+      end.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'F4' }))
+
+      expect(document.querySelector('.date-picker-popup table').getAttribute('aria-label')).toBe('October 2026')
+    })
+
     const shownMonth = () => ['.btn-month', '.btn-year'].map(selector => fixtureEl.querySelector(`.date-picker-popup ${selector}`)?.textContent).join(' ')
     const endSection = picker => picker._input.getEndElement().querySelector('.form-date-time-section')
     const range = {

@@ -796,7 +796,7 @@ class Calendar extends BaseComponent {
   }
 
   _rangeAnchor(): Date | null {
-    const start = this._selectEndDate ? convertToSelectionDate(this._startDate, this._config.selectionType) : null
+    const start = this._selectEndDate && this._startDate && !this._isCellDisabled(this._startDate) ? convertToSelectionDate(this._startDate, this._config.selectionType) : null
     return this._anchorDate ?? (start && getStartOfView(start, this._selectionView()))
   }
 

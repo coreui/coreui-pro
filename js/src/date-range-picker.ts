@@ -16,7 +16,7 @@ import { onDocumentReady } from './util/component-functions.js'
 import { containsFocus } from './util/focus.js'
 import type { ValidationState } from './util/form-validation.js'
 import {
-  formatSelectionRangeName, getDateBySelectionType, isSameDateAs, type SelectionTypes
+  constrainDate, convertToLimitDate, formatSelectionRangeName, getDateBySelectionType, isSameDateAs, type SelectionTypes, setTimeFromDate
 } from './util/calendar.js'
 import { getPickerFormat } from './util/date-sections.js'
 import {
@@ -373,7 +373,7 @@ class DateRangePicker extends PickerBase {
       startDate
     }, {
       ...this._config.calendarOptions,
-      ...((startDate ?? endDate) && { calendarDate: this._selectEndDate && !['maxDate', 'minDate'].includes(this._input._endInput._getOwnError()) ? endDate : null })
+      ...((startDate ?? endDate) && { calendarDate: this._selectEndDate && endDate ? constrainDate(endDate, convertToLimitDate(this._config.minDate, this._config.selectionType), convertToLimitDate(this._config.maxDate, this._config.selectionType)) : null })
     }))
     this._calendar._toggle = this._footerTemplate ? null : this._toggleElement
 
@@ -384,7 +384,7 @@ class DateRangePicker extends PickerBase {
     EventHandler.on(this._calendar._element, 'endDateChange.coreui.calendar', event => {
       const shownDate = this._calendar._calendarDate
 
-      this._input.setRange(this._calendar._startDate, event.dateObject, true)
+      this._input.setRange(setTimeFromDate(this._calendar._startDate, this.getStartDate()), setTimeFromDate(event.dateObject, this.getEndDate()), true)
 
       if (!this._element) {
         return
