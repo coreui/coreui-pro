@@ -456,8 +456,10 @@ context.setRange(start, end)   // set both ends (null allowed)
 context.clear()                // clear the range
 context.reset()                // restore the initial range
 context.close()                // close the popup
-context.startDate              // current start (Date | null)
-context.endDate                // current end (Date | null)
+context.startDate              // current start (Date | null), also a date the field refuses
+context.endDate                // current end (Date | null), also a date the field refuses
+context.startError             // why the start field refuses its date ('minDate' | 'maxDate' | 'disabledDate' | null)
+context.endError               // why the end field refuses its date, the same values
 context.disabled               // disabled state
 ```
 

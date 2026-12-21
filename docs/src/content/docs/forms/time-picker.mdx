@@ -309,7 +309,8 @@ context.setTime(date)    // set any time
 context.clear()          // clear the value
 context.reset()          // restore the initial value
 context.close()          // close the popup
-context.time             // current value (Date | null)
+context.time             // current value (Date | null), also a time the field refuses
+context.error            // why the field refuses it ('minDate' | 'maxDate' | 'disabledDate' | null)
 context.disabled         // disabled state
 ```
 

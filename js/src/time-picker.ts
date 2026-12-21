@@ -171,6 +171,7 @@ class TimePicker extends PickerBase {
   override getContext(): Record<string, any> {
     return {
       ...this._baseContext(),
+      error: this._input._getOwnError(),
       isTimeSelectable: (time: Date | null) => this._input.isDateSelectable(time),
       now: () => this.now(),
       setTime: (time: Date | null) => this._write(time),

@@ -155,7 +155,6 @@ class DateRangeInput extends BaseComponent {
       fields: () => [],
       frames: () => [this._element],
       invalidTargets: () => [],
-      lift: isLifted => this._liftOrder(isLifted),
       ownError: () => !this.isRangeValid(),
       restore: () => this.reset()
     })
@@ -451,30 +450,12 @@ class DateRangeInput extends BaseComponent {
     }
   }
 
-  _endEntry(): void {
-    this._startInput._endEntry()
-    this._endInput._endEntry()
-  }
-
   _isFilled(): boolean {
     return this._startInput._isFilled() || this._endInput._isFilled()
   }
 
   _applyOrder(): void {
     this._endInput._setOrderMessage(this.isRangeValid() ? '' : getDateLimitMessage(this._endInput._sections, this.getEndDate(), this.getStartDate(), null, 'minDate'))
-  }
-
-  _liftOrder(isLifted: boolean): void {
-    if (!isLifted) {
-      this._applyOrder()
-      return
-    }
-
-    const start = this._startInput._initialDate
-    const end = this._endInput._initialDate
-    const isTargetValid = !start || !end || end >= start || this._startInput._getResetTarget()[1] || this._endInput._getResetTarget()[1]
-
-    this._endInput._orderMessage = isTargetValid ? '' : getDateLimitMessage(this._endInput._sections, end, start, null, 'minDate')
   }
 
   _onFieldChange(end: 'end' | 'start'): void {

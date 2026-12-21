@@ -561,6 +561,18 @@ describe('DateRangePicker', () => {
       expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 7, 10), new Date(2026, 7, 20)])
     })
 
+    it('should open from the end field on a page within the limits for an end after them', () => {
+      const picker = buildPicker({ ...range, endDate: new Date(2026, 9, 5), maxDate: new Date(2026, 7, 31) })
+      const end = picker._input.getEndElement().querySelector('.form-date-time-section')
+
+      end.focus()
+      keydown(end, 'F4')
+
+      expect(picker._selectEndDate).toBeTrue()
+      expect(day(31)).not.toBeNull()
+      expect([picker.getContext().startError, picker.getContext().endError]).toEqual([null, 'maxDate'])
+    })
+
     it('should open on the end date in end mode when the end is not on the first page', () => {
       const picker = buildPicker({ endDate: new Date(2026, 8, 3), locale: 'en-US', startDate: new Date(2026, 7, 28) })
       const end = picker._input.getEndElement().querySelector('.form-date-time-section')
@@ -1747,7 +1759,7 @@ describe('DateRangePicker', () => {
       const picker = buildPicker()
       const context = picker.getContext()
 
-      expect(Object.keys(context).toSorted()).toEqual(['clear', 'close', 'disabled', 'endDate', 'isDateSelectable', 'reset', 'setRange', 'startDate'])
+      expect(Object.keys(context).toSorted()).toEqual(['clear', 'close', 'disabled', 'endDate', 'endError', 'isDateSelectable', 'reset', 'setRange', 'startDate', 'startError'])
     })
 
     it('should answer date selectability through the context', () => {

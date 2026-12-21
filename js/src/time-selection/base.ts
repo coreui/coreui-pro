@@ -124,7 +124,7 @@ abstract class TimeSelection extends Config {
 
   setTime(time: Date | null): void {
     this._holdTime(time)
-    this._markSelected()
+    this._scrollToSelection()
   }
 
   setConfig(config: Partial<TimeSelectionConfig> | null): void {
@@ -145,6 +145,7 @@ abstract class TimeSelection extends Config {
     this._config.time = time as any
     this._date = time
     this._ampm = this._dayPeriod()
+    this._markTime()
   }
 
   _ampmOption(): 'auto' | boolean {
@@ -364,7 +365,14 @@ abstract class TimeSelection extends Config {
     execute(this._config.onChange, [undefined, date])
   }
 
-  _markSelected(_instant = false): void {
+  _markSelected(instant = false): void {
+    this._markTime()
+    this._scrollToSelection(instant)
+  }
+
+  _scrollToSelection(_instant = false): void {}
+
+  _markTime(): void {
     const time = this._date
     const selected = {
       hours: getSelectedHour(time, this._config.locale, this._ampmOption()),

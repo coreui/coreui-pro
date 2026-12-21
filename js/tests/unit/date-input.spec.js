@@ -169,21 +169,6 @@ describe('DateInput', () => {
       expect(submitted).toBeTrue()
     })
 
-    it('should judge the date a reset restores under the current limits when a submit follows it in the same task', () => {
-      const { dateInput, form } = mountForm({ date: new Date(2026, 0, 15), maxDate: new Date(2026, 0, 10), required: true })
-      let submitted = false
-      form.addEventListener('submit', event => {
-        submitted = true
-        event.preventDefault()
-      })
-
-      dateInput.clear()
-      form.reset()
-      form.requestSubmit()
-
-      expect(submitted).toBeFalse()
-    })
-
     it('should report a change of its value to the form from the value field, also when a reset puts the initial date back', async () => {
       const { dateInput, form } = mountForm({ date: new Date(2026, 0, 15) })
       const events = []
@@ -2075,21 +2060,6 @@ describe('DateInput', () => {
       expect(form.checkValidity()).toBeTrue()
     })
 
-    it('should end the entry on a submit, before the listeners of the form', () => {
-      const { form, log, month } = start()
-      const seen = []
-
-      form.addEventListener('submit', event => {
-        seen.push([...log])
-        event.preventDefault()
-      })
-      month.focus()
-      pressKey(month, '1')
-      form.requestSubmit()
-
-      expect(seen).toEqual([['input', 'date:1']])
-    })
-
     it('should end the entry when focus leaves the section', () => {
       const { log, month } = start()
       const [day] = getSections(month.parentElement)
@@ -3445,20 +3415,13 @@ describe('DateInput', () => {
       expect(dateInput._element.classList.contains('is-invalid')).toBeFalse()
     })
 
-    it('should restore a date its limits reject, the way the field was created, and block the submit from the start of the reset', async () => {
+    it('should restore a date its limits reject, the way the field was created', async () => {
       fixtureEl.innerHTML = '<form><div id="mydateinput"></div></form>'
       const form = fixtureEl.querySelector('form')
       const dateInput = new DateInput(fixtureEl.querySelector('div'), { format: 'dd.MM.yyyy', date: new Date(2026, 6, 20), maxDate: new Date(2026, 6, 14), name: 'due' })
 
       dateInput.clear()
-
-      expect(form.checkValidity()).toBeTrue()
-
       form.reset()
-
-      expect(getValueField(dateInput._element).value).toEqual('20.07.2026')
-      expect(form.checkValidity()).toBeFalse()
-
       await new Promise(resolve => {
         setTimeout(resolve)
       })

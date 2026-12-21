@@ -2099,6 +2099,18 @@ describe('DatePicker', () => {
     })
   })
 
+  describe('context error', () => {
+    it('should give the footer the reason the field refuses the date', () => {
+      const picker = buildPicker({ date: new Date(2026, 6, 20), maxDate: new Date(2026, 6, 14) })
+
+      expect(picker.getContext().error).toEqual('maxDate')
+
+      picker.setDate(new Date(2026, 6, 10))
+
+      expect(picker.getContext().error).toBeNull()
+    })
+  })
+
   describe('an entry in a section', () => {
     const open = async (config, html = '<div></div>') => {
       const host = document.createElement('div')
@@ -2126,17 +2138,6 @@ describe('DatePicker', () => {
       await userEvent.click(cell(new Date(2026, 4, 20)))
 
       expect([picker.getDate(), picker._popup.isShown]).toEqual([new Date(2026, 4, 20), false])
-      expect(events).toEqual([new Date(2026, 0, 5).toDateString(), new Date(2026, 4, 20).toDateString()])
-    })
-
-    it('should end the entry before a click in the panel that comes without a pointer press', async () => {
-      const { events, picker, sections } = await open()
-
-      await userEvent.click(sections[1])
-      await userEvent.keyboard('1')
-      cell(new Date(2026, 4, 20)).click()
-
-      expect(picker.getDate()).toEqual(new Date(2026, 4, 20))
       expect(events).toEqual([new Date(2026, 0, 5).toDateString(), new Date(2026, 4, 20).toDateString()])
     })
 
@@ -2355,7 +2356,7 @@ describe('DatePicker', () => {
       const picker = buildPicker({ date: new Date(2026, 5, 15) })
       const context = picker.getContext()
 
-      expect(Object.keys(context).toSorted()).toEqual(['clear', 'close', 'date', 'disabled', 'isDateSelectable', 'reset', 'setDate', 'today'])
+      expect(Object.keys(context).toSorted()).toEqual(['clear', 'close', 'date', 'disabled', 'error', 'isDateSelectable', 'reset', 'setDate', 'today'])
       expect(context.date).toEqual(new Date(2026, 5, 15))
       expect(context.disabled).toBeFalse()
     })

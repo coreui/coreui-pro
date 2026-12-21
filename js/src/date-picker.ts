@@ -216,6 +216,7 @@ class DatePicker extends PickerBase {
     return {
       ...this._baseContext(),
       date: this.getDate(),
+      error: this._input._getOwnError(),
       isDateSelectable: (date: Date | null) => this._input.isDateSelectable(date),
       setDate: (date: Date | null) => this._write(date),
       today: () => this.today()

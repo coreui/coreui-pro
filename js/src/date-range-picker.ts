@@ -242,9 +242,11 @@ class DateRangePicker extends PickerBase {
     return {
       ...this._baseContext(),
       endDate: this.getEndDate(),
+      endError: this._input._endInput._getOwnError(),
       isDateSelectable: (date: Date | null) => this._input.isDateSelectable(date),
       setRange: (startDate: Date | null, endDate: Date | null) => this._applyRange(() => this._input.setRange(this._toDate(startDate), this._toDate(endDate), true)),
-      startDate: this.getStartDate()
+      startDate: this.getStartDate(),
+      startError: this._input._startInput._getOwnError()
     }
   }
 
@@ -371,7 +373,7 @@ class DateRangePicker extends PickerBase {
       startDate
     }, {
       ...this._config.calendarOptions,
-      ...((startDate ?? endDate) && { calendarDate: this._selectEndDate ? endDate : null })
+      ...((startDate ?? endDate) && { calendarDate: this._selectEndDate && !['maxDate', 'minDate'].includes(this._input._endInput._getOwnError()) ? endDate : null })
     }))
     this._calendar._toggle = this._footerTemplate ? null : this._toggleElement
 

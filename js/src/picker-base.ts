@@ -201,11 +201,7 @@ abstract class PickerBase extends BaseComponent {
 
     EventHandler.on(this._toggleElement, eventName, () => this.toggle())
 
-    EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._holdParts(true))
-    this._menu.addEventListener('click', () => {
-      this._holdParts(false)
-      this._input._endEntry()
-    }, true)
+    EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._holdParts())
 
     EventHandler.on(this._menu, eventName, SELECTOR_ACTION, (event: any) => {
       const action = event.target.closest(SELECTOR_ACTION).dataset.coreuiPickerAction
@@ -369,23 +365,20 @@ abstract class PickerBase extends BaseComponent {
     return this._gesture
   }
 
-  _holdParts(untilRelease: boolean): void {
+  _holdParts(): void {
     if (this._gesture) {
       return
     }
 
-    this._gesture = true
-
-    if (untilRelease) {
-      const release = () => {
-        window.removeEventListener('pointerup', release, true)
-        window.removeEventListener('pointercancel', release, true)
-        setTimeout(() => this._releaseParts())
-      }
-
-      window.addEventListener('pointerup', release, true)
-      window.addEventListener('pointercancel', release, true)
+    const release = () => {
+      window.removeEventListener('pointerup', release, true)
+      window.removeEventListener('pointercancel', release, true)
+      setTimeout(() => this._releaseParts())
     }
+
+    this._gesture = true
+    window.addEventListener('pointerup', release, true)
+    window.addEventListener('pointercancel', release, true)
   }
 
   _releaseParts(): void {

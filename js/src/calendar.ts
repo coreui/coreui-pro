@@ -505,8 +505,8 @@ class Calendar extends BaseComponent {
   }
 
   _showSelection(startDate: Date | null, endDate: Date | null): void {
-    this._startDate = convertToDateObject(startDate, this._config.selectionType)
-    this._endDate = convertToDateObject(endDate, this._config.selectionType)
+    this._startDate = startDate
+    this._endDate = endDate
     this._updateClassNamesAndAriaLabels()
     this._updateCellContent()
     this._updateRovingTabIndex(SelectorEngine.findOne(':focus', this._element as ParentNode) as HTMLElement)
@@ -739,6 +739,13 @@ class Calendar extends BaseComponent {
     this._updateCalendar(callback)
   }
 
+  _setStartDate(date: Date | null): void {
+    if (date !== this._startDate) {
+      this._startDate = setTimeFromDate(date, this._startDate)
+      this._triggerDateChange(EVENT_START_DATE_CHANGE, this._startDate)
+    }
+  }
+
   _triggerDateChange(eventName: string, date: Date | null): void {
     EventHandler.trigger(this._element, eventName, {
       date: getDateBySelectionType(date, this._config.selectionType),
@@ -759,11 +766,7 @@ class Calendar extends BaseComponent {
     }
 
     if (!this._config.range) {
-      if (date !== this._startDate) {
-        this._startDate = setTimeFromDate(date, this._startDate)
-        this._triggerDateChange(EVENT_START_DATE_CHANGE, this._startDate)
-      }
-
+      this._setStartDate(date)
       return true
     }
 
@@ -817,9 +820,7 @@ class Calendar extends BaseComponent {
 
     this._anchorDate = null
     this._hoverDate = null
-    this._updateClassNamesAndAriaLabels()
-    this._updateCellContent()
-    this._updateRovingTabIndex(SelectorEngine.findOne(':focus', this._element as ParentNode) as HTMLElement)
+    this._showSelection(this._startDate, this._endDate)
   }
 
   _previewRange(): [Date, Date] | null {

@@ -894,7 +894,7 @@ describe('TimePicker', () => {
       const picker = buildPicker()
 
       expect(Object.keys(picker.getContext()).toSorted())
-        .toEqual(['clear', 'close', 'disabled', 'isTimeSelectable', 'now', 'reset', 'setTime', 'time'])
+        .toEqual(['clear', 'close', 'disabled', 'error', 'isTimeSelectable', 'now', 'reset', 'setTime', 'time'])
     })
 
     it('should clear and set the time through the context', () => {

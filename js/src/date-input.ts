@@ -164,9 +164,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _initialDate: Date | null
   protected declare _isBuilt: boolean
   protected declare _rejected: boolean
-  protected declare _removeSubmit: () => void
   protected declare _shownRejected: boolean
-  protected declare _typing: boolean
   protected declare _removeLabelClick: () => void
   protected declare _publishedValue: string
   protected declare _reportedDate: Date | null
@@ -194,7 +192,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._isBuilt = false
     this._rejected = false
     this._shownRejected = false
-    this._typing = false
     this._validationError = null
     this._hostAriaLabel = this._element.getAttribute('aria-label')
     this._hostNodes = [...this._element.childNodes]
@@ -216,11 +213,10 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._reportedDate = this._date
     this._publishedValue = this._fieldValue
     this._announceError()
-    this._inputElement!.defaultValue = this._getResetTarget()[0]
+    this._inputElement!.defaultValue = this._getResetValue()
     this._isBuilt = true
     this._addEventListeners()
     this._removeLabelClick = onLabelClick(this._element, () => this._focusFirstEmptySection())
-    this._removeSubmit = this._listenSubmit()
 
     if (this._config.autofocus && !this._isDisabled()) {
       this._getSectionElements()[0]?.focus()
@@ -293,7 +289,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     this._fieldsetWatch.remove()
     this._removeLabelClick()
-    this._removeSubmit()
     EventHandler.off(this._element, this.constructor.EVENT_KEY)
     this._validation.dispose()
 
@@ -392,11 +387,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     })
 
     EventHandler.on(this._element, eventName('focusin'), SELECTOR_SECTION, (event: any) => {
-      if (this._draft) {
-        this._draft = ''
-        this._commitSections()
-      }
-
+      this._endEntry()
       this._setTabIndexes(event.target)
       this._selectSectionContent(event.target)
     })
@@ -454,12 +445,10 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     })
   }
 
-  _getResetTarget(): [string, string] {
+  _getResetValue(): string {
     const sections = setSectionsFromDate(this._sections, this._initialDate)
-    const date = getDateFromSections(sections)
-    const error = date && getDateLimitError(sections, date, this._minDate, this._maxDate, this._config.disabledDates)
 
-    return [date ? formatSections(sections) : '', error ? this._getLimitMessage(sections, error) : '']
+    return getDateFromSections(sections) ? formatSections(sections) : ''
   }
 
   _focusFirstEmptySection(): void {
@@ -634,11 +623,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._syncSections()
     this._applyValidationState()
 
-    if (this._typing !== Boolean(this._draft)) {
-      this._typing = !this._typing
-      this._holds += this._typing ? 1 : -1
-    }
-
     if (!notify) {
       this._publishedValue = this._fieldValue
     }
@@ -647,7 +631,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _publish(notify = true): void {
-    if (notify && this._holds) {
+    if (notify && (this._holds || this._draft)) {
       return
     }
 
@@ -678,18 +662,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._draft = ''
       this._commitSections()
     }
-  }
-
-  _listenSubmit(): () => void {
-    const root = this._element.getRootNode()
-    const listener = (event: Event) => {
-      if (event.target === this._inputElement!.form) {
-        this._endEntry()
-      }
-    }
-
-    root.addEventListener('submit', listener, true)
-    return () => root.removeEventListener('submit', listener, true)
   }
 
   _report(): void {
@@ -748,12 +720,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     return this._rejected ? this._validationError : null
   }
 
-  _getLimitMessage(sections: DateSection[], error: string | null): string {
-    return error === 'disabledDate' ?
-      this._config.disabledDateMessage :
-      getDateLimitMessage(sections, getDateFromSections(sections), this._minDate, this._maxDate, error)
-  }
-
   _setOrderMessage(message: string): void {
     this._orderMessage = message
     this._writeErrorMessage()
@@ -764,10 +730,12 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _writeErrorMessage(isLifted = false): void {
-    let message = (isLifted && this._getResetTarget()[1]) || this._orderMessage
+    let message = isLifted ? '' : this._orderMessage
 
     if (!isLifted && this._rejected) {
-      message = this._getLimitMessage(this._sections, this._validationError)
+      message = this._validationError === 'disabledDate' ?
+        this._config.disabledDateMessage :
+        getDateLimitMessage(this._sections, getDateFromSections(this._sections), this._minDate, this._maxDate, this._validationError)
     }
 
     if (message === this._errorMessage) {
@@ -782,7 +750,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _announceError(): void {
     const error = this._validationError ?? (this._orderMessage ? 'order' : null)
 
-    if (this._errorHolds || this._holds || error === this._error) {
+    if (this._errorHolds || this._holds || this._draft || error === this._error) {
       return
     }
 
@@ -875,7 +843,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     this._errorElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
     this._inputElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
-    this._inputElement.defaultValue = this._isBuilt ? this._getResetTarget()[0] : ''
+    this._inputElement.defaultValue = this._isBuilt ? this._getResetValue() : ''
     configureValueField(this._errorElement, { disabled, readOnly: readonly, required: false })
     configureValueField(this._inputElement, {
       disabled, name, readOnly: readonly, required
