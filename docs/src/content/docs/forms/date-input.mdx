@@ -395,7 +395,7 @@ dateInput.setDate('2026-10-19')
 | Event | Description |
 | --- | --- |
 | `dateChange.coreui.date-input` | Fired when the date changes, once the section being typed is complete or left; `event.date` is a `Date`, or `null` when the field is empty or incomplete, and `event.error` is `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null` |
-| `errorChange.coreui.date-input` | Fired when the validation state changes; `event.error` is `'incomplete'`, `'minDate'`, `'maxDate'`, `'disabledDate'`, or `null` when the value is valid or the field is empty |
+| `errorChange.coreui.date-input` | Fired when the validation state changes; `event.error` is `'incomplete'`, `'minDate'`, `'maxDate'`, `'disabledDate'`, `'order'` on the end field of a [date range input](/forms/date-range-input/) whose end comes before its start, or `null` when the value is valid or the field is empty |
 
 When one change moves both the value and the validation state, `dateChange` fires first and `errorChange` after it, so a date an `errorChange` listener sets replaces the one just reported.
 

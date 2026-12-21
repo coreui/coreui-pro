@@ -22,7 +22,7 @@ import {
   createControlGroupAction
 } from './util/form-control-group.js'
 import { type ValidationState } from './util/form-validation.js'
-import { getUID, joinIds } from './util/index.js'
+import { getUID, joinIds, writeAttribute } from './util/index.js'
 import { settleClick } from './util/layers.js'
 import Popup from './util/popup.js'
 import { sanitizeByConfig } from './util/sanitizer.js'
@@ -158,7 +158,14 @@ abstract class PickerBase extends BaseComponent {
       container: this._config.container,
       content: this._menu,
       onBeforeHide: () => !EventHandler.trigger(this._element, this.constructor.eventName('hide'))?.defaultPrevented && Boolean(this._element),
-      onBeforeShow: () => this._isEditable() && !EventHandler.trigger(this._element, this.constructor.eventName('show'))?.defaultPrevented && Boolean(this._element),
+      onBeforeShow: () => {
+        if (!this._isEditable() || EventHandler.trigger(this._element, this.constructor.eventName('show'))?.defaultPrevented || !this._element) {
+          return false
+        }
+
+        this._input._endEntry()
+        return Boolean(this._element)
+      },
       onHidden: () => EventHandler.trigger(this._element, this.constructor.eventName('hidden')),
       onHide: () => {
         this._onPopupHide()
@@ -168,12 +175,6 @@ abstract class PickerBase extends BaseComponent {
         this._writeToggleAttribute('aria-expanded', 'false')
       },
       onShow: () => {
-        this._input._endEntry()
-
-        if (!this._element) {
-          return
-        }
-
         this._writeToggleAttribute('aria-controls', this._menu.id)
         this._menu.classList.add(CLASS_NAME_SHOW)
         this._element.classList.add(CLASS_NAME_SHOW)
@@ -438,11 +439,7 @@ abstract class PickerBase extends BaseComponent {
       this._adoptedAttributes.push([element, name, element.getAttribute(name), value])
     }
 
-    if (value === null) {
-      element.removeAttribute(name)
-    } else {
-      element.setAttribute(name, value)
-    }
+    writeAttribute(element, name, value)
   }
 
   _adoptAction(element: HTMLElement, label: string): HTMLElement {
@@ -499,11 +496,7 @@ abstract class PickerBase extends BaseComponent {
         continue
       }
 
-      if (previous === null) {
-        element.removeAttribute(name)
-      } else {
-        element.setAttribute(name, previous)
-      }
+      writeAttribute(element, name, previous)
     }
   }
 
@@ -539,12 +532,7 @@ abstract class PickerBase extends BaseComponent {
 
     const recorded = this._adoptedAttributes.find(([element, recordedName]) => element === this._toggleElement && recordedName === name)
 
-    if (recorded?.[2] === null || recorded === undefined) {
-      this._toggleElement.removeAttribute(name)
-      return
-    }
-
-    this._toggleElement.setAttribute(name, recorded[2] as string)
+    writeAttribute(this._toggleElement, name, recorded?.[2] ?? null)
   }
 
   abstract _onPopupShow(): void

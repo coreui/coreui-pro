@@ -2031,6 +2031,18 @@ describe('DateRangePicker', () => {
   })
 
   describe('dispose', () => {
+    it('should open nothing and throw nothing when a listener disposes it as opening ends the entry of the start', () => {
+      const picker = buildPicker({ endDate: new Date(2026, 6, 20), startDate: new Date(2026, 6, 14) })
+      const month = fixtureEl.querySelector('[data-coreui-range-start] [data-coreui-section="month"]')
+
+      fixtureEl.querySelector('#picker').addEventListener('startDateChange.coreui.date-range-picker', () => picker.dispose())
+      month.focus()
+      month.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+
+      expect(() => picker.show()).not.toThrow()
+      expect(document.querySelector('.date-picker-popup.show')).toBeNull()
+    })
+
     it('should follow its own options when built again after an open picker with others', () => {
       fixtureEl.innerHTML = '<div id="picker"></div>'
       const element = fixtureEl.querySelector('#picker')

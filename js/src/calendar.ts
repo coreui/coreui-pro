@@ -19,7 +19,7 @@ import {
   CHEVRON_DOUBLE_LEFT_ICON, CHEVRON_DOUBLE_RIGHT_ICON, CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON
 } from './util/icons.js'
 import {
-  defineJQueryPlugin, getUID, isRTL, jQueryDispatch
+  defineJQueryPlugin, getUID, isRTL, jQueryDispatch, writeAttribute
 } from './util/index.js'
 import { getLayerFocusTargetFor } from './util/layers.js'
 import {
@@ -866,11 +866,7 @@ class Calendar extends BaseComponent {
     next.innerHTML = `${days ? this._navButton('btn-next', 'navNextIcon', this._config.ariaNavNextMonthLabel) : ''} ${this._navButton('btn-double-next', 'navNextDoubleIcon', years ? this._config.ariaNavNextYearsLabel : this._config.ariaNavNextYearLabel)}`
     calendarTable.setAttribute('aria-label', gridLabel)
 
-    if (this._picksRange()) {
-      calendarTable.setAttribute('aria-multiselectable', 'true')
-    } else {
-      calendarTable.removeAttribute('aria-multiselectable')
-    }
+    writeAttribute(calendarTable, 'aria-multiselectable', this._picksRange() ? 'true' : null)
 
     this._slidePage(calendarTable as HTMLTableElement, turn, days ? this._daysHtml(calendarDate) : this._periodsHtml(calendarDate))
 
@@ -1301,17 +1297,8 @@ class Calendar extends BaseComponent {
     element.className = className
     element.toggleAttribute('data-coreui-selectable', selectable)
 
-    if (ariaSelected) {
-      element.setAttribute('aria-selected', 'true')
-    } else {
-      element.removeAttribute('aria-selected')
-    }
-
-    if (ariaDisabled) {
-      element.setAttribute('aria-disabled', 'true')
-    } else {
-      element.removeAttribute('aria-disabled')
-    }
+    writeAttribute(element, 'aria-selected', ariaSelected ? 'true' : null)
+    writeAttribute(element, 'aria-disabled', ariaDisabled ? 'true' : null)
   }
 
   _isRangeHover(inRange: (start: Date | null, end: Date | null) => boolean): boolean {

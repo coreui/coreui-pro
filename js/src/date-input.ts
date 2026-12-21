@@ -147,6 +147,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _fieldsetWatch: HTMLElement
   protected declare _minDate: Date | null
   protected declare _notifying: number
+  protected declare _pendingPublish: boolean
   declare _onValue?: () => void
   protected declare _orderMessage: string
   protected declare _maxDate: Date | null
@@ -184,6 +185,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._errorElement = null
     this._errorHolds = 0
     this._holds = 0
+    this._pendingPublish = false
     this._errorMessage = ''
     this._orderMessage = ''
     this._fieldValue = ''
@@ -641,6 +643,11 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     if (!this._notifying) {
       this._announceError()
       this._validation.update()
+
+      if (this._pendingPublish) {
+        this._pendingPublish = false
+        this._publish()
+      }
     }
   }
 
@@ -754,7 +761,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _hold(hold: boolean): void {
     this._holds += hold ? 1 : -1
 
-    if (!this._notifying) {
+    if (this._notifying) {
+      this._pendingPublish = true
+    } else {
       this._publish()
     }
   }

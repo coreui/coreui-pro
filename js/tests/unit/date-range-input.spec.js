@@ -972,6 +972,27 @@ describe('DateRangeInput', () => {
   })
 
   describe('the order of the ends', () => {
+    it('should send native input for a range an errorChange listener sets while the user moves the start past the end', () => {
+      const { instance } = mountForm({ endDate: new Date(2026, 5, 20), startDate: new Date(2026, 5, 15) })
+      const [startField] = hiddenInputs()
+      const day = root().querySelectorAll('.form-date-time-section')[0]
+      const inputs = []
+
+      startField.addEventListener('input', () => inputs.push(startField.value))
+      root().addEventListener('errorChange.coreui.date-input', event => {
+        if (event.error === 'order') {
+          instance.setRange(new Date(2026, 5, 10), new Date(2026, 5, 20), true)
+        }
+      })
+      day.focus()
+
+      for (let step = 0; step < 6; step++) {
+        day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+      }
+
+      expect([startField.value, inputs.at(-1)]).toEqual(['10.06.2026', '10.06.2026'])
+    })
+
     it('should block the submit at once for a pending digit that puts the end before the start, and draw it once the entry ends', () => {
       const range = build({ endDate: new Date(2026, 6, 20), endName: 'to', startDate: new Date(2026, 6, 10) }, '<form><div id="range"></div></form>')
       const form = fixtureEl.querySelector('form')

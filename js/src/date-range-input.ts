@@ -23,7 +23,7 @@ import {
 } from './util/form-control-group.js'
 import { SEPARATOR_ICON, SEPARATOR_ICON_RTL } from './util/icons.js'
 import {
-  defineJQueryPlugin, isForwardKey, isRTL, joinIds, jQueryDispatch
+  defineJQueryPlugin, isForwardKey, isRTL, joinIds, jQueryDispatch, writeAttribute
 } from './util/index.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 
@@ -270,11 +270,7 @@ class DateRangeInput extends BaseComponent {
         continue
       }
 
-      if (own === null) {
-        element.removeAttribute('aria-describedby')
-      } else {
-        element.setAttribute('aria-describedby', own)
-      }
+      writeAttribute(element, 'aria-describedby', own)
     }
 
     if (this._hostDescribedBy !== null && !this._element.hasAttribute('aria-describedby')) {
@@ -452,7 +448,7 @@ class DateRangeInput extends BaseComponent {
 
   _endEntry(): void {
     this._startInput._endEntry()
-    this._endInput._endEntry()
+    this._endInput?._endEntry()
   }
 
   _isFilled(): boolean {
