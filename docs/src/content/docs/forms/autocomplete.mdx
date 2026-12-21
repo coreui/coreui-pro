@@ -107,6 +107,8 @@ The field filters the options as the user types.
 
 <Example pro code={`<div data-coreui-autocomplete data-coreui-options="Angular, Bootstrap, React.js, Vue.js" data-coreui-placeholder="Search technologies..."></div>`} />
 
+Text the user types without a pick stays in the field, unless [restricted selection](#restricted-selection) clears it. <kbd>Enter</kbd> with text that is the label of an option, letter case aside, picks that option, and so does leaving the field when only one option has that label.
+
 ### Where typing goes
 
 Typing reaches the field from anywhere in the component — the picker button, the clear button, the options panel — so a keystroke never depends on where the focus happens to be. The space bar and keyboard shortcuts stay with whatever has the focus.
