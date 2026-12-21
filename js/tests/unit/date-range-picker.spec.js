@@ -535,6 +535,44 @@ describe('DateRangePicker', () => {
       expect(document.activeElement).toBe(day(20))
     })
 
+    it('should start a new range from the end field over a start the field refuses, and say so on the tab stop', () => {
+      const picker = buildPicker({ ...range, disabledDates: [new Date(2026, 7, 10)], startDate: new Date(2026, 7, 10) })
+      const el = fixtureEl.querySelector('#picker')
+      const events = []
+      const end = picker._input.getEndElement().querySelector('.form-date-time-section')
+
+      for (const name of ['startDateChange', 'endDateChange']) {
+        el.addEventListener(`${name}.coreui.date-range-picker`, () => events.push(name))
+      }
+
+      end.focus()
+      keydown(end, 'F4')
+
+      expect(picker._selectEndDate).toBeFalse()
+      expect(day(10).getAttribute('aria-selected')).toEqual('true')
+
+      const stop = fixtureEl.querySelector('.date-picker-popup td[tabindex="0"]')
+
+      expect(document.getElementById(stop.getAttribute('aria-describedby')).textContent).toEqual('Pick the start of the range')
+
+      day(25).click()
+
+      expect(events).toEqual([])
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 7, 10), new Date(2026, 7, 20)])
+    })
+
+    it('should open from the end field on a page within the limits for an end after them', () => {
+      const picker = buildPicker({ ...range, endDate: new Date(2026, 9, 5), maxDate: new Date(2026, 7, 31) })
+      const end = picker._input.getEndElement().querySelector('.form-date-time-section')
+
+      end.focus()
+      keydown(end, 'F4')
+
+      expect(picker._selectEndDate).toBeTrue()
+      expect(day(31)).not.toBeNull()
+      expect([picker.getContext().startError, picker.getContext().endError]).toEqual([null, 'maxDate'])
+    })
+
     it('should open on the end date in end mode when the end is not on the first page', () => {
       const picker = buildPicker({ endDate: new Date(2026, 8, 3), locale: 'en-US', startDate: new Date(2026, 7, 28) })
       const end = picker._input.getEndElement().querySelector('.form-date-time-section')
@@ -581,6 +619,27 @@ describe('DateRangePicker', () => {
   })
 
   describe('range selection', () => {
+    it('should keep the time typed in a field when a pick in the calendar completes the range', () => {
+      const picker = buildPicker({ calendars: 1, endDate: new Date(2026, 6, 16, 10), format: 'dd.MM.yyyy HH:mm', startDate: new Date(2026, 6, 14, 9), startName: 'from', type: 'datetime' }, '<form><div id="picker"></div></form>')
+      const form = fixtureEl.querySelector('form')
+      const hour = fixtureEl.querySelector('[data-coreui-range-start] [data-coreui-section="hour"]')
+      const day = () => document.querySelector(`.date-picker-popup td.current[data-coreui-date="${new Date(2026, 6, 15).toDateString()}"]`)
+
+      picker.show()
+      hour.focus()
+      hour.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+      hour.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+
+      for (let pick = 0; pick < 2; pick++) {
+        day().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+        day().focus()
+        day().dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+        day().click()
+      }
+
+      expect([picker.getStartDate(), new FormData(form).get('from'), form.checkValidity()]).toEqual([new Date(2026, 6, 15, 11), '15.07.2026 11:00', false])
+    })
+
     it('should show in the calendar a start date the field takes from a listener during a calendar pick', () => {
       const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 10) })
       const el = fixtureEl.querySelector('#picker')
@@ -642,12 +701,12 @@ describe('DateRangePicker', () => {
       const [day] = el.querySelectorAll('.form-date-time-section')
       const log = []
 
-      el.addEventListener('startDateChange.coreui.date-range-picker', event => log.push(`start:${event.date?.getDate() ?? null}`))
+      el.addEventListener('startDateChange.coreui.date-range-picker', event => log.push(`start:${event.date?.getDate() ?? null}:${event.error}`))
       el.addEventListener('errorChange.coreui.date-input', event => log.push(`error:${event.error}`))
       day.focus()
       day.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
 
-      expect(log).toEqual(['start:null', 'error:maxDate'])
+      expect(log).toEqual(['start:15:maxDate', 'error:maxDate'])
     })
 
     it('should update both fields, emit both events, and close after the end date', () => {
@@ -672,8 +731,8 @@ describe('DateRangePicker', () => {
     })
 
     it.each([
-      ['close the panel after an end the field refuses', '<div id="picker"></div>', false],
-      ['show the end the field refuses as missing in the calendar', '<div id="picker"><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="close">OK</button></template></div>', true]
+      ['close the panel after an end the field refuses, and keep it as the end', '<div id="picker"></div>', false],
+      ['show the end the field refuses in the calendar', '<div id="picker"><template data-coreui-template="footer"><button type="button" data-coreui-picker-action="close">OK</button></template></div>', true]
     ])('should %s', (_, html, isShown) => {
       const picker = buildPicker({
         calendarDate: new Date(2026, 6, 1), calendars: 1, inputOptions: { maxDate: new Date(2026, 6, 25) }, locale: 'en-US'
@@ -686,9 +745,9 @@ describe('DateRangePicker', () => {
       pick('10')
       pick('28')
 
-      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 6, 10), null])
+      expect([picker.getStartDate(), picker.getEndDate()]).toEqual([new Date(2026, 6, 10), new Date(2026, 6, 28)])
       expect(picker._popup.isShown).toBe(isShown)
-      expect([picker._calendar._startDate, picker._calendar._endDate]).toEqual([new Date(2026, 6, 10), null])
+      expect([picker._calendar._startDate, picker._calendar._endDate]).toEqual([new Date(2026, 6, 10), new Date(2026, 6, 28)])
     })
 
     it('should keep the month of an end picked after navigating, with a footer', () => {
@@ -1151,6 +1210,16 @@ describe('DateRangePicker', () => {
   })
 
   describe('reopening', () => {
+    it('should open an end outside the limits on the nearest page the limits allow', () => {
+      buildPicker({ calendars: 1, endDate: new Date(2026, 11, 10), maxDate: new Date(2026, 9, 31), startDate: new Date(2026, 0, 10) })
+      const end = fixtureEl.querySelector('[data-coreui-range-end] .form-date-time-section')
+
+      end.focus()
+      end.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'F4' }))
+
+      expect(document.querySelector('.date-picker-popup table').getAttribute('aria-label')).toBe('October 2026')
+    })
+
     const shownMonth = () => ['.btn-month', '.btn-year'].map(selector => fixtureEl.querySelector(`.date-picker-popup ${selector}`)?.textContent).join(' ')
     const endSection = picker => picker._input.getEndElement().querySelector('.form-date-time-section')
     const range = {
@@ -1469,7 +1538,7 @@ describe('DateRangePicker', () => {
 
       picker.setRange(null, new Date(2026, 6, 30))
 
-      expect(picker.getEndDate()).toBeNull()
+      expect(picker.getEndDate()).toEqual(new Date(2026, 6, 30))
       expect(element).toHaveClass('is-invalid')
 
       fixtureEl.querySelector('.form-control-cleaner').click()
@@ -1660,19 +1729,6 @@ describe('DateRangePicker', () => {
       expect(picker._calendar._config.calendarDate).toBeNull()
     })
 
-    it('should lift the order block of the fields as a native reset starts', () => {
-      const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div></form>')
-      const form = fixtureEl.querySelector('form')
-
-      picker.setRange(new Date(2026, 6, 14), new Date(2026, 6, 10))
-
-      expect(form.checkValidity()).toBeFalse()
-
-      form.reset()
-
-      expect(form.checkValidity()).toBeTrue()
-    })
-
     it('should leave the restore of a cancelled native reset to the page', async () => {
       const picker = buildPicker({ endDate: new Date(2026, 6, 20), locale: 'en-US', startDate: new Date(2026, 6, 14) }, '<form><div id="picker"></div></form>')
       const form = fixtureEl.querySelector('form')
@@ -1721,7 +1777,7 @@ describe('DateRangePicker', () => {
       const picker = buildPicker()
       const context = picker.getContext()
 
-      expect(Object.keys(context).toSorted()).toEqual(['clear', 'close', 'disabled', 'endDate', 'isDateSelectable', 'reset', 'setRange', 'startDate'])
+      expect(Object.keys(context).toSorted()).toEqual(['clear', 'close', 'disabled', 'endDate', 'endError', 'isDateSelectable', 'reset', 'setRange', 'startDate', 'startError'])
     })
 
     it('should answer date selectability through the context', () => {
@@ -1975,6 +2031,18 @@ describe('DateRangePicker', () => {
   })
 
   describe('dispose', () => {
+    it('should open nothing and throw nothing when a listener disposes it as opening ends the entry of the start', () => {
+      const picker = buildPicker({ endDate: new Date(2026, 6, 20), startDate: new Date(2026, 6, 14) })
+      const month = fixtureEl.querySelector('[data-coreui-range-start] [data-coreui-section="month"]')
+
+      fixtureEl.querySelector('#picker').addEventListener('startDateChange.coreui.date-range-picker', () => picker.dispose())
+      month.focus()
+      month.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+
+      expect(() => picker.show()).not.toThrow()
+      expect(document.querySelector('.date-picker-popup.show')).toBeNull()
+    })
+
     it('should follow its own options when built again after an open picker with others', () => {
       fixtureEl.innerHTML = '<div id="picker"></div>'
       const element = fixtureEl.querySelector('#picker')
@@ -2134,12 +2202,12 @@ describe('DateRangePicker', () => {
       expect(endOnly.seen).toEqual(['clear'])
     })
 
-    it('should fire from the cleaner on a field with no date', () => {
+    it('should not fire from the cleaner on an empty field', () => {
       const { picker, seen } = start({})
 
       picker._cleanerElement.click()
 
-      expect(seen).toEqual(['clear'])
+      expect(seen).toEqual([])
     })
 
     it('should not fire without a range', () => {

@@ -456,7 +456,7 @@ class Popup extends Config {
 
     const entry =
       SelectorEngine.findOne(':is(.calendar-cell, .calendar-row)[tabindex="0"].selected', this._content) as HTMLElement | null ??
-      SelectorEngine.findOne('.selected[aria-selected="true"], [aria-selected="true"]:not(.calendar-cell):not(.calendar-row)', this._content) as HTMLElement | null ??
+      SelectorEngine.findOne(':is(.calendar-cell, .calendar-row).selected[aria-selected="true"][tabindex], [aria-selected="true"][tabindex="0"]:not(.calendar-cell):not(.calendar-row)', this._content) as HTMLElement | null ??
       (today?.closest('[data-coreui-selectable]') as HTMLElement | null) ??
       (today?.closest('[tabindex]') as HTMLElement | null) ??
       SelectorEngine.findOne('[tabindex="0"]', this._content) as HTMLElement | null ??

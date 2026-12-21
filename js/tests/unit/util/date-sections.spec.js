@@ -655,6 +655,13 @@ describe('Date Sections Utilities', () => {
       expect(getDateFromSections(zero('HH:mm', 'hour'))).toEqual(new Date(1970, 0, 1, 0, 5))
     })
 
+    it('should keep the 29th of February of a layout with a day but no year', () => {
+      const noYear = setSectionsFromDate(getSectionsFromFormat('MM/dd'), new Date(2024, 1, 29))
+
+      expect(getDateFromSections(noYear)).toEqual(new Date(2000, 1, 29))
+      expect(getDaySectionMax(noYear)).toBe(29)
+    })
+
     it('should read a two-digit year of 00 as 2000', () => {
       const twoDigit = setSectionsFromDate(getSectionsFromFormat('dd.MM.yy'), new Date(2026, 5, 15))
         .map(section => (section.type === 'year' ? { ...section, value: 0 } : section))

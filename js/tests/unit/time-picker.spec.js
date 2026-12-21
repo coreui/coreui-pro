@@ -78,7 +78,7 @@ describe('TimePicker', () => {
       const el = fixtureEl.querySelector('#picker')
       const log = []
 
-      el.addEventListener('timeChange.coreui.time-picker', event => log.push(`time:${event.time?.getHours() ?? null}`))
+      el.addEventListener('timeChange.coreui.time-picker', event => log.push(`time:${event.time?.getHours() ?? null}:${event.error}`))
       el.addEventListener('errorChange.coreui.time-input', event => {
         log.push(`error:${event.error}`)
 
@@ -88,7 +88,7 @@ describe('TimePicker', () => {
       })
       picker.getContext().setTime('15:00')
 
-      expect(log).toEqual(['time:null', 'error:maxDate', 'time:12', 'error:null'])
+      expect(log).toEqual(['time:15:maxDate', 'error:maxDate', 'time:12:null', 'error:null'])
     })
 
     it('should keep the panel empty when a timeChange listener clears a picked time', () => {
@@ -349,20 +349,42 @@ describe('TimePicker', () => {
   })
 
   describe('time selection', () => {
+    it('should enter the roll on the first enabled hour when the selected hour is outside the limits', () => {
+      buildPicker({ locale: 'en-GB', minDate: '09:30', seconds: false, time: '08:15' }).show()
+      const eight = fixtureEl.querySelector('[data-coreui-hours="8"]')
+      const nine = fixtureEl.querySelector('[data-coreui-hours="9"]')
+
+      expect([eight.getAttribute('aria-selected'), eight.getAttribute('aria-disabled'), eight.tabIndex, nine.tabIndex, document.activeElement]).toEqual(['true', 'true', -1, 0, nine])
+    })
+
+    it('should offer no time to pick when maxDate comes before minDate', () => {
+      const picker = buildPicker({ locale: 'en-GB', maxDate: '09:00', minDate: '17:00', seconds: false })
+      const errors = []
+
+      fixtureEl.querySelector('#picker').addEventListener('timeChange.coreui.time-picker', event => errors.push(event.error))
+      picker.show()
+      const minute = document.querySelector('[data-coreui-minutes="15"]')
+      const disabledBefore = minute.getAttribute('aria-disabled')
+
+      minute.click()
+
+      expect([disabledBefore, picker.getTime(), errors]).toEqual(['true', null, []])
+    })
+
     it('should report the time before the field error from the keyboard, and only the error from setTime', () => {
       const picker = buildPicker({ inputOptions: { maxDate: '12:00' }, locale: 'en-GB', time: '12:00' })
       const el = fixtureEl.querySelector('#picker')
       const [hour] = el.querySelectorAll('.form-date-time-section')
       const log = []
 
-      el.addEventListener('timeChange.coreui.time-picker', event => log.push(`time:${event.time?.getHours() ?? null}`))
+      el.addEventListener('timeChange.coreui.time-picker', event => log.push(`time:${event.time?.getHours() ?? null}:${event.error}`))
       el.addEventListener('errorChange.coreui.time-input', event => log.push(`error:${event.error}`))
       hour.focus()
       hour.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
       picker.setTime('12:00')
       picker.setTime('15:00')
 
-      expect(log).toEqual(['time:null', 'error:maxDate', 'error:null', 'error:maxDate'])
+      expect(log).toEqual(['time:13:maxDate', 'error:maxDate', 'error:null', 'error:maxDate'])
     })
 
     it('should keep a time an errorChange listener sets while setTime runs, without an event', () => {
@@ -613,12 +635,12 @@ describe('TimePicker', () => {
       expect(cell('hours', '8').getAttribute('aria-disabled')).toEqual('true')
     })
 
-    it('should reject a typed time outside minDate and maxDate', () => {
+    it('should keep a time outside minDate and maxDate as the value and mark it invalid', () => {
       const picker = buildPicker({
         locale: 'en-GB', maxDate: '17:00', minDate: '09:30', time: '18:00'
       })
 
-      expect(picker.getTime()).toBeNull()
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 18, 0))
       expect(fixtureEl.querySelector('.form-date-time')).toHaveClass('is-invalid')
     })
 
@@ -759,20 +781,20 @@ describe('TimePicker', () => {
       expect(emitted.length).toEqual(0)
     })
 
-    it('should report null when the field refuses a panel pick, and show the panel as empty', () => {
+    it('should report a panel pick the field refuses as the value, show it in the panel and build the next pick on it', () => {
       const picker = buildPicker({ time: '09:15', seconds: false, inputOptions: { disabledDates: date => date.getHours() >= 12 } })
       const emitted = listen()
 
       picker.show()
       cell('meridiem', 'pm').click()
 
-      expect(picker.getTime()).toBeNull()
-      expect(emitted).toEqual([null])
-      expect(fixtureEl.querySelectorAll('.time-picker-popup .time-picker-cell[aria-selected="true"]')).toHaveLength(0)
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 21, 15))
+      expect(emitted).toEqual([new Date(1970, 0, 1, 21, 15)])
+      expect(cell('meridiem', 'pm').getAttribute('aria-selected')).toEqual('true')
 
       cell('meridiem', 'am').click()
 
-      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 0, 0))
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 9, 15))
     })
 
     it('should show in the panel a time a listener writes straight into the field during a panel pick', () => {
@@ -890,11 +912,21 @@ describe('TimePicker', () => {
   })
 
   describe('slot context', () => {
+    it('should give the footer the reason the field refuses the time', () => {
+      const picker = buildPicker({ locale: 'en-GB', maxDate: '12:00', time: '15:00' })
+
+      expect(picker.getContext().error).toEqual('maxDate')
+
+      picker.setTime('10:00')
+
+      expect(picker.getContext().error).toBeNull()
+    })
+
     it('should expose the time contract', () => {
       const picker = buildPicker()
 
       expect(Object.keys(picker.getContext()).toSorted())
-        .toEqual(['clear', 'close', 'disabled', 'isTimeSelectable', 'now', 'reset', 'setTime', 'time'])
+        .toEqual(['clear', 'close', 'disabled', 'error', 'isTimeSelectable', 'now', 'reset', 'setTime', 'time'])
     })
 
     it('should clear and set the time through the context', () => {
@@ -1681,6 +1713,40 @@ describe('TimePicker', () => {
     })
   })
 
+  describe('an entry in a section', () => {
+    it('should end the entry before F4 opens the panel again, and focus the hour it gives', () => {
+      const picker = buildPicker({ locale: 'en-GB', seconds: false, time: '09:15' })
+      const hour = fixtureEl.querySelector('[data-coreui-section="hour"]')
+      const press = (element, key) => element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+
+      hour.focus()
+      press(hour, 'F4')
+      press(document.activeElement, 'Escape')
+      hour.focus()
+      press(hour, '1')
+      press(hour, 'F4')
+
+      expect([picker.getTime(), document.activeElement]).toEqual([new Date(1970, 0, 1, 1, 15), fixtureEl.querySelector('.time-picker-popup [data-coreui-hours="1"]')])
+    })
+
+    it('should build a pick in the panel on a digit the field still waits on', async () => {
+      const host = document.createElement('div')
+      host.innerHTML = '<div></div>'
+      document.body.append(host)
+      onTestFinished(() => host.remove())
+
+      const picker = new TimePicker(host.firstElementChild, { locale: 'en-US', seconds: false, time: new Date(1970, 0, 1, 9, 0) })
+
+      onTestFinished(() => picker.dispose())
+      picker.show()
+      await userEvent.click(host.querySelectorAll('.form-date-time-section')[1])
+      await userEvent.keyboard('4')
+      await userEvent.click(document.querySelector('.time-picker-popup [data-coreui-meridiem="pm"]'))
+
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 21, 4))
+    })
+  })
+
   describe('clear event', () => {
     const start = time => {
       fixtureEl.innerHTML = '<div></div>'
@@ -1703,12 +1769,23 @@ describe('TimePicker', () => {
       expect(seen).toEqual(['timeChange', 'clear'])
     })
 
-    it('should fire from the cleaner on a field with no time', () => {
+    it('should fire from clear() and the cleaner over an incomplete entry, and from neither on an empty field', () => {
       const { picker, seen } = start(null)
+      const hour = fixtureEl.querySelector('.form-date-time-section')
 
       picker._cleanerElement.click()
+      picker.clear()
 
-      expect(seen).toContain('clear')
+      expect(seen).toEqual([])
+
+      for (const clear of [() => picker.clear(), () => picker._cleanerElement.click()]) {
+        hour.focus()
+        hour.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+        seen.length = 0
+        clear()
+
+        expect(seen).toEqual(['clear'])
+      }
     })
 
     it('should not fire without a time', () => {

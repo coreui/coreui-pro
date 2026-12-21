@@ -216,6 +216,7 @@ class DatePicker extends PickerBase {
     return {
       ...this._baseContext(),
       date: this.getDate(),
+      error: this._input._getOwnError(),
       isDateSelectable: (date: Date | null) => this._input.isDateSelectable(date),
       setDate: (date: Date | null) => this._write(date),
       today: () => this.today()
@@ -353,16 +354,29 @@ class DatePicker extends PickerBase {
     }
   }
 
-  override _onFieldChange(date: Date | null): void {
+  override _onFieldChange(date: Date | null, error: string | null): void {
     this._syncParts()
 
-    EventHandler.trigger(this._element, EVENT_DATE_CHANGE, { date, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
+    EventHandler.trigger(this._element, EVENT_DATE_CHANGE, { date, error, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
   }
 
-  override _syncParts(): void {
+  override _syncParts(inPlace = false): void {
+    this._nameToggle()
+
+    if (this._deferParts()) {
+      this._selection?._holdTime(this.getDate())
+      return
+    }
+
     const source = this._source
     const date = this.getDate()
     this._source = null
+
+    if (inPlace) {
+      this._calendar?._showSelection(date, null)
+      this._selection?.setTime(date)
+      return
+    }
 
     if (this._calendar && (source === 'code' || !isSameDateAs(this._calendar._startDate, date))) {
       this._calendar.setStartDate(date)
@@ -371,8 +385,6 @@ class DatePicker extends PickerBase {
     if (source !== 'selection') {
       this._selection?.setConfig({ time: date })
     }
-
-    this._nameToggle()
   }
 
   _nameToggle(): void {

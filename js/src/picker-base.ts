@@ -22,7 +22,7 @@ import {
   createControlGroupAction
 } from './util/form-control-group.js'
 import { type ValidationState } from './util/form-validation.js'
-import { getUID, joinIds } from './util/index.js'
+import { getUID, joinIds, writeAttribute } from './util/index.js'
 import { settleClick } from './util/layers.js'
 import Popup from './util/popup.js'
 import { sanitizeByConfig } from './util/sanitizer.js'
@@ -56,10 +56,12 @@ abstract class PickerBase extends BaseComponent {
   protected declare _createdElements: Element[]
   protected declare _fieldsetWatch: HTMLElement | null
   protected declare _footerTemplate: HTMLTemplateElement | null
+  protected declare _gesture: boolean
   protected declare _input: any
   protected declare _menu: HTMLElement
   protected declare _popup: Popup
   protected declare _source: WriteSource | null
+  protected declare _staleParts: 'code' | 'paint' | null
   protected declare _toggleElement: HTMLElement | null
   protected declare _validation: FieldValidation
 
@@ -71,10 +73,12 @@ abstract class PickerBase extends BaseComponent {
     this._createdElements = []
     this._fieldsetWatch = null
     this._footerTemplate = SelectorEngine.findOne(SELECTOR_TEMPLATE_FOOTER, this._element) as HTMLTemplateElement | null
+    this._gesture = false
     this._input = null
     this._menu = null as any
     this._popup = null as any
     this._source = null
+    this._staleParts = null
     this._toggleElement = null
     this._validation = new FieldValidation(this._element, {
       aliases: true,
@@ -101,7 +105,12 @@ abstract class PickerBase extends BaseComponent {
   }
 
   clear(): void {
-    this._clearValue(this._input.getDate() !== null)
+    const isFilled = this._input._isFilled()
+    this._emptyValue()
+
+    if (isFilled) {
+      EventHandler.trigger(this._element, this.constructor.eventName('clear'))
+    }
   }
 
   reset(): void {
@@ -154,7 +163,14 @@ abstract class PickerBase extends BaseComponent {
       container: this._config.container,
       content: this._menu,
       onBeforeHide: () => !EventHandler.trigger(this._element, this.constructor.eventName('hide'))?.defaultPrevented && Boolean(this._element),
-      onBeforeShow: () => this._isEditable() && !EventHandler.trigger(this._element, this.constructor.eventName('show'))?.defaultPrevented && Boolean(this._element),
+      onBeforeShow: () => {
+        if (!this._isEditable() || EventHandler.trigger(this._element, this.constructor.eventName('show'))?.defaultPrevented || !this._element) {
+          return false
+        }
+
+        this._input._endEntry()
+        return Boolean(this._element)
+      },
       onHidden: () => EventHandler.trigger(this._element, this.constructor.eventName('hidden')),
       onHide: () => {
         this._onPopupHide()
@@ -187,7 +203,7 @@ abstract class PickerBase extends BaseComponent {
           return
         }
 
-        this._clearValue(true)
+        this.clear()
 
         if (this._element && holdsFocusOrNone(this._cleanerElement)) {
           SelectorEngine.findOne(SELECTOR_SECTION, this._popupAnchor())?.focus()
@@ -197,6 +213,8 @@ abstract class PickerBase extends BaseComponent {
 
     EventHandler.on(this._toggleElement, eventName, () => this.toggle())
 
+    EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._holdParts())
+
     EventHandler.on(this._menu, eventName, SELECTOR_ACTION, (event: any) => {
       const action = event.target.closest(SELECTOR_ACTION).dataset.coreuiPickerAction
       const context = this.getContext()
@@ -205,6 +223,8 @@ abstract class PickerBase extends BaseComponent {
         context[action]()
       }
     })
+
+    EventHandler.on(this._menu, eventName, () => this._releaseParts())
   }
 
   _stateFrames(): Element[] {
@@ -245,7 +265,7 @@ abstract class PickerBase extends BaseComponent {
     this._validation.adopt(this._input._validation)
 
     EventHandler.on(element, Input.eventName(Input.CHANGE_EVENT_NAME), (event: any) => {
-      this._onFieldChange(event.date)
+      this._onFieldChange(event.date, event.error)
     })
   }
 
@@ -338,19 +358,64 @@ abstract class PickerBase extends BaseComponent {
     }
   }
 
-  _clearValue(report: boolean): void {
-    this._emptyValue()
-
-    if (report) {
-      EventHandler.trigger(this._element, this.constructor.eventName('clear'))
-    }
-  }
-
   _emptyValue(): void {
     this._write(null)
   }
 
-  _syncParts(): void {}
+  _syncParts(_inPlace = false): void {}
+
+  _deferParts(): boolean {
+    if (this._gesture && this._staleParts !== 'code') {
+      this._staleParts = this._source === 'code' ? 'code' : 'paint'
+    }
+
+    return this._gesture
+  }
+
+  _holdParts(): void {
+    if (this._gesture) {
+      return
+    }
+
+    const types = ['change', 'click', 'keydown', 'pointercancel']
+    const release = (event: Event) => {
+      if (event.type === 'change' && !this._menu.contains(event.target as Node)) {
+        return
+      }
+
+      for (const type of types) {
+        window.removeEventListener(type, release, true)
+      }
+
+      if (event.type === 'change' || event.type === 'keydown') {
+        this._releaseParts()
+      } else {
+        setTimeout(() => this._releaseParts())
+      }
+    }
+
+    this._gesture = true
+
+    for (const type of types) {
+      window.addEventListener(type, release, true)
+    }
+  }
+
+  _releaseParts(): void {
+    if (!this._gesture || !this._element) {
+      return
+    }
+
+    this._gesture = false
+
+    const stale = this._staleParts
+    this._staleParts = null
+
+    if (stale) {
+      this._source = stale === 'code' ? 'code' : null
+      this._syncParts(stale === 'paint')
+    }
+  }
 
   _originalDefault(): Record<string, any> {
     return this.constructor.Default
@@ -384,11 +449,7 @@ abstract class PickerBase extends BaseComponent {
       this._adoptedAttributes.push([element, name, element.getAttribute(name), value])
     }
 
-    if (value === null) {
-      element.removeAttribute(name)
-    } else {
-      element.setAttribute(name, value)
-    }
+    writeAttribute(element, name, value)
   }
 
   _adoptAction(element: HTMLElement, label: string): HTMLElement {
@@ -445,11 +506,7 @@ abstract class PickerBase extends BaseComponent {
         continue
       }
 
-      if (previous === null) {
-        element.removeAttribute(name)
-      } else {
-        element.setAttribute(name, previous)
-      }
+      writeAttribute(element, name, previous)
     }
   }
 
@@ -485,19 +542,14 @@ abstract class PickerBase extends BaseComponent {
 
     const recorded = this._adoptedAttributes.find(([element, recordedName]) => element === this._toggleElement && recordedName === name)
 
-    if (recorded?.[2] === null || recorded === undefined) {
-      this._toggleElement.removeAttribute(name)
-      return
-    }
-
-    this._toggleElement.setAttribute(name, recorded[2] as string)
+    writeAttribute(this._toggleElement, name, recorded?.[2] ?? null)
   }
 
   abstract _onPopupShow(): void
 
   _onPopupHide(): void {}
 
-  _onFieldChange(_date: Date | null): void {}
+  _onFieldChange(_date: Date | null, _error: string | null): void {}
 
   abstract _disposeParts(): void
 

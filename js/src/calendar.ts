@@ -19,7 +19,7 @@ import {
   CHEVRON_DOUBLE_LEFT_ICON, CHEVRON_DOUBLE_RIGHT_ICON, CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON
 } from './util/icons.js'
 import {
-  defineJQueryPlugin, getUID, isRTL, jQueryDispatch
+  defineJQueryPlugin, getUID, isRTL, jQueryDispatch, writeAttribute
 } from './util/index.js'
 import { getLayerFocusTargetFor } from './util/layers.js'
 import {
@@ -162,6 +162,7 @@ type CalendarConfig = {
   ariaNavPrevYearsLabel: string
   ariaNothingToPickLabel: string | null
   ariaPickRangeEndLabel: string | null
+  ariaPickRangeStartLabel: string | null
   ariaSelectedDateAnnouncement: string | null
   ariaSelectedRangeAnnouncement: string | null
   ariaWeekNumberLabel: ((weekNumber: number) => string | undefined) | null
@@ -209,6 +210,7 @@ const Default: CalendarConfig = {
   ariaNavPrevYearsLabel: 'Previous 12 years',
   ariaNothingToPickLabel: 'Nothing on this page can be picked',
   ariaPickRangeEndLabel: 'Pick the end of the range',
+  ariaPickRangeStartLabel: 'Pick the start of the range',
   ariaSelectedDateAnnouncement: 'Selected date: {date}',
   ariaSelectedRangeAnnouncement: 'Selected range: {start} to {end}',
   ariaWeekNumberLabel: null,
@@ -256,6 +258,7 @@ const DefaultType: Record<string, string> = {
   ariaNavPrevYearsLabel: 'string',
   ariaNothingToPickLabel: '(string|null)',
   ariaPickRangeEndLabel: '(string|null)',
+  ariaPickRangeStartLabel: '(string|null)',
   ariaSelectedDateAnnouncement: '(string|null)',
   ariaSelectedRangeAnnouncement: '(string|null)',
   ariaWeekNumberLabel: '(function|null)',
@@ -498,6 +501,12 @@ class Calendar extends BaseComponent {
       this._announceSelection(heard)
     }
 
+    this._showSelection(this._startDate, this._endDate)
+  }
+
+  _showSelection(startDate: Date | null, endDate: Date | null): void {
+    this._startDate = startDate
+    this._endDate = endDate
     this._updateClassNamesAndAriaLabels()
     this._updateCellContent()
     this._updateRovingTabIndex(SelectorEngine.findOne(':focus', this._element as ParentNode) as HTMLElement)
@@ -731,12 +740,10 @@ class Calendar extends BaseComponent {
   }
 
   _setStartDate(date: Date | null): void {
-    if (date === this._startDate) {
-      return
+    if (date !== this._startDate) {
+      this._startDate = setTimeFromDate(date, this._startDate)
+      this._triggerDateChange(EVENT_START_DATE_CHANGE, this._startDate)
     }
-
-    this._startDate = setTimeFromDate(date, this._startDate)
-    this._triggerDateChange(EVENT_START_DATE_CHANGE, this._startDate)
   }
 
   _triggerDateChange(eventName: string, date: Date | null): void {
@@ -789,7 +796,7 @@ class Calendar extends BaseComponent {
   }
 
   _rangeAnchor(): Date | null {
-    const start = this._selectEndDate ? convertToSelectionDate(this._startDate, this._config.selectionType) : null
+    const start = this._selectEndDate && this._startDate && !this._isCellDisabled(this._startDate) ? convertToSelectionDate(this._startDate, this._config.selectionType) : null
     return this._anchorDate ?? (start && getStartOfView(start, this._selectionView()))
   }
 
@@ -813,9 +820,7 @@ class Calendar extends BaseComponent {
 
     this._anchorDate = null
     this._hoverDate = null
-    this._updateClassNamesAndAriaLabels()
-    this._updateCellContent()
-    this._updateRovingTabIndex(SelectorEngine.findOne(':focus', this._element as ParentNode) as HTMLElement)
+    this._showSelection(this._startDate, this._endDate)
   }
 
   _previewRange(): [Date, Date] | null {
@@ -853,7 +858,7 @@ class Calendar extends BaseComponent {
     const [prev, region, next] = navigation.children
     const monthLabel = days ? this._formatDate(calendarDate, { month: 'long' }) : ''
     const yearLabel = years ? formatYearsRange(calendarDate.getFullYear(), this._config.locale) : this._formatDate(calendarDate, { year: 'numeric' })
-    const gridLabel = this._gridLabel(calendarDate)
+    const gridLabel = days ? this._formatDate(calendarDate, { month: 'long', year: 'numeric' }) : yearLabel
     const turned = calendarTable.getAttribute('aria-label') !== gridLabel
 
     prev.innerHTML = `${this._navButton('btn-double-prev', 'navPrevDoubleIcon', years ? this._config.ariaNavPrevYearsLabel : this._config.ariaNavPrevYearLabel)} ${days ? this._navButton('btn-prev', 'navPrevIcon', this._config.ariaNavPrevMonthLabel) : ''}`
@@ -861,11 +866,7 @@ class Calendar extends BaseComponent {
     next.innerHTML = `${days ? this._navButton('btn-next', 'navNextIcon', this._config.ariaNavNextMonthLabel) : ''} ${this._navButton('btn-double-next', 'navNextDoubleIcon', years ? this._config.ariaNavNextYearsLabel : this._config.ariaNavNextYearLabel)}`
     calendarTable.setAttribute('aria-label', gridLabel)
 
-    if (this._picksRange()) {
-      calendarTable.setAttribute('aria-multiselectable', 'true')
-    } else {
-      calendarTable.removeAttribute('aria-multiselectable')
-    }
+    writeAttribute(calendarTable, 'aria-multiselectable', this._picksRange() ? 'true' : null)
 
     this._slidePage(calendarTable as HTMLTableElement, turn, days ? this._daysHtml(calendarDate) : this._periodsHtml(calendarDate))
 
@@ -922,8 +923,8 @@ class Calendar extends BaseComponent {
       return
     }
 
-    const startName = this._selectionName(start)
-    const endName = this._selectionName(end)
+    const startName = formatSelectionName(start, this._config)
+    const endName = formatSelectionName(end, this._config)
     const message = startName === endName ?
       ariaSelectedDateAnnouncement?.replaceAll('{date}', () => startName) :
       ariaSelectedRangeAnnouncement?.replaceAll('{start}', () => startName).replaceAll('{end}', () => endName)
@@ -931,14 +932,6 @@ class Calendar extends BaseComponent {
     if (message) {
       this._selectionAnnouncement = announce(message, { context: this._element })
     }
-  }
-
-  _selectionName(date: Date): string {
-    const { ariaWeekNumberLabel, firstDayOfWeek, locale, selectionType, showWeekNumber } = this._config
-
-    return formatSelectionName(date, {
-      ariaWeekNumberLabel, firstDayOfWeek, locale, selectionType, showWeekNumber
-    })
   }
 
   _announcePages(pages: Array<[string | null, boolean]>): void {
@@ -1052,8 +1045,9 @@ class Calendar extends BaseComponent {
   }
 
   _describeTabStops(): void {
-    const label = this._config.ariaPickRangeEndLabel
-    const anchor = this._picksRange() && label ? this._rangeAnchor() : null
+    const anchor = this._picksRange() ? this._rangeAnchor() : null
+    const restarts = this._picksRange() && !anchor && this._startDate !== null && this._isCellDisabled(this._startDate)
+    const label = restarts ? this._config.ariaPickRangeStartLabel : this._config.ariaPickRangeEndLabel
 
     for (const panel of this._panels()) {
       const prompt = panel.children[3]
@@ -1073,7 +1067,7 @@ class Calendar extends BaseComponent {
 
       const date = this._getPickedDate(stop)
 
-      if (anchor && (this._anchorDate || date >= anchor) && !this._isCellDisabled(date) && this._completesRange(anchor, date)) {
+      if (label && (restarts || (anchor && (this._anchorDate || date >= anchor) && !this._isCellDisabled(date) && this._completesRange(anchor, date)))) {
         stop.setAttribute('aria-describedby', prompt.id)
       } else {
         stop.removeAttribute('aria-describedby')
@@ -1083,18 +1077,6 @@ class Calendar extends BaseComponent {
 
   _tabStopRange(): [Date | null, Date | null] {
     return !this._anchorDate && this._selectEndDate && this._endDate ? [this._endDate, this._endDate] : this._shownRange()
-  }
-
-  _gridLabel(date: Date): string {
-    if (this._view === 'days') {
-      return this._formatDate(date, { month: 'long', year: 'numeric' })
-    }
-
-    if (this._view === 'years') {
-      return formatYearsRange(date.getFullYear(), this._config.locale)
-    }
-
-    return this._formatDate(date, { year: 'numeric' })
   }
 
   _rovingSelector(): string {
@@ -1148,13 +1130,12 @@ class Calendar extends BaseComponent {
     }
 
     if (changed('calendarDate', 'startDate', 'endDate')) {
-      const source: any = values ?
-        (['calendarDate', 'startDate', 'endDate'] as const).filter(name => name in values).map(name => values[name]).find(Boolean) ?? null :
-        given.calendarDate || given.startDate || given.endDate
+      const source: any = given.calendarDate || given.startDate || given.endDate || null
 
+      const value = convertToDateObject(source, this._config.selectionType)
       const date = source === given.calendarDate ?
-        convertToDateObject(source, this._config.selectionType) :
-        convertToShownDate(source, this._config.selectionType, this._config.firstDayOfWeek)
+        value :
+        convertToShownDate(value && constrainDate(value, this._minDate, this._maxDate), this._config.selectionType, this._config.firstDayOfWeek)
 
       this._calendarDate = date || this._calendarDate || constrainDate(new Date(), this._minDate, this._maxDate)
     }
@@ -1316,17 +1297,8 @@ class Calendar extends BaseComponent {
     element.className = className
     element.toggleAttribute('data-coreui-selectable', selectable)
 
-    if (ariaSelected) {
-      element.setAttribute('aria-selected', 'true')
-    } else {
-      element.removeAttribute('aria-selected')
-    }
-
-    if (ariaDisabled) {
-      element.setAttribute('aria-disabled', 'true')
-    } else {
-      element.removeAttribute('aria-disabled')
-    }
+    writeAttribute(element, 'aria-selected', ariaSelected ? 'true' : null)
+    writeAttribute(element, 'aria-disabled', ariaDisabled ? 'true' : null)
   }
 
   _isRangeHover(inRange: (start: Date | null, end: Date | null) => boolean): boolean {

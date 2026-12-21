@@ -171,6 +171,7 @@ class TimePicker extends PickerBase {
   override getContext(): Record<string, any> {
     return {
       ...this._baseContext(),
+      error: this._input._getOwnError(),
       isTimeSelectable: (time: Date | null) => this._input.isDateSelectable(time),
       now: () => this.now(),
       setTime: (time: Date | null) => this._write(time),
@@ -223,17 +224,24 @@ class TimePicker extends PickerBase {
     }
   }
 
-  override _onFieldChange(time: Date | null): void {
+  override _onFieldChange(time: Date | null, error: string | null): void {
     this._syncParts()
-    EventHandler.trigger(this._element, EVENT_TIME_CHANGE, { time })
+    EventHandler.trigger(this._element, EVENT_TIME_CHANGE, { error, time })
   }
 
-  override _syncParts(): void {
+  override _syncParts(inPlace = false): void {
+    if (this._deferParts()) {
+      this._selection?._holdTime(this.getTime())
+      return
+    }
+
     const source = this._source
     const time = this.getTime()
     this._source = null
 
-    if (source !== 'selection' && this._selection && !isSameInstantAs(this._selection.getTime(), time)) {
+    if (inPlace) {
+      this._selection?.setTime(time)
+    } else if (source !== 'selection' && this._selection && !isSameInstantAs(this._selection.getTime(), time)) {
       this._selection.setConfig({ time })
     }
   }

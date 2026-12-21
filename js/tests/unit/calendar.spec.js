@@ -1196,6 +1196,21 @@ describe('Calendar', () => {
   })
 
   describe('minDate and maxDate', () => {
+    it('should open on the nearest page the limits allow for a start outside them, and on the page of an explicit calendarDate', () => {
+      fixtureEl.innerHTML = '<div></div><div></div>'
+      const [first, second] = fixtureEl.querySelectorAll('div')
+      const calendars = [
+        new Calendar(first, { locale: 'en-US', maxDate: new Date(2026, 9, 31), startDate: new Date(2026, 11, 10) }),
+        new Calendar(second, { calendarDate: new Date(2026, 11, 1), locale: 'en-US', maxDate: new Date(2026, 9, 31), startDate: new Date(2026, 11, 10) })
+      ]
+
+      expect([first, second].map(element => element.querySelector('table').getAttribute('aria-label'))).toEqual(['October 2026', 'December 2026'])
+
+      for (const calendar of calendars) {
+        calendar.dispose()
+      }
+    })
+
     it('should disable dates before minDate', () => {
       fixtureEl.innerHTML = '<div></div>'
 
@@ -1969,6 +1984,26 @@ describe('Calendar', () => {
   })
 
   describe('range anchor', () => {
+    it('should start a new range from a start it cannot pick while it waits for the end', () => {
+      fixtureEl.innerHTML = '<div></div>'
+      const element = fixtureEl.querySelector('div')
+      const start = new Date(2026, 7, 10)
+      const calendar = new Calendar(element, { disabledDates: [start], locale: 'en-US', range: true, selectEndDate: true, startDate: start })
+      const events = []
+
+      for (const name of ['startDateChange', 'endDateChange']) {
+        element.addEventListener(`${name}.coreui.calendar`, () => events.push(name))
+      }
+
+      const day = element.querySelector(`td.current[data-coreui-date="${new Date(2026, 7, 15).toDateString()}"]`)
+      day.focus()
+      const description = document.getElementById(day.getAttribute('aria-describedby'))?.textContent
+      day.click()
+
+      expect([description, events]).toEqual(['Pick the start of the range', []])
+      calendar.dispose()
+    })
+
     const create = config => {
       fixtureEl.innerHTML = '<div></div>'
       const div = fixtureEl.querySelector('div')

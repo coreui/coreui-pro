@@ -6,13 +6,14 @@
  */
 
 import BaseComponent from './base-component.js'
+import DateField, { type DateFieldConfig } from './date-field.js'
 import DateInput, { type DateInputConfig } from './date-input.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
-import { type DisabledDate, isSameInstantAs } from './util/calendar.js'
+import { isSameInstantAs } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { getForwardedOptions } from './util/composite.js'
-import { getDateLimitMessage, hasShortcutModifier, type SectionFormat } from './util/date-sections.js'
+import { getDateLimitMessage, hasShortcutModifier } from './util/date-sections.js'
 import FieldValidation from './util/field-validation.js'
 import { type ValidationState } from './util/form-validation.js'
 import {
@@ -22,7 +23,7 @@ import {
 } from './util/form-control-group.js'
 import { SEPARATOR_ICON, SEPARATOR_ICON_RTL } from './util/icons.js'
 import {
-  defineJQueryPlugin, isForwardKey, isRTL, joinIds, jQueryDispatch
+  defineJQueryPlugin, isForwardKey, isRTL, joinIds, jQueryDispatch, writeAttribute
 } from './util/index.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 
@@ -55,44 +56,19 @@ const SELECTOR_DATA_DATE_RANGE_INPUT = '[data-coreui-date-range-input]'
 const SELECTOR_ROLE_SEPARATOR = `[${ATTRIBUTE_ROLE_SEPARATOR}]`
 const SELECTOR_SECTION = '.form-date-time-section'
 
-type DateRangeInputConfig = {
+type DateRangeInputConfig = DateFieldConfig & {
   allowList: SanitizerAllowList
-  ariaDayLabel: string
   ariaEndLabel: string
-  ariaHourLabel: string
-  ariaMeridiemLabel: string
-  ariaMinuteLabel: string
-  ariaMonthLabel: string
-  ariaQuarterLabel: string
-  ariaSecondLabel: string
   ariaStartLabel: string
-  ariaWeekLabel: string
-  ariaYearLabel: string
-  autofocus: boolean
-  dayPlaceholder: string | null
-  disabled: boolean
-  disabledDates: DisabledDate | DisabledDate[] | null
   endDate: Date | string | null
   endFloatingLabel: string | null
   endName: string | null
-  format: SectionFormat
-  hourPlaceholder: string | null
-  inputDateParse: ((value: string) => Date | null) | null
   inputOptions: Partial<DateInputConfig>
   locale: string
   maxDate: Date | string | null
-  meridiemPlaceholder: string | null
   minDate: Date | string | null
-  minutePlaceholder: string | null
-  monthNames: string[] | null
-  monthPlaceholder: string | null
-  quarterPlaceholder: string | null
-  readonly: boolean
-  required: boolean
   sanitize: boolean
   sanitizeFn: ((unsafeHtml: string) => string) | null
-  secondPlaceholder: string | null
-  seconds: boolean
   separatorIcon: string
   separatorIconRtl: string
   size: string | null
@@ -100,111 +76,54 @@ type DateRangeInputConfig = {
   startFloatingLabel: string | null
   startName: string | null
   type: 'date' | 'datetime'
-  validationState: ValidationState | null
-  weekPlaceholder: string | null
-  yearPlaceholder: string | null
 }
 
 const Default: DateRangeInputConfig = {
+  ...DateField.Default,
   allowList: SVGAllowlist,
-  ariaDayLabel: 'Day',
   ariaEndLabel: 'End date',
-  ariaHourLabel: 'Hour',
-  ariaMeridiemLabel: 'AM/PM',
-  ariaMinuteLabel: 'Minute',
-  ariaMonthLabel: 'Month',
-  ariaQuarterLabel: 'Quarter',
-  ariaSecondLabel: 'Second',
   ariaStartLabel: 'Start date',
-  ariaWeekLabel: 'Week',
-  ariaYearLabel: 'Year',
-  autofocus: false,
-  dayPlaceholder: null,
-  disabled: false,
-  disabledDates: null,
   endDate: null,
   endFloatingLabel: null,
   endName: null,
-  format: null,
-  hourPlaceholder: null,
-  inputDateParse: null,
   inputOptions: {},
   locale: navigator.language,
   maxDate: null,
-  meridiemPlaceholder: null,
   minDate: null,
-  minutePlaceholder: null,
-  monthNames: null,
-  monthPlaceholder: null,
-  quarterPlaceholder: null,
-  readonly: false,
-  required: false,
   sanitize: true,
   sanitizeFn: null,
-  secondPlaceholder: null,
-  seconds: false,
   separatorIcon: SEPARATOR_ICON,
   separatorIconRtl: SEPARATOR_ICON_RTL,
   size: null,
   startDate: null,
   startFloatingLabel: null,
   startName: null,
-  type: 'date',
-  validationState: null,
-  weekPlaceholder: null,
-  yearPlaceholder: null
+  type: 'date'
 }
 
 const ORIGINAL_DEFAULT: DateRangeInputConfig = { ...Default }
 
 const DefaultType: Record<string, string> = {
+  ...DateField.DefaultType,
   allowList: 'object',
-  ariaDayLabel: 'string',
   ariaEndLabel: 'string',
-  ariaHourLabel: 'string',
-  ariaMeridiemLabel: 'string',
-  ariaMinuteLabel: 'string',
-  ariaMonthLabel: 'string',
-  ariaQuarterLabel: 'string',
-  ariaSecondLabel: 'string',
   ariaStartLabel: 'string',
-  ariaWeekLabel: 'string',
-  ariaYearLabel: 'string',
-  autofocus: 'boolean',
-  dayPlaceholder: '(string|null)',
-  disabled: 'boolean',
-  disabledDates: '(array|date|function|null)',
   endDate: '(date|string|null)',
   endFloatingLabel: '(string|null)',
   endName: '(string|null)',
-  format: '(function|string|null)',
-  hourPlaceholder: '(string|null)',
-  inputDateParse: '(function|null)',
   inputOptions: 'object',
   locale: 'string',
   maxDate: '(date|string|null)',
-  meridiemPlaceholder: '(string|null)',
   minDate: '(date|string|null)',
-  minutePlaceholder: '(string|null)',
-  monthNames: '(array|null)',
-  monthPlaceholder: '(string|null)',
-  quarterPlaceholder: '(string|null)',
-  readonly: 'boolean',
-  required: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(function|null)',
-  secondPlaceholder: '(string|null)',
-  seconds: 'boolean',
   separatorIcon: 'string',
   separatorIconRtl: 'string',
   size: '(string|null)',
   startDate: '(date|string|null)',
   startFloatingLabel: '(string|null)',
   startName: '(string|null)',
-  type: 'string',
-  validationState: '(string|null|undefined)',
-  weekPlaceholder: '(string|null)',
-  yearPlaceholder: '(string|null)'
+  type: 'string'
 }
 
 /**
@@ -244,7 +163,17 @@ class DateRangeInput extends BaseComponent {
 
     this._createDateRangeInput()
     this._reported = { end: this.getEndDate(), start: this.getStartDate() }
+    const applyOrder = () => {
+      if (!this._batching) {
+        this._applyOrder()
+      }
+    }
+
+    this._startInput._onValue = applyOrder
+    this._endInput._onValue = applyOrder
+
     this._applyOrder()
+    this._endInput._announceError()
     this._validation.update()
     this._addEventListeners()
   }
@@ -300,7 +229,7 @@ class DateRangeInput extends BaseComponent {
     const start = this.getStartDate()
     const end = this.getEndDate()
 
-    return start === null || end === null || end >= start
+    return start === null || end === null || end >= start || this._startInput._rejected || this._endInput._rejected
   }
 
   setEndDate(endDate: Date | null, triggerChange = false): void {
@@ -341,11 +270,7 @@ class DateRangeInput extends BaseComponent {
         continue
       }
 
-      if (own === null) {
-        element.removeAttribute('aria-describedby')
-      } else {
-        element.setAttribute('aria-describedby', own)
-      }
+      writeAttribute(element, 'aria-describedby', own)
     }
 
     if (this._hostDescribedBy !== null && !this._element.hasAttribute('aria-describedby')) {
@@ -447,8 +372,10 @@ class DateRangeInput extends BaseComponent {
         start.after(separator)
       } else if (isCreated(start)) {
         end.before(separator)
+      } else if ([...this._element.children].indexOf(start) <= [...this._element.children].indexOf(end)) {
+        end.before(separator)
       } else {
-        this._placeBetweenEnds(separator)
+        end.after(separator)
       }
     }
 
@@ -458,18 +385,6 @@ class DateRangeInput extends BaseComponent {
 
     if (isCreated(end)) {
       separator.after(end)
-    }
-  }
-
-  _placeBetweenEnds(separator: HTMLElement): void {
-    const start = this._getHostChild(this._startElement)
-    const end = this._getHostChild(this._endElement)
-    const children = [...this._element.children]
-
-    if (children.indexOf(start) <= children.indexOf(end)) {
-      end.before(separator)
-    } else {
-      end.after(separator)
     }
   }
 
@@ -491,6 +406,8 @@ class DateRangeInput extends BaseComponent {
     this._batching = true
     this._startInput._holdErrors(true)
     this._endInput._holdErrors(true)
+    this._startInput._hold(true)
+    this._endInput._hold(true)
 
     try {
       if (startDate !== undefined) {
@@ -501,27 +418,41 @@ class DateRangeInput extends BaseComponent {
         this._endInput.setDate(endDate, triggerChange)
       }
 
+      if (this._element && !batching) {
+        this._applyOrder()
+      }
+    } finally {
+      this._startInput?._hold(false)
+      this._endInput?._hold(false)
+
       if (this._element && triggerChange) {
         this._reportDate('start')
         this._reportDate('end')
       }
-    } finally {
+
       this._batching = batching
       this._startInput?._holdErrors(false)
       this._endInput?._holdErrors(false)
 
-      if (this._element && !batching && (triggerChange || startDate !== undefined)) {
-        this._reported.start = this.getStartDate()
-      }
-
-      if (this._element && !batching && (triggerChange || endDate !== undefined)) {
-        this._reported.end = this.getEndDate()
-      }
-
       if (this._element && !batching) {
-        this._applyOrder()
+        if (triggerChange || startDate !== undefined) {
+          this._reported.start = this.getStartDate()
+        }
+
+        if (triggerChange || endDate !== undefined) {
+          this._reported.end = this.getEndDate()
+        }
       }
     }
+  }
+
+  _endEntry(): void {
+    this._startInput._endEntry()
+    this._endInput?._endEntry()
+  }
+
+  _isFilled(): boolean {
+    return this._startInput._isFilled() || this._endInput._isFilled()
   }
 
   _applyOrder(): void {
@@ -533,8 +464,8 @@ class DateRangeInput extends BaseComponent {
       return
     }
 
-    this._applyOrder()
     this._reportDate(end)
+    this._endInput?._announceError()
   }
 
   _reportDate(end: 'end' | 'start'): void {
@@ -545,7 +476,10 @@ class DateRangeInput extends BaseComponent {
     }
 
     this._reported[end] = date
-    EventHandler.trigger(this._element, end === 'start' ? EVENT_START_DATE_CHANGE : EVENT_END_DATE_CHANGE, { date })
+    EventHandler.trigger(this._element, end === 'start' ? EVENT_START_DATE_CHANGE : EVENT_END_DATE_CHANGE, {
+      date,
+      error: (end === 'start' ? this._startInput : this._endInput)._getOwnError()
+    })
   }
 
   _addEventListeners(): void {

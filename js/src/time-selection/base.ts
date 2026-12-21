@@ -123,10 +123,8 @@ abstract class TimeSelection extends Config {
   }
 
   setTime(time: Date | null): void {
-    this._config.time = time as any
-    this._date = time
-    this._ampm = this._dayPeriod()
-    this._markSelected()
+    this._holdTime(time)
+    this._scrollToSelection()
   }
 
   setConfig(config: Partial<TimeSelectionConfig> | null): void {
@@ -143,6 +141,13 @@ abstract class TimeSelection extends Config {
   }
 
   // Private
+  _holdTime(time: Date | null): void {
+    this._config.time = time as any
+    this._date = time
+    this._ampm = this._dayPeriod()
+    this._markTime()
+  }
+
   _ampmOption(): 'auto' | boolean {
     return this._config.hourCycle === null ? 'auto' : this._config.hourCycle === 'h12'
   }
@@ -198,11 +203,13 @@ abstract class TimeSelection extends Config {
       })
     }
 
+    const isEmpty = Boolean(this._minDate || this._maxDate) && this._firstAllowedHour() === undefined
+
     return parts.map(part => ({
       ...part,
       options: part.options.map((option: any) => ({
         ...option,
-        disabled: this._isUnavailable(part.name, option.value) || this._isOutsideLimits(part.name, option.value)
+        disabled: isEmpty || this._isUnavailable(part.name, option.value) || this._isOutsideLimits(part.name, option.value)
       }))
     }))
   }
@@ -360,7 +367,14 @@ abstract class TimeSelection extends Config {
     execute(this._config.onChange, [undefined, date])
   }
 
-  _markSelected(_instant = false): void {
+  _markSelected(instant = false): void {
+    this._markTime()
+    this._scrollToSelection(instant)
+  }
+
+  _scrollToSelection(_instant = false): void {}
+
+  _markTime(): void {
     const time = this._date
     const selected = {
       hours: getSelectedHour(time, this._config.locale, this._ampmOption()),

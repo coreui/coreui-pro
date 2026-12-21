@@ -59,9 +59,9 @@ mask checks the calendar day, so `new Date()` passes with a `maxDate` of
 today, and a month, quarter or year mask checks the whole period) — and every
 programmatic date still runs through the field's
 validation: out of range, the field turns `is-invalid` and blocks the submit, `errorChange` reports
-the reason, and `getDate()` reports `null`, the same outcome as typing that
+the reason, and the date stays the value, the same outcome as typing that
 date. `setDate()` fires no `dateChange`; an action such as `today` fires it
-with `null`.
+with the date and the reason in `event.error`.
 
 <Example pro code={`<div class="row">
     <div class="col-lg-5">
@@ -180,9 +180,11 @@ Set `timepicker` to add the time half. The field switches to a date and time
 mask, the panel grows a row of time selects under the calendar, and picking a
 day no longer closes the panel — the two halves own different parts of one
 value, so the interaction is not over until the user says so. While no time is
-picked, the field holds a time a list does not offer, or the field refused the
-time just picked, each select stands on a `--` placeholder, so every enabled
-option, the first allowed one included, sets the time.
+picked or the field holds a time a list does not offer, each select stands on a
+`--` placeholder, so every enabled option, the first allowed one included, sets
+the time. A time the field refuses stays the value and the selects show it. On a
+day outside `minDate`/`maxDate` every time option is disabled, so a time pick
+never moves the date to another day; correct the day first.
 
 <Example pro code={`<div class="row">
     <div class="col-lg-5">
@@ -302,10 +304,11 @@ calendar are turned off.
 The `disabledDates` option excludes specific dates — single `Date`s,
 `[start, end]` ranges, or a matcher function. The calendar grays them out and
 the field refuses them: a completed date that hits a disabled entry gets the
-`.is-invalid` class and blocks the submit, and the picker reports `null`, and submits no date, until it is corrected.
-The browser has no message of its own for such a date and shows the one it gives
-an empty field, so give your own hint next to the picker and link it with
-`aria-describedby`.
+`.is-invalid` class and blocks the submit, and stays the value, with `'disabledDate'` in `event.error`. The calendar shows it selected without letting it be picked again.
+The browser has no message of its own for such a date, so the field gives
+`disabledDateMessage` (`'This date is not available.'`) in the browser's bubble;
+give your own hint next to the picker as well and link it with
+`aria-describedby`, which a screen reader reads with the field.
 In week, month, quarter and year selection the calendar and the field judge the
 whole period: it is refused only when it lies wholly before `minDate` or after
 `maxDate`, or `disabledDates` covers every day of it that the limits leave. In week selection the limits count as whole weeks, so for a week that is all seven days.
@@ -542,7 +545,7 @@ by the picker itself.
 | `clear` | Clears the value. |
 | `dispose` | Destroys the picker and its inner components. |
 | `getContext` | Returns the slot context (see below). |
-| `getDate` | Returns the current value (`Date` or `null`). |
+| `getDate` | Returns the current value (`Date` or `null`), also a date the field refuses. |
 | `getInstance` | Static — returns the instance for a DOM element. |
 | `getOrCreateInstance` | Static — returns the instance, creating it if needed. |
 | `hide` | Closes the popup. |
@@ -567,7 +570,8 @@ context.setDate(date)    // set any date
 context.clear()          // clear the value
 context.reset()          // restore the initial value
 context.close()          // close the popup
-context.date             // current value (Date | null)
+context.date             // current value (Date | null), also a date the field refuses
+context.error            // why the field refuses it ('minDate' | 'maxDate' | 'disabledDate' | null)
 context.disabled         // disabled state
 ```
 
@@ -575,8 +579,8 @@ context.disabled         // disabled state
 
 | Event | Description |
 | --- | --- |
-| `clear.coreui.date-picker` | Fires after `dateChange.coreui.date-picker` when the cleaner empties the field, an incomplete or rejected entry included, and when `clear()` or a clear action in the footer removes a date. Clearing the field from the keyboard, with the whole value selected and <kbd>Backspace</kbd>, does not fire it. `preventDefault()` has no effect. |
-| `dateChange.coreui.date-picker` | Fired when the value changes — from the calendar, the field, or a context action. `event.date` is the validated `Date`, or `null`; `event.formattedDate` is the same value in the shape of `selectionType` (`2026-01`, `2026W03`, `2026Q1`, `2026`, or the `Date` itself for `day`), with the year in at least four digits (`0026-01`). |
+| `clear.coreui.date-picker` | Fires after `dateChange.coreui.date-picker` when the cleaner, `clear()` or a clear action in the footer empties a field that holds an entry, an incomplete or rejected one included; on an empty field it does not fire. Clearing the field from the keyboard, with the whole value selected and <kbd>Backspace</kbd>, does not fire it. `preventDefault()` has no effect. |
+| `dateChange.coreui.date-picker` | Fired when the value changes — from the calendar, the field, or a context action. `event.date` is the `Date` the field holds, also one it refuses, or `null`, and `event.error` is `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null`; `event.formattedDate` is the same value in the shape of `selectionType` (`2026-01`, `2026W03`, `2026Q1`, `2026`, or the `Date` itself for `day`), with the year in at least four digits (`0026-01`). |
 | `hidden.coreui.date-picker` | Fired once the popup has finished its exit transition and left the page. Skipped when the popup reopens first. |
 | `hide.coreui.date-picker` | Fired immediately when `hide` is called — by the API, the indicator, Escape, an outside click, another menu or picker opening, or the dropdown or dialog the picker sits in closing. Call `event.preventDefault()` to keep the popup open. |
 | `show.coreui.date-picker` | Fired immediately when `show` is called. Call `event.preventDefault()` to keep the popup closed. |

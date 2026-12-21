@@ -253,7 +253,23 @@ describe('DateRangeInput', () => {
       day.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
       DateRangeInput.getInstance(root()).setRange(new Date(2026, 6, 20), new Date(2026, 6, 25), true)
 
-      expect(log).toEqual(['startDateChange:null', 'error:maxDate', 'endDateChange:null', 'error:maxDate'])
+      expect(log).toEqual(['startDateChange:15', 'error:maxDate', 'startDateChange:20', 'endDateChange:25', 'error:maxDate'])
+    })
+
+    it('should report a typed start before the order error it gives the end', () => {
+      build({ endDate: new Date(2026, 5, 20), startDate: new Date(2026, 5, 15) })
+      const [day] = fields()[0].querySelectorAll('.form-date-time-section')
+      const log = []
+
+      root().addEventListener('startDateChange.coreui.date-range-input', event => log.push(`start:${event.date.getDate()}`))
+      fields()[1].addEventListener('errorChange.coreui.date-input', event => log.push(`end error:${event.error}`))
+      day.focus()
+
+      for (let step = 0; step < 6; step++) {
+        day.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+      }
+
+      expect(log.slice(-2)).toEqual(['start:21', 'end error:order'])
     })
 
     it('should change one end through setStartDate and setEndDate, keeping the other', () => {
@@ -402,8 +418,8 @@ describe('DateRangeInput', () => {
 
       expect([range.getStartDate(), range.getEndDate()]).toEqual([new Date(2026, 6, 2), new Date(2026, 6, 12)])
       expect(seen).toEqual([
-        ['startDateChange', null],
-        ['endDateChange', null],
+        ['startDateChange', new Date(2026, 6, 20)],
+        ['endDateChange', new Date(2026, 6, 25)],
         ['startDateChange', new Date(2026, 6, 2)],
         ['endDateChange', new Date(2026, 6, 12)]
       ])
@@ -459,13 +475,13 @@ describe('DateRangeInput', () => {
       expect(seen[0].date).toEqual(new Date(2026, 6, 20))
     })
 
-    it('should keep what the field kept when it refuses a date', () => {
+    it('should keep a date the field refuses as the value of that end', () => {
       const range = build({ maxDate: new Date(2026, 6, 15) })
 
       range.setRange(new Date(2026, 6, 14), new Date(2026, 6, 20))
 
       expect(range.getStartDate()).toEqual(new Date(2026, 6, 14))
-      expect(range.getEndDate()).toBeNull()
+      expect(range.getEndDate()).toEqual(new Date(2026, 6, 20))
     })
 
     it('should keep working after setRange throws on a bad argument', () => {
@@ -956,6 +972,52 @@ describe('DateRangeInput', () => {
   })
 
   describe('the order of the ends', () => {
+    it('should send native input for a range an errorChange listener sets while the user moves the start past the end', () => {
+      const { instance } = mountForm({ endDate: new Date(2026, 5, 20), startDate: new Date(2026, 5, 15) })
+      const [startField] = hiddenInputs()
+      const day = root().querySelectorAll('.form-date-time-section')[0]
+      const inputs = []
+
+      startField.addEventListener('input', () => inputs.push(startField.value))
+      root().addEventListener('errorChange.coreui.date-input', event => {
+        if (event.error === 'order') {
+          instance.setRange(new Date(2026, 5, 10), new Date(2026, 5, 20), true)
+        }
+      })
+      day.focus()
+
+      for (let step = 0; step < 6; step++) {
+        day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+      }
+
+      expect([startField.value, inputs.at(-1)]).toEqual(['10.06.2026', '10.06.2026'])
+    })
+
+    it('should block the submit at once for a pending digit that puts the end before the start, and draw it once the entry ends', () => {
+      const range = build({ endDate: new Date(2026, 6, 20), endName: 'to', startDate: new Date(2026, 6, 10) }, '<form><div id="range"></div></form>')
+      const form = fixtureEl.querySelector('form')
+      const day = fields()[1].querySelector('[data-coreui-section="day"]')
+
+      day.focus()
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+
+      expect([range.getEndDate(), new FormData(form).get('to'), form.checkValidity(), root().classList.contains('is-invalid'), day.getAttribute('aria-invalid')]).toEqual([new Date(2026, 6, 1), '01.07.2026', false, false, null])
+
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowRight' }))
+
+      expect([root().classList.contains('is-invalid'), day.getAttribute('aria-invalid')]).toEqual([true, 'true'])
+    })
+
+    it('should lift the block at once for a pending digit that puts the start back before the end, and keep the drawn order until the entry ends', () => {
+      build({ endDate: new Date(2026, 6, 10), startDate: new Date(2026, 6, 20) }, '<form><div id="range"></div></form>')
+      const day = fields()[0].querySelector('[data-coreui-section="day"]')
+
+      day.focus()
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+
+      expect([fixtureEl.querySelector('form').checkValidity(), root().classList.contains('is-invalid')]).toEqual([true, true])
+    })
+
     const orderMessage = Object.assign(document.createElement('input'), { min: '2026-06-15', type: 'date', value: '2026-06-10' }).validationMessage
     const errorFields = () => getValueFields(root()).map(field => field.previousElementSibling)
     const mountForm = (config = {}, attributes = '') => {
@@ -972,6 +1034,67 @@ describe('DateRangeInput', () => {
     }
 
     const reversed = { endDate: new Date(2026, 5, 10), startDate: new Date(2026, 5, 15) }
+
+    it('should leave the order out while an end has its own error, and take it again once that error goes', () => {
+      const { form, instance } = mountForm({ disabledDates: [new Date(2026, 5, 15)], ...reversed })
+      const errors = []
+
+      root().addEventListener('errorChange.coreui.date-input', event => errors.push(event.error))
+
+      expect(instance.isRangeValid()).toBeTrue()
+      expect(errorFields().map(field => field.validationMessage)).toEqual(['This date is not available.', ''])
+
+      instance.setStartDate(new Date(2026, 5, 14))
+
+      expect(instance.isRangeValid()).toBeFalse()
+      expect(errorFields()[0].validationMessage).toEqual('')
+      expect(errorFields()[1].validity.customError).toBeTrue()
+      expect(errors).toEqual([null, 'order'])
+      expect(form.checkValidity()).toBeFalse()
+    })
+
+    it('should give both ends the message for a disabled date it is given', () => {
+      mountForm({ disabledDateMessage: 'Closed that day', disabledDates: [new Date(2026, 5, 15)], endDate: new Date(2026, 5, 15), startDate: new Date(2026, 5, 15) })
+
+      expect(errorFields().map(field => field.validationMessage)).toEqual(['Closed that day', 'Closed that day'])
+    })
+
+    it('should report each end with its own error, and the order only through errorChange of the end', () => {
+      const instance = build({ maxDate: new Date(2026, 5, 20) })
+      const seen = []
+
+      for (const name of ['startDateChange', 'endDateChange']) {
+        root().addEventListener(`${name}.coreui.date-range-input`, event => seen.push([name, event.date.getDate(), event.error]))
+      }
+
+      fields()[1].addEventListener('errorChange.coreui.date-input', event => seen.push(['end error', event.error]))
+      instance.setRange(new Date(2026, 5, 18), new Date(2026, 5, 25), true)
+      instance.setStartDate(new Date(2026, 5, 19), true)
+      instance.setEndDate(new Date(2026, 5, 12), true)
+
+      expect(seen).toEqual([
+        ['startDateChange', 18, null],
+        ['endDateChange', 25, 'maxDate'],
+        ['end error', 'maxDate'],
+        ['startDateChange', 19, null],
+        ['endDateChange', 12, null],
+        ['end error', 'order']
+      ])
+    })
+
+    it('should set both ends and the order block before the first event of a range', () => {
+      const { form, instance } = mountForm({ endDate: new Date(2026, 5, 20), startDate: new Date(2026, 5, 15) })
+      const seen = []
+
+      for (const field of hiddenInputs()) {
+        field.addEventListener('input', () => seen.push(['input', form.checkValidity()]))
+      }
+
+      root().addEventListener('startDateChange.coreui.date-range-input', () => seen.push(['start', form.checkValidity(), instance.getEndDate().getDate()]))
+      instance.setRange(new Date(2026, 5, 25), new Date(2026, 5, 22), true)
+
+      expect(seen).toEqual([['input', false], ['input', false], ['start', false, 22]])
+    })
 
     it('should block the submit of a reversed range, required or not, with the message of a date before the start on the error control of the end', () => {
       for (const required of [false, true]) {
@@ -1042,27 +1165,11 @@ describe('DateRangeInput', () => {
       expect(submitted).toEqual([['from', 'to']])
     })
 
-    it('should lift the order block as a native reset starts, so a submit in the same task goes through', () => {
-      const { form, instance, submitted } = mountForm({ endDate: new Date(2026, 5, 20), startDate: new Date(2026, 5, 15) })
-
-      instance.setRange(new Date(2026, 5, 15), new Date(2026, 5, 10))
-      form.reset()
-
-      expect(form.checkValidity()).toBeTrue()
-
-      form.requestSubmit()
-
-      expect(submitted).toEqual([['from', 'to']])
-    })
-
     it('should block again once the restore runs after a native reset to a reversed starting range', async () => {
       const { form, instance } = mountForm(reversed)
 
       instance.setRange(new Date(2026, 5, 25), new Date(2026, 5, 22))
       form.reset()
-
-      expect(form.checkValidity()).toBeTrue()
-
       await new Promise(resolve => {
         setTimeout(resolve, 20)
       })

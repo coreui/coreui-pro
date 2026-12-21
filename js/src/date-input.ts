@@ -6,10 +6,11 @@
  */
 
 import BaseComponent from './base-component.js'
+import DateField, { type DateFieldConfig } from './date-field.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import {
-  type DisabledDate, getLocalDateFromString, isSameInstantAs
+  getLocalDateFromString, isSameInstantAs
 } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
@@ -38,7 +39,7 @@ import {
   setSectionsFromDate
 } from './util/date-sections.js'
 import type {
-  DateSection, EditableSection, SectionFormat, SectionInputType
+  DateSection, EditableSection, SectionInputType
 } from './util/date-sections.js'
 import { onLabelClick } from './util/field-label.js'
 import FieldValidation from './util/field-validation.js'
@@ -91,118 +92,36 @@ const ARIA_LABELS: Record<SectionInputType, string> = {
   time: 'Time input'
 }
 
-type DateInputConfig = {
-  ariaDayLabel: string
-  ariaHourLabel: string
+type DateInputConfig = DateFieldConfig & {
   ariaLabel: string
-  ariaMeridiemLabel: string
-  ariaMinuteLabel: string
-  ariaMonthLabel: string
-  ariaQuarterLabel: string
-  ariaSecondLabel: string
-  ariaWeekLabel: string
-  ariaYearLabel: string
-  autofocus: boolean
   date: Date | number | string | null
-  dayPlaceholder: string | null
-  disabled: boolean
-  disabledDates: DisabledDate | DisabledDate[] | null
-  format: SectionFormat
-  hourPlaceholder: string | null
-  inputDateParse: ((value: string) => Date | null) | null
   locale: string
   maxDate: Date | number | string | null
-  meridiemPlaceholder: string | null
   minDate: Date | number | string | null
-  minutePlaceholder: string | null
-  monthNames: string[] | null
-  monthPlaceholder: string | null
   name: string | null
-  quarterPlaceholder: string | null
-  readonly: boolean
-  required: boolean
-  secondPlaceholder: string | null
-  seconds: boolean
   type: SectionInputType
-  validationState: ValidationState | null
-  weekPlaceholder: string | null
-  yearPlaceholder: string | null
 }
 
 const Default: DateInputConfig = {
-  ariaDayLabel: 'Day',
-  ariaHourLabel: 'Hour',
+  ...DateField.Default,
   ariaLabel: ARIA_LABELS.date,
-  ariaMeridiemLabel: 'AM/PM',
-  ariaMinuteLabel: 'Minute',
-  ariaMonthLabel: 'Month',
-  ariaQuarterLabel: 'Quarter',
-  ariaSecondLabel: 'Second',
-  ariaWeekLabel: 'Week',
-  ariaYearLabel: 'Year',
-  autofocus: false,
   date: null,
-  dayPlaceholder: null,
-  disabled: false,
-  disabledDates: null,
-  format: null,
-  hourPlaceholder: null,
-  inputDateParse: null,
   locale: 'default',
   maxDate: null,
-  meridiemPlaceholder: null,
   minDate: null,
-  minutePlaceholder: null,
-  monthNames: null,
-  monthPlaceholder: null,
   name: null,
-  quarterPlaceholder: null,
-  readonly: false,
-  required: false,
-  secondPlaceholder: null,
-  seconds: false,
-  type: 'date',
-  validationState: null,
-  weekPlaceholder: null,
-  yearPlaceholder: null
+  type: 'date'
 }
 
 const DefaultType: Record<string, string> = {
-  ariaDayLabel: 'string',
-  ariaHourLabel: 'string',
+  ...DateField.DefaultType,
   ariaLabel: 'string',
-  ariaMeridiemLabel: 'string',
-  ariaMinuteLabel: 'string',
-  ariaMonthLabel: 'string',
-  ariaQuarterLabel: 'string',
-  ariaSecondLabel: 'string',
-  ariaWeekLabel: 'string',
-  ariaYearLabel: 'string',
-  autofocus: 'boolean',
   date: '(date|number|string|null)',
-  dayPlaceholder: '(string|null)',
-  disabled: 'boolean',
-  disabledDates: '(array|date|function|null)',
-  format: '(function|string|null)',
-  hourPlaceholder: '(string|null)',
-  inputDateParse: '(function|null)',
   locale: 'string',
   maxDate: '(date|number|string|null)',
-  meridiemPlaceholder: '(string|null)',
   minDate: '(date|number|string|null)',
-  minutePlaceholder: '(string|null)',
-  monthNames: '(array|null)',
-  monthPlaceholder: '(string|null)',
   name: '(string|null)',
-  quarterPlaceholder: '(string|null)',
-  readonly: 'boolean',
-  required: 'boolean',
-  secondPlaceholder: '(string|null)',
-  seconds: 'boolean',
-  type: 'string',
-  validationState: '(string|null|undefined)',
-  weekPlaceholder: '(string|null)',
-  yearPlaceholder: '(string|null)'
+  type: 'string'
 }
 
 const DefaultPlaceholders = {
@@ -228,6 +147,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _fieldsetWatch: HTMLElement
   protected declare _minDate: Date | null
   protected declare _notifying: number
+  protected declare _pendingPublish: boolean
+  declare _onValue?: () => void
   protected declare _orderMessage: string
   protected declare _maxDate: Date | null
   protected declare _sections: DateSection[]
@@ -238,13 +159,14 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _errorHolds: number
   protected declare _errorMessage: string
   protected declare _fieldValue: string
+  protected declare _holds: number
   protected declare _hostAriaLabel: string | null
   protected declare _hostNodes: ChildNode[]
   protected declare _inputElement: HTMLTextAreaElement | null
   protected declare _initialDate: Date | null
-  protected declare _isBuilt: boolean
   protected declare _rejected: boolean
   protected declare _removeLabelClick: () => void
+  protected declare _publishedValue: string
   protected declare _reportedDate: Date | null
   protected declare _reports: number
   declare _validation: FieldValidation
@@ -262,11 +184,12 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._error = null
     this._errorElement = null
     this._errorHolds = 0
+    this._holds = 0
+    this._pendingPublish = false
     this._errorMessage = ''
     this._orderMessage = ''
     this._fieldValue = ''
     this._inputElement = null
-    this._isBuilt = false
     this._rejected = false
     this._validationError = null
     this._hostAriaLabel = this._element.getAttribute('aria-label')
@@ -275,8 +198,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       config: () => this._config as DateInputConfig,
       fields: () => [this._inputElement!, this._errorElement!],
       frames: () => [this._element],
+      holds: () => Boolean(this._draft),
       invalidTargets: () => this._getSectionElements(),
-      lift: isLifted => this._writeErrorMessage(isLifted),
       ownError: () => this._rejected,
       pageDescribed: isInvalid => [this._element, ...this._getSectionElements().filter((_, index) => index === 0 || isInvalid)],
       restore: () => this.reset()
@@ -286,9 +209,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._initialDate = getDateFromSections(this._sections)
     this._applyValidationState()
     this._reportedDate = this._date
+    this._publishedValue = this._fieldValue
+    this._inputElement!.defaultValue = this._fieldValue
     this._announceError()
-    this._inputElement!.defaultValue = this._getResetValue()
-    this._isBuilt = true
     this._addEventListeners()
     this._removeLabelClick = onLabelClick(this._element, () => this._focusFirstEmptySection())
 
@@ -321,9 +244,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   reset(): void {
-    this._draft = ''
-    this._setAllSelected(false)
-    this._commitSections(setSectionsFromDate(this._sections, this._initialDate))
+    this.setDate(this._initialDate, true)
   }
 
   getDate(): Date | null {
@@ -461,11 +382,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     })
 
     EventHandler.on(this._element, eventName('focusin'), SELECTOR_SECTION, (event: any) => {
-      if (this._draft) {
-        this._draft = ''
-        this._commitSections()
-      }
-
+      this._endEntry()
       this._setTabIndexes(event.target)
       this._selectSectionContent(event.target)
     })
@@ -508,7 +425,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         event.clipboardData.setData('text/plain', formatSections(this._sections))
 
         if (type === 'cut' && this._isEditable()) {
-          this._clearAndFocus()
+          this._setAllSelected(false)
+          this.clear()
+          this._getSectionElements()[0].focus()
         }
       })
     }
@@ -521,15 +440,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
       this._focusFirstEmptySection()
     })
-  }
-
-  _getResetValue(): string {
-    const sections = setSectionsFromDate(this._sections, this._initialDate)
-    const date = getDateFromSections(sections)
-
-    return date && !getDateLimitError(sections, date, this._minDate, this._maxDate, this._config.disabledDates) ?
-      formatSections(sections) :
-      ''
   }
 
   _focusFirstEmptySection(): void {
@@ -613,10 +523,14 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     event.preventDefault()
-    const firstSection = this._clearAndFocus()
+    this._setAllSelected(false)
+    this._draft = ''
+    this._sections = setSectionsFromDate(this._sections, null)
+    const [firstSection] = this._getSectionElements()
+    firstSection.focus()
 
-    if (isCharacter) {
-      this._applyCharacter(firstSection, key)
+    if (!isCharacter || !this._applyCharacter(firstSection, key)) {
+      this._commitSections()
     }
 
     return true
@@ -632,14 +546,14 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._focusSibling(sectionElement, isForwardKey(key, isRTL(this._element)))
   }
 
-  _applyCharacter(sectionElement: HTMLElement, character: string): void {
+  _applyCharacter(sectionElement: HTMLElement, character: string): boolean {
     const section = this._getSection(this._getSectionIndex(sectionElement))
     const result = /^\d$/.test(character) ?
       applyDigitToSection(section, this._draft, character, this._getSectionMax(section)) :
       applyLetterToSection(section, this._draft, character)
 
     if (!result) {
-      return
+      return false
     }
 
     this._draft = result.completed ? '' : result.draft
@@ -651,15 +565,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     } else {
       this._selectSectionContent(sectionElement)
     }
-  }
 
-  _clearAndFocus(): HTMLElement {
-    this._setAllSelected(false)
-    this._draft = ''
-    this._commitSections(setSectionsFromDate(this._sections, null))
-    const [firstSection] = this._getSectionElements()
-    firstSection.focus()
-    return firstSection
+    return true
   }
 
   _handlePaste(text: string): void {
@@ -667,21 +574,15 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       return
     }
 
-    this._draft = ''
-
-    const sections = this._config.inputDateParse ? null : getSectionsFromString(text, this._sections)
+    const parsed = this._config.inputDateParse ? null : getSectionsFromString(text, this._sections)
+    const date = parsed ? null : (this._config.inputDateParse ? this._config.inputDateParse(text) : getLocalDateFromString(text, this._config.locale))
+    const sections = parsed ?? (date instanceof Date && !Number.isNaN(date.getTime()) ? setSectionsFromDate(this._sections, date) : null)
 
     if (sections) {
+      this._draft = ''
       this._commitSections(sections)
-      return
-    }
-
-    const date = this._config.inputDateParse ?
-      this._config.inputDateParse(text) :
-      getLocalDateFromString(text, this._config.locale)
-
-    if (date instanceof Date && !Number.isNaN(date.getTime())) {
-      this._commitSections(setSectionsFromDate(this._sections, date))
+    } else {
+      this._endEntry()
     }
   }
 
@@ -702,13 +603,24 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _commitSections(sections: DateSection[] = this._sections, notify = true): void {
     this._sections = sections
     this._syncSections()
+    this._applyValidationState()
 
-    const value = this._applyValidationState()
+    if (!notify) {
+      this._publishedValue = this._fieldValue
+    }
+
+    this._publish(notify)
+  }
+
+  _publish(notify = true): void {
+    if (notify && (this._holds || this._draft)) {
+      return
+    }
 
     try {
       if (notify) {
         this._notifying += 1
-        this._report(value)
+        this._report()
       }
     } finally {
       if (notify) {
@@ -722,11 +634,25 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     if (!this._notifying) {
       this._announceError()
+      this._validation.update()
+
+      if (this._pendingPublish) {
+        this._pendingPublish = false
+        this._publish()
+      }
     }
   }
 
-  _report(value: string | null): void {
-    if (value !== null) {
+  _endEntry(): void {
+    if (this._draft) {
+      this._draft = ''
+      this._commitSections()
+    }
+  }
+
+  _report(): void {
+    if (this._fieldValue !== this._publishedValue) {
+      this._publishedValue = this._fieldValue
       const reports = ++this._reports
       this._inputElement!.dispatchEvent(new Event('input', { bubbles: true }))
 
@@ -739,12 +665,13 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._reportedDate = this._date
 
       EventHandler.trigger(this._element, this.constructor.eventName(this.constructor.CHANGE_EVENT_NAME), {
-        date: this._date
+        date: this._date,
+        error: this._getOwnError()
       })
     }
   }
 
-  _applyValidationState(): string | null {
+  _applyValidationState(): void {
     for (const section of this._sections) {
       if (!this._draft && (section.type === 'day' || section.type === 'week') && section.value !== null && section.value > this._getSectionMax(section)) {
         section.value = this._getSectionMax(section)
@@ -753,26 +680,31 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     const date = getDateFromSections(this._sections)
-    const isFilled = this._sections.some(section => section.type !== 'literal' && section.value !== null)
+    const isFilled = this._isFilled()
     const error = this._getValidationError(date, isFilled)
-    const isDisabled = error !== null && error !== 'incomplete'
-    const value = date && !isDisabled ? formatSections(this._sections) : ''
-    const isChanged = this._fieldValue !== value
+    const value = date ? formatSections(setSectionsFromDate(this._sections, date)) : ''
 
     this._element.classList.toggle(CLASS_NAME_FILLED, isFilled)
-    this._rejected = isDisabled
+    this._rejected = error !== null && error !== 'incomplete'
     this._fieldValue = value
 
     if (this._inputElement!.value !== value) {
       this._inputElement!.value = value
     }
 
-    this._date = isDisabled ? null : date
+    this._date = date
     this._validationError = error
     this._writeErrorMessage()
+    this._onValue?.()
     this._validation.update()
+  }
 
-    return isChanged && this._isBuilt ? value : null
+  _isFilled(): boolean {
+    return this._sections.some(section => section.type !== 'literal' && section.value !== null)
+  }
+
+  _getOwnError(): string | null {
+    return this._rejected ? this._validationError : null
   }
 
   _setOrderMessage(message: string): void {
@@ -780,11 +712,13 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._writeErrorMessage()
   }
 
-  _writeErrorMessage(isLifted = false): void {
-    let message = isLifted ? '' : this._orderMessage
+  _writeErrorMessage(): void {
+    let message = this._orderMessage
 
-    if (!isLifted && this._rejected) {
-      message = getDateLimitMessage(this._sections, getDateFromSections(this._sections), this._minDate, this._maxDate, this._validationError)
+    if (this._rejected) {
+      message = this._validationError === 'disabledDate' ?
+        this._config.disabledDateMessage :
+        getDateLimitMessage(this._sections, this._date, this._minDate, this._maxDate, this._validationError)
     }
 
     if (message === this._errorMessage) {
@@ -797,21 +731,31 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _announceError(): void {
-    if (this._errorHolds || this._validationError === this._error) {
+    const error = this._validationError ?? (this._orderMessage ? 'order' : null)
+
+    if (this._errorHolds || this._holds || this._draft || error === this._error) {
       return
     }
 
-    this._error = this._validationError
+    this._error = error
 
-    EventHandler.trigger(this._element, this.constructor.eventName('errorChange'), {
-      error: this._error
-    })
+    EventHandler.trigger(this._element, this.constructor.eventName('errorChange'), { error })
     this._validation.update()
   }
 
   _holdErrors(hold: boolean): void {
     this._errorHolds += hold ? 1 : -1
     this._announceError()
+  }
+
+  _hold(hold: boolean): void {
+    this._holds += hold ? 1 : -1
+
+    if (this._notifying) {
+      this._pendingPublish = true
+    } else {
+      this._publish()
+    }
   }
 
   _getValidationError(date: Date | null, isFilled: boolean): string | null {
@@ -850,7 +794,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         continue
       }
 
-      const { min, max } = getSectionBounds(section)
       const labelKey = `aria${section.type[0].toUpperCase()}${section.type.slice(1)}Label`
       const attributes: Record<string, string> = {
         role: 'spinbutton',
@@ -858,8 +801,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         autocorrect: 'off',
         spellcheck: 'false',
         'aria-label': this._config[labelKey] || this.constructor.Default[labelKey],
-        'aria-valuemin': String(min),
-        'aria-valuemax': String(max),
+        'aria-valuemin': String(getSectionBounds(section).min),
         'data-coreui-section': section.type
       }
 
@@ -880,9 +822,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._element.append(element)
     }
 
-    this._errorElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
-    this._inputElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
-    this._inputElement.defaultValue = this._isBuilt ? this._getResetValue() : ''
+    this._errorElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
+    this._inputElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
     configureValueField(this._errorElement, { disabled, readOnly: readonly, required: false })
     configureValueField(this._inputElement, {
       disabled, name, readOnly: readonly, required
@@ -903,17 +844,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       sectionElement.textContent = formatSectionValue(section, placeholder)
       sectionElement.classList.toggle(CLASS_NAME_SECTION_EMPTY, section.value === null)
 
-      if (section.type === 'day' || section.type === 'week') {
-        sectionElement.setAttribute('aria-valuemax', String(this._getSectionMax(section)))
-      }
-
+      sectionElement.setAttribute('aria-valuemax', String(this._getSectionMax(section)))
       sectionElement.setAttribute('aria-valuetext', getSectionValueText(section, this._config.locale))
-
-      if (section.value === null) {
-        sectionElement.removeAttribute('aria-valuenow')
-      } else {
-        sectionElement.setAttribute('aria-valuenow', String(section.type === 'year' ? getFullYearFromSection(section) : section.value))
-      }
+      writeAttribute(sectionElement, 'aria-valuenow', section.value === null ? null : String(section.type === 'year' ? getFullYearFromSection(section) : section.value))
     }
   }
 

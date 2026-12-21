@@ -238,7 +238,7 @@ describe('TimeInput', () => {
       expect(hour.textContent).toEqual('09')
     })
 
-    it('should accept time strings as min and max', () => {
+    it('should accept time strings as min and max, and keep a time outside them as the value', () => {
       const timeInput = createTimeInput({ date: '09:30', minDate: '09:00', maxDate: '17:00' })
       const [hour] = getSections(timeInput._element)
 
@@ -246,7 +246,7 @@ describe('TimeInput', () => {
       pressKey(hour, 'ArrowDown')
 
       expect(timeInput._element.classList.contains('is-invalid')).toBeTrue()
-      expect(timeInput.getDate()).toBeNull()
+      expect([timeInput.getDate().getHours(), timeInput.getDate().getMinutes()]).toEqual([8, 30])
     })
   })
 

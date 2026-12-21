@@ -81,9 +81,7 @@ class TimeRoll extends TimeSelection {
     }
   }
 
-  override _markSelected(instant = false): void {
-    super._markSelected(instant)
-
+  override _scrollToSelection(instant = false): void {
     for (const column of SelectorEngine.find(SELECTOR_COL, this._element as HTMLElement)) {
       const cell = this._entryCell(column)
 
@@ -187,7 +185,7 @@ class TimeRoll extends TimeSelection {
   }
 
   _entryCell(column: HTMLElement): HTMLElement | null {
-    return SelectorEngine.findOne(SELECTOR_CELL_SELECTED, column) ??
+    return SelectorEngine.findOne(`${SELECTOR_CELL_SELECTED}:not(.${CLASS_NAME_DISABLED})`, column) ??
       SelectorEngine.findOne(`${SELECTOR_CELL}:not(.${CLASS_NAME_DISABLED})`, column) ??
       SelectorEngine.findOne(SELECTOR_CELL, column)
   }
