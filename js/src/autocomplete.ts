@@ -530,7 +530,7 @@ class Autocomplete extends ComboboxBase {
         return
       }
 
-      if (event.key === TAB_KEY && this._inputHintElement?.value) {
+      if (event.key === TAB_KEY && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && this._inputHintElement?.value) {
         event.preventDefault()
         event.stopPropagation()
 
