@@ -6,10 +6,11 @@
  */
 
 import BaseComponent from './base-component.js'
+import DateField, { type DateFieldConfig } from './date-field.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import {
-  type DisabledDate, getLocalDateFromString, isSameInstantAs
+  getLocalDateFromString, isSameInstantAs
 } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
@@ -38,7 +39,7 @@ import {
   setSectionsFromDate
 } from './util/date-sections.js'
 import type {
-  DateSection, EditableSection, SectionFormat, SectionInputType
+  DateSection, EditableSection, SectionInputType
 } from './util/date-sections.js'
 import { onLabelClick } from './util/field-label.js'
 import FieldValidation from './util/field-validation.js'
@@ -91,121 +92,36 @@ const ARIA_LABELS: Record<SectionInputType, string> = {
   time: 'Time input'
 }
 
-type DateInputConfig = {
-  ariaDayLabel: string
-  ariaHourLabel: string
+type DateInputConfig = DateFieldConfig & {
   ariaLabel: string
-  ariaMeridiemLabel: string
-  ariaMinuteLabel: string
-  ariaMonthLabel: string
-  ariaQuarterLabel: string
-  ariaSecondLabel: string
-  ariaWeekLabel: string
-  ariaYearLabel: string
-  autofocus: boolean
   date: Date | number | string | null
-  dayPlaceholder: string | null
-  disabled: boolean
-  disabledDateMessage: string
-  disabledDates: DisabledDate | DisabledDate[] | null
-  format: SectionFormat
-  hourPlaceholder: string | null
-  inputDateParse: ((value: string) => Date | null) | null
   locale: string
   maxDate: Date | number | string | null
-  meridiemPlaceholder: string | null
   minDate: Date | number | string | null
-  minutePlaceholder: string | null
-  monthNames: string[] | null
-  monthPlaceholder: string | null
   name: string | null
-  quarterPlaceholder: string | null
-  readonly: boolean
-  required: boolean
-  secondPlaceholder: string | null
-  seconds: boolean
   type: SectionInputType
-  validationState: ValidationState | null
-  weekPlaceholder: string | null
-  yearPlaceholder: string | null
 }
 
 const Default: DateInputConfig = {
-  ariaDayLabel: 'Day',
-  ariaHourLabel: 'Hour',
+  ...DateField.Default,
   ariaLabel: ARIA_LABELS.date,
-  ariaMeridiemLabel: 'AM/PM',
-  ariaMinuteLabel: 'Minute',
-  ariaMonthLabel: 'Month',
-  ariaQuarterLabel: 'Quarter',
-  ariaSecondLabel: 'Second',
-  ariaWeekLabel: 'Week',
-  ariaYearLabel: 'Year',
-  autofocus: false,
   date: null,
-  dayPlaceholder: null,
-  disabled: false,
-  disabledDateMessage: 'This date is not available.',
-  disabledDates: null,
-  format: null,
-  hourPlaceholder: null,
-  inputDateParse: null,
   locale: 'default',
   maxDate: null,
-  meridiemPlaceholder: null,
   minDate: null,
-  minutePlaceholder: null,
-  monthNames: null,
-  monthPlaceholder: null,
   name: null,
-  quarterPlaceholder: null,
-  readonly: false,
-  required: false,
-  secondPlaceholder: null,
-  seconds: false,
-  type: 'date',
-  validationState: null,
-  weekPlaceholder: null,
-  yearPlaceholder: null
+  type: 'date'
 }
 
 const DefaultType: Record<string, string> = {
-  ariaDayLabel: 'string',
-  ariaHourLabel: 'string',
+  ...DateField.DefaultType,
   ariaLabel: 'string',
-  ariaMeridiemLabel: 'string',
-  ariaMinuteLabel: 'string',
-  ariaMonthLabel: 'string',
-  ariaQuarterLabel: 'string',
-  ariaSecondLabel: 'string',
-  ariaWeekLabel: 'string',
-  ariaYearLabel: 'string',
-  autofocus: 'boolean',
   date: '(date|number|string|null)',
-  dayPlaceholder: '(string|null)',
-  disabled: 'boolean',
-  disabledDateMessage: 'string',
-  disabledDates: '(array|date|function|null)',
-  format: '(function|string|null)',
-  hourPlaceholder: '(string|null)',
-  inputDateParse: '(function|null)',
   locale: 'string',
   maxDate: '(date|number|string|null)',
-  meridiemPlaceholder: '(string|null)',
   minDate: '(date|number|string|null)',
-  minutePlaceholder: '(string|null)',
-  monthNames: '(array|null)',
-  monthPlaceholder: '(string|null)',
   name: '(string|null)',
-  quarterPlaceholder: '(string|null)',
-  readonly: 'boolean',
-  required: 'boolean',
-  secondPlaceholder: '(string|null)',
-  seconds: 'boolean',
-  type: 'string',
-  validationState: '(string|null|undefined)',
-  weekPlaceholder: '(string|null)',
-  yearPlaceholder: '(string|null)'
+  type: 'string'
 }
 
 const DefaultPlaceholders = {

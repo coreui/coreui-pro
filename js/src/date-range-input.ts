@@ -6,13 +6,14 @@
  */
 
 import BaseComponent from './base-component.js'
+import DateField, { type DateFieldConfig } from './date-field.js'
 import DateInput, { type DateInputConfig } from './date-input.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
-import { type DisabledDate, isSameInstantAs } from './util/calendar.js'
+import { isSameInstantAs } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { getForwardedOptions } from './util/composite.js'
-import { getDateLimitMessage, hasShortcutModifier, type SectionFormat } from './util/date-sections.js'
+import { getDateLimitMessage, hasShortcutModifier } from './util/date-sections.js'
 import FieldValidation from './util/field-validation.js'
 import { type ValidationState } from './util/form-validation.js'
 import {
@@ -55,44 +56,19 @@ const SELECTOR_DATA_DATE_RANGE_INPUT = '[data-coreui-date-range-input]'
 const SELECTOR_ROLE_SEPARATOR = `[${ATTRIBUTE_ROLE_SEPARATOR}]`
 const SELECTOR_SECTION = '.form-date-time-section'
 
-type DateRangeInputConfig = {
+type DateRangeInputConfig = DateFieldConfig & {
   allowList: SanitizerAllowList
-  ariaDayLabel: string
   ariaEndLabel: string
-  ariaHourLabel: string
-  ariaMeridiemLabel: string
-  ariaMinuteLabel: string
-  ariaMonthLabel: string
-  ariaQuarterLabel: string
-  ariaSecondLabel: string
   ariaStartLabel: string
-  ariaWeekLabel: string
-  ariaYearLabel: string
-  autofocus: boolean
-  dayPlaceholder: string | null
-  disabled: boolean
-  disabledDates: DisabledDate | DisabledDate[] | null
   endDate: Date | string | null
   endFloatingLabel: string | null
   endName: string | null
-  format: SectionFormat
-  hourPlaceholder: string | null
-  inputDateParse: ((value: string) => Date | null) | null
   inputOptions: Partial<DateInputConfig>
   locale: string
   maxDate: Date | string | null
-  meridiemPlaceholder: string | null
   minDate: Date | string | null
-  minutePlaceholder: string | null
-  monthNames: string[] | null
-  monthPlaceholder: string | null
-  quarterPlaceholder: string | null
-  readonly: boolean
-  required: boolean
   sanitize: boolean
   sanitizeFn: ((unsafeHtml: string) => string) | null
-  secondPlaceholder: string | null
-  seconds: boolean
   separatorIcon: string
   separatorIconRtl: string
   size: string | null
@@ -100,111 +76,54 @@ type DateRangeInputConfig = {
   startFloatingLabel: string | null
   startName: string | null
   type: 'date' | 'datetime'
-  validationState: ValidationState | null
-  weekPlaceholder: string | null
-  yearPlaceholder: string | null
 }
 
 const Default: DateRangeInputConfig = {
+  ...DateField.Default,
   allowList: SVGAllowlist,
-  ariaDayLabel: 'Day',
   ariaEndLabel: 'End date',
-  ariaHourLabel: 'Hour',
-  ariaMeridiemLabel: 'AM/PM',
-  ariaMinuteLabel: 'Minute',
-  ariaMonthLabel: 'Month',
-  ariaQuarterLabel: 'Quarter',
-  ariaSecondLabel: 'Second',
   ariaStartLabel: 'Start date',
-  ariaWeekLabel: 'Week',
-  ariaYearLabel: 'Year',
-  autofocus: false,
-  dayPlaceholder: null,
-  disabled: false,
-  disabledDates: null,
   endDate: null,
   endFloatingLabel: null,
   endName: null,
-  format: null,
-  hourPlaceholder: null,
-  inputDateParse: null,
   inputOptions: {},
   locale: navigator.language,
   maxDate: null,
-  meridiemPlaceholder: null,
   minDate: null,
-  minutePlaceholder: null,
-  monthNames: null,
-  monthPlaceholder: null,
-  quarterPlaceholder: null,
-  readonly: false,
-  required: false,
   sanitize: true,
   sanitizeFn: null,
-  secondPlaceholder: null,
-  seconds: false,
   separatorIcon: SEPARATOR_ICON,
   separatorIconRtl: SEPARATOR_ICON_RTL,
   size: null,
   startDate: null,
   startFloatingLabel: null,
   startName: null,
-  type: 'date',
-  validationState: null,
-  weekPlaceholder: null,
-  yearPlaceholder: null
+  type: 'date'
 }
 
 const ORIGINAL_DEFAULT: DateRangeInputConfig = { ...Default }
 
 const DefaultType: Record<string, string> = {
+  ...DateField.DefaultType,
   allowList: 'object',
-  ariaDayLabel: 'string',
   ariaEndLabel: 'string',
-  ariaHourLabel: 'string',
-  ariaMeridiemLabel: 'string',
-  ariaMinuteLabel: 'string',
-  ariaMonthLabel: 'string',
-  ariaQuarterLabel: 'string',
-  ariaSecondLabel: 'string',
   ariaStartLabel: 'string',
-  ariaWeekLabel: 'string',
-  ariaYearLabel: 'string',
-  autofocus: 'boolean',
-  dayPlaceholder: '(string|null)',
-  disabled: 'boolean',
-  disabledDates: '(array|date|function|null)',
   endDate: '(date|string|null)',
   endFloatingLabel: '(string|null)',
   endName: '(string|null)',
-  format: '(function|string|null)',
-  hourPlaceholder: '(string|null)',
-  inputDateParse: '(function|null)',
   inputOptions: 'object',
   locale: 'string',
   maxDate: '(date|string|null)',
-  meridiemPlaceholder: '(string|null)',
   minDate: '(date|string|null)',
-  minutePlaceholder: '(string|null)',
-  monthNames: '(array|null)',
-  monthPlaceholder: '(string|null)',
-  quarterPlaceholder: '(string|null)',
-  readonly: 'boolean',
-  required: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(function|null)',
-  secondPlaceholder: '(string|null)',
-  seconds: 'boolean',
   separatorIcon: 'string',
   separatorIconRtl: 'string',
   size: '(string|null)',
   startDate: '(date|string|null)',
   startFloatingLabel: '(string|null)',
   startName: '(string|null)',
-  type: 'string',
-  validationState: '(string|null|undefined)',
-  weekPlaceholder: '(string|null)',
-  yearPlaceholder: '(string|null)'
+  type: 'string'
 }
 
 /**
