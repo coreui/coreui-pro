@@ -690,7 +690,7 @@ describe('Autocomplete', () => {
       Autocomplete.getInstance(element).setValidationState('invalid')
 
       if (how === 'escape') {
-        await userEvent.keyboard('{Escape}')
+        await userEvent.keyboard('{Escape}{Escape}')
       } else if (how === 'click') {
         document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       } else {
@@ -1184,7 +1184,7 @@ describe('Autocomplete', () => {
       })
       input.focus()
       await userEvent.keyboard('Op')
-      await userEvent.keyboard('{Escape}')
+      await userEvent.keyboard('{Escape}{Escape}')
 
       expect(input.value).toBe('')
       expect(element).toHaveClass('is-invalid')
@@ -2944,7 +2944,6 @@ describe('Autocomplete', () => {
         options: [{ label: 'Option 1', value: '1' }]
       })
 
-      autocomplete.show()
       autocomplete._inputElement.value = 'Opt'
       const handled = new KeyboardEvent('keydown', {
         key: 'Escape', bubbles: true, cancelable: true
@@ -2973,22 +2972,77 @@ describe('Autocomplete', () => {
       }
     })
 
-    it('should clear input on Escape when allowOnlyDefinedOptions and no selection', () => {
+    it('should close the list on the first Escape and clear text no option names on the next one when allowOnlyDefinedOptions and no selection', async () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div><button id="next" type="button"></button>'
+      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
+      const autocomplete = new Autocomplete(autocompleteEl, {
+        allowOnlyDefinedOptions: true,
+        options: [{ label: 'Option 1', value: '1' }, { label: 'Option 2', value: '2' }]
+      })
+      const searches = []
+      autocompleteEl.addEventListener('input.coreui.autocomplete', event => searches.push(event.value))
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('Opt')
+
+      expect(autocomplete._isShown()).toBe(true)
+
+      await userEvent.keyboard('{Escape}')
+
+      expect(autocomplete._isShown()).toBe(false)
+      expect(autocomplete._inputElement.value).toBe('Opt')
+
+      const reached = []
+      const onDocument = event => reached.push(event.key)
+      document.addEventListener('keydown', onDocument)
+      const second = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' })
+      autocomplete._inputElement.dispatchEvent(second)
+      document.removeEventListener('keydown', onDocument)
+
+      expect(second.defaultPrevented).toBe(true)
+      expect(reached).toEqual([])
+      expect(autocomplete._inputElement.value).toBe('')
+      expect(searches.at(-1)).toBe('')
+    })
+
+    it('should leave Escape on a closed list alone when the text is empty, names an option or is held', async () => {
       fixtureEl.innerHTML = '<div class="autocomplete"></div>'
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
       const autocomplete = new Autocomplete(autocompleteEl, {
         allowOnlyDefinedOptions: true,
         options: [{ label: 'Option 1', value: '1' }]
       })
+      const input = autocomplete._inputElement
+      const escape = (init = {}) => {
+        const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape', ...init })
+        input.dispatchEvent(event)
+        return event
+      }
 
-      autocomplete.show()
-      autocomplete._inputElement.value = 'test'
+      input.focus()
 
-      const keydownEvent = createEvent('keydown')
-      keydownEvent.key = 'Escape'
-      autocompleteEl.dispatchEvent(keydownEvent)
+      expect(escape().defaultPrevented).toBe(false)
+      expect(input.value).toBe('')
 
-      expect(autocomplete._inputElement.value).toBe('')
+      input.value = '  '
+
+      expect(escape().defaultPrevented).toBe(false)
+      expect(input.value).toBe('  ')
+
+      input.value = ''
+
+      await userEvent.keyboard('option 1{Escape}')
+
+      expect(autocomplete._isShown()).toBe(false)
+      expect(escape().defaultPrevented).toBe(false)
+      expect(input.value).toBe('option 1')
+
+      await userEvent.keyboard('x')
+
+      expect(autocomplete._isShown()).toBe(false)
+      expect(escape({ repeat: true }).defaultPrevented).toBe(false)
+      expect(escape({ isComposing: true }).defaultPrevented).toBe(false)
+      expect(input.value).toBe('option 1x')
     })
 
     it('should not clear input on Escape when allowOnlyDefinedOptions and has selection', () => {
@@ -2999,15 +3053,14 @@ describe('Autocomplete', () => {
         options: [{ label: 'Option 1', value: '1' }]
       })
 
-      autocomplete.show()
-      autocomplete._inputElement.value = 'Option 1'
+      autocomplete._inputElement.value = 'Option 1x'
       holdSelection(autocomplete, [{ label: 'Option 1', value: '1' }])
 
       const keydownEvent = createEvent('keydown')
       keydownEvent.key = 'Escape'
       autocompleteEl.dispatchEvent(keydownEvent)
 
-      expect(autocomplete._inputElement.value).toBe('Option 1')
+      expect(autocomplete._inputElement.value).toBe('Option 1x')
     })
 
     it('should handle Tab key for hint completion', async () => {

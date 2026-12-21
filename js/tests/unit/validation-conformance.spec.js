@@ -104,6 +104,7 @@ const ADAPTERS = [
         typeInto(t.instance._inputElement, 'Op')
         t.verdictField.setCustomValidity('The page says no.')
         t.instance._inputElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        t.instance._inputElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
       }, 'focus']
     ],
     changeMethods: [
