@@ -106,6 +106,7 @@ type DateInputConfig = {
   date: Date | number | string | null
   dayPlaceholder: string | null
   disabled: boolean
+  disabledDateMessage: string
   disabledDates: DisabledDate | DisabledDate[] | null
   format: SectionFormat
   hourPlaceholder: string | null
@@ -144,6 +145,7 @@ const Default: DateInputConfig = {
   date: null,
   dayPlaceholder: null,
   disabled: false,
+  disabledDateMessage: 'This date is not available.',
   disabledDates: null,
   format: null,
   hourPlaceholder: null,
@@ -182,6 +184,7 @@ const DefaultType: Record<string, string> = {
   date: '(date|number|string|null)',
   dayPlaceholder: '(string|null)',
   disabled: 'boolean',
+  disabledDateMessage: 'string',
   disabledDates: '(array|date|function|null)',
   format: '(function|string|null)',
   hourPlaceholder: '(string|null)',
@@ -238,6 +241,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _errorHolds: number
   protected declare _errorMessage: string
   protected declare _fieldValue: string
+  protected declare _holds: number
   protected declare _hostAriaLabel: string | null
   protected declare _hostNodes: ChildNode[]
   protected declare _inputElement: HTMLTextAreaElement | null
@@ -245,6 +249,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   protected declare _isBuilt: boolean
   protected declare _rejected: boolean
   protected declare _removeLabelClick: () => void
+  protected declare _publishedValue: string
   protected declare _reportedDate: Date | null
   protected declare _reports: number
   declare _validation: FieldValidation
@@ -262,6 +267,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._error = null
     this._errorElement = null
     this._errorHolds = 0
+    this._holds = 0
     this._errorMessage = ''
     this._orderMessage = ''
     this._fieldValue = ''
@@ -286,8 +292,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._initialDate = getDateFromSections(this._sections)
     this._applyValidationState()
     this._reportedDate = this._date
+    this._publishedValue = this._fieldValue
     this._announceError()
-    this._inputElement!.defaultValue = this._getResetValue()
+    this._inputElement!.defaultValue = this._getResetTarget()[0]
     this._isBuilt = true
     this._addEventListeners()
     this._removeLabelClick = onLabelClick(this._element, () => this._focusFirstEmptySection())
@@ -523,13 +530,12 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     })
   }
 
-  _getResetValue(): string {
+  _getResetTarget(): [string, string] {
     const sections = setSectionsFromDate(this._sections, this._initialDate)
     const date = getDateFromSections(sections)
+    const error = date && getDateLimitError(sections, date, this._minDate, this._maxDate, this._config.disabledDates)
 
-    return date && !getDateLimitError(sections, date, this._minDate, this._maxDate, this._config.disabledDates) ?
-      formatSections(sections) :
-      ''
+    return [date ? formatSections(sections) : '', error ? this._getLimitMessage(sections, error) : '']
   }
 
   _focusFirstEmptySection(): void {
@@ -702,13 +708,24 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _commitSections(sections: DateSection[] = this._sections, notify = true): void {
     this._sections = sections
     this._syncSections()
+    this._applyValidationState()
 
-    const value = this._applyValidationState()
+    if (!notify) {
+      this._publishedValue = this._fieldValue
+    }
+
+    this._publish(notify)
+  }
+
+  _publish(notify = true): void {
+    if (notify && this._holds) {
+      return
+    }
 
     try {
       if (notify) {
         this._notifying += 1
-        this._report(value)
+        this._report()
       }
     } finally {
       if (notify) {
@@ -725,8 +742,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
   }
 
-  _report(value: string | null): void {
-    if (value !== null) {
+  _report(): void {
+    if (this._fieldValue !== this._publishedValue) {
+      this._publishedValue = this._fieldValue
       const reports = ++this._reports
       this._inputElement!.dispatchEvent(new Event('input', { bubbles: true }))
 
@@ -739,12 +757,13 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._reportedDate = this._date
 
       EventHandler.trigger(this._element, this.constructor.eventName(this.constructor.CHANGE_EVENT_NAME), {
-        date: this._date
+        date: this._date,
+        error: this._getOwnError()
       })
     }
   }
 
-  _applyValidationState(): string | null {
+  _applyValidationState(): void {
     for (const section of this._sections) {
       if (!this._draft && (section.type === 'day' || section.type === 'week') && section.value !== null && section.value > this._getSectionMax(section)) {
         section.value = this._getSectionMax(section)
@@ -753,38 +772,52 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     const date = getDateFromSections(this._sections)
-    const isFilled = this._sections.some(section => section.type !== 'literal' && section.value !== null)
+    const isFilled = this._isFilled()
     const error = this._getValidationError(date, isFilled)
-    const isDisabled = error !== null && error !== 'incomplete'
-    const value = date && !isDisabled ? formatSections(this._sections) : ''
-    const isChanged = this._fieldValue !== value
+    const value = date ? formatSections(setSectionsFromDate(this._sections, date)) : ''
 
     this._element.classList.toggle(CLASS_NAME_FILLED, isFilled)
-    this._rejected = isDisabled
+    this._rejected = error !== null && error !== 'incomplete'
     this._fieldValue = value
 
     if (this._inputElement!.value !== value) {
       this._inputElement!.value = value
     }
 
-    this._date = isDisabled ? null : date
+    this._date = date
     this._validationError = error
     this._writeErrorMessage()
     this._validation.update()
+  }
 
-    return isChanged && this._isBuilt ? value : null
+  _isFilled(): boolean {
+    return this._sections.some(section => section.type !== 'literal' && section.value !== null)
+  }
+
+  _getOwnError(): string | null {
+    return this._rejected ? this._validationError : null
+  }
+
+  _getLimitMessage(sections: DateSection[], error: string | null): string {
+    return error === 'disabledDate' ?
+      this._config.disabledDateMessage :
+      getDateLimitMessage(sections, getDateFromSections(sections), this._minDate, this._maxDate, error)
   }
 
   _setOrderMessage(message: string): void {
     this._orderMessage = message
     this._writeErrorMessage()
+
+    if (!this._notifying) {
+      this._announceError()
+    }
   }
 
   _writeErrorMessage(isLifted = false): void {
-    let message = isLifted ? '' : this._orderMessage
+    let message = (isLifted && this._getResetTarget()[1]) || this._orderMessage
 
     if (!isLifted && this._rejected) {
-      message = getDateLimitMessage(this._sections, getDateFromSections(this._sections), this._minDate, this._maxDate, this._validationError)
+      message = this._getLimitMessage(this._sections, this._validationError)
     }
 
     if (message === this._errorMessage) {
@@ -797,11 +830,13 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _announceError(): void {
-    if (this._errorHolds || this._validationError === this._error) {
+    const error = this._validationError ?? (this._orderMessage ? 'order' : null)
+
+    if (this._errorHolds || this._holds || error === this._error) {
       return
     }
 
-    this._error = this._validationError
+    this._error = error
 
     EventHandler.trigger(this._element, this.constructor.eventName('errorChange'), {
       error: this._error
@@ -812,6 +847,14 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _holdErrors(hold: boolean): void {
     this._errorHolds += hold ? 1 : -1
     this._announceError()
+  }
+
+  _hold(hold: boolean): void {
+    this._holds += hold ? 1 : -1
+
+    if (!this._notifying) {
+      this._publish()
+    }
   }
 
   _getValidationError(date: Date | null, isFilled: boolean): string | null {
@@ -882,7 +925,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     this._errorElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
     this._inputElement ??= createValueField('textarea', () => this._getFirstEmptySection(), this._element)
-    this._inputElement.defaultValue = this._isBuilt ? this._getResetValue() : ''
+    this._inputElement.defaultValue = this._isBuilt ? this._getResetTarget()[0] : ''
     configureValueField(this._errorElement, { disabled, readOnly: readonly, required: false })
     configureValueField(this._inputElement, {
       disabled, name, readOnly: readonly, required

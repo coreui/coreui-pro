@@ -227,10 +227,6 @@ class DateRangePicker extends PickerBase {
     this._applyRange(() => this._input.setStartDate(this._toDate(startDate)))
   }
 
-  clear(): void {
-    this._clearValue((this.getStartDate() ?? this.getEndDate()) !== null)
-  }
-
   override _emptyValue(): void {
     this._input.clear()
     this._setSelectEndDate(false)
@@ -272,7 +268,9 @@ class DateRangePicker extends PickerBase {
     return ORIGINAL_DEFAULT
   }
 
-  _setSelectEndDate(value: boolean): void {
+  _setSelectEndDate(isEnd: boolean): void {
+    const value = isEnd && !this._input._startInput._rejected
+
     if (this._selectEndDate === value && !this._calendar?._anchorDate) {
       return
     }
@@ -333,7 +331,7 @@ class DateRangePicker extends PickerBase {
       EventHandler.on(inputGroup, DateRangeInput.eventName(name), (event: any) => {
         this._nameToggle()
         this._followFields()
-        this._triggerDateChange(eventName, event.date)
+        this._triggerDateChange(eventName, event.date, event.error)
       })
     }
 
@@ -410,8 +408,8 @@ class DateRangePicker extends PickerBase {
     this._toggleElement.setAttribute('aria-label', name ? `${this._config.ariaPickerLabel}, ${name}` : this._config.ariaPickerLabel)
   }
 
-  _triggerDateChange(eventName: string, date: Date | null): void {
-    EventHandler.trigger(this._element, eventName, { date, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
+  _triggerDateChange(eventName: string, date: Date | null, error: string | null): void {
+    EventHandler.trigger(this._element, eventName, { date, error, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
   }
 
   override _addEventListeners(): void {

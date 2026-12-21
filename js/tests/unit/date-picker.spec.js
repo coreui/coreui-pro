@@ -1135,11 +1135,11 @@ describe('DatePicker', () => {
       const el = fixtureEl.querySelector('#picker')
       const log = []
 
-      el.addEventListener('dateChange.coreui.date-picker', event => log.push(`date:${event.date}`))
+      el.addEventListener('dateChange.coreui.date-picker', event => log.push(`date:${event.date.getDate()}:${event.error}`))
       el.addEventListener('errorChange.coreui.date-input', event => log.push(`error:${event.error}`))
       picker.getContext().setDate(new Date(2026, 6, 20))
 
-      expect(log).toEqual(['date:null', 'error:maxDate'])
+      expect(log).toEqual(['date:20:maxDate', 'error:maxDate'])
     })
 
     it('should reject a date of the wrong type with its own option error', () => {
@@ -1171,14 +1171,14 @@ describe('DatePicker', () => {
       const [day] = el.querySelectorAll('.form-date-time-section')
       const log = []
 
-      el.addEventListener('dateChange.coreui.date-picker', event => log.push(`date:${event.date?.getDate() ?? null}`))
+      el.addEventListener('dateChange.coreui.date-picker', event => log.push(`date:${event.date?.getDate() ?? null}:${event.error}`))
       el.addEventListener('errorChange.coreui.date-input', event => log.push(`error:${event.error}`))
       day.focus()
       day.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
       picker.setDate(max)
       picker.setDate(new Date(2026, 6, 20))
 
-      expect(log).toEqual(['date:null', 'error:maxDate', 'error:null', 'error:maxDate'])
+      expect(log).toEqual(['date:15:maxDate', 'error:maxDate', 'error:null', 'error:maxDate'])
     })
 
     it('should show in the time panel a date a dateChange listener sets during a panel pick', () => {
@@ -1196,7 +1196,7 @@ describe('DatePicker', () => {
       expect(fixtureEl.querySelector('select.date-picker-time-select.minutes').value).toEqual('15')
     })
 
-    it('should show the time panel as empty after a time the field refuses on a disabled day', () => {
+    it('should keep a time picked on a disabled day as the value, show it in the time panel and build the next pick on it', () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date(2026, 11, 19, 9, 0))
       onTestFinished(() => vi.useRealTimers())
@@ -1208,13 +1208,14 @@ describe('DatePicker', () => {
       select('hours').value = '14'
       select('hours').dispatchEvent(new Event('change'))
 
-      expect(picker.getDate()).toBeNull()
-      expect([select('hours').value, select('minutes').value]).toEqual(['', ''])
+      expect(picker.getDate()).toEqual(new Date(2026, 11, 19, 14, 0))
+      expect([select('hours').value, select('minutes').value]).toEqual(['14', '0'])
+      expect(fixtureEl.querySelector('.form-date-time')).toHaveClass('is-invalid')
 
       pickMinutes(30)
 
-      expect(picker.getDate()).toBeNull()
-      expect([select('hours').value, select('minutes').value]).toEqual(['', ''])
+      expect(picker.getDate()).toEqual(new Date(2026, 11, 19, 14, 30))
+      expect([select('hours').value, select('minutes').value]).toEqual(['14', '30'])
     })
 
     it('should show in the time panel a time the field takes from a listener during a panel pick', () => {
@@ -1314,7 +1315,7 @@ describe('DatePicker', () => {
       }
     })
 
-    it('should report null when the field refuses the calendar selection', () => {
+    it('should report a calendar selection the field refuses as the value, with its error', () => {
       const picker = buildPicker({
         locale: 'en-US', date: new Date(2026, 6, 14),
         inputOptions: { maxDate: new Date(2026, 6, 14) }, calendarOptions: { maxDate: new Date(2026, 6, 31) }
@@ -1328,8 +1329,8 @@ describe('DatePicker', () => {
       picker.show()
       fixtureEl.querySelector('.date-picker-popup .calendar-cell[data-coreui-date^="Mon Jul 20 2026"]').click()
 
-      expect(emitted.date).toBeNull()
-      expect(picker.getDate()).toBeNull()
+      expect([emitted.date, emitted.error]).toEqual([new Date(2026, 6, 20), 'maxDate'])
+      expect(picker.getDate()).toEqual(new Date(2026, 6, 20))
     })
 
     it('should keep working after setDate throws on a bad argument', () => {
@@ -2099,6 +2100,40 @@ describe('DatePicker', () => {
   })
 
   describe('min/max validation', () => {
+    it('should open on the nearest page within the limits for a date outside them, select it there and take the focus into the calendar', () => {
+      for (const [date, minDate, page] of [[new Date(2026, 5, 20), new Date(2026, 6, 10), 6], [new Date(2026, 6, 5), new Date(2026, 6, 10), 6]]) {
+        const picker = buildPicker({ date, locale: 'en-US', minDate })
+        const section = fixtureEl.querySelector('#picker .form-date-time-section')
+
+        section.focus()
+        section.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'F4' }))
+
+        const shown = fixtureEl.querySelector(`.date-picker-popup .calendar-cell.current[data-coreui-date="${minDate.toDateString()}"]`)
+        const selected = fixtureEl.querySelector('.date-picker-popup .calendar-cell[aria-selected="true"]')
+
+        expect(shown).not.toBeNull()
+        expect(minDate.getMonth()).toEqual(page)
+        expect(selected?.dataset.coreuiDate ?? null).toEqual(date.getMonth() === page ? date.toDateString() : null)
+        expect(document.activeElement.matches('.date-picker-popup .calendar-cell[tabindex="0"]')).toBeTrue()
+
+        picker.dispose()
+      }
+    })
+
+    it('should offer no time on a day after maxDate, so a time pick cannot move the day', () => {
+      const picker = buildPicker({ date: new Date(2027, 0, 15, 14, 0), locale: 'en-GB', maxDate: new Date(2026, 11, 31), timepicker: true })
+
+      picker.show()
+
+      for (const part of ['hours', 'minutes']) {
+        const options = [...fixtureEl.querySelectorAll(`.date-picker-popup select.date-picker-time-select.${part} option`)].filter(option => option.value !== '')
+
+        expect(options.every(option => option.disabled)).toBeTrue()
+      }
+
+      expect(picker.getDate()).toEqual(new Date(2027, 0, 15, 14, 0))
+    })
+
     it('should propagate field validation to a programmatic date beyond maxDate', () => {
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
@@ -2111,28 +2146,30 @@ describe('DatePicker', () => {
         emitted = event.date
       })
 
-      picker.setDate(new Date())
+      const today = new Date()
 
-      expect(picker.getDate()).toBeNull()
+      picker.setDate(today)
+
+      expect(picker.getDate().toDateString()).toEqual(today.toDateString())
       expect(emitted).toEqual('not-fired')
       expect(el.querySelector('.form-date-time').classList.contains('is-invalid')).toBeTrue()
     })
 
-    it('should not emit when the value does not actually change', () => {
+    it('should report a date the field refuses from the context over an empty field, with its error', () => {
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
       const picker = buildPicker({ maxDate: yesterday })
       const el = fixtureEl.querySelector('#picker')
-      let emitted = 'not-fired'
+      const today = new Date()
+      let emitted = null
       el.addEventListener('dateChange.coreui.date-picker', event => {
-        emitted = event.date
+        emitted = event
       })
 
-      // empty picker, argument validates to null — null to null is no change
-      picker.getContext().setDate(new Date())
+      picker.getContext().setDate(today)
 
-      expect(picker.getDate()).toBeNull()
-      expect(emitted).toEqual('not-fired')
+      expect(picker.getDate().toDateString()).toEqual(today.toDateString())
+      expect([emitted.date.toDateString(), emitted.error]).toEqual([today.toDateString(), 'maxDate'])
     })
 
     it('should emit dateChange for a value entered in the field, without the popup', () => {
@@ -3153,7 +3190,7 @@ describe('DatePicker', () => {
       })
 
       expect(fixtureEl.querySelector('.form-date-time').classList.contains('is-invalid')).toBeTrue()
-      expect(picker.getDate()).toBeNull()
+      expect(picker.getDate()).toEqual(new Date(2026, 8, 22, 10))
     })
 
     it('should accept a narrowed seconds list while the time half is off', () => {
@@ -3325,7 +3362,7 @@ describe('DatePicker', () => {
       expect(seen).toEqual(['clear'])
     })
 
-    it('should not fire from clear() for a given date the field rejects', () => {
+    it('should fire from clear() for a given date the field rejects', () => {
       fixtureEl.innerHTML = '<div></div>'
       const element = fixtureEl.querySelector('div')
       const picker = new DatePicker(element, { date: new Date(2026, 0, 15), minDate: new Date(2026, 5, 1) })
@@ -3334,7 +3371,7 @@ describe('DatePicker', () => {
       element.addEventListener('clear.coreui.date-picker', () => seen.push('clear'))
       picker.clear()
 
-      expect(seen).toEqual([])
+      expect(seen).toEqual(['clear'])
     })
 
     it('should fire from the cleaner and from a clear action in the footer', () => {

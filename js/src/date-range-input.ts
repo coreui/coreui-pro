@@ -236,6 +236,7 @@ class DateRangeInput extends BaseComponent {
       fields: () => [],
       frames: () => [this._element],
       invalidTargets: () => [],
+      lift: isLifted => this._liftOrder(isLifted),
       ownError: () => !this.isRangeValid(),
       restore: () => this.reset()
     })
@@ -300,7 +301,7 @@ class DateRangeInput extends BaseComponent {
     const start = this.getStartDate()
     const end = this.getEndDate()
 
-    return start === null || end === null || end >= start
+    return start === null || end === null || end >= start || this._startInput._rejected || this._endInput._rejected
   }
 
   setEndDate(endDate: Date | null, triggerChange = false): void {
@@ -491,6 +492,8 @@ class DateRangeInput extends BaseComponent {
     this._batching = true
     this._startInput._holdErrors(true)
     this._endInput._holdErrors(true)
+    this._startInput._hold(true)
+    this._endInput._hold(true)
 
     try {
       if (startDate !== undefined) {
@@ -501,11 +504,18 @@ class DateRangeInput extends BaseComponent {
         this._endInput.setDate(endDate, triggerChange)
       }
 
+      if (this._element && !batching) {
+        this._applyOrder()
+      }
+    } finally {
+      this._startInput?._hold(false)
+      this._endInput?._hold(false)
+
       if (this._element && triggerChange) {
         this._reportDate('start')
         this._reportDate('end')
       }
-    } finally {
+
       this._batching = batching
       this._startInput?._holdErrors(false)
       this._endInput?._holdErrors(false)
@@ -517,15 +527,28 @@ class DateRangeInput extends BaseComponent {
       if (this._element && !batching && (triggerChange || endDate !== undefined)) {
         this._reported.end = this.getEndDate()
       }
-
-      if (this._element && !batching) {
-        this._applyOrder()
-      }
     }
+  }
+
+  _isFilled(): boolean {
+    return this._startInput._isFilled() || this._endInput._isFilled()
   }
 
   _applyOrder(): void {
     this._endInput._setOrderMessage(this.isRangeValid() ? '' : getDateLimitMessage(this._endInput._sections, this.getEndDate(), this.getStartDate(), null, 'minDate'))
+  }
+
+  _liftOrder(isLifted: boolean): void {
+    if (!isLifted) {
+      this._applyOrder()
+      return
+    }
+
+    const start = this._startInput._initialDate
+    const end = this._endInput._initialDate
+    const isTargetValid = !start || !end || end >= start || this._startInput._getResetTarget()[1] || this._endInput._getResetTarget()[1]
+
+    this._endInput._orderMessage = isTargetValid ? '' : getDateLimitMessage(this._endInput._sections, end, start, null, 'minDate')
   }
 
   _onFieldChange(end: 'end' | 'start'): void {
@@ -545,7 +568,10 @@ class DateRangeInput extends BaseComponent {
     }
 
     this._reported[end] = date
-    EventHandler.trigger(this._element, end === 'start' ? EVENT_START_DATE_CHANGE : EVENT_END_DATE_CHANGE, { date })
+    EventHandler.trigger(this._element, end === 'start' ? EVENT_START_DATE_CHANGE : EVENT_END_DATE_CHANGE, {
+      date,
+      error: (end === 'start' ? this._startInput : this._endInput)._getOwnError()
+    })
   }
 
   _addEventListeners(): void {

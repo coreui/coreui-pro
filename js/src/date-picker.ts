@@ -353,10 +353,10 @@ class DatePicker extends PickerBase {
     }
   }
 
-  override _onFieldChange(date: Date | null): void {
+  override _onFieldChange(date: Date | null, error: string | null): void {
     this._syncParts()
 
-    EventHandler.trigger(this._element, EVENT_DATE_CHANGE, { date, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
+    EventHandler.trigger(this._element, EVENT_DATE_CHANGE, { date, error, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
   }
 
   override _syncParts(): void {

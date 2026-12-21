@@ -63,20 +63,28 @@ describe('DateInput', () => {
         .toEqual([['from', '15.01.2026']])
     })
 
-    it('should submit no date while the field rejects it, as getDate does', () => {
+    it('should submit the date getDate returns while a section is still being typed', () => {
+      fixtureEl.innerHTML = '<form id="form"><div class="date-input"></div></form>'
+      const dateInput = new DateInput(fixtureEl.querySelector('.date-input'), { date: new Date(2024, 1, 29), format: 'dd.MM.yyyy', name: 'from' })
+      const year = getSections(dateInput._element)[2]
+
+      year.focus()
+      pressKey(year, '2')
+
+      const date = dateInput.getDate()
+
+      expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([2, 1, 28])
+      expect([...new FormData(fixtureEl.querySelector('#form')).entries()]).toEqual([['from', '28.02.0002']])
+    })
+
+    it('should submit a date the field rejects, as getDate does', () => {
       fixtureEl.innerHTML = '<form id="form"><div class="date-input"></div></form>'
       const dateInputEl = fixtureEl.querySelector('.date-input')
       const dateInput = new DateInput(dateInputEl, {
         date: new Date(2026, 0, 15), format: 'dd.MM.yyyy', maxDate: new Date(2026, 0, 10), name: 'from'
       })
 
-      expect(dateInput.getDate()).toBeNull()
-      expect([...new FormData(fixtureEl.querySelector('#form')).entries()]).toEqual([['from', '']])
-
-      dateInput.dispose()
-      // eslint-disable-next-line no-new
-      new DateInput(dateInputEl, { date: new Date(2026, 0, 15), format: 'dd.MM.yyyy', name: 'from' })
-
+      expect(dateInput.getDate()).toEqual(new Date(2026, 0, 15))
       expect([...new FormData(fixtureEl.querySelector('#form')).entries()]).toEqual([['from', '15.01.2026']])
     })
 
@@ -404,11 +412,12 @@ describe('DateInput', () => {
       }
     })
 
-    it('should block the submit for each reason, required or not, with the message the browser gives, on an unnamed control before the value field', () => {
+    it('should block the submit for each reason, required or not, with the message the browser gives or the one for a disabled date, on an unnamed control before the value field', () => {
       const reasons = [
         ['a latest date', { date: new Date(2027, 4, 5), maxDate: new Date(2026, 11, 31) }, native({ max: '2026-12-31', type: 'date', value: '2027-05-05' })],
         ['an earliest date', { date: new Date(2025, 4, 5), minDate: new Date(2026, 0, 1) }, native({ min: '2026-01-01', type: 'date', value: '2025-05-05' })],
-        ['a disabled date', { date: new Date(2026, 10, 20), disabledDates: [new Date(2026, 10, 20)] }, requiredMessage],
+        ['a disabled date', { date: new Date(2026, 10, 20), disabledDates: [new Date(2026, 10, 20)] }, 'This date is not available.'],
+        ['a disabled date with its own message', { date: new Date(2026, 10, 20), disabledDateMessage: 'Closed that day', disabledDates: [new Date(2026, 10, 20)] }, 'Closed that day'],
         ['a year below 1', { date: new Date('0000-06-15T00:00') }, requiredMessage]
       ]
 
@@ -674,7 +683,6 @@ describe('DateInput', () => {
       dateInput.setDate(new Date(2026, 6, 14))
       dateInput.setDate(new Date(2027, 5, 6))
       dateInput.clear()
-      dateInput.setDate(new Date(2027, 5, 6))
       form.reset()
       await new Promise(resolve => {
         setTimeout(resolve)
@@ -682,7 +690,7 @@ describe('DateInput', () => {
 
       fixtureEl.removeEventListener('input', listen)
 
-      expect(atControl).toEqual([true, false, true, false, true, false])
+      expect(atControl).toEqual([true, false, true, false])
       expect(heard).not.toContain(errorField)
     })
 
@@ -2685,20 +2693,20 @@ describe('DateInput', () => {
       expect(spy).toHaveBeenCalledTimes(3)
     })
 
-    it('should report the date before the error it changes from the keyboard, and only the error from setDate', () => {
+    it('should report the date with its error before the error it changes from the keyboard, and only the error from setDate', () => {
       const max = new Date(2026, 6, 14)
       const dateInput = createDateInput({ date: max, maxDate: max })
       const [day] = getSections(dateInput._element)
       const log = []
 
-      dateInput._element.addEventListener('dateChange.coreui.date-input', event => log.push(`date:${event.date?.getDate() ?? null}`))
+      dateInput._element.addEventListener('dateChange.coreui.date-input', event => log.push(`date:${event.date?.getDate() ?? null}:${event.error}`))
       dateInput._element.addEventListener('errorChange.coreui.date-input', event => log.push(`error:${event.error}`))
       day.focus()
       pressKey(day, 'ArrowUp')
       pressKey(day, 'ArrowDown')
       dateInput.setDate(new Date(2026, 6, 20))
 
-      expect(log).toEqual(['date:null', 'error:maxDate', 'date:14', 'error:null', 'error:maxDate'])
+      expect(log).toEqual(['date:15:maxDate', 'error:maxDate', 'date:14:null', 'error:null', 'error:maxDate'])
     })
 
     it('should keep a date an errorChange listener sets', () => {
@@ -2727,17 +2735,17 @@ describe('DateInput', () => {
 
       dateInput._element.addEventListener('errorChange.coreui.date-input', event => log.push(`error:${event.error}`))
       dateInput._element.addEventListener('dateChange.coreui.date-input', event => {
-        log.push(`date:${event.date}`)
+        log.push(`date:${event.date.getDate()}`)
 
-        if (event.date === null) {
+        if (event.error === 'maxDate') {
           dateInput.setDate(new Date(2026, 6, 20))
         }
       })
       day.focus()
       pressKey(day, 'ArrowUp')
 
-      expect(log).toEqual(['date:null', 'error:maxDate'])
-      expect(dateInput.getDate()).toBeNull()
+      expect(log).toEqual(['date:15', 'error:maxDate'])
+      expect(dateInput.getDate()).toEqual(new Date(2026, 6, 20))
       expect(getSections(dateInput._element)[0].textContent).toEqual('20')
     })
 
@@ -2823,7 +2831,7 @@ describe('DateInput', () => {
       })
 
       expect(dateInput._element.classList.contains('is-invalid')).toBeTrue()
-      expect(dateInput.getDate()).toBeNull()
+      expect(dateInput.getDate()).toEqual(new Date(2026, 6, 20))
     })
 
     it('should validate a date set through update() like a typed one', () => {
@@ -2836,7 +2844,7 @@ describe('DateInput', () => {
       dateInput.setDate(new Date(2026, 6, 20))
 
       expect(dateInput._element.classList.contains('is-invalid')).toBeTrue()
-      expect(dateInput.getDate()).toBeNull()
+      expect(dateInput.getDate()).toEqual(new Date(2026, 6, 20))
       expect(errorSpy.calls.mostRecent().args[0].error).toEqual('maxDate')
       expect(changeSpy).not.toHaveBeenCalled()
     })
@@ -2883,7 +2891,7 @@ describe('DateInput', () => {
       pressKey(day, 'ArrowUp')
 
       expect(dateInput._element.classList.contains('is-invalid')).toBeTrue()
-      expect(dateInput.getDate()).toBeNull()
+      expect(dateInput.getDate()).toEqual(new Date(2026, 6, 15))
     })
   })
 
@@ -3362,19 +3370,28 @@ describe('DateInput', () => {
       expect(dateInput._element.classList.contains('is-invalid')).toBeFalse()
     })
 
-    it('should restore a date its limits reject, the way the field was created', async () => {
+    it('should restore a date its limits reject, the way the field was created, and block the submit from the start of the reset', async () => {
       fixtureEl.innerHTML = '<form><div id="mydateinput"></div></form>'
-      const dateInput = new DateInput(fixtureEl.querySelector('div'), { format: 'dd.MM.yyyy', date: new Date(2026, 6, 20), maxDate: new Date(2026, 6, 14) })
+      const form = fixtureEl.querySelector('form')
+      const dateInput = new DateInput(fixtureEl.querySelector('div'), { format: 'dd.MM.yyyy', date: new Date(2026, 6, 20), maxDate: new Date(2026, 6, 14), name: 'due' })
 
       dateInput.clear()
-      fixtureEl.querySelector('form').reset()
+
+      expect(form.checkValidity()).toBeTrue()
+
+      form.reset()
+
+      expect(getValueField(dateInput._element).value).toEqual('20.07.2026')
+      expect(form.checkValidity()).toBeFalse()
+
       await new Promise(resolve => {
         setTimeout(resolve)
       })
 
       expect([...getSections(dateInput._element)].map(section => section.textContent)).toEqual(['20', '07', '2026'])
       expect(dateInput._element.classList.contains('is-invalid')).toBeTrue()
-      expect(dateInput.getDate()).toBeNull()
+      expect(dateInput.getDate()).toEqual(new Date(2026, 6, 20))
+      expect(form.checkValidity()).toBeFalse()
     })
 
     it('should drop select all', () => {
@@ -3467,7 +3484,7 @@ describe('DateInput', () => {
       expect(dateInput.getDate()).toEqual(new Date(2026, 6, 20))
     })
 
-    it('should report the error of a refused setDate, but not the date', () => {
+    it('should report the error of a refused setDate and keep the date, without dateChange', () => {
       const dateInput = createDateInput({ date: new Date(2026, 6, 14), maxDate: new Date(2026, 6, 14) })
       const log = []
       dateInput._element.addEventListener('dateChange.coreui.date-input', () => log.push('date'))
@@ -3475,7 +3492,7 @@ describe('DateInput', () => {
 
       dateInput.setDate(new Date(2026, 6, 20))
 
-      expect(dateInput.getDate()).toBeNull()
+      expect(dateInput.getDate()).toEqual(new Date(2026, 6, 20))
       expect(log).toEqual(['maxDate'])
     })
 
@@ -3664,12 +3681,12 @@ describe('DateInput', () => {
           dateInput.setDate(new Date(2026, 6, 20))
         }
       })
-      dateInput._element.addEventListener('dateChange.coreui.date-input', event => log.push(`date:${event.date}`))
+      dateInput._element.addEventListener('dateChange.coreui.date-input', event => log.push(`date:${event.date.getDate()}:${event.error}`))
       dateInput._element.addEventListener('errorChange.coreui.date-input', event => log.push(`error:${event.error}`))
       day.focus()
       pressKey(day, 'ArrowUp')
 
-      expect(log).toEqual(['date:null', 'error:maxDate'])
+      expect(log).toEqual(['date:20:maxDate', 'error:maxDate'])
     })
 
     it('should go back to the start date on a form reset after setDate, and report it', async () => {

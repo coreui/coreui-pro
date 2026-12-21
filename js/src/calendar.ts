@@ -162,6 +162,7 @@ type CalendarConfig = {
   ariaNavPrevYearsLabel: string
   ariaNothingToPickLabel: string | null
   ariaPickRangeEndLabel: string | null
+  ariaPickRangeStartLabel: string | null
   ariaSelectedDateAnnouncement: string | null
   ariaSelectedRangeAnnouncement: string | null
   ariaWeekNumberLabel: ((weekNumber: number) => string | undefined) | null
@@ -209,6 +210,7 @@ const Default: CalendarConfig = {
   ariaNavPrevYearsLabel: 'Previous 12 years',
   ariaNothingToPickLabel: 'Nothing on this page can be picked',
   ariaPickRangeEndLabel: 'Pick the end of the range',
+  ariaPickRangeStartLabel: 'Pick the start of the range',
   ariaSelectedDateAnnouncement: 'Selected date: {date}',
   ariaSelectedRangeAnnouncement: 'Selected range: {start} to {end}',
   ariaWeekNumberLabel: null,
@@ -256,6 +258,7 @@ const DefaultType: Record<string, string> = {
   ariaNavPrevYearsLabel: 'string',
   ariaNothingToPickLabel: '(string|null)',
   ariaPickRangeEndLabel: '(string|null)',
+  ariaPickRangeStartLabel: '(string|null)',
   ariaSelectedDateAnnouncement: '(string|null)',
   ariaSelectedRangeAnnouncement: '(string|null)',
   ariaWeekNumberLabel: '(function|null)',
@@ -1052,8 +1055,9 @@ class Calendar extends BaseComponent {
   }
 
   _describeTabStops(): void {
-    const label = this._config.ariaPickRangeEndLabel
-    const anchor = this._picksRange() && label ? this._rangeAnchor() : null
+    const anchor = this._picksRange() ? this._rangeAnchor() : null
+    const restarts = this._picksRange() && !anchor && this._startDate !== null && this._isCellDisabled(this._startDate)
+    const label = restarts ? this._config.ariaPickRangeStartLabel : this._config.ariaPickRangeEndLabel
 
     for (const panel of this._panels()) {
       const prompt = panel.children[3]
@@ -1073,7 +1077,7 @@ class Calendar extends BaseComponent {
 
       const date = this._getPickedDate(stop)
 
-      if (anchor && (this._anchorDate || date >= anchor) && !this._isCellDisabled(date) && this._completesRange(anchor, date)) {
+      if (label && (restarts || (anchor && (this._anchorDate || date >= anchor) && !this._isCellDisabled(date) && this._completesRange(anchor, date)))) {
         stop.setAttribute('aria-describedby', prompt.id)
       } else {
         stop.removeAttribute('aria-describedby')
@@ -1152,9 +1156,10 @@ class Calendar extends BaseComponent {
         (['calendarDate', 'startDate', 'endDate'] as const).filter(name => name in values).map(name => values[name]).find(Boolean) ?? null :
         given.calendarDate || given.startDate || given.endDate
 
+      const value = convertToDateObject(source, this._config.selectionType)
       const date = source === given.calendarDate ?
-        convertToDateObject(source, this._config.selectionType) :
-        convertToShownDate(source, this._config.selectionType, this._config.firstDayOfWeek)
+        value :
+        convertToShownDate(value && constrainDate(value, this._minDate, this._maxDate), this._config.selectionType, this._config.firstDayOfWeek)
 
       this._calendarDate = date || this._calendarDate || constrainDate(new Date(), this._minDate, this._maxDate)
     }

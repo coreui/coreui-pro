@@ -101,7 +101,7 @@ abstract class PickerBase extends BaseComponent {
   }
 
   clear(): void {
-    this._clearValue(this._input.getDate() !== null)
+    this._clearValue(this._input._isFilled())
   }
 
   reset(): void {
@@ -187,7 +187,7 @@ abstract class PickerBase extends BaseComponent {
           return
         }
 
-        this._clearValue(true)
+        this._clearValue(this._input._isFilled())
 
         if (this._element && holdsFocusOrNone(this._cleanerElement)) {
           SelectorEngine.findOne(SELECTOR_SECTION, this._popupAnchor())?.focus()
@@ -245,7 +245,7 @@ abstract class PickerBase extends BaseComponent {
     this._validation.adopt(this._input._validation)
 
     EventHandler.on(element, Input.eventName(Input.CHANGE_EVENT_NAME), (event: any) => {
-      this._onFieldChange(event.date)
+      this._onFieldChange(event.date, event.error)
     })
   }
 
@@ -497,7 +497,7 @@ abstract class PickerBase extends BaseComponent {
 
   _onPopupHide(): void {}
 
-  _onFieldChange(_date: Date | null): void {}
+  _onFieldChange(_date: Date | null, _error: string | null): void {}
 
   abstract _disposeParts(): void
 

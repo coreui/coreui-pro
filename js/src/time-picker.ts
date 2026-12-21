@@ -223,9 +223,9 @@ class TimePicker extends PickerBase {
     }
   }
 
-  override _onFieldChange(time: Date | null): void {
+  override _onFieldChange(time: Date | null, error: string | null): void {
     this._syncParts()
-    EventHandler.trigger(this._element, EVENT_TIME_CHANGE, { time })
+    EventHandler.trigger(this._element, EVENT_TIME_CHANGE, { error, time })
   }
 
   override _syncParts(): void {
