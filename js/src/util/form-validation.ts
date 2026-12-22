@@ -985,48 +985,29 @@ export const configureValueField = (
 
 /**
  * Writes the value of a value field: the text of an input or a textarea, and for a select the
- * options it holds, rebuilt so that exactly the given values are selected, one key each in the
- * submitted data, and the values a native reset puts back are selected by default, the given
- * values when no reset value is given; the options hold both lists. A select that is not multiple
- * takes the first value only, and without a value holds one empty option, so it still posts its
- * name as a native select with a placeholder option does. A value list given to a text field is
- * joined with commas.
+ * options it holds, rebuilt from the given values, all selected, one key each in the submitted
+ * data. They are selected by default as well, so a native reset leaves them until the component
+ * puts its value back. A select that is not multiple takes the first value only, and without a
+ * value holds one empty option, so it still posts its name as a native select with a placeholder
+ * option does. A value list given to a text field is joined with commas.
  *
  * @param field - The value field
  * @param value - The value, or the values of a multiple choice
- * @param resetValue - For a select, the value a native reset of the form puts back, the value itself
- *   when omitted; a text field keeps its own default
  * @returns `true` when the value differs from the one last written, for a select, or from the
  *   text of the field
  */
 export const writeValueField = (
   field: ValueField,
-  value: string | string[],
-  resetValue: string | string[] = value
+  value: string | string[]
 ): boolean => {
   if (field instanceof HTMLSelectElement) {
-    const toValues = (from: string | string[]) => {
-      const list = [from].flat()
-      return field.multiple ? list : [list[0] ?? '']
-    }
-
-    const values = toValues(value)
-    const key = JSON.stringify([value].flat())
+    const list = [value].flat()
+    const values = field.multiple ? list : [list[0] ?? '']
+    const key = JSON.stringify(list)
     const isChanged = writtenSelections.get(field) !== key
-    const options = values.map(item => new Option(item, item, false, true))
-
-    for (const item of toValues(resetValue)) {
-      const option = options.find(entry => entry.value === item && !entry.defaultSelected)
-
-      if (option) {
-        option.defaultSelected = true
-      } else {
-        options[item ? 'push' : 'unshift'](new Option(item, item, true, false))
-      }
-    }
 
     writtenSelections.set(field, key)
-    field.replaceChildren(...options)
+    field.replaceChildren(...values.map(item => new Option(item, item, true, true)))
     return isChanged
   }
 

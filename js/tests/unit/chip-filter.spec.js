@@ -703,7 +703,7 @@ describe('ChipFilter', () => {
       expect([...new FormData(form).entries()]).toEqual([['tags', 'First']])
     })
 
-    it.each([[true, ['First']], [false, []]])('should hold the selection it puts back in the form in the task of a native reset (start selected %s)', async (selected, data) => {
+    it.each([[true, ['First']], [false, []]])('should put its start selection back in the form after a native reset (start selected %s)', async (selected, data) => {
       fixtureEl.innerHTML = `<form><div class="chip-filter"><span class="chip"${selected ? ' data-coreui-selected="true"' : ''}>First</span><span class="chip">Second</span></div></form>`
       const form = fixtureEl.querySelector('form')
       const el = fixtureEl.querySelector('.chip-filter')
@@ -717,13 +717,10 @@ describe('ChipFilter', () => {
 
       second.click()
       form.reset()
-
-      expect(new FormData(form).getAll('tags')).toEqual(data)
-      expect(form.checkValidity()).toBe(selected)
-
       await tick()
 
       expect(new FormData(form).getAll('tags')).toEqual(data)
+      expect(form.checkValidity()).toBe(selected)
     })
 
     it('should leave a chip it gives to another chip filter selected there', () => {

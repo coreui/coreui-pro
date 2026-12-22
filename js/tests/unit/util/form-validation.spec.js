@@ -1334,35 +1334,6 @@ describe('Form validation utilities', () => {
       expect([textarea.disabled, textarea.readOnly, textarea.required, textarea.hasAttribute('name')]).toEqual([false, false, false, false])
     })
 
-    it('should keep the value a native reset puts back selected by default in a select, next to the written value', () => {
-      fixtureEl.innerHTML = '<form></form>'
-      const form = fixtureEl.querySelector('form')
-      const multiple = createValueField('select', () => null)
-      const single = createValueField('select', () => null)
-
-      multiple.multiple = true
-      configureValueField(multiple, { name: 'tags', required: true })
-      configureValueField(single, { name: 'country', required: true })
-      form.append(multiple, single)
-
-      expect(writeValueField(multiple, ['b', 'a', 'a'], ['a', 'c'])).toBeTrue()
-      expect([...multiple.options].map(option => [option.value, option.selected, option.defaultSelected])).toEqual([
-        ['b', true, false], ['a', true, true], ['a', true, false], ['c', false, true]
-      ])
-      expect(writeValueField(multiple, ['b', 'a', 'a'], ['a'])).toBeFalse()
-      expect(writeValueField(single, 'b', '')).toBeTrue()
-      expect([...single.options].map(option => option.value)).toEqual(['', 'b'])
-      expect(new FormData(form).getAll('country')).toEqual(['b'])
-
-      form.reset()
-
-      expect(new FormData(form).getAll('tags')).toEqual(['a'])
-      expect(new FormData(form).getAll('country')).toEqual([''])
-      expect(form.checkValidity()).toBeFalse()
-      expect(writeValueField(single, '', '')).toBeTrue()
-      expect(writeValueField(single, '', '')).toBeFalse()
-    })
-
     it('should write a text value, joining a list, and the selected options of a select, telling whether it changed', () => {
       fixtureEl.innerHTML = '<form></form>'
       const form = fixtureEl.querySelector('form')

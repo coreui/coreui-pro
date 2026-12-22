@@ -1031,7 +1031,7 @@ describe('Combobox', () => {
       expect(toggle.getAttribute('aria-invalid')).toBe('true')
     })
 
-    it.each([[false, 'us', ['us']], [true, ['us'], ['us']], [false, null, ['']], [true, null, []]])('should hold the value it puts back in the form in the task of a native reset (multiple %s, start %s)', async (multiple, value, data) => {
+    it.each([[false, 'us', ['us']], [true, ['us'], ['us']], [false, null, ['']], [true, null, []]])('should put its start value back in the form after a native reset (multiple %s, start %s)', async (multiple, value, data) => {
       const toggle = setMarkupInForm()
       const combobox = new Combobox(toggle, {
         multiple, name: 'country', required: true, value
@@ -1040,16 +1040,13 @@ describe('Combobox', () => {
 
       pick(combobox, 'ca')
       form.reset()
-
-      expect(new FormData(form).getAll('country')).toEqual(data)
-      expect(form.checkValidity()).toBe(value !== null)
-
       await tick()
 
       expect(new FormData(form).getAll('country')).toEqual(data)
+      expect(form.checkValidity()).toBe(value !== null)
     })
 
-    it('should hold in the task of a native reset what its restore picks when the start value is no longer listed', async () => {
+    it('should go back to no selection on a native reset when the start value is no longer listed', async () => {
       const toggle = setMarkupInForm()
       const combobox = new Combobox(toggle, { name: 'country', value: 'us' })
       const form = fixtureEl.querySelector('form')
@@ -1057,12 +1054,8 @@ describe('Combobox', () => {
       combobox.setOptions([{ value: 'ca', label: 'Canada' }])
       combobox.setValue('ca')
       form.reset()
-
-      const same = new FormData(form).getAll('country')
-
       await tick()
 
-      expect(same).toEqual([''])
       expect(new FormData(form).getAll('country')).toEqual([''])
     })
 
