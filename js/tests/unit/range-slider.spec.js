@@ -1369,25 +1369,6 @@ describe('RangeSlider', () => {
       expect(inputsOf(element).map(input => input.getAttribute('aria-invalid'))).toEqual(['true', 'true'])
     })
 
-    it('should keep the report a validation made on a handle for the handle that replaces it', () => {
-      const { element, form, rangeSlider } = mountInForm({ value: [20, 80] })
-      form.setAttribute('data-coreui-validate', '')
-
-      const replaced = inputsOf(element)[1]
-      replaced.setCustomValidity('Too wide.')
-      form.checkValidity()
-      rangeSlider.setValue([20, 50, 80])
-
-      const [, second] = inputsOf(element)
-
-      expect(second).not.toBe(replaced)
-
-      second.setCustomValidity('Too wide.')
-      second.dispatchEvent(new Event('focusout'))
-
-      expect(element).toHaveClass('is-invalid')
-    })
-
     it('should keep a given valid state over a validity the page sets on a handle when the form plugin validates', () => {
       const { element, form } = mountInForm({ validationState: 'valid', value: [20, 80] })
       const [, second] = inputsOf(element)

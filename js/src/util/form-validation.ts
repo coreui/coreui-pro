@@ -16,7 +16,6 @@ export type ValidationMarks = WeakMap<Element, ValidationMark>
 export type ValidationState = 'invalid' | 'valid' | (string & {})
 
 export type UserValidity = {
-  follow: (control: FormControl) => void
   read: () => ValidationState | undefined
   stop: () => void
 }
@@ -749,21 +748,18 @@ export const getUserValidity = (control: Element, reported = false): ValidationS
  *
  * @param control - The control that carries the value
  * @param onUpdate - Called with the state after every event that may change it
- * @returns `read()` for the current state, `follow(control)` to go on with a control that replaces
- * this one, with its report and a reset whose task has not run yet, and `stop()` to remove the
- * listeners
+ * @returns `read()` for the current state and `stop()` to remove the listeners
  */
 export const followUserValidity = (
   control: FormControl,
   onUpdate: (state: ValidationState | undefined) => void
 ): UserValidity => {
   const root = control.getRootNode()
-  const roots = root instanceof ShadowRoot ? [control.ownerDocument, root] : [control.ownerDocument]
-  let current = control
+  const formRoot = root instanceof ShadowRoot ? root : control.ownerDocument
   let reported = false
   let reportedSinceReset = false
   let resetTimeout: ReturnType<typeof setTimeout> | undefined
-  const read = () => getUserValidity(current, reported)
+  const read = () => getUserValidity(control, reported)
   const update = () => onUpdate(read())
   const handleInvalid = () => {
     reported = true
@@ -773,14 +769,14 @@ export const followUserValidity = (
 
   const listen = (method: 'addEventListener' | 'removeEventListener') => {
     for (const type of ['change', 'focusout', 'input']) {
-      current[method](type, update)
+      control[method](type, update)
     }
 
-    current[method]('invalid', handleInvalid)
+    control[method]('invalid', handleInvalid)
   }
 
   const handleFormEvent = (event: Event) => {
-    if (event.target !== current.form) {
+    if (event.target !== control.form) {
       return
     }
 
@@ -802,34 +798,24 @@ export const followUserValidity = (
 
   listen('addEventListener')
 
-  for (const node of roots) {
-    node.addEventListener('reset', handleFormEvent, true)
-    node.addEventListener('submit', handleFormEvent)
-  }
+  formRoot.addEventListener('reset', handleFormEvent, true)
+  formRoot.addEventListener('submit', handleFormEvent)
 
   return {
-    follow(next) {
-      listen('removeEventListener')
-      current = next
-      listen('addEventListener')
-    },
     read,
     stop() {
       clearTimeout(resetTimeout)
       listen('removeEventListener')
-
-      for (const node of roots) {
-        node.removeEventListener('reset', handleFormEvent, true)
-        node.removeEventListener('submit', handleFormEvent)
-      }
+      formRoot.removeEventListener('reset', handleFormEvent, true)
+      formRoot.removeEventListener('submit', handleFormEvent)
     }
   }
 }
 
 /**
  * Follows the user validity of a list of controls after a build or a rebuild: a control already
- * followed keeps its follower, a new control goes on with the follower of a control that is gone,
- * in their order, with its report and a reset in progress, and the followers no control took stop.
+ * followed keeps its follower, a new control gets one, and the follower of a control that is gone
+ * stops.
  *
  * @param controls - The controls of the build
  * @param followers - The followers of the previous build, with their controls as keys
@@ -841,22 +827,12 @@ export const followUserValidities = <T extends FormControl>(
   followers: Map<T, UserValidity>,
   onUpdate: () => void
 ): Map<T, UserValidity> => {
-  const gone = [...followers.keys()].filter(control => !controls.includes(control))
-  const next = new Map<T, UserValidity>()
+  const next = new Map(controls.map(control => [control, followers.get(control) ?? followUserValidity(control, onUpdate)]))
 
-  for (const control of controls) {
-    let userValidity = followers.get(control)
-
-    if (!userValidity && gone.length > 0) {
-      userValidity = followers.get(gone.shift()!)!
-      userValidity.follow(control)
+  for (const [control, follower] of followers) {
+    if (!next.has(control)) {
+      follower.stop()
     }
-
-    next.set(control, userValidity ?? followUserValidity(control, onUpdate))
-  }
-
-  for (const control of gone) {
-    followers.get(control)!.stop()
   }
 
   return next

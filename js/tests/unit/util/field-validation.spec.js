@@ -641,7 +641,7 @@ describe('FieldValidation', () => {
       expect(targets.map(target => target.getAttribute('aria-invalid'))).toEqual(['true', 'true'])
     })
 
-    it('should carry a report to a field that replaces one at the same position, and stop following one it removed', () => {
+    it('should start a field that replaces another without its report, and stop following the one it removed', () => {
       const { field, host, validation } = mount({ form: VALIDATING })
       const replacement = document.createElement('textarea')
       let fields = [field]
@@ -654,6 +654,10 @@ describe('FieldValidation', () => {
       fields = [replacement]
       validation.refresh()
 
+      expect(stateClasses(host)).toEqual([])
+
+      replacement.checkValidity()
+
       expect(stateClasses(host)).toEqual(['is-invalid'])
 
       replacement.value = 'filled'
@@ -662,40 +666,6 @@ describe('FieldValidation', () => {
       expect(stateClasses(host)).toEqual(['is-invalid'])
 
       replacement.dispatchEvent(new Event('input'))
-
-      expect(stateClasses(host)).toEqual([])
-    })
-
-    it('should carry a report through partial replacements, and hand a field put in front the follower of a field that is gone', () => {
-      fixtureEl.innerHTML = '<form data-coreui-validate><div id="host" class="form-control-group"></div></form>'
-      const host = fixtureEl.querySelector('#host')
-      const make = (required = true) => {
-        const field = document.createElement('textarea')
-        field.required = required
-        host.append(field)
-        return field
-      }
-
-      const [a, b] = [make(), make(false)]
-      let fields = [a, b]
-      const validation = new FieldValidation(host, {
-        config: () => ({}), fields: () => fields, frames: () => [host], invalidTargets: () => []
-      })
-
-      controllers.push(validation)
-      validation.refresh()
-      a.form.checkValidity()
-      fields = [make(), b]
-      validation.refresh()
-      fields = [make(), make(false)]
-      validation.refresh()
-
-      expect(stateClasses(host)).toEqual(['is-invalid'])
-
-      const [kept] = fields
-      kept.value = 'filled'
-      fields = [make(), kept]
-      validation.refresh()
 
       expect(stateClasses(host)).toEqual([])
     })
@@ -778,48 +748,6 @@ describe('FieldValidation', () => {
       expect(restore).toHaveBeenCalledTimes(1)
       expect(stateClasses(host)).toEqual(['is-invalid'])
       expect(form.checkValidity()).toBe(true)
-    })
-
-    it('should forget a report while a reset listener that runs before its own builds new fields', async () => {
-      const fields = () => [...fixtureEl.querySelectorAll('textarea')]
-      let rebuild = () => {}
-      const listener = () => rebuild()
-
-      document.addEventListener('reset', listener, true)
-
-      const { field, form, host, validation } = mount({ fields, form: VALIDATING })
-
-      field.required = true
-      form.checkValidity()
-      rebuild = () => {
-        const [current] = fields()
-
-        current.replaceWith(current.cloneNode())
-        validation.refresh()
-      }
-
-      form.reset()
-      await tick()
-      document.removeEventListener('reset', listener, true)
-
-      expect(stateClasses(host)).toEqual([])
-    })
-
-    it('should keep a report when a reset listener rebuilds the fields and a later one cancels the reset', async () => {
-      const fields = () => [...fixtureEl.querySelectorAll('textarea')]
-      const { field, form, host, validation } = mount({ fields, form: VALIDATING })
-
-      field.required = true
-      form.checkValidity()
-      form.addEventListener('reset', () => {
-        field.replaceWith(field.cloneNode())
-        validation.refresh()
-      })
-      form.addEventListener('reset', event => event.preventDefault())
-      form.reset()
-      await tick()
-
-      expect(stateClasses(host)).toEqual(['is-invalid'])
     })
 
     it('should leave the restore to an owner that restores', async () => {

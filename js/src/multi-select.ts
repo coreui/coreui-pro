@@ -59,7 +59,6 @@ const BACKSPACE_KEY = 'Backspace'
 const DELETE_KEY = 'Delete'
 const ENTER_KEY = 'Enter'
 const ESCAPE_KEY = 'Escape'
-const TAB_KEY = 'Tab'
 
 const SELECTOR_CHIP_REMOVE = '.chip-remove'
 const SELECTOR_CHIP = '.chip'
@@ -776,33 +775,6 @@ class MultiSelect extends ComboboxBase {
 
     EventHandler.on(this._menu, EVENT_KEYDOWN, (event: any) => this._routeTyping(event))
 
-    // Validation focuses the overlay select; hand its keystrokes to the custom control.
-    EventHandler.on(this._element, EVENT_KEYDOWN, (event: any) => {
-      if (!event.key || event.key === TAB_KEY || event.key === ESCAPE_KEY) {
-        return
-      }
-
-      // Suppress the native select's own keyboard behavior (typeahead, value change).
-      event.preventDefault()
-
-      // The keystroke can't be retargeted mid-event, so inject the character that
-      // would otherwise be lost and start filtering on this first press.
-      if (this._config.search && event.key.length === 1 && !isShortcutPress(event)) {
-        this.show()
-        this._searchElement.focus()
-        this._searchElement.value += event.key
-        this._onSearchChange(this._searchElement)
-        return
-      }
-
-      if (!this._isShown()) {
-        this._getFocusTarget().focus()
-        this._showForFieldKey(event)
-      } else if (this._config.search) {
-        this._searchElement.focus()
-      }
-    })
-
     EventHandler.on(this._element, EVENT_FOCUS, () => {
       this._getFocusTarget().focus()
       armValueFieldBubble(this._element as HTMLSelectElement, this._wrapperElement)
@@ -1259,7 +1231,7 @@ class MultiSelect extends ComboboxBase {
   }
 
   _listedOptions(): Map<string, any> {
-    return new Map(flattenOptions(this._options).toReversed().map((option: any) => [String(option.value), option]))
+    return new Map(flattenOptions(this._options).map((option: any) => [String(option.value), option]))
   }
 
   _enabledOptions(options: any[], locked: Set<string> = this._lockedValues()): any[] {
@@ -1269,7 +1241,7 @@ class MultiSelect extends ComboboxBase {
   }
 
   _selectUpToLimit(options: any[]): void {
-    const given = new Map(options.toReversed().map(option => [String(option.value), option]))
+    const given = new Map(options.map(option => [String(option.value), option]))
 
     const { added, refused } = fillSelection(
       this._config.multiple ? this._store.values() : [],
