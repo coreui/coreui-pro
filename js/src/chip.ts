@@ -97,6 +97,7 @@ const DefaultType = {
 class Chip extends BaseComponent {
   protected declare _checkIcon: HTMLElement | null
   protected declare _disabled: any
+  protected declare _hostClickable: boolean
   protected declare _removeControl: HTMLElement | null
   protected declare _selected: any
 
@@ -105,6 +106,7 @@ class Chip extends BaseComponent {
 
     this._checkIcon = null
     this._disabled = this._config.disabled
+    this._hostClickable = this._element.classList.contains(CLASS_NAME_CHIP_CLICKABLE)
     this._removeControl = null
     this._selected = this._config.selected
 
@@ -200,6 +202,7 @@ class Chip extends BaseComponent {
 
     this._checkIcon?.remove()
     this._removeControl?.remove()
+    this._element.classList.toggle(CLASS_NAME_CHIP_CLICKABLE, this._hostClickable)
 
     super.dispose()
   }
@@ -261,7 +264,7 @@ class Chip extends BaseComponent {
   }
 
   _applyState(): void {
-    this._element.classList.toggle(CLASS_NAME_CHIP_CLICKABLE, !this._disabled && (this._config.clickable || this._config.selectable))
+    this._element.classList.toggle(CLASS_NAME_CHIP_CLICKABLE, !this._disabled && (this._hostClickable || this._config.selectable))
 
     this._element.classList.toggle(CLASS_NAME_DISABLED, this._disabled)
 

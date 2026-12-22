@@ -908,6 +908,32 @@ describe('Chip', () => {
       expect(chipEl).toHaveClass('chip-clickable')
     })
 
+    it('should keep the chip-clickable class of the page, off while disabled and after dispose too', () => {
+      fixtureEl.innerHTML = '<span class="chip chip-clickable">Tag</span>'
+
+      const chipEl = fixtureEl.querySelector('.chip')
+
+      new Chip(chipEl, { removable: true }).dispose()
+      expect(chipEl).toHaveClass('chip-clickable')
+
+      const chip = new Chip(chipEl, { disabled: true, removable: true })
+      expect(chipEl).not.toHaveClass('chip-clickable')
+
+      chip.dispose()
+      // eslint-disable-next-line no-new
+      new Chip(chipEl, { removable: true })
+      expect(chipEl).toHaveClass('chip-clickable')
+    })
+
+    it('should take off the chip-clickable class it added on dispose', () => {
+      fixtureEl.innerHTML = '<span class="chip">Tag</span>'
+
+      const chipEl = fixtureEl.querySelector('.chip')
+      new Chip(chipEl, { selectable: true }).dispose()
+
+      expect(chipEl).not.toHaveClass('chip-clickable')
+    })
+
     it('should add disabled class but no aria-disabled on a role-less chip', () => {
       fixtureEl.innerHTML = '<span class="chip">Tag</span>'
 
