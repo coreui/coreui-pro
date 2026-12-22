@@ -8,7 +8,7 @@
 import {
   constrainDate, convertToDateObject, createDate, type DisabledDate, getDateOfISOWeek, getDaysInMonth, getISOWeekNumberAndYear, getWeekLabel, hasShortcutModifier, isCellDisabled, parseYearSmart, type PeriodTypes, removeTimeFromDate, type SelectionTypes
 } from './calendar.js'
-import { convert12hTo24h, convert24hTo12h } from './time.js'
+import { convert12hTo24h, convert24hTo12h, type PartialFilter, pickValues } from './time.js'
 
 export {
   getDateOfISOWeek, getDaysInMonth, getWeekLabel, hasShortcutModifier
@@ -372,6 +372,15 @@ export const getDateTimeSectionsFromLocale = (locale: string, seconds = false): 
   }), locale)
 
 export type SectionFormat = ((locale: string) => DateSection[]) | string | null
+
+export type TimeEntry = {
+  day: Date | null
+  hours: number | null
+  isDayStarted: boolean
+  meridiem: 'am' | 'pm' | null
+  minutes: number | null
+  seconds: number | null
+}
 
 export type SectionEntry = { draft: string, value: number, completed: boolean }
 
@@ -760,13 +769,77 @@ export const getDateFromSections = (sections: DateSection[]): Date | null => {
 
 /**
  * Reads the time a field shows without its date part, for a field that has no
- * date to read it from.
+ * date to read it from. In an unfinished time the empty sections count from the
+ * start of the day, and an empty AM/PM is PM when the hour is offered only then.
  *
  * @param sections - The sections and literals of a field
- * @returns The time on 1 January 1970, midnight in a layout without a time part, or `null` while the time is unfinished
+ * @param hours - The hours the picker offers, as in its `hours` option
+ * @returns The time on 1 January 1970, or `null` while the layout has no time or every section of it is empty
  */
-export const getTimeFromSections = (sections: DateSection[]): Date | null =>
-  getDateFromSections(sections.filter(section => !isDateSection(section)))
+export const getTimeFromSections = (sections: DateSection[], hours: PartialFilter | null = null): Date | null => {
+  const time = sections.filter(isEditableSection).filter(section => !isDateSection(section))
+  const hour = (time.find(section => section.type === 'hour')?.value ?? 0) % 12
+  const isOffered = (value: number) => pickValues(hours ?? true, [value]).includes(value)
+  const isPm = !isOffered(hour) && isOffered(hour + 12)
+
+  return time.every(section => section.value === null) ?
+    null :
+    getDateFromSections(time.map(section => ({
+      ...section,
+      value: section.value ?? (section.cycle === 'h12' ? 12 : getSectionBounds(section).min + Number(isPm && section.type === 'meridiem'))
+    })))
+}
+
+/**
+ * Reads what a field with a time holds while its entry is unfinished: the day,
+ * once its date part is finished and names a date that exists, and each section
+ * of the time on its own.
+ *
+ * @param sections - The sections and literals of a field
+ * @returns The day at midnight and the sections of the time, each `null` while it is missing, and whether any section of the date part has a value
+ */
+export const getTimeEntry = (sections: DateSection[]): TimeEntry => {
+  const date = sections.filter(isDateSection)
+  const { hour, meridiem, minute, second } = Object.fromEntries(sections.filter(isEditableSection).map(({ type, value }) => [type, value]))
+
+  return {
+    day: date.length > 0 ? getDateFromSections(date) : null,
+    hours: hour ?? null,
+    isDayStarted: date.some(section => section.value !== null),
+    meridiem: meridiem ? (meridiem === 2 ? 'pm' : 'am') : null,
+    minutes: minute ?? null,
+    seconds: second ?? null
+  }
+}
+
+/**
+ * Reads a date as the entry of a field that holds it.
+ *
+ * @param date - The date to read
+ * @param hour12 - Whether hours use the 12-hour clock
+ * @returns The date as the day, and each part of its time
+ */
+export const getTimeEntryFromDate = (date: Date, hour12: boolean): TimeEntry => ({
+  day: date,
+  hours: hour12 ? convert24hTo12h(date.getHours()) : date.getHours(),
+  isDayStarted: true,
+  meridiem: date.getHours() < 12 ? 'am' : 'pm',
+  minutes: date.getMinutes(),
+  seconds: date.getSeconds()
+})
+
+/**
+ * Fills the time part of a copy of the sections and leaves the date part as it is.
+ *
+ * @param sections - The sections and literals of a field
+ * @param time - The time to read
+ * @returns The filled sections
+ */
+export const setSectionsFromTime = (sections: DateSection[], time: Date): DateSection[] => {
+  const filled = setSectionsFromDate(sections, time)
+
+  return sections.map((section, index) => (isEditableSection(section) && !isDateSection(section) ? { ...section, value: filled[index].value as number } : section))
+}
 
 /**
  * Fills a copy of the sections with the values of a date. In a layout with a
@@ -1101,7 +1174,8 @@ export const constrainDateTime = (date: Date, minDate: Date | null, maxDate: Dat
  * picks, `time` for a time of day and `datetime-local` for both, with only the limit the date
  * crossed and the date, as local parts at the field's precision. A latest date at midnight in a
  * field with a time covers its whole day. Where the browser gives no message, for a date it cannot
- * hold or without a limit, the message of an empty required input stands in.
+ * hold or without a limit, the message of an empty required input stands in. While the time of a
+ * field is unfinished, its day is the date and the message is that of a `date` input.
  *
  * @param layout - The sections and literals of the field
  * @param date - The date the field holds, or `null` when it holds none
@@ -1114,7 +1188,9 @@ export const constrainDateTime = (date: Date, minDate: Date | null, maxDate: Dat
 export const getDateLimitMessage = (layout: DateSection[], date: Date | null, minDate: Date | null, maxDate: Date | null, error: string | null): string => {
   const pad = (value: number, length = 2) => String(value).padStart(length, '0')
   const types = new Set(layout.map(section => section.type))
-  const hasTime = types.has('hour')
+  const { day } = getTimeEntry(layout)
+  const shown = date ?? day
+  const hasTime = types.has('hour') && (date !== null || day === null)
   const hasDate = !hasTime || types.has('day')
   const format = (value: Date) => [
     hasDate && `${pad(value.getFullYear(), 4)}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`,
@@ -1125,9 +1201,9 @@ export const getDateLimitMessage = (layout: DateSection[], date: Date | null, mi
 
   input.type = hasTime ? (hasDate ? 'datetime-local' : 'time') : 'date'
 
-  if (date && limit && (error === 'minDate' || error === 'maxDate')) {
+  if (shown && limit && (error === 'minDate' || error === 'maxDate')) {
     input[error === 'minDate' ? 'min' : 'max'] = format(limit)
-    input.value = format(date)
+    input.value = format(shown)
   }
 
   return input.validationMessage || Object.assign(document.createElement('input'), { required: true }).validationMessage
@@ -1169,6 +1245,21 @@ export const getDateLimitError = (layout: DateSection[], date: Date, minDate: Da
   }
 
   return null
+}
+
+/**
+ * Names the limit the day of a field breaks while its time is unfinished, for
+ * no time of that day could bring it within the limits.
+ *
+ * @param sections - The sections and literals of the field
+ * @param minDate - The earliest date allowed
+ * @param maxDate - The latest date allowed
+ * @returns `'minDate'` or `'maxDate'`, or `null` for a day within the limits and while the date part is unfinished
+ */
+export const getDayLimitError = (sections: DateSection[], minDate: Date | null, maxDate: Date | null): DateLimitError => {
+  const { day } = getTimeEntry(sections)
+
+  return day && getDateLimitError(sections.filter(isDateSection), day, minDate, maxDate)
 }
 
 /**

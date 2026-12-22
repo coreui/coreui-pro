@@ -48,7 +48,7 @@ class TimeSelects extends TimeSelection {
       return
     }
 
-    const shown = [...select.options].some(option => option.value === String(value)) ? String(value) : ''
+    const shown = [...select.options].some(option => option.value === value) ? value : ''
 
     for (const option of select.options) {
       option.defaultSelected = option.value === shown
@@ -94,13 +94,7 @@ class TimeSelects extends TimeSelection {
 
         event.preventDefault()
         const list = SelectorEngine.find(SELECTOR_TIME_SELECT, this._element as HTMLElement)
-        const index = list.indexOf(select) + (isForwardKey(event.key, isRTL(select)) ? 1 : -1)
-
-        if (index < 0 || index > list.length - 1) {
-          return
-        }
-
-        list[index].focus()
+        list[list.indexOf(select) + (isForwardKey(event.key, isRTL(select)) ? 1 : -1)]?.focus()
       })
 
       const placeholder = document.createElement('option')

@@ -224,7 +224,7 @@ or, if you are already resolving the package by name, `import { Tooltip } from
 
 <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
 
-The `util` modules are internal, but the package exports every file under `js/dist`, so a deep import could reach them. These helpers are no longer exported: `js/dist/util/date-range-picker.js` as a whole, `getFirstAvailableDateInRange`, `getSelectableDates`, `createDateFromMonth`, `createDateFromWeek` and `createDateFromYear` from `util/calendar.js`, `getDateSections` from `util/date-sections.js` (now `getSectionLayout`), and `convertTimeToDate`, `formatTimePartials`, `getAmPm`, `isValidTime` and `shouldUseTwoDigitHour` from `util/time.js`. Most had no reader in the library and are gone; `createDateFromYear`, `formatTimePartials` and `shouldUseTwoDigitHour` stay as module internals. Pass dates to the components in the formats their options take (`startDate: '2026W03'` with `selectionType: 'week'`), or keep a copy of the helper in your code. The nine per-unit comparisons of `util/calendar.js`, `isMonthDisabled`, `isMonthInRange`, `isMonthSelected` and their `isQuarter…` and `isYear…` counterparts, are three functions that take the calendar view as the second argument: `isPeriodDisabled(date, 'months', min, max, disabledDates)`, `isPeriodInRange(date, 'quarters', start, end)` and `isPeriodSelected(date, 'years', start, end)`.
+The `util` modules are internal, but the package exports every file under `js/dist`, so a deep import could reach them. These helpers are no longer exported: `js/dist/util/date-range-picker.js` as a whole, `getFirstAvailableDateInRange`, `getSelectableDates`, `createDateFromMonth`, `createDateFromWeek` and `createDateFromYear` from `util/calendar.js`, `getDateSections` from `util/date-sections.js` (now `getSectionLayout`), and `formatTimePartials`, `getAmPm`, `getSelectedHour`, `getSelectedMinutes`, `getSelectedSeconds`, `isValidTime` and `shouldUseTwoDigitHour` from `util/time.js`. Most had no reader in the library and are gone; `createDateFromYear`, `formatTimePartials` and `shouldUseTwoDigitHour` stay as module internals. Pass dates to the components in the formats their options take (`startDate: '2026W03'` with `selectionType: 'week'`), or keep a copy of the helper in your code. The nine per-unit comparisons of `util/calendar.js`, `isMonthDisabled`, `isMonthInRange`, `isMonthSelected` and their `isQuarter…` and `isYear…` counterparts, are three functions that take the calendar view as the second argument: `isPeriodDisabled(date, 'months', min, max, disabledDates)`, `isPeriodInRange(date, 'quarters', start, end)` and `isPeriodSelected(date, 'years', start, end)`.
 
 #### One scroll lock for dialogs and the mobile Sidebar
 
@@ -2087,9 +2087,10 @@ validation and the arrow between them. Two consequences:
   taken as the value, but the named text input kept the typed text and the
   form submitted it, with no error drawn unless the page set `invalid`, and a
   range typed with its end before its start was submitted as typed. Now a
-  completed date outside `minDate`/`maxDate`, in `disabledDates` or before
-  year 1, a time outside the limits of a time field, and in a range an end
-  before the start stop the submit whether the field is required or not, with
+  completed date outside `minDate`/`maxDate`, in a field with a time as soon as
+  its day is complete, in `disabledDates` or before year 1, a time outside the
+  limits of a time field, and in a range an end before the start stop the
+  submit whether the field is required or not, with
   the browser's own message: for a limit it words it as for a native
   `<input type="date">` with `min` and `max`, and for an end before the start
   it names the start date. For a disabled date the browser has no message of

@@ -4,16 +4,19 @@ import {
   convert12hTo24h,
   convert24hTo12h,
   convertTimeToDate,
-  getAmPm,
   getLocalizedTimePartials,
-  getSelectedHour,
-  getSelectedMinutes,
-  getSelectedSeconds,
   isAmPm,
-  isTimeOutsideLimits
+  isTimeOutsideLimits,
+  pickValues
 } from '../../../src/util/time.js'
 
 describe('Time Utilities', () => {
+  describe('pickValues', () => {
+    it('should narrow the values with a list or a function and keep them without either', () => {
+      expect([pickValues([7], [1, 2]), pickValues(value => value > 1, [1, 2]), pickValues([], [1, 2]), pickValues(true, [1, 2])]).toEqual([[7], [2], [1, 2], [1, 2]])
+    })
+  })
+
   describe('convert12hTo24h', () => {
     it('should convert 12 AM to 0 (midnight)', () => {
       expect(convert12hTo24h('am', 12)).toBe(0)
@@ -195,63 +198,6 @@ describe('Time Utilities', () => {
     })
   })
 
-  describe('getAmPm', () => {
-    it('should read the day period a locale shows', () => {
-      expect(getAmPm(new Date(2026, 6, 14, 9), 'en-US')).toBe('am')
-      expect(getAmPm(new Date(2026, 6, 14, 21), 'en-US')).toBe('pm')
-    })
-
-    it('should fall back to the hour for a locale without a day period marker', () => {
-      expect(getAmPm(new Date(2026, 6, 14, 9), 'de-DE')).toBe('am')
-      expect(getAmPm(new Date(2026, 6, 14, 12), 'de-DE')).toBe('pm')
-    })
-  })
-
-  describe('getSelectedHour', () => {
-    it('should return empty string if date is null', () => {
-      expect(getSelectedHour(null, 'en-US')).toBe('')
-    })
-
-    it('should return 12-hour format if ampm=true', () => {
-      const date = new Date('1970-01-01T15:00:00') // 3 PM in 24-hour
-      // ampm=true => convert24hTo12h => 3
-      expect(getSelectedHour(date, 'en-US', true)).toBe(3)
-    })
-
-    it('should return 24-hour format if ampm=false', () => {
-      const date = new Date('1970-01-01T15:00:00')
-      expect(getSelectedHour(date, 'en-US', false)).toBe(15)
-    })
-
-    it('should detect automatically if locale uses am/pm and ampm = "auto"', () => {
-      const date = new Date('1970-01-01T15:00:00')
-      // For "en-US", isAmPm => true
-      expect(getSelectedHour(date, 'en-US', 'auto')).toBe(3)
-    })
-  })
-
-  describe('getSelectedMinutes', () => {
-    it('should return empty string if date is null', () => {
-      expect(getSelectedMinutes(null)).toBe('')
-    })
-
-    it('should return the minutes', () => {
-      const date = new Date('1970-01-01T05:42:00')
-      expect(getSelectedMinutes(date)).toBe(42)
-    })
-  })
-
-  describe('getSelectedSeconds', () => {
-    it('should return empty string if date is null', () => {
-      expect(getSelectedSeconds(null)).toBe('')
-    })
-
-    it('should return the seconds', () => {
-      const date = new Date('1970-01-01T05:42:37')
-      expect(getSelectedSeconds(date)).toBe(37)
-    })
-  })
-
   describe('isAmPm', () => {
     it('should return true if locale uses AM/PM', () => {
       // "en-US" typically uses AM/PM
@@ -289,13 +235,6 @@ describe('Time Utilities', () => {
       expect(isTimeOutsideLimits(new Date(2026, 9, 15, 10, 30), 'seconds', 14, { max, min })).toBeTrue()
       expect(isTimeOutsideLimits(new Date(2026, 9, 15, 10, 30), 'seconds', 15, { max, min })).toBeFalse()
       expect(isTimeOutsideLimits(new Date(2026, 9, 20, 17, 45), 'seconds', 31, { max, min })).toBeTrue()
-    })
-
-    it('should put a half of the day outside when none of it lies within the limits', () => {
-      expect(isTimeOutsideLimits(new Date(2026, 9, 15), 'meridiem', 'am', { max: null, min: new Date(2026, 9, 15, 13) })).toBeTrue()
-      expect(isTimeOutsideLimits(new Date(2026, 9, 15), 'meridiem', 'pm', { max: null, min: new Date(2026, 9, 15, 13) })).toBeFalse()
-      expect(isTimeOutsideLimits(new Date(2026, 9, 15), 'meridiem', 'pm', { max: new Date(2026, 9, 15, 11), min: null })).toBeTrue()
-      expect(isTimeOutsideLimits(new Date(2026, 9, 15), 'meridiem', 'am', { max: new Date(2026, 9, 15, 11), min: null })).toBeFalse()
     })
 
     it('should put an hour or a minute outside when every minute or second it offers is', () => {

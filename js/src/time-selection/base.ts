@@ -9,14 +9,13 @@ import EventHandler from '../dom/event-handler.js'
 import SelectorEngine from '../dom/selector-engine.js'
 import Config from '../util/config.js'
 import { constrainDate } from '../util/calendar.js'
-import { convertValue, getDayPeriodNames, getInclusiveMax, getReferenceToday } from '../util/date-sections.js'
+import {
+  convertValue, getDayPeriodNames, getInclusiveMax, getReferenceToday, getTimeEntry, getTimeEntryFromDate, type TimeEntry
+} from '../util/date-sections.js'
 import {
   convert12hTo24h,
   type FormattedPartial,
   getLocalizedTimePartials,
-  getSelectedHour,
-  getSelectedMinutes,
-  getSelectedSeconds,
   isTimeOutsideLimits
 } from '../util/time.js'
 import { execute } from '../util/index.js'
@@ -97,6 +96,7 @@ abstract class TimeSelection extends Config {
   protected declare _config: TimeSelectionConfig
   protected declare _partials: any
   protected declare _date: Date | null
+  protected declare _entry: TimeEntry
   protected declare _ampm: string
   protected declare _maxDate: Date | null
   protected declare _minDate: Date | null
@@ -105,7 +105,7 @@ abstract class TimeSelection extends Config {
     super()
     this._element = element as HTMLElement
     this._config = this._getConfig(config) as typeof Default
-    this._date = this._config.time as Date | null
+    this._entry = getTimeEntry([])
 
     this._render()
   }
@@ -135,7 +135,6 @@ abstract class TimeSelection extends Config {
 
   setConfig(config: Partial<TimeSelectionConfig> | null): void {
     this._config = this._getConfig({ ...this._config, ...config }) as typeof Default
-    this._date = this._config.time as Date | null
     this._render()
   }
 
@@ -149,13 +148,37 @@ abstract class TimeSelection extends Config {
   // Private
   _holdTime(time: Date | null): void {
     this._config.time = time as any
-    this._date = time
-    this._ampm = this._dayPeriod()
+    this._readTime()
     this._markTime()
   }
 
-  _ampmOption(): 'auto' | boolean {
-    return this._config.hourCycle === null ? 'auto' : this._config.hourCycle === 'h12'
+  _setEntry(entry: TimeEntry, inPlace: boolean): void {
+    this._entry = entry
+    this._holdTime(null)
+
+    if (!inPlace) {
+      this._scrollToSelection(true)
+    }
+  }
+
+  _readTime(): void {
+    this._date = this._config.time
+
+    if (this._date) {
+      this._entry = getTimeEntryFromDate(this._date, this._partials.hour12)
+    }
+
+    this._ampm = this._entry.meridiem ?? ((this._firstAllowedHour() ?? 0) < 12 ? 'am' : 'pm')
+  }
+
+  _heldHour(): number | null {
+    const { hours, meridiem } = this._entry
+
+    if (hours === null) {
+      return null
+    }
+
+    return this._partials.hour12 && meridiem ? convert12hTo24h(meridiem, hours) : this._hourOf(hours)
   }
 
   _render(): void {
@@ -166,12 +189,12 @@ abstract class TimeSelection extends Config {
     this._maxDate = getInclusiveMax(convertValue(this._config.maxDate as Date | string | null, 'datetime', this._config.locale))
     this._partials = getLocalizedTimePartials(
       this._config.locale,
-      this._ampmOption(),
+      this._config.hourCycle === null ? 'auto' : this._config.hourCycle === 'h12',
       this._config.hours as any,
       this._config.minutes as any,
       this._config.seconds as any
     )
-    this._ampm = this._dayPeriod()
+    this._readTime()
 
     this._element!.replaceChildren()
     EventHandler.off(this._element, EVENT_KEYDOWN)
@@ -209,58 +232,51 @@ abstract class TimeSelection extends Config {
       })
     }
 
-    const isEmpty = this._config.disabled || (Boolean(this._minDate || this._maxDate) && this._firstAllowedHour() === undefined)
+    const isEmpty = this._config.disabled || this._firstAllowedHour() === undefined
 
     return parts.map(part => ({
       ...part,
       options: part.options.map((option: any) => ({
         ...option,
-        disabled: isEmpty || this._isUnavailable(part.name, option.value) || this._isOutsideLimits(part.name, option.value)
+        disabled: isEmpty || this._isUnavailable(part.name, option.value)
       }))
     }))
   }
 
-  _isOutsideLimits(part: string, value: number | string): boolean {
-    if (part === 'meridiem' && (this._minDate || this._maxDate)) {
-      return this._firstAllowedHour(value as string) === undefined
-    }
-
-    return this._isValueOutsideLimits(part, part === 'hours' ? this._hourOf(value) : value)
-  }
-
   _isValueOutsideLimits(part: string, value: number | string): boolean {
-    if ((!this._minDate && !this._maxDate) || (!this._date && (part === 'minutes' || part === 'seconds'))) {
+    const hour = part === 'hours' ? 0 : this._heldHour()
+    const date = this._limitedDay()
+
+    if (!date || hour === null || (part === 'seconds' && this._entry.minutes === null)) {
       return false
     }
 
-    const date = new Date((this._config.time as Date | null) ?? constrainDate(getReferenceToday(this._config.referenceYear), this._minDate, this._maxDate))
-
-    if (this._date) {
-      date.setHours(this._date.getHours(), this._date.getMinutes(), this._date.getSeconds())
-    }
+    date.setHours(hour, this._entry.minutes ?? 0, this._entry.seconds ?? 0)
 
     const offered = (part === 'hours' && this._config.minutes ? this._partials.listOfMinutes : (part === 'minutes' && this._config.seconds ? this._partials.listOfSeconds : []))
       .map((option: any) => option.value)
 
-    return isTimeOutsideLimits(date, part as 'hours' | 'meridiem' | 'minutes' | 'seconds', value, { max: this._maxDate, min: this._minDate }, offered)
+    return isTimeOutsideLimits(date, part as 'hours' | 'minutes' | 'seconds', Number(value), { max: this._maxDate, min: this._minDate }, offered)
   }
 
-  _firstAllowedHour(period?: string): number | undefined {
-    return this._partials.listOfHours.flatMap((option: FormattedPartial) => option.hours ?? [])
-      .toSorted((a: number, b: number) => a - b)
-      .find((hour: number) => (!period || (hour >= 12) === (period === 'pm')) && !this._isValueOutsideLimits('hours', hour))
-  }
+  _limitedDay(): Date | null {
+    const { day, isDayStarted } = this._entry
 
-  _startTime(): Date | null {
-    const hour = this._minDate || this._maxDate ? this._firstAllowedHour() : undefined
-
-    if (hour === undefined) {
+    if ((!this._minDate && !this._maxDate) || (!day && isDayStarted)) {
       return null
     }
 
-    const date = new Date('1970-01-01T00:00:00')
-    date.setHours(hour, this._config.minutes ? Number(this._partials.listOfMinutes[0]?.value ?? 0) : 0, this._config.seconds ? Number(this._partials.listOfSeconds[0]?.value ?? 0) : 0)
-    return date
+    return new Date(day ?? constrainDate(getReferenceToday(this._config.referenceYear), this._minDate, this._maxDate))
+  }
+
+  _listedHours(): number[] {
+    return this._partials.listOfHours.flatMap((option: FormattedPartial) => option.hours ?? [])
+  }
+
+  _firstAllowedHour(period?: string | null): number | undefined {
+    return this._listedHours()
+      .toSorted((a: number, b: number) => a - b)
+      .find((hour: number) => (!period || (hour >= 12) === (period === 'pm')) && !this._isValueOutsideLimits('hours', hour))
   }
 
   _hourOf(value: number | string): number {
@@ -275,26 +291,15 @@ abstract class TimeSelection extends Config {
     return hours.length === 1 ? hours[0] : convert12hTo24h(this._ampm, hour)
   }
 
-  _dayPeriod(): string {
-    const hour = this._date?.getHours() ?? this._startTime()?.getHours() ?? this._partials.listOfHours[0]?.hours?.[0] ?? 0
-
-    return hour >= 12 ? 'pm' : 'am'
-  }
-
   _isUnavailable(part: string, value: number | string): boolean {
     if (part !== 'meridiem') {
-      return false
+      return this._isValueOutsideLimits(part, part === 'hours' ? this._hourOf(value) : value)
     }
 
-    const option = this._date && this._partials.listOfHours.find((item: FormattedPartial) => item.hours?.includes(this._date!.getHours()))
+    const held = this._heldHour()
+    const hours: number[] | undefined = this._partials.listOfHours.find((option: FormattedPartial) => option.hours?.includes(held as number))?.hours
 
-    if (this._date && !option) {
-      return false
-    }
-
-    const hours: number[] = option ? option.hours ?? [] : this._partials.listOfHours.flatMap((item: FormattedPartial) => item.hours ?? [])
-
-    return !hours.some(hour => (hour >= 12) === (value === 'pm'))
+    return this._firstAllowedHour(value as string) === undefined || Boolean(hours?.every(hour => (hour >= 12) !== (value === 'pm')))
   }
 
   abstract _renderBody(): void
@@ -326,49 +331,26 @@ abstract class TimeSelection extends Config {
   }
 
   _change(part: string, value: any): void {
-    const start = this._date ? null : this._startTime()
-    const date = new Date(this._date ?? start ?? new Date('1970-01-01T00:00:00'))
+    const isLimited = Boolean(this._minDate || this._maxDate)
 
-    if (part === 'meridiem') {
-      const hours = date.getHours()
-      this._ampm = value
-
-      if (value === 'am' && hours >= 12) {
-        date.setHours(hours - 12)
-      }
-
-      if (value === 'pm' && hours < 12) {
-        date.setHours(hours + 12)
-      }
-
-      const allowed: number[] = this._partials.listOfHours.flatMap((option: FormattedPartial) => option.hours ?? [])
-      const first = start ? this._firstAllowedHour(value) : undefined
-
-      if (first !== undefined) {
-        date.setHours(first)
-      } else if (!allowed.includes(date.getHours())) {
-        date.setHours(allowed.find(hour => (hour >= 12) === (value === 'pm')) ?? date.getHours())
-      }
-    }
+    this._entry = { ...this._entry, [part]: part === 'meridiem' ? value : Number(value) }
 
     if (part === 'hours') {
-      const hour = this._hourOf(value)
-      date.setHours(hour)
-
-      if (this._partials.hour12) {
-        this._ampm = hour < 12 ? 'am' : 'pm'
-      }
+      this._entry.meridiem = this._hourOf(value) < 12 ? 'am' : 'pm'
     }
 
-    if (part === 'minutes') {
-      date.setMinutes(Number.parseInt(value, 10))
-    }
+    const { day, isDayStarted, meridiem, minutes, seconds } = this._entry
+    const held = this._heldHour()
+    const isHeld = held !== null && (part !== 'meridiem' || this._listedHours().includes(held))
+    const hour = isHeld ? held : (isLimited || meridiem ? this._firstAllowedHour(meridiem) : 0)
+    const firstOf = (options: FormattedPartial[]) => (isLimited ? options[0]?.value ?? 0 : 0) as number
+    const date = new Date('1970-01-01T00:00:00')
 
-    if (part === 'seconds') {
-      date.setSeconds(Number.parseInt(value, 10))
-    }
+    date.setHours(hour ?? 0, minutes ?? firstOf(this._partials.listOfMinutes), seconds ?? firstOf(this._partials.listOfSeconds))
 
     this._date = date
+    this._entry = { ...getTimeEntryFromDate(date, this._partials.hour12), day, isDayStarted }
+    this._ampm = this._entry.meridiem as string
     this._markSelected()
     execute(this._config.onChange, [undefined, date])
   }
@@ -381,16 +363,10 @@ abstract class TimeSelection extends Config {
   _scrollToSelection(_instant = false): void {}
 
   _markTime(): void {
-    const time = this._date
-    const selected = {
-      hours: getSelectedHour(time, this._config.locale, this._ampmOption()),
-      meridiem: time ? this._ampm : '',
-      minutes: getSelectedMinutes(time),
-      seconds: getSelectedSeconds(time)
-    }
+    const { hours, meridiem, minutes, seconds } = this._entry
 
-    for (const [part, value] of Object.entries(selected)) {
-      this._markPart(part, value as string)
+    for (const [part, value] of Object.entries({ hours, meridiem, minutes, seconds })) {
+      this._markPart(part, String(value ?? ''))
     }
 
     this._markDisabled()

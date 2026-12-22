@@ -11,7 +11,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { constrainPage, convertToDateObject } from './util/calendar.js'
 import { getForwardedOptions } from './util/composite.js'
 import type { ComponentConfig } from './util/config.js'
-import { getHourCycle, getReferenceToday } from './util/date-sections.js'
+import { getHourCycle, getReferenceToday, getTimeEntry } from './util/date-sections.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
 import { holdsFocusOrNone } from './util/focus.js'
@@ -329,10 +329,10 @@ abstract class PickerBase extends BaseComponent {
     return body
   }
 
-  _createSelection(Selection: any, element: HTMLElement, overrides: Record<string, any>, onChange: (time: Date | null) => void): any {
+  _createSelection(Selection: any, element: HTMLElement, overrides: Record<string, any>, onChange: (time: Date) => void): any {
     const hourCycle = getHourCycle(this._input._sections)
 
-    return new Selection(element, this._forwardConfig(Selection, {
+    const selection = new Selection(element, this._forwardConfig(Selection, {
       locale: this._config.locale,
       ...overrides
     }, {
@@ -341,6 +341,16 @@ abstract class PickerBase extends BaseComponent {
       onChange,
       time: this._input.getDate()
     }))
+    const followEntry = () => {
+      if (!this._input.getDate() && !this._input._draft) {
+        selection._setEntry(getTimeEntry(this._input._sections), this._deferParts())
+      }
+    }
+
+    this._input._onValue = followEntry
+    followEntry()
+
+    return selection
   }
 
   _write(value: Date | null, source: WriteSource = 'code', triggerChange = true): void {
