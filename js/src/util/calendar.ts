@@ -459,15 +459,15 @@ const tryParseWithPatterns = (dateString: string, patterns: string[], includeTim
 }
 
 /**
- * Reads the year, month and day a string starts with, in ISO order or in the
+ * Reads the year, month and day a string starts with, in year-first order or in the
  * locale's numeric order, without checking that they name a day.
  *
  * @param dateString - The trimmed string
- * @param locale - The locale whose numeric order is tried after ISO
+ * @param locale - The locale whose numeric order is tried after the year-first one
  * @returns The parts as written, or `null` when the string starts with neither
  */
 const readWrittenDay = (dateString: string, locale: string) : DateOnlyGroups | null => {
-  const iso = /^(?<year>\d{4,})-(?<month>\d{1,2})-(?<day>\d{1,2})(?!\d)/.exec(dateString)
+  const iso = /^(?<year>\d{4,})[-/.](?<month>\d{1,2})[-/.](?<day>\d{1,2})(?!\d)/.exec(dateString)
 
   if (iso?.groups) {
     return iso.groups as DateOnlyGroups
@@ -563,7 +563,7 @@ const createDateOnly = ({ year, month, day }: DateOnlyGroups) : Date =>
  * written with Latin digits and a Gregorian year. When no pattern of the locale
  * matches, an ISO date or a string with separators and at least as many parts as
  * the locale's format goes to the native date parser, unless it starts with a day that does
- * not exist, in ISO order or the locale's.
+ * not exist, in year-first order or the locale's.
  *
  * @param dateString - The string to parse
  * @param locale - The locale whose format is tried first

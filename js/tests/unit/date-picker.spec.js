@@ -1218,6 +1218,53 @@ describe('DatePicker', () => {
       expect([select('hours').value, select('minutes').value]).toEqual(['14', '30'])
     })
 
+    it('should not offer a time while the day does not exist', () => {
+      const picker = buildPicker({ date: new Date(2026, 0, 31, 10, 0), format: 'MM/dd/yyyy HH:mm', locale: 'en-GB', timepicker: true })
+      const month = fixtureEl.querySelector('.form-date-time-section')
+      const offered = () => [...fixtureEl.querySelectorAll('.date-picker-popup select.date-picker-time-select.hours option:not([value=""])')].filter(option => !option.disabled).length
+      const step = () => month.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+
+      picker.show()
+      expect([offered(), picker.getContext().error]).toEqual([24, null])
+
+      month.focus()
+      step()
+      expect([offered(), picker.getContext().error, picker.getDate()]).toEqual([0, 'invalidDate', null])
+
+      step()
+      expect([offered(), picker.getContext().error, picker.getDate()]).toEqual([24, null, new Date(2026, 2, 31, 10, 0)])
+    })
+
+    it('should not offer a time when it opens on a day that does not exist, and offer it again after a day of the calendar', () => {
+      const picker = buildPicker({ date: new Date(2026, 0, 31, 10, 0), format: 'MM/dd/yyyy HH:mm', locale: 'en-GB', timepicker: true })
+      const month = fixtureEl.querySelector('.form-date-time-section')
+      const offered = () => [...fixtureEl.querySelectorAll('.date-picker-popup select.date-picker-time-select.hours option:not([value=""])')].filter(option => !option.disabled).length
+
+      month.focus()
+      month.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
+      picker.show()
+      expect(offered()).toEqual(0)
+
+      fixtureEl.querySelector('.date-picker-popup .calendar-cell[data-coreui-selectable]').click()
+      expect([offered(), picker.getDate().getHours()]).toEqual([24, 10])
+    })
+
+    it('should not offer a time next to a typed day that does not exist while the time is empty', () => {
+      const picker = buildPicker({ format: 'MM/dd/yyyy HH:mm', locale: 'en-GB', timepicker: true })
+
+      fixtureEl.querySelector('.form-date-time-section').focus()
+
+      for (const key of '02312026') {
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+      }
+
+      picker.show()
+
+      const hours = [...fixtureEl.querySelectorAll('.date-picker-popup select.date-picker-time-select.hours option:not([value=""])')]
+
+      expect([hours.filter(option => !option.disabled).length, picker.getContext().error]).toEqual([0, 'invalidDate'])
+    })
+
     it('should show in the time panel a time the field takes from a listener during a panel pick', () => {
       const picker = buildPicker({ date: new Date(2026, 6, 14, 10, 0), locale: 'en-GB', timepicker: true })
 

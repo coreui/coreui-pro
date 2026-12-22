@@ -31,11 +31,11 @@ import {
   getSectionsFromPaste,
   getSectionValueText,
   getTimeSectionsFromLocale,
-  getTypedSectionMax,
   getValueYear,
   hasShortcutModifier,
   isBeforeYearOne,
   isEditableSection,
+  isImpossibleDate,
   isTypedKey,
   setSectionsFromDate,
   setSectionYears,
@@ -552,7 +552,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _applyCharacter(sectionElement: HTMLElement, character: string): boolean {
     const section = this._getSection(this._getSectionIndex(sectionElement))
     const result = /^\d$/.test(character) ?
-      applyDigitToSection(section, this._draft, character, getTypedSectionMax(this._sections, section)) :
+      applyDigitToSection(section, this._draft, character) :
       applyLetterToSection(section, this._draft, character)
 
     if (!result) {
@@ -593,8 +593,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         continue
       }
 
-      const { min } = getSectionBounds(section)
-      section.value = Math.min(Math.max(section.value, min), getSectionMax(this._sections, section))
+      section.value = Math.max(section.value, getSectionBounds(section).min)
     }
 
     this._draft = ''
@@ -719,8 +718,12 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     let message = this._orderMessage
 
     if (this._rejected) {
-      message = this._validationError === 'disabledDate' ?
-        this._config.disabledDateMessage :
+      const messages: Record<string, string> = {
+        disabledDate: this._config.disabledDateMessage,
+        invalidDate: this._config.invalidDateMessage
+      }
+
+      message = messages[this._validationError!] ??
         getDateLimitMessage(this._sections, this._date, this._minDate, this._maxDate, this._validationError)
     }
 
@@ -765,6 +768,10 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     if (!(date instanceof Date)) {
       if (!isFilled) {
         return null
+      }
+
+      if (isImpossibleDate(this._sections)) {
+        return 'invalidDate'
       }
 
       return !containsFocus(this._element) && isBeforeYearOne(this._sections) ? 'minDate' : 'incomplete'
@@ -846,7 +853,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       sectionElement.textContent = formatSectionValue(section, placeholder)
       sectionElement.classList.toggle(CLASS_NAME_SECTION_EMPTY, section.value === null)
 
-      sectionElement.setAttribute('aria-valuemax', String(getSectionMax(this._sections, section)))
+      sectionElement.setAttribute('aria-valuemax', String(Math.max(getSectionMax(this._sections, section), section.value ?? 0)))
       sectionElement.setAttribute('aria-valuetext', getSectionValueText(section, this._config.locale))
       writeAttribute(sectionElement, 'aria-valuenow', section.value === null ? null : String(section.type === 'year' ? getFullYearFromSection(section) : section.value))
     }

@@ -146,8 +146,8 @@ The frame shows the state of the range and each field shows its own, the way the
 
 The state comes from these places, in this order:
 
-- The order: an end before the start is a state of the range, not of either date, so it lands on the frame and both fields stay editable. The frame shows `.is-invalid` at once, in any form, as it always did, and the order now also blocks the submit; after a blocked submit in a form with `data-coreui-validate` the end field takes the class as well, with no visible difference. Every section of both fields carries `aria-invalid="true"` until the order is fixed, and neither field is drawn valid meanwhile, whatever else is set. While an end holds a date its limits reject, the order is not judged, so the field of that end carries the one error to correct; once that error goes, the order counts again. `isRangeValid()` reports the order the range shows, and the end field reports it through `errorChange.coreui.date-input` as `'order'`.
-- The limits: a completed date outside `minDate`/`maxDate`/`disabledDates` makes its own field invalid at once, which the frame picks up. The date stays the value of that end, so its value field holds it and a submit the browser does not validate sends it; check the dates on the server as well. A date before year 1 counts as before `minDate` even without that option; when the field loses the focus, its year becomes 1.
+- The order: an end before the start is a state of the range, not of either date, so it lands on the frame and both fields stay editable. The frame shows `.is-invalid` at once, in any form, as it always did, and the order now also blocks the submit; after a blocked submit in a form with `data-coreui-validate` the end field takes the class as well, with no visible difference. Every section of both fields carries `aria-invalid="true"` until the order is fixed, and neither field is drawn valid meanwhile, whatever else is set. While an end holds a date its limits reject or one that does not exist, the order is not judged, so the field of that end carries the one error to correct; once that error goes, the order counts again. `isRangeValid()` reports the order the range shows, and the end field reports it through `errorChange.coreui.date-input` as `'order'`.
+- The limits: a completed date outside `minDate`/`maxDate`/`disabledDates` makes its own field invalid at once, which the frame picks up. The date stays the value of that end, so its value field holds it and a submit the browser does not validate sends it; check the dates on the server as well. A date before year 1 counts as before `minDate` even without that option; when the field loses the focus, its year becomes 1. An end with a date that does not exist, such as 04/31/2026, is invalid the same way, but it has no date and its value field is empty, see [Dates that do not exist](/forms/date-input/#dates-that-do-not-exist).
 - The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$validation-states`, a verdict on the whole range that lands on the frame and on both ends. In the markup, for example from a server that has already checked the range, set it with `data-coreui-validation-state`.
 - A validation that reports a field (a submit, `checkValidity()` or `reportValidity()`, which the form plugin calls as well) where the [date input](/forms/date-input/#validation) shows it, and in a form with `data-coreui-validate` the `:user-invalid` state of each value field, with `data-coreui-validate="valid"` also its `:user-valid` state, as for the [date input](/forms/date-input/#validation).
 
@@ -174,7 +174,7 @@ Sibling `.valid-feedback`/`.invalid-feedback` elements work as with any other fo
 
 ### Blocking the submit
 
-A `required` end that is empty or incomplete blocks the submit by itself. An end holding a date the limits reject blocks it whether it is required or not, and so does an end before the start: the browser's message for it names the start date, and the focus goes to its first section. An optional end that is empty or incomplete does not block, and submits no date. In a form with `novalidate` the browser blocks none of these, so to ask for both dates without `required`, or to check the range there, check it in your `submit` listener. `getStartDate()` and `getEndDate()` return `null` only for an end that is empty or incomplete, and keep a date the limits reject, so ask the form for the rest: `checkValidity()` is `false` while an end holds a rejected date or comes before the start:
+A `required` end that is empty or incomplete blocks the submit by itself. An end holding a date the limits reject blocks it whether it is required or not, and so does an end before the start: the browser's message for it names the start date, and the focus goes to its first section. An optional end that is empty or incomplete does not block, and submits no date. In a form with `novalidate` the browser blocks none of these, so to ask for both dates without `required`, or to check the range there, check it in your `submit` listener. `getStartDate()` and `getEndDate()` return `null` only for an end that is empty or incomplete or holds a date that does not exist, and keep a date the limits reject, so ask the form for the rest: `checkValidity()` is `false` while an end holds a rejected date or comes before the start:
 
 ```js
 const element = document.querySelector('#stayRange')
@@ -319,6 +319,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `format` | function, string, null | `null` | Mask layout for both ends: `null` derives it from the locale, a string is parsed as format tokens, a function receives the locale and returns the section layout |
 | `hourPlaceholder` | string, null | `null` | Replaces the `HH` (`hh` on a 12-hour clock) the hour section shows while it is empty. |
 | `inputDateParse` | function, null | `null` | Custom parser used for pasted text, e.g. a date library |
+| `invalidDateMessage` | string | `'This date does not exist.'` | The message the browser shows for an end holding a date that does not exist, such as 31 April, when it blocks the submit, see [Dates that do not exist](/forms/date-input/#dates-that-do-not-exist). |
 | `inputOptions` | object | `{}` | Extra options passed to both date inputs, except `validationState`: the range gives the state to both. |
 | `locale` | string | browser locale | Locale used to derive the masks and month names |
 | `maxDate` | date, string, null | `null` | Latest date either end can hold. An end after it blocks the submit, see [Validation](#validation). |
@@ -351,8 +352,8 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | Method | Description |
 | --- | --- |
 | `clear` | Empty both ends |
-| `getEndDate` | Return the end date, also one the field refuses, or `null` when that end is empty or incomplete |
-| `getStartDate` | Return the start date, also one the field refuses, or `null` when that end is empty or incomplete |
+| `getEndDate` | Return the end date, also one the field refuses, or `null` when that end is empty or incomplete, or holds a date that does not exist |
+| `getStartDate` | Return the start date, also one the field refuses, or `null` when that end is empty or incomplete, or holds a date that does not exist |
 | `isDateSelectable` | Whether a date passes the shared limits |
 | `isRangeValid` | `false` while the end is before the start and neither end has an error of its own, which blocks the submit |
 | `reset` | Restore the dates the component was created with, emitting the change events when a value moves. A native form reset does the same; a given validation state stays. |
@@ -372,7 +373,7 @@ dateRangeInput.clear()
 
 | Event | Description |
 | --- | --- |
-| `endDateChange.coreui.date-range-input` | Fired when the user changes the end, or `clear()`, `reset()` or a setter called with `triggerChange` does; `event.date` is a `Date`, also one the field refuses, or `null` when that end is empty or incomplete, and `event.error` is `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null`; the order of the ends comes through `errorChange.coreui.date-input` of the end field |
+| `endDateChange.coreui.date-range-input` | Fired when the user changes the end, or `clear()`, `reset()` or a setter called with `triggerChange` does; `event.date` is a `Date`, also one the field refuses, or `null` when that end is empty or incomplete or holds a date that does not exist, and `event.error` is `'invalidDate'` for one that does not exist, `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null`; the order of the ends comes through `errorChange.coreui.date-input` of the end field |
 | `startDateChange.coreui.date-range-input` | Fired when the start changes the same way, with the same payload shape as the end |
 
 `setRange(start, end, true)` writes both ends and the order block before either event fires, native `input` and `change` of the value fields included. The range events come before the `errorChange.coreui.date-input` of the fields, whether the dates are typed or set that way, so a range an `errorChange` listener sets replaces the one just reported.

@@ -27,6 +27,7 @@ type DateFieldConfig = {
   format: SectionFormat
   hourPlaceholder: string | null
   inputDateParse: ((value: string) => Date | null) | null
+  invalidDateMessage: string
   meridiemPlaceholder: string | null
   minutePlaceholder: string | null
   monthNames: string[] | null
@@ -60,6 +61,7 @@ const Default: DateFieldConfig = {
   format: null,
   hourPlaceholder: null,
   inputDateParse: null,
+  invalidDateMessage: 'This date does not exist.',
   meridiemPlaceholder: null,
   minutePlaceholder: null,
   monthNames: null,
@@ -93,6 +95,7 @@ const DefaultType: Record<string, string> = {
   format: '(function|string|null)',
   hourPlaceholder: '(string|null)',
   inputDateParse: '(function|null)',
+  invalidDateMessage: 'string',
   meridiemPlaceholder: '(string|null)',
   minutePlaceholder: '(string|null)',
   monthNames: '(array|null)',

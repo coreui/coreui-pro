@@ -84,6 +84,17 @@ describe('DateInput', () => {
       expect([dateInput.getDate(), submitted()]).toEqual([new Date(2026, 2, 15), '03/15'])
     })
 
+    it('should step an empty day or week down to the last one of the current year', () => {
+      const dateInput = mount()
+      type(['0', '2', 'ArrowDown'])
+      expect([shown(), dateInput.getDate()]).toEqual(['02/28', new Date(2026, 1, 28)])
+
+      vi.setSystemTime(new Date(2027, 5, 1))
+      const weekInput = mount({ format: 'ww' })
+      type(['ArrowDown'])
+      expect([shown(), weekInput.getDate()]).toEqual(['52', new Date(2027, 11, 27)])
+    })
+
     it('should work in referenceYear while it is empty', () => {
       const dateInput = mount({ referenceYear: 2027 })
       type('0315')
@@ -189,28 +200,37 @@ describe('DateInput', () => {
       expect(dateInput.getDate()).toEqual(new Date(1990, 4, 17))
     })
 
-    it('should cut the 29th of February to the year of the field', () => {
+    it('should keep the 29th of February of a common year as an impossible date', () => {
       const dateInput = mount()
       type('0229')
 
-      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['02/28', '02/28', new Date(2026, 1, 28)])
+      expect([shown(), submitted(), dateInput.getDate(), fixtureEl.querySelector('form').checkValidity()]).toEqual(['02/29', '', null, false])
 
       const dayFirst = mount({ format: 'dd/MM' })
       type('2902')
 
-      expect([shown(), dayFirst.getDate()]).toEqual(['28/02', new Date(2026, 1, 28)])
+      expect([shown(), dayFirst.getDate()]).toEqual(['29/02', null])
     })
 
-    it('should cut a typed 29th of February to the known year of the field', () => {
+    it('should judge an impossible date in the year in which it was finished', () => {
+      const dateInput = mount()
+      type('0229')
+      vi.setSystemTime(new Date(2028, 5, 1))
+      type(['ArrowUp'])
+
+      expect(dateInput.getDate()).toEqual(new Date(2026, 2, 29))
+    })
+
+    it('should judge the 29th of February by the known year of the field', () => {
       const dateInput = mount({ referenceYear: 2027 })
       type('0229')
 
-      expect([shown(), dateInput.getDate()]).toEqual(['02/28', new Date(2027, 1, 28)])
+      expect([shown(), dateInput.getDate()]).toEqual(['02/29', null])
 
       const filled = mount({ date: new Date(2027, 1, 10) })
       type('29', 1)
 
-      expect([shown(), filled.getDate()]).toEqual(['02/28', new Date(2027, 1, 28)])
+      expect([shown(), filled.getDate(), changes]).toEqual(['02/29', null, [null]])
     })
 
     it('should hold the 29th of February in a leap referenceYear', () => {
@@ -220,11 +240,16 @@ describe('DateInput', () => {
       expect([shown(), submitted(), dateInput.getDate()]).toEqual(['02/29', '02/29', new Date(2000, 1, 29)])
     })
 
-    it('should cut the day to the month of the year of the value', () => {
+    it('should keep the 31st while the month steps over February', () => {
       const dateInput = mount({ date: new Date(2026, 0, 31), minDate: new Date(2026, 0, 1) })
       type(['ArrowUp'])
 
-      expect([shown(), dateInput.getDate(), changes.length]).toEqual(['02/28', new Date(2026, 1, 28), 1])
+      expect([shown(), dateInput.getDate(), changes]).toEqual(['02/31', null, [null]])
+      expect(fixtureEl.querySelector('form').checkValidity()).toBeFalse()
+
+      type(['ArrowUp'])
+
+      expect([shown(), dateInput.getDate()]).toEqual(['03/31', new Date(2026, 2, 31)])
       expect(fixtureEl.querySelector('form').checkValidity()).toBeTrue()
     })
 
@@ -257,19 +282,12 @@ describe('DateInput', () => {
       expect(dateInput.getDate()).toEqual(new Date(2026, 2, 2))
     })
 
-    it('should cut a typed week 53 to the known year of the field', () => {
+    it('should keep week 53 of a short year as an impossible date', () => {
       const dateInput = mount({ format: 'ww', referenceYear: 2027 })
       type('53')
 
-      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['52', '52', new Date(2027, 11, 27)])
-    })
-
-    it('should cut the week to the year of the field', () => {
-      vi.setSystemTime(new Date(2027, 5, 1))
-      const dateInput = mount({ format: 'ww' })
-      type('53')
-
-      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['52', '52', new Date(2027, 11, 27)])
+      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['53', '', null])
+      expect(fixtureEl.querySelector('form').checkValidity()).toBeFalse()
     })
 
     it('should keep a time field on 1 January 1970', () => {
@@ -309,7 +327,7 @@ describe('DateInput', () => {
 
     it('should submit the date getDate returns while a section is still being typed', () => {
       fixtureEl.innerHTML = '<form id="form"><div class="date-input"></div></form>'
-      const dateInput = new DateInput(fixtureEl.querySelector('.date-input'), { date: new Date(2024, 1, 29), format: 'dd.MM.yyyy', name: 'from' })
+      const dateInput = new DateInput(fixtureEl.querySelector('.date-input'), { date: new Date(2024, 1, 28), format: 'dd.MM.yyyy', name: 'from' })
       const year = getSections(dateInput._element)[2]
 
       year.focus()
@@ -668,6 +686,19 @@ describe('DateInput', () => {
       }
 
       expect(native({ max: '2026-12-31', type: 'date', value: '2027-05-05' })).not.toBe(requiredMessage)
+    })
+
+    it('should block the submit for a date that does not exist, with invalidDateMessage', () => {
+      for (const [config, message] of [[{}, 'This date does not exist.'], [{ invalidDateMessage: 'No such day' }, 'No such day']]) {
+        const { errorField, form, host, submitted } = mount({ date: new Date(2026, 0, 31), format: 'MM/dd/yyyy', ...config })
+        const [month] = getSections(host)
+
+        month.focus()
+        pressKey(month, 'ArrowUp')
+        form.requestSubmit()
+
+        expect([errorField.validationMessage, submitted, drawing(host).isInvalid, getValueField(fixtureEl).value]).toEqual([message, [], true, ''])
+      }
     })
 
     it('should send input from the error control each time its message changes, so the browser refreshes or closes its own message', () => {
@@ -1869,31 +1900,73 @@ describe('DateInput', () => {
       expect(week.getAttribute('aria-valuemax')).toEqual('53')
     })
 
-    it('should keep a typed week within the ISO weeks of the year', () => {
+    it('should take week 53 of any year and step within the weeks of the year', () => {
       const dateInput = createDateInput({ date: new Date(2025, 6, 4), format: 'yyyy-Www' })
       const [, week] = getSections(dateInput._element)
 
       week.focus()
       pressKey(week, '5')
       pressKey(week, '3')
-      expect(week.textContent).toEqual('03')
+      expect([week.textContent, week.getAttribute('aria-valuemax'), dateInput.getDate()]).toEqual(['53', '53', null])
 
-      const lastWeek = getSections(createDateInput({ date: new Date(2025, 11, 22), format: 'yyyy-Www' })._element)[1]
+      pressKey(week, 'ArrowDown')
+      expect([week.textContent, week.getAttribute('aria-valuemax')]).toEqual(['52', '52'])
 
-      lastWeek.focus()
-      pressKey(lastWeek, 'ArrowUp')
-      expect(lastWeek.textContent).toEqual('01')
+      pressKey(week, 'ArrowUp')
+      expect(week.textContent).toEqual('01')
     })
 
-    it('should clamp the day when the month changes', () => {
+    it('should keep the day when the month changes to a shorter one', () => {
       const dateInput = createDateInput({ date: new Date(2026, 0, 31) })
       const [day, month] = getSections(dateInput._element)
 
       month.focus()
       pressKey(month, '2')
 
-      expect(day.textContent).toEqual('28')
-      expect(dateInput.getDate()).toEqual(new Date(2026, 1, 28))
+      expect([day.textContent, dateInput.getDate()]).toEqual(['31', null])
+    })
+
+    for (const [format, digits, text] of [
+      ['MM/dd/yyyy', '04312026', '04/31/2026'],
+      ['MM/dd/yyyy', '02302026', '02/30/2026'],
+      ['MM/dd/yyyy', '02292026', '02/29/2026'],
+      ['dd/MM/yyyy', '31042026', '31/04/2026'],
+      ['yyyy-MM-dd', '20260229', '2026-02-29'],
+      ['yyyy-MM-dd', '20260431', '2026-04-31'],
+      ['MM/dd/yy', '022926', '02/29/26'],
+      ['yyyy ww', '202553', '2025 53']
+    ]) {
+      it(`should keep every digit of ${text}, which does not exist, in ${format}`, () => {
+        const dateInput = createDateInput({ format })
+        const [first] = getSections(dateInput._element)
+
+        first.focus()
+
+        for (const digit of digits) {
+          pressKey(document.activeElement, digit)
+        }
+
+        expect([dateInput._element.textContent, dateInput.getDate()]).toEqual([text, null])
+        document.activeElement.blur()
+        expect([dateInput._element.textContent, dateInput.getDate()]).toEqual([text, null])
+      })
+    }
+
+    it('should step a day the month does not have to the nearest end of the month', () => {
+      const stepped = key => {
+        const dateInput = createDateInput({ date: new Date(2026, 0, 31) })
+        const [day, month] = getSections(dateInput._element)
+
+        month.focus()
+        pressKey(month, 'ArrowUp')
+        expect([day.getAttribute('aria-valuenow'), day.getAttribute('aria-valuemax')]).toEqual(['31', '31'])
+        day.focus()
+        pressKey(day, key)
+
+        return [day.textContent, day.getAttribute('aria-valuemax')]
+      }
+
+      expect([stepped('ArrowDown'), stepped('ArrowUp')]).toEqual([['28', '28'], ['01', '28']])
     })
 
     it('should keep the 29th of February while the year is typed digit by digit', () => {
@@ -1926,7 +1999,7 @@ describe('DateInput', () => {
       expect(dateInput.getDate()).toEqual(new Date(2026, 11, 28))
     })
 
-    it('should cut the day to a year left unfinished when focus moves on', () => {
+    it('should keep 29 February next to a year left unfinished when focus moves on', () => {
       const dateInput = createDateInput({ date: new Date(2024, 1, 29) })
       const [day, , year] = getSections(dateInput._element)
 
@@ -1936,10 +2009,10 @@ describe('DateInput', () => {
       pressKey(year, '2')
       day.focus()
 
-      expect(day.textContent).toEqual('28')
+      expect([day.textContent, year.textContent, dateInput.getDate()]).toEqual(['29', '0202', null])
     })
 
-    it('should cut the day to a year left unfinished when focus leaves the field', () => {
+    it('should keep 29 February next to a year left unfinished when focus leaves the field', () => {
       const dateInput = createDateInput({ date: new Date(2024, 1, 29) })
       const [day, , year] = getSections(dateInput._element)
 
@@ -1949,7 +2022,7 @@ describe('DateInput', () => {
       pressKey(year, '2')
       year.blur()
 
-      expect(day.textContent).toEqual('28')
+      expect([day.textContent, year.textContent, dateInput.getDate()]).toEqual(['29', '0202', null])
     })
 
     it('should clear the section with Delete', () => {
@@ -2204,15 +2277,15 @@ describe('DateInput', () => {
       expect(dateInput.getDate()).toEqual(new Date(2026, 5, 15))
     })
 
-    it('should cut the day of a pasted date while the year is being typed', () => {
+    it('should keep a pasted date that does not exist', () => {
       const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
-      const [day, , year] = getSections(dateInput._element)
+      const [day, month, year] = getSections(dateInput._element)
 
       year.focus()
       pressKey(year, '2')
       paste(year, '31.02.2026')
 
-      expect(day.textContent).toEqual('28')
+      expect([day.textContent, month.textContent, year.textContent, dateInput.getDate()]).toEqual(['31', '02', '2026', null])
     })
 
     it('should use inputDateParse when provided', () => {
@@ -3201,6 +3274,57 @@ describe('DateInput', () => {
       pressKey(day, 'ArrowUp')
 
       expect(spy.calls.mostRecent().args[0].error).toEqual('disabledDate')
+    })
+
+    it('should report a date that does not exist as invalidDate, with dateChange only when the date changes', () => {
+      const dateInput = createDateInput({ format: 'MM/dd/yyyy' })
+      const host = dateInput._element
+      const seen = []
+
+      for (const type of ['dateChange', 'errorChange']) {
+        host.addEventListener(`${type}.coreui.date-input`, event => seen.push([type, event.date?.getDate(), event.error]))
+      }
+
+      const type = keys => {
+        for (const key of keys) {
+          pressKey(document.activeElement, key)
+        }
+      }
+
+      getSections(host)[0].focus()
+      type('04312026')
+
+      expect([seen, host.classList.contains('is-invalid')]).toEqual([[['errorChange', undefined, 'incomplete'], ['errorChange', undefined, 'invalidDate']], true])
+
+      seen.length = 0
+      getSections(host)[1].focus()
+      type('30')
+
+      expect([seen, host.classList.contains('is-invalid')]).toEqual([[['dateChange', 30, null], ['errorChange', undefined, null]], false])
+
+      seen.length = 0
+      getSections(host)[1].focus()
+      type('31')
+
+      expect(seen).toEqual([['dateChange', undefined, 'invalidDate'], ['errorChange', undefined, 'invalidDate']])
+      expect(getValueField(host.parentElement).value).toEqual('')
+    })
+
+    it('should call an entry with an empty section incomplete, also with a day no month of it has', () => {
+      const dateInput = createDateInput({ format: 'MM/dd/yyyy' })
+      const spy = jasmine.createSpy('errorChange')
+
+      dateInput._element.addEventListener('errorChange.coreui.date-input', spy)
+      getSections(dateInput._element)[0].focus()
+
+      for (const digit of '0431') {
+        pressKey(document.activeElement, digit)
+      }
+
+      document.activeElement.blur()
+
+      expect(spy.calls.allArgs().map(([event]) => event.error)).toEqual(['incomplete'])
+      expect(dateInput._element.classList.contains('is-invalid')).toBeFalse()
     })
 
     it('should mark dates outside min and max as invalid', () => {
@@ -4258,15 +4382,14 @@ describe('DateInput', () => {
       expect(dateInput.getDate()).toEqual(new Date(2026, 6, 4, 14, 30))
     })
 
-    it("should clamp the day when the month changes", () => {
+    it("should keep the day when the month changes to a shorter one", () => {
       const dateInput = createDateTimeInput({ date: new Date(2026, 0, 31, 12, 0) })
       const [day, month] = getSections(dateInput._element)
 
       month.focus()
       pressKey(month, "2")
 
-      expect(day.textContent).toEqual("28")
-      expect(dateInput.getDate()).toEqual(new Date(2026, 1, 28, 12, 0))
+      expect([day.textContent, dateInput.getDate()]).toEqual(["31", null])
     })
 
     it("should fill all sections from a pasted date and time", () => {

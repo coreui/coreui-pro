@@ -24,7 +24,7 @@ import {
 } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
-  constrainDateTime, convertValue, getPickerFormat, getReferenceToday
+  constrainDateTime, convertValue, getPickerFormat, getReferenceToday, getTimeFromSections
 } from './util/date-sections.js'
 import { CALENDAR_ICON } from './util/icons.js'
 import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
@@ -231,6 +231,12 @@ class DatePicker extends PickerBase {
       ...(format ? { format } : {})
     })
 
+    EventHandler.on(inputEl, 'errorChange.coreui.date-input', () => {
+      if (this._selection && this._selection._config.disabled !== this._isImpossible()) {
+        this._selection.setConfig({ disabled: this._isImpossible() })
+      }
+    })
+
     this._calendarElement = this._createDiv(CLASS_NAME_CALENDAR)
     const parts = [this._createDiv(CLASS_NAME_CALENDARS, this._calendarElement)]
 
@@ -277,7 +283,11 @@ class DatePicker extends PickerBase {
       return
     }
 
-    this._selection = this._createSelection(TimeSelects, this._selectionElement, {}, (time: Date | null) => this._applyTime(time))
+    this._selection = this._createSelection(TimeSelects, this._selectionElement, { disabled: this._isImpossible() }, (time: Date | null) => this._applyTime(time))
+  }
+
+  _isImpossible(): boolean {
+    return this._input._getOwnError() === 'invalidDate'
   }
 
   _withinTimeLimits(date: Date): Date {
@@ -292,7 +302,7 @@ class DatePicker extends PickerBase {
     }
 
     const merged = new Date(date)
-    const current = this.getDate()
+    const current = this.getDate() ?? getTimeFromSections(this._input._sections)
 
     if (current) {
       merged.setHours(current.getHours(), current.getMinutes(), current.getSeconds())

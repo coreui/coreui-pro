@@ -1060,6 +1060,22 @@ describe('DateRangeInput', () => {
       expect(errorFields().map(field => field.validationMessage)).toEqual(['Closed that day', 'Closed that day'])
     })
 
+    it('should leave the order out while an end is a date that does not exist', () => {
+      const { form, instance } = mountForm({ endDate: new Date(2026, 0, 31), format: 'MM/dd/yyyy', invalidDateMessage: 'No such day', startDate: new Date(2026, 5, 15) })
+      const month = fields()[1].querySelector('.form-date-time-section')
+      const step = key => month.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+      const state = () => [instance.isRangeValid(), errorFields()[1].validationMessage, instance.getStartDate(), form.checkValidity()]
+
+      expect(instance.isRangeValid()).toBeFalse()
+
+      month.focus()
+      step('ArrowUp')
+      expect(state()).toEqual([true, 'No such day', new Date(2026, 5, 15), false])
+
+      step('ArrowDown')
+      expect([instance.isRangeValid(), instance.getEndDate()]).toEqual([false, new Date(2026, 0, 31)])
+    })
+
     it('should report each end with its own error, and the order only through errorChange of the end', () => {
       const instance = build({ maxDate: new Date(2026, 5, 20) })
       const seen = []

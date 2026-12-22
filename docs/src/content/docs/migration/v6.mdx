@@ -2100,7 +2100,13 @@ validation and the arrow between them. Two consequences:
   field holds it, so a submit the browser does not validate (`novalidate`,
   `formnovalidate`, `form.submit()`) or a read-only field sends it. Check dates
   on the server, and in a `novalidate` form read `event.error` or
-  `form.checkValidity()` instead of testing the value for `null`. The field draws the error at once, in any form, with the class,
+  `form.checkValidity()` instead of testing the value for `null`. A completed
+  entry of a date that does not exist, such as 04/31/2026, stays as typed and
+  blocks the submit as well, with `invalidDateMessage`; it has no date, so
+  `getDate()` gives `null` and the value field is empty. `errorChange` reports
+  `'invalidDate'` every time; the date change events fire only when the field
+  held a date before, with `null` and `'invalidDate'` in `event.error`. The field
+  draws the error at once, in any form, with the class,
   the message and `aria-invalid` on its sections, and now also blocks the
   submit. A disabled or read-only field neither draws it nor blocks. A block can
   come or go without an `input` event reaching the form; follow it with the
