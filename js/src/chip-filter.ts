@@ -304,7 +304,7 @@ class ChipFilter extends ChipSet {
   override _triggerChange(): void {
     const value = this.getSelectedValues()
     const key = value.join('\0')
-    const isChanged = writeValueField(this._valueField, value, this._getResetValues())
+    const isChanged = writeValueField(this._valueField, value)
 
     if (key === this._reported) {
       return
@@ -374,15 +374,6 @@ class ChipFilter extends ChipSet {
     this._triggerChange()
   }
 
-  _getResetValues(): string[] {
-    const start = new Set(this._initialSelection)
-
-    return this._getChipElements()
-      .filter(chip => chip !== this._leaving)
-      .map(chip => this._getChipValue(chip))
-      .filter(value => start.has(value))
-  }
-
   _restoreSelection(): void {
     const start = new Set(this._initialSelection)
 
@@ -423,7 +414,7 @@ class ChipFilter extends ChipSet {
       name: this._config.name,
       required: this._config.required
     })
-    writeValueField(field, this.getSelectedValues(), this._getResetValues())
+    writeValueField(field, this.getSelectedValues())
     this._element.append(field)
 
     return field

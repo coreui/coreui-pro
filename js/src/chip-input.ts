@@ -271,7 +271,7 @@ class ChipInput extends ChipSet {
 
   override _triggerChange(): void {
     const isChanged = this._valueField ?
-      writeValueField(this._valueField, this.getValues(), this._getResetValues()) :
+      writeValueField(this._valueField, this.getValues()) :
       false
 
     this._validation.update()
@@ -280,10 +280,6 @@ class ChipInput extends ChipSet {
     if (isChanged) {
       dispatchValueChange(this._valueField!)
     }
-  }
-
-  _getResetValues(): string[] {
-    return this._initialChips.map(chip => this._getChipValue(chip)).filter(Boolean)
   }
 
   _restoreChips(): void {
@@ -329,7 +325,7 @@ class ChipInput extends ChipSet {
     const chips = this._getFocusableChips()
     this._moveTabStop(chips.includes(stop!) ? stop! : chips[0])
 
-    this._chips = this._getResetValues()
+    this._chips = this._initialChips.map(chip => this._getChipValue(chip)).filter(Boolean)
     this._setInputSize()
 
     for (const [chip, owner] of owners) {
@@ -458,7 +454,7 @@ class ChipInput extends ChipSet {
       name: this._config.name,
       required: this._config.required && !this._config.readonly
     })
-    writeValueField(field, this.getValues(), this._getResetValues())
+    writeValueField(field, this.getValues())
 
     this._element.append(field)
     this._valueField = field

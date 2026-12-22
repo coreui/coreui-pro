@@ -550,11 +550,7 @@ class Combobox extends ComboboxBase {
 
   _updateValue(): boolean {
     const values = this._listBox ? this._listBox.getSelectedValues() : []
-    const isChanged = writeValueField(
-      this._valueField,
-      values,
-      this._holdsResetValues(values) ? values : this._getSelectable(this._resetValues)
-    )
+    const isChanged = writeValueField(this._valueField, values)
 
     this._validation.update()
     this._updateValueText(values)
@@ -621,12 +617,8 @@ class Combobox extends ComboboxBase {
     EventHandler.trigger(this._element, EVENT_SELECTION_LIMIT, { limit, value })
   }
 
-  _holdsResetValues(values: string[]): boolean {
-    return JSON.stringify(values) === JSON.stringify(this._resetValues)
-  }
-
   _restoreValue(): void {
-    if (this._listBox && !this._holdsResetValues(this._listBox.getSelectedValues())) {
+    if (this._listBox && JSON.stringify(this._listBox.getSelectedValues()) !== JSON.stringify(this._resetValues)) {
       this._applySelection(this._resetValues)
     }
   }

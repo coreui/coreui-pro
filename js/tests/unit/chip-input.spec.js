@@ -639,20 +639,17 @@ describe('ChipInput', () => {
       expect(changes).toEqual([['a,b']])
     })
 
-    it.each([['<span class="chip">one</span>', ['one']], ['', []]])('should hold the chips it puts back in the form in the task of a native reset (start %s)', async (chips, data) => {
+    it.each([['<span class="chip">one</span>', ['one']], ['', []]])('should put its start chips back in the form after a native reset (start %s)', async (chips, data) => {
       fixtureEl.innerHTML = `<form><div class="chip-input">${chips}</div></form>`
       const form = fixtureEl.querySelector('form')
       const chipInput = new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags', required: true })
 
       chipInput.add('two')
       form.reset()
-
-      expect(new FormData(form).getAll('tags')).toEqual(data)
-      expect(form.checkValidity()).toBe(data.length > 0)
-
       await tick()
 
       expect(new FormData(form).getAll('tags')).toEqual(data)
+      expect(form.checkValidity()).toBe(data.length > 0)
     })
 
     it('should send input and change from the value field on a native reset that changes the chips', async () => {
@@ -673,29 +670,26 @@ describe('ChipInput', () => {
     it('should leave an empty start chip out of the form through a native reset', async () => {
       fixtureEl.innerHTML = '<form><div class="chip-input"><span class="chip"></span></div></form>'
       const form = fixtureEl.querySelector('form')
-      // eslint-disable-next-line no-new
-      new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags', required: true })
+      const chipInput = new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags', required: true })
 
       form.reset()
+      await tick()
 
       expect(new FormData(form).getAll('tags')).toEqual([])
       expect(form.checkValidity()).toBeFalse()
 
-      await tick()
+      chipInput.add('x')
 
-      expect(new FormData(form).getAll('tags')).toEqual([])
+      expect(new FormData(form).getAll('tags')).toEqual(['x'])
     })
 
-    it('should put back repeated start chips in the task of a native reset', async () => {
+    it('should put back repeated start chips on a native reset', async () => {
       fixtureEl.innerHTML = '<form><div class="chip-input"><span class="chip">a</span><span class="chip">a</span></div></form>'
       const form = fixtureEl.querySelector('form')
       const chipInput = new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags', unique: false })
 
       chipInput.add('x')
       form.reset()
-
-      expect(new FormData(form).getAll('tags')).toEqual(['a', 'a'])
-
       await tick()
 
       expect(new FormData(form).getAll('tags')).toEqual(['a', 'a'])
