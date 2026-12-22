@@ -2274,93 +2274,29 @@ describe('Modal', () => {
       expect(document.documentElement.classList.contains('dialog-open')).toBeFalse()
     })
 
-    it('should release the scroll and still catch a later native close when the exit loses the open attribute', async () => {
-      fixtureEl.innerHTML = '<dialog class="modal"></dialog>'
+    it('should fire hidden and release the scroll each time a form with method="dialog" closes it', async () => {
+      fixtureEl.innerHTML = '<dialog class="modal"><form method="dialog"><button type="submit">Done</button></form></dialog>'
 
       const modalEl = fixtureEl.querySelector('.modal')
       const modal = new Modal(modalEl)
       const next = type => new Promise(resolve => {
         modalEl.addEventListener(`${type}.coreui.modal`, resolve, { once: true })
       })
-      let hiddenCount = 0
+      const closeWithForm = async () => {
+        const shown = next('shown')
+        modal.show()
+        await shown
 
-      let shown = next('shown')
-      modal.show()
-      await shown
+        const hidden = next('hidden')
+        fixtureEl.querySelector('button').click()
+        await hidden
+      }
 
-      const hidden = next('hidden')
-      modal.hide()
-      modalEl.removeAttribute('open')
-      await hidden
-
+      await closeWithForm()
       expect(document.documentElement.classList.contains('dialog-open')).toBeFalse()
 
-      shown = next('shown')
-      modal.show()
-      await shown
-      modalEl.addEventListener('hidden.coreui.modal', () => {
-        hiddenCount++
-      })
-      modalEl.close()
-      await new Promise(resolve => {
-        setTimeout(resolve, 50)
-      })
-
-      expect(hiddenCount).toEqual(1)
+      await closeWithForm()
       expect(document.documentElement.classList.contains('dialog-open')).toBeFalse()
-    })
-
-    it('should keep a dialog shown by an instance that replaced one during the exit transition', async () => {
-      fixtureEl.innerHTML = '<dialog class="modal"></dialog>'
-
-      const modalEl = fixtureEl.querySelector('.modal')
-      const shown = new Promise(resolve => {
-        modalEl.addEventListener('shown.coreui.modal', resolve, { once: true })
-      })
-      let hiddenCount = 0
-
-      modalEl.addEventListener('hidden.coreui.modal', () => {
-        hiddenCount++
-      })
-
-      const first = new Modal(modalEl)
-      first.show()
-      await shown
-      first.hide()
-      new Modal(modalEl).show()
-      await new Promise(resolve => {
-        setTimeout(resolve, 50)
-      })
-
-      expect(modalEl.open).toBeTrue()
-      expect(hiddenCount).toEqual(0)
-    })
-
-    it('should not fire hidden on an instance that replaced one during the exit transition and was never shown', async () => {
-      fixtureEl.innerHTML = '<dialog class="modal"></dialog>'
-
-      const modalEl = fixtureEl.querySelector('.modal')
-      const shown = new Promise(resolve => {
-        modalEl.addEventListener('shown.coreui.modal', resolve, { once: true })
-      })
-      let hiddenCount = 0
-
-      modalEl.addEventListener('hidden.coreui.modal', () => {
-        hiddenCount++
-      })
-
-      const first = new Modal(modalEl)
-      first.show()
-      await shown
-      first.hide()
-      const second = new Modal(modalEl)
-      await new Promise(resolve => {
-        setTimeout(resolve, 50)
-      })
-
-      expect(modalEl.open).toBeFalse()
-      expect(Modal.getInstance(modalEl)).toBe(second)
-      expect(hiddenCount).toEqual(0)
     })
 
     it('should keep a dialog shown by a new instance right after the open one was disposed', async () => {

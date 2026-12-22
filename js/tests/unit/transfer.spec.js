@@ -786,6 +786,17 @@ describe('Transfer', () => {
       expect(transfer.getSource()).toEqual(['ada'])
     })
 
+    it('should empty both lists with null', () => {
+      const el = setMarkup('', [], [])
+      const transfer = new Transfer(el, { options: users, value: ['cleo'] })
+
+      transfer.setOptions(null)
+
+      expect(transfer.getTarget()).toEqual([])
+      expect(transfer.getSource()).toEqual([])
+      expect(el.querySelectorAll('.list-box-option')).toHaveSize(0)
+    })
+
     it('should parse a label as markup only with the html option', () => {
       const el = setMarkup('', [], [])
       const transfer = new Transfer(el, { html: true, options: [{ value: 'ada', label: '<b>Ada</b>' }] })

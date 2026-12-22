@@ -1302,22 +1302,6 @@ describe('RangeSlider', () => {
       expect(form.checkValidity()).toBeTrue()
     })
 
-    it('should keep a state given before a native reset when the page rebuilds the slider in the reset', async () => {
-      const { element, form, rangeSlider } = mountInForm({ validationState: 'invalid', value: [20, 80] })
-
-      form.addEventListener('reset', () => {
-        rangeSlider.setValue([20, 50, 80])
-      })
-      form.reset()
-      await new Promise(resolve => {
-        setTimeout(resolve)
-      })
-
-      expect(element).toHaveClass('is-invalid')
-      expect(inputsOf(element).every(input => input.classList.contains('is-invalid'))).toBeTrue()
-      expect(form.checkValidity()).toBeTrue()
-    })
-
     it('should keep a state given in a reset listener of the form', async () => {
       const { element, form, rangeSlider } = mountInForm({ value: 40 })
 

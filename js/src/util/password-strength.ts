@@ -98,7 +98,7 @@ export type PasswordStrengthEvaluatorOptions = {
   onResult: (result: PasswordStrengthResult | null, password: string) => void
   scorer: () => PasswordStrengthScorer | null | undefined
   scoring: () => PasswordStrengthScoring
-  userInputs: () => unknown
+  userInputs: () => unknown[]
 }
 
 export type PasswordStrengthEvaluator = {
@@ -146,8 +146,7 @@ export const createStrengthEvaluator = (options: PasswordStrengthEvaluatorOption
       return
     }
 
-    const inputs = options.userInputs()
-    const userInputs = Array.isArray(inputs) ? inputs.filter(Boolean).map(String) : []
+    const userInputs = options.userInputs().filter(Boolean).map(String)
     const scorer = options.scorer()
     let raw: unknown
 

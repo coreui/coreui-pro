@@ -19,7 +19,6 @@ export interface LayerEntry {
 
 interface LayerRecord {
   closing: boolean
-  doc: Document
   entry: LayerEntry
   parent: LayerRecord | null
 }
@@ -33,7 +32,7 @@ interface LayerState {
   closed: LayerRecord[]
   dialogs: WeakSet<Element>
   listeners: Set<() => void>
-  listening: WeakSet<Window>
+  listening: boolean
   pressed: LayerRecord[] | null
   requested: Map<LayerRecord, LayerReason>
   snapshots: WeakMap<Event, ClickSnapshot>
@@ -83,7 +82,7 @@ const getState = (): LayerState => {
     closed: [],
     dialogs: new WeakSet(),
     listeners: new Set(),
-    listening: new WeakSet(),
+    listening: false,
     pressed: null,
     requested: new Map(),
     snapshots: new WeakMap(),
@@ -254,9 +253,8 @@ const touched = (record: LayerRecord, snapshot: ClickSnapshot, pressPath: EventT
  */
 const snapshotClick = (event: Event): void => {
   const { snapshots, stack } = getState()
-  const doc = (event.target as Node | null)?.ownerDocument ?? document
   const path = event.composedPath()
-  const layers = stack.filter(record => record.doc === doc)
+  const layers = [...stack]
   const hits = new Map<LayerRecord, boolean>()
 
   for (const record of layers) {
@@ -302,16 +300,15 @@ const fallbackEscape = (event: KeyboardEvent): void => {
     return
   }
 
-  const doc = (event.target as Node | null)?.ownerDocument ?? document
-  const active = doc.activeElement
+  const active = document.activeElement
 
-  if (active && active !== doc.body) {
+  if (active && active !== document.body) {
     return
   }
 
   const state = getState()
   prune(state)
-  const top = state.stack.findLast(record => record.doc === doc)
+  const top = state.stack.at(-1)
 
   if (!top || top.entry.kind === 'dialog' || !top.entry.closesOn('escape', event)) {
     return
@@ -334,10 +331,9 @@ const routeEscape = (event: KeyboardEvent): void => {
     return
   }
 
-  const doc = (event.target as Node | null)?.ownerDocument ?? document
   const state = getState()
   prune(state)
-  const stack = state.stack.filter(record => record.doc === doc)
+  const { stack } = state
   const dialog = (event.composedPath()[0] as Element | undefined)?.closest?.('dialog[open]')
   const modal = dialog?.matches(':modal') ? dialog : null
   const tip = stack.findLast(record => isTip(record) && record.entry.isOpen() &&
@@ -347,11 +343,11 @@ const routeEscape = (event: KeyboardEvent): void => {
     return
   }
 
-  const active = deepActiveElement(doc)
+  const active = deepActiveElement(document)
   const anchor = tip.entry.anchor()
   const onTrigger = Boolean(anchor && containsAcross(anchor, active))
   const focused = stack.findLastIndex(record => inParts(record, active))
-  const nowhere = !active || active === doc.body
+  const nowhere = !active || active === document.body
 
   if (inParts(tip, active) || (nowhere ? stack.at(-1) !== tip : !onTrigger && stack.indexOf(tip) < focused)) {
     return
@@ -391,27 +387,24 @@ const prune = ({ stack }: LayerState): void => {
  * layers open when it began; before the first press seen, none count as open, since the layer
  * that starts the listening may be opening during a press. A `<dialog>` that closes without being
  * a layer asks the layers anchored in it to close as if their parent closed.
- *
- * @param doc - The document a layer opened in
  */
-const listen = (doc: Document): void => {
-  const view = doc.defaultView
+const listen = (): void => {
   const state = getState()
 
-  if (!view || state.listening.has(view)) {
+  if (state.listening) {
     return
   }
 
-  state.listening.add(view)
+  state.listening = true
   state.pressed = []
-  view.addEventListener('pointerdown', event => {
+  window.addEventListener('pointerdown', event => {
     state.pressed = event.button === 0 ? [...state.stack] : null
   }, true)
-  view.addEventListener('click', snapshotClick, true)
-  view.addEventListener('click', decideClick)
-  view.addEventListener('keydown', routeEscape, true)
-  view.addEventListener('keydown', fallbackEscape)
-  view.addEventListener('close', event => {
+  window.addEventListener('click', snapshotClick, true)
+  window.addEventListener('click', decideClick)
+  window.addEventListener('keydown', routeEscape, true)
+  window.addEventListener('keydown', fallbackEscape)
+  window.addEventListener('close', event => {
     if (event.target instanceof Element && !(event.target as HTMLDialogElement).open && !state.dialogs.has(event.target)) {
       closeLayersIn(event.target)
     }
@@ -423,13 +416,12 @@ const listen = (doc: Document): void => {
  * parts other than its own anchor hold that anchor.
  *
  * @param stack - The open layers
- * @param doc - The document of the anchor
  * @param anchor - The anchor of the layer
  * @param self - The layer itself, never its own parent
  * @returns The parent, or `null` for a top-level layer
  */
-const parentOf = (stack: LayerRecord[], doc: Document, anchor: Element | null | undefined, self?: LayerRecord): LayerRecord | null => {
-  const candidates = stack.filter(record => record !== self && record.doc === doc && inPanel(record, anchor))
+const parentOf = (stack: LayerRecord[], anchor: Element | null | undefined, self?: LayerRecord): LayerRecord | null => {
+  const candidates = stack.filter(record => record !== self && inPanel(record, anchor))
   return candidates.find(record => candidates.every(other => other === record || !inParts(record, other.entry.parts().find(Boolean)))) ?? null
 }
 
@@ -468,22 +460,21 @@ export const registerLayer = (entry: LayerEntry): void => {
   }
 
   const anchor = entry.anchor()
-  const doc = anchor?.ownerDocument ?? entry.parts().find(Boolean)?.ownerDocument ?? document
-  trackPress(doc)
-  const parent = parentOf(stack, doc, anchor)
+  trackPress()
+  const parent = parentOf(stack, anchor)
   const record: LayerRecord = {
-    closing: false, doc, entry, parent
+    closing: false, entry, parent
   }
 
   for (const other of stack) {
-    if (other.doc === doc && other !== parent && !isAncestor(other, record) && (!other.parent || isAncestor(other.parent, record)) && inPanel(record, other.entry.anchor())) {
+    if (other !== parent && !isAncestor(other, record) && (!other.parent || isAncestor(other.parent, record)) && inPanel(record, other.entry.anchor())) {
       other.parent = record
     }
   }
 
-  const siblings = entry.closesSiblings?.() === false ? [] : stack.filter(other => other.doc === doc && !isAncestor(other, record) && !isAncestor(record, other))
+  const siblings = entry.closesSiblings?.() === false ? [] : stack.filter(other => !isAncestor(other, record) && !isAncestor(record, other))
   stack.push(record)
-  listen(doc)
+  listen()
 
   if (entry.kind === 'dialog') {
     for (const part of entry.parts()) {
@@ -515,7 +506,7 @@ export const reanchorLayer = (entry: LayerEntry): void => {
     return
   }
 
-  record.parent = parentOf(stack, record.doc, entry.anchor(), record)
+  record.parent = parentOf(stack, entry.anchor(), record)
   stack.splice(stack.indexOf(record), 1)
   stack.push(record)
 }
@@ -546,9 +537,9 @@ export const unregisterLayer = (entry: LayerEntry, reason?: LayerReason): { focu
   record.closing = true
   const descendants = descendantsOf(record, stack)
   const closedBelow = closed.filter(other => isAncestor(record, other))
-  const active = deepActiveElement(record.doc)
+  const active = deepActiveElement(document)
   const focusInParts = [record, ...descendants, ...closedBelow].some(layer => inParts(layer, active))
-  const focusNowhere = !active || active === record.doc.body
+  const focusNowhere = !active || active === document.body
 
   for (const descendant of descendants) {
     request(descendant, 'parent')

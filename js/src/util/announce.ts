@@ -180,10 +180,6 @@ export const holdAnnouncements = (delay: number = CLOSE_DELAY): void => {
   }
 
   heldUntil = getMoment(Math.max(delay, readTime(heldUntil) - performance.now()))
-
-  if (pending.length > 0) {
-    setTimeout(flush, delay)
-  }
 }
 
 /**

@@ -6,7 +6,7 @@
  */
 
 import {
-  constrainDate, convertToDateObject, createDate, type DisabledDate, getDateOfISOWeek, getDaysInMonth, getISOWeekNumberAndYear, getLocalDateFromString, getWeekLabel, hasShortcutModifier, isCellDisabled, parseYearSmart, type PeriodTypes, removeTimeFromDate, type SelectionTypes
+  constrainDate, convertToDateObject, createDate, type DisabledDate, getDateOfISOWeek, getDaysInMonth, getISOWeekNumberAndYear, getWeekLabel, hasShortcutModifier, isCellDisabled, parseYearSmart, type PeriodTypes, removeTimeFromDate, type SelectionTypes
 } from './calendar.js'
 import { convert12hTo24h, convert24hTo12h } from './time.js'
 
@@ -874,7 +874,7 @@ export const getSectionsFromString = (text: string, sections: DateSection[]): Da
     const value = Number.parseInt(group, 10)
     const { min, max } = getSectionBounds(section)
 
-    if (Number.isNaN(value) || value < min || value > max || (section.type !== 'year' && group.length > 2)) {
+    if (value < min || value > max || (section.type !== 'year' && group.length > 2)) {
       return null
     }
 
@@ -899,7 +899,7 @@ export const getSectionsFromString = (text: string, sections: DateSection[]): Da
  */
 export const getSectionsFromPaste = (text: string, sections: DateSection[], locale: string, parse?: ((text: string) => Date | null | undefined) | null): DateSection[] | null => {
   const parsed = parse ? null : getSectionsFromString(text, sections)
-  const date = parsed ? null : (parse ? parse(text) : getLocalDateFromString(text, locale))
+  const date = parsed ? null : (parse ? parse(text) : convertToDateObject(text, 'day', locale))
 
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
     return parsed

@@ -152,10 +152,10 @@ describe('Password strength', () => {
       })
 
       evaluator.evaluate('a')
-      inputs = 'not a list'
+      inputs = ['jane']
       evaluator.evaluate('b')
 
-      expect(seen).toEqual([['john', '5'], []])
+      expect(seen).toEqual([['john', '5'], ['jane']])
     })
 
     it('should report no result when the scorer throws', () => {

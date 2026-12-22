@@ -76,8 +76,7 @@ type CollapseConfig = {
 // Without support the attribute is left off entirely. A browser that does not
 // know it falls back to plain `hidden`, which the stylesheet no longer backs
 // with `!important` — so an area carrying a display utility would show.
-const supportsUntilFound = (): boolean =>
-  typeof document !== 'undefined' && 'onbeforematch' in document.documentElement
+const supportsUntilFound = (): boolean => 'onbeforematch' in document.documentElement
 
 /**
  * Class definition
