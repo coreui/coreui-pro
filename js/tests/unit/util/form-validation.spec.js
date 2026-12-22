@@ -1022,6 +1022,22 @@ describe('Form validation utilities', () => {
       validity.stop()
     })
 
+    it('should read no reported error once the page removes data-coreui-validate', () => {
+      fixtureEl.innerHTML = '<form data-coreui-validate novalidate><input id="value" required></form>'
+      const control = fixtureEl.querySelector('#value')
+      const validity = followUserValidity(control, () => {})
+
+      control.form.checkValidity()
+
+      expect(validity.read()).toBe('invalid')
+
+      delete control.form.dataset.coreuiValidate
+
+      expect(validity.read()).toBeUndefined()
+
+      validity.stop()
+    })
+
     it('should forget the report after a native reset, unless the reset was cancelled', async () => {
       fixtureEl.innerHTML = '<form data-coreui-validate novalidate><input id="value" required></form>'
       const control = fixtureEl.querySelector('#value')
