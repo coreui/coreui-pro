@@ -948,7 +948,7 @@ describe('Form validation utilities', () => {
       stopAll(next)
     })
 
-    it('should go on with the report of a control that is gone', () => {
+    it('should start a control that replaces another without its report', () => {
       fixtureEl.innerHTML = '<form data-coreui-validate novalidate><input id="a" required><input id="b" required></form>'
       const a = fixtureEl.querySelector('#a')
       const b = fixtureEl.querySelector('#b')
@@ -959,27 +959,8 @@ describe('Form validation utilities', () => {
 
       const next = followUserValidities([b], followers, () => {})
 
-      expect(next.get(b)).toBe(followers.get(a))
-      expect(next.get(b).read()).toBe('invalid')
-
-      stopAll(next)
-    })
-
-    it('should hand the report of a control that is gone to a new control at another position', () => {
-      fixtureEl.innerHTML = '<form data-coreui-validate novalidate><input id="a" required><input id="b" required><input id="c" required></form>'
-      const a = fixtureEl.querySelector('#a')
-      const b = fixtureEl.querySelector('#b')
-      const c = fixtureEl.querySelector('#c')
-      const followers = followUserValidities([a, b], new Map(), () => {})
-
-      b.checkValidity()
-      b.remove()
-
-      const next = followUserValidities([c, a], followers, () => {})
-
-      expect(next.get(c)).toBe(followers.get(b))
-      expect(next.get(c).read()).toBe('invalid')
-      expect(next.get(a).read()).toBeUndefined()
+      expect([...next.keys()]).toEqual([b])
+      expect(next.get(b).read()).toBeUndefined()
 
       stopAll(next)
     })
@@ -1013,28 +994,6 @@ describe('Form validation utilities', () => {
 
       stopAll(next)
     })
-
-    it('should forget a report once a reset in progress ends on the replacing control', async () => {
-      fixtureEl.innerHTML = '<form data-coreui-validate novalidate><input id="a" required><input id="b" required></form>'
-      const form = fixtureEl.querySelector('form')
-      const a = fixtureEl.querySelector('#a')
-      const b = fixtureEl.querySelector('#b')
-      const followers = followUserValidities([a], new Map(), () => {})
-
-      a.checkValidity()
-      form.reset()
-      a.remove()
-
-      const next = followUserValidities([b], followers, () => {})
-
-      await new Promise(resolve => {
-        setTimeout(resolve)
-      })
-
-      expect(next.get(b).read()).toBeUndefined()
-
-      stopAll(next)
-    })
   })
 
   describe('followUserValidity', () => {
@@ -1059,30 +1018,6 @@ describe('Form validation utilities', () => {
 
       control.value = ''
       expect(validity.read()).toBe('invalid')
-
-      validity.stop()
-    })
-
-    it('should go on with the control it follows next, with its report', () => {
-      fixtureEl.innerHTML = '<form data-coreui-validate novalidate><select id="value" required><option value="">None</option><option value="1">One</option></select><select id="next" required><option value="">None</option></select></form>'
-      const control = fixtureEl.querySelector('#value')
-      const next = fixtureEl.querySelector('#next')
-      const updates = []
-      const validity = followUserValidity(control, state => updates.push(state))
-
-      control.form.checkValidity()
-      validity.follow(next)
-
-      expect(validity.read()).toBe('invalid')
-
-      control.dispatchEvent(new Event('change'))
-      next.dispatchEvent(new Event('change'))
-
-      expect(updates).toEqual(['invalid', 'invalid'])
-
-      next.required = false
-
-      expect(validity.read()).toBeUndefined()
 
       validity.stop()
     })
@@ -1173,6 +1108,20 @@ describe('Form validation utilities', () => {
       for (const follower of followers) {
         follower.stop()
       }
+    })
+
+    it('should follow a submit in a shadow root', () => {
+      const host = document.createElement('div')
+      fixtureEl.append(host)
+      const shadowRoot = host.attachShadow({ mode: 'open' })
+      shadowRoot.innerHTML = '<form novalidate><input required></form>'
+      const onUpdate = vi.fn()
+      const validity = followUserValidity(shadowRoot.querySelector('input'), onUpdate)
+
+      shadowRoot.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      expect(onUpdate).toHaveBeenCalledTimes(1)
+
+      validity.stop()
     })
 
     it('should follow a control that names its form from outside it, and leave the other fields of the form alone', async () => {

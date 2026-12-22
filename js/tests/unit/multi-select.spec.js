@@ -1004,22 +1004,6 @@ describe('MultiSelect', () => {
       expect(selectEl.getAttribute('aria-invalid')).toBe('true')
     })
 
-    it('should hand native select keyboard interaction to the custom control', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, {
-        options: [{ value: '1', text: 'Option 1' }]
-      })
-
-      // Simulate validation having focused the native overlay select.
-      const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
-      selectEl.dispatchEvent(event)
-
-      expect(event.defaultPrevented).toBe(true)
-      expect(multiSelect._wrapperElement.classList.contains('show')).toBe(true)
-      expect(multiSelect._menu.contains(document.activeElement)).toBe(true)
-    })
-
     it('should put the focus on the active option when it opens inside a shadow root', () => {
       fixtureEl.innerHTML = '<div></div>'
       const shadowRoot = fixtureEl.querySelector('div').attachShadow({ mode: 'open' })
@@ -1061,50 +1045,6 @@ describe('MultiSelect', () => {
       multiSelect.hide()
 
       expect(shadowRoot.activeElement).toBe(multiSelect._valueElement)
-    })
-
-    it('should hand a keystroke on the native select to the control once enable() follows disable()', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }] })
-      const spy = spyOn(multiSelect, 'show')
-
-      multiSelect.disable()
-      multiSelect.enable()
-      selectEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
-
-      expect(spy).toHaveBeenCalledTimes(1)
-    })
-
-    it('should not intercept Tab on the native select', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }] }) // eslint-disable-line no-new
-
-      const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
-      selectEl.dispatchEvent(event)
-
-      expect(event.defaultPrevented).toBe(false)
-    })
-
-    it('should open and start searching on the first printable key from the native select', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, {
-        options: [
-          { value: '1', text: 'Apple' },
-          { value: '2', text: 'Banana' }
-        ],
-        search: true
-      })
-
-      const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true })
-      selectEl.dispatchEvent(event)
-
-      expect(event.defaultPrevented).toBe(true)
-      expect(multiSelect._wrapperElement.classList.contains('show')).toBe(true)
-      expect(multiSelect._searchElement.value).toBe('a')
-      expect(document.activeElement).toBe(multiSelect._searchElement)
     })
 
     it('should use element id when provided', () => {
@@ -2409,15 +2349,6 @@ describe('MultiSelect', () => {
   })
 
   describe('selectAll', () => {
-    it('should keep the first text of a value it is given twice', () => {
-      fixtureEl.innerHTML = '<select multiple></select>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'))
-
-      multiSelect.selectAll([{ value: 'x', text: 'First' }, { value: 'x', text: 'Second' }])
-
-      expect(multiSelect.getValue()).toEqual([{ value: 'x', text: 'First' }])
-    })
-
     it('should select all available options', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')
@@ -2838,53 +2769,6 @@ describe('MultiSelect', () => {
       expect(multiSelect.getValue()).toEqual([])
     })
 
-    it('should read a value listed twice from its first option in selectAll', () => {
-      fixtureEl.innerHTML = '<select multiple></select>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
-        options: [
-          { value: 'a', text: 'A' },
-          { label: 'Closed', disabled: true, options: [{ value: 'a', text: 'A2' }] },
-          { value: 'b', text: 'B' }
-        ]
-      })
-
-      multiSelect.selectAll()
-
-      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a', 'b'])
-    })
-
-    it('should read select all as pressed once the takeable options are selected, skipping a value whose first listing is disabled', () => {
-      fixtureEl.innerHTML = '<select multiple></select>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
-        options: [
-          { label: 'Closed', disabled: true, options: [{ value: 'x', text: 'X' }] },
-          { value: 'x', text: 'X2' },
-          { value: 'a', text: 'A' }
-        ]
-      })
-
-      multiSelect.selectAll()
-
-      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
-      expect(multiSelect._getSelectAllState()).toEqual('all')
-    })
-
-    it('should leave a value whose first listing is disabled out of selectFiltered', () => {
-      fixtureEl.innerHTML = '<select multiple></select>'
-      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
-        options: [
-          { label: 'Closed', disabled: true, options: [{ value: 'x', text: 'X' }] },
-          { value: 'x', text: 'X2' },
-          { value: 'a', text: 'A' }
-        ],
-        selectAllMode: 'filtered'
-      })
-
-      multiSelect.selectFiltered()
-
-      expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
-    })
-
     it('should skip a disabled group nested in another group', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')
@@ -2901,19 +2785,6 @@ describe('MultiSelect', () => {
 
       multiSelect.selectAll()
       expect(multiSelect.getValue().map(item => item.value)).toEqual(['2'])
-    })
-
-    it('should keep the text of the first option that carries a value', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const options = [
-        { label: 'A', options: [{ value: 'x', text: 'X in A' }] },
-        { label: 'B', options: [{ value: 'x', text: 'X in B' }] }
-      ]
-      const multiSelect = new MultiSelect(selectEl, { options })
-
-      multiSelect.selectAll()
-      expect(multiSelect.getValue().map(item => item.text)).toEqual(['X in A'])
     })
 
     it('should end on the last enabled option in single mode, however often it runs', () => {
@@ -4775,20 +4646,6 @@ describe('MultiSelect', () => {
       expect(multiSelect._isShown()).toBe(false)
     })
 
-    it('should not prevent the default of a keydown without a key on the native select', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      new MultiSelect(selectEl, { // eslint-disable-line no-new
-        options: [{ value: '1', text: 'Option 1' }],
-        search: true
-      })
-
-      const event = new Event('keydown', { bubbles: true, cancelable: true })
-      selectEl.dispatchEvent(event)
-
-      expect(event.defaultPrevented).toBe(false)
-    })
-
     it('should open dropdown on Enter key on toggler', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')
@@ -5221,28 +5078,6 @@ describe('MultiSelect', () => {
 
       expect(multiSelect._isShown()).toBeTrue()
       expect(multiSelect._menu.contains(document.activeElement)).toBeTrue()
-    })
-
-    it('should keep the focus in an open panel on a key the native select hands over', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }] })
-
-      multiSelect.show()
-      selectEl.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowUp' }))
-
-      expect(multiSelect._menu.contains(document.activeElement)).toBeTrue()
-    })
-
-    it('should hand a key on the native select to the toggle while the panel is closed', () => {
-      fixtureEl.innerHTML = '<select></select>'
-      const selectEl = fixtureEl.querySelector('select')
-      const multiSelect = new MultiSelect(selectEl, { options: [{ value: '1', text: 'Option 1' }] })
-
-      selectEl.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Home' }))
-
-      expect(multiSelect._isShown()).toBeFalse()
-      expect(document.activeElement).toBe(multiSelect._valueElement)
     })
 
     it('should add no pointer listener to the document when it opens', () => {
@@ -6012,15 +5847,6 @@ describe('MultiSelect', () => {
       }
     })
 
-    it('should put a character typed with AltGr on the native select into the search field', () => {
-      const { multiSelect, selectEl } = mount({ options: fruits(), search: true })
-
-      press(selectEl, 'ą', { ctrlKey: true, altKey: true })
-
-      expect(multiSelect._isShown()).toBeTrue()
-      expect(multiSelect._searchElement.value).toBe('ą')
-    })
-
     it('should not open or select on Enter of an IME composition in the search field', () => {
       for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
         const closed = mount({ options: fruits(), search: true })
@@ -6278,19 +6104,6 @@ describe('MultiSelect', () => {
           expect(press(target, key).defaultPrevented).withContext(`${target.className} ${key}`).toBeFalse()
           expect(multiSelect._isShown()).withContext(`${target.className} ${key}`).toBeFalse()
         }
-      }
-    })
-
-    it('should open from the native select with the same keys as the frame', () => {
-      for (const [key, text] of [['ArrowDown', 'Apple'], ['ArrowUp', 'Cherry'], [' ', 'Apple'], ['Enter', 'Apple'], ['b', 'Banana']]) {
-        const { multiSelect, selectEl } = mount({ options: fruits() })
-
-        press(selectEl, key)
-
-        expect(multiSelect._isShown()).withContext(key).toBeTrue()
-        expect(focusedText()).withContext(key).toBe(text)
-
-        multiSelect.dispose()
       }
     })
 

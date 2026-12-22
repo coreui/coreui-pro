@@ -70,7 +70,7 @@ class FieldValidation {
   protected declare _owner: FieldValidation | null
   protected declare _parts: FieldValidation[]
   protected declare _release: () => void
-  protected declare _resetRoots: Node[]
+  protected declare _resetRoot: Node
   protected declare _resetTimeout: ReturnType<typeof setTimeout> | undefined
   protected declare _userValidity: Map<ValueField, UserValidity>
 
@@ -95,13 +95,10 @@ class FieldValidation {
     this._owner = null
     this._parts = []
     this._release = () => {}
-    this._resetRoots = root instanceof ShadowRoot ? [host.ownerDocument, root] : [host.ownerDocument]
+    this._resetRoot = root instanceof ShadowRoot ? root : host.ownerDocument
     this._resetTimeout = undefined
 
-    for (const node of this._resetRoots) {
-      node.addEventListener('reset', this._onReset, true)
-    }
-
+    this._resetRoot.addEventListener('reset', this._onReset, true)
     this._userValidity = new Map()
   }
 
@@ -120,9 +117,9 @@ class FieldValidation {
 
   /**
    * Follows the value fields and takes over the elements the component built, after a build or a
-   * rebuild, and draws the state on them. A new field goes on with the follower of a field that is
-   * gone, with its report and a reset in progress. Moves the description the page gave the host to
-   * the described targets, unless the host is a value field or keeps it.
+   * rebuild, and draws the state on them. A new field starts without a report. Moves the
+   * description the page gave the host to the described targets, unless the host is a value field or
+   * keeps it.
    */
   refresh(): void {
     const fields = this._options.fields()
@@ -199,9 +196,7 @@ class FieldValidation {
     this._owner = null
     clearTimeout(this._resetTimeout)
 
-    for (const node of this._resetRoots) {
-      node.removeEventListener('reset', this._onReset, true)
-    }
+    this._resetRoot.removeEventListener('reset', this._onReset, true)
 
     for (const userValidity of this._userValidity.values()) {
       userValidity.stop()
