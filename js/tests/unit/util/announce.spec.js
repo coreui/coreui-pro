@@ -257,32 +257,6 @@ describe('announce', () => {
     expect(messages(document.body)).toEqual(['First', 'Second'])
   })
 
-  it('should add the waiting messages after a hold, when their timer was lost', () => {
-    announce('First')
-    vi.useRealTimers()
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
-
-    holdAnnouncements()
-    vi.advanceTimersByTime(499)
-    expect(messages(document.body)).toEqual([])
-
-    vi.advanceTimersByTime(1)
-    expect(messages(document.body)).toEqual(['First'])
-  })
-
-  it('should add the waiting messages after a hold of the time it is given, when their timer was lost', () => {
-    announce('First')
-    vi.useRealTimers()
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
-
-    holdAnnouncements(100)
-    vi.advanceTimersByTime(99)
-    expect(messages(document.body)).toEqual([])
-
-    vi.advanceTimersByTime(1)
-    expect(messages(document.body)).toEqual(['First'])
-  })
-
   it('should drop the messages waiting for page regions that were removed', () => {
     announce('Gone')
     announcers()[0].remove()

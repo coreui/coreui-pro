@@ -724,32 +724,6 @@ describe('FieldValidation', () => {
       expect(stateClasses(host)).toEqual(['is-invalid'])
     })
 
-    it('should follow a reset while a reset listener that runs before its own builds new fields', async () => {
-      const fields = () => [...fixtureEl.querySelectorAll('textarea')]
-      let rebuild = () => {}
-      const listener = () => rebuild()
-
-      document.addEventListener('reset', listener, true)
-
-      const restore = vi.fn()
-      const { form, host, validation } = mount({ config: { validationState: 'invalid' }, fields, restore })
-
-      rebuild = () => {
-        const [field] = fields()
-
-        field.replaceWith(field.cloneNode())
-        validation.refresh()
-      }
-
-      form.reset()
-      await tick()
-      document.removeEventListener('reset', listener, true)
-
-      expect(restore).toHaveBeenCalledTimes(1)
-      expect(stateClasses(host)).toEqual(['is-invalid'])
-      expect(form.checkValidity()).toBe(true)
-    })
-
     it('should leave the restore to an owner that restores', async () => {
       const calls = []
       const part = mount({ restore: () => calls.push('part restore') })

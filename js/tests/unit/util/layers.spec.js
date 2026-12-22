@@ -336,19 +336,19 @@ describe('layers', () => {
     expect(b.open).toBeTrue()
   })
 
-  it('should leave the first layer of a window that opens during the press of the click', () => {
-    const iframe = document.createElement('iframe')
-    fixtureEl.append(iframe)
-    const doc = iframe.contentDocument
-    doc.body.innerHTML = '<div id="panel"></div><button id="opener"></button>'
-    trackPress(doc)
-    state().pressed = null
+  it('should leave the first layer of the page that opens during the press of the click', () => {
+    fixtureEl.innerHTML = '<div id="d-panel"></div><button id="opener"></button>'
 
-    const d = layer('d', { parts: [doc.querySelector('#panel')] })
-    const opener = doc.querySelector('#opener')
-    opener.addEventListener('pointerdown', () => registerLayer(d))
-    opener.dispatchEvent(new iframe.contentWindow.PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0 }))
-    opener.dispatchEvent(new iframe.contentWindow.MouseEvent('click', { bubbles: true, composed: true }))
+    const d = layer('d', { parts: [el('#d-panel')] })
+    const opener = el('#opener')
+    registerLayer(d)
+    unregisterLayer(d)
+    opener.addEventListener('pointerdown', () => {
+      Object.assign(state(), { listening: false, pressed: null })
+      registerLayer(d)
+    })
+    opener.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0 }))
+    opener.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
 
     expect(d.open).toBeTrue()
   })
@@ -365,22 +365,6 @@ describe('layers', () => {
     expect(getLayerFocusTargetFor(el('#in-l'))).toEqual(el('#l-field'))
     expect(getLayerFocusTargetFor(el('#d-panel'))).toEqual(el('#d'))
     expect(getLayerFocusTargetFor(document.body)).toBeNull()
-  })
-
-  it('should record the presses of the document a layer opens in', () => {
-    const iframe = document.createElement('iframe')
-    fixtureEl.append(iframe)
-    const doc = iframe.contentDocument
-    doc.body.innerHTML = '<div id="panel"><button id="inside"></button></div>'
-
-    const d = layer('d', { parts: [doc.querySelector('#panel')] })
-    registerLayer(d)
-    doc.querySelector('#inside').dispatchEvent(new iframe.contentWindow.PointerEvent('pointerdown', {
-      bubbles: true, composed: true, button: 0
-    }))
-    doc.body.dispatchEvent(new iframe.contentWindow.MouseEvent('click', { bubbles: true, composed: true }))
-
-    expect(d.open).toBeTrue()
   })
 
   it('should take off the stack a layer whose parts left the document', () => {

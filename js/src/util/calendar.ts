@@ -559,22 +559,6 @@ const createDateOnly = ({ year, month, day }: DateOnlyGroups) : Date =>
   createDate(parseYearSmart(year), Number.parseInt(month, 10) - 1, Number.parseInt(day, 10))
 
 /**
- * Counts the parts a complete date has in the locale's own pattern.
- *
- * @param patterns - The patterns from `generateDatePatterns`
- * @returns The number of parts, 3 without patterns
- */
-const getExpectedPartsCount = (patterns: string[]) : number => {
-  if (patterns.length === 0) {
-    return 3
-  }
-
-  const firstPattern = patterns[0]
-  const parts = firstPattern.split(/[-/.\s:]+/).filter(part => part.length > 0)
-  return parts.length
-}
-
-/**
  * Parses a day, and optionally its time, in the locale's numeric format
  * written with Latin digits and a Gregorian year. When no pattern of the locale
  * matches, an ISO date or a string with separators and at least as many parts as
@@ -594,7 +578,7 @@ const parseDayString = (dateString: string, locale: string, includeTime: boolean
     const trimmed = dateString.trim()
     const hasDateSeparators = /[-/.:]/.test(trimmed)
     const parts = trimmed.split(/[-/.\s:]+/).filter(part => part.length > 0)
-    const expectedPartsCount = getExpectedPartsCount(patterns)
+    const expectedPartsCount = patterns[0].split(/[-/.\s:]+/).filter(part => part.length > 0).length
     const hasRequiredParts = parts.length >= expectedPartsCount || ISO_DATE_ONLY.test(trimmed)
 
     if (hasDateSeparators && hasRequiredParts) {
@@ -744,24 +728,6 @@ export const constrainPage = (date: Date, minDate: Date | string | null | undefi
   constrainDate(date, convertToLimitDate(minDate, selectionType), convertToLimitDate(maxDate, selectionType))
 
 /**
- * Reads a date string for a selection type, as `convertToDateObject` does,
- * and returns `null` for anything that is not a non-empty string.
- *
- * @param dateString - The string to read
- * @param locale - The locale whose format reads a day
- * @param includeTime - Whether a day is read with its time
- * @param selectionType - The unit the string names
- * @returns The date, or `null` for an unreadable value
- */
-export const getLocalDateFromString = (dateString: string, locale: string = 'en-US', includeTime: boolean = false, selectionType: SelectionTypes = 'day') : Date | null => {
-  if (!dateString || typeof dateString !== "string") {
-    return null
-  }
-
-  return convertToDateObject(dateString, selectionType, locale, includeTime)
-}
-
-/**
  * Splits an array into `numberOfGroups` groups of
  * `Math.ceil(arr.length / numberOfGroups)` items; the groups at the end can be
  * shorter or empty.
@@ -846,8 +812,7 @@ export const getDateBySelectionType = (date: Date | null, selectionType: Selecti
  * Builds an `Intl.DateTimeFormat` in the locale's calendar when that calendar
  * shares the Gregorian months, and in the Gregorian calendar, still in the
  * locale's language and digits, when it does not (Persian, Islamic, Hebrew,
- * Chinese), because the calendar grid is Gregorian. An explicit `calendar`
- * option is kept.
+ * Chinese), because the calendar grid is Gregorian.
  *
  * @param locale - The locale to write in
  * @param options - The formatting options
@@ -856,7 +821,7 @@ export const getDateBySelectionType = (date: Date | null, selectionType: Selecti
 export const createDateTimeFormat = (locale?: string, options?: Intl.DateTimeFormatOptions) : Intl.DateTimeFormat => {
   const formatter = new Intl.DateTimeFormat(locale, options)
 
-  return options?.calendar || GREGORIAN_MONTH_CALENDARS.has(formatter.resolvedOptions().calendar) ? formatter : new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory' })
+  return GREGORIAN_MONTH_CALENDARS.has(formatter.resolvedOptions().calendar) ? formatter : new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory' })
 }
 
 /**
@@ -891,7 +856,7 @@ export const getMonthsNames = (locale: string, format: 'long' | 'narrow' | 'shor
 
 /**
  * Creates a date formatter that keeps one `Intl.DateTimeFormat` per locale
- * and options; an invalid date is written by `toLocaleDateString`.
+ * and options.
  *
  * @returns A function that writes a date for a locale and options
  */
@@ -899,10 +864,6 @@ export const createDateFormatter = (): ((date: Date, locale?: string, options?: 
   const formatters = new Map<string, Intl.DateTimeFormat>()
 
   return (date, locale, options) => {
-    if (Number.isNaN(date.getTime())) {
-      return date.toLocaleDateString(locale, options)
-    }
-
     const key = `${locale}|${options ? JSON.stringify(options) : ''}`
     let formatter = formatters.get(key)
 

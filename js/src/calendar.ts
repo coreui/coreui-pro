@@ -1168,7 +1168,7 @@ class Calendar extends BaseComponent {
   }
 
   _selectionView(): ViewTypes {
-    return VIEW_BY_SELECTION_TYPE[this._config.selectionType] || 'days'
+    return VIEW_BY_SELECTION_TYPE[this._config.selectionType]
   }
 
   _updateCalendar(callback?: () => void): void {

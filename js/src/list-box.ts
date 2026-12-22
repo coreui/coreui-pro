@@ -737,15 +737,13 @@ class ListBox extends BaseComponent {
   }
 
   _normalizeOptions(items: ListBoxEntry[]): ListBoxEntry[] {
-    return (Array.isArray(items) ? items : [])
-      .filter(entry => entry !== null && typeof entry === 'object')
-      .map(entry => (Array.isArray((entry as ListBoxGroup).options) ? this._normalizeGroup(entry as ListBoxGroup) : this._normalizeOption(entry as ListBoxOption)))
+    return (items ?? []).map(entry => (Array.isArray((entry as ListBoxGroup).options) ? this._normalizeGroup(entry as ListBoxGroup) : this._normalizeOption(entry as ListBoxOption)))
   }
 
   _normalizeGroup(group: ListBoxGroup): ListBoxGroup {
     return {
       label: String(group.label ?? ''),
-      options: group.options.filter(item => item !== null && typeof item === 'object').map(item => this._normalizeOption(item)),
+      options: group.options.map(item => this._normalizeOption(item)),
       ...(group.disabled && { disabled: true })
     }
   }

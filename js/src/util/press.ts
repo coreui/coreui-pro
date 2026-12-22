@@ -2,7 +2,7 @@ import { rootActiveElement } from './focus.js'
 
 const SELECTOR_CONTROL = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'
 
-const listening = new WeakSet<Document>()
+let listening = false
 let pressPath: EventTarget[] | null = null
 let lastPressed: Element | null = null
 let clicked: Element | null = null
@@ -22,12 +22,11 @@ const controlIn = (path: EventTarget[]): Element | null =>
   (path.find(target => target instanceof Element && target.matches(SELECTOR_CONTROL)) as Element | undefined) ?? null
 
 /**
- * Tells whether the focus of a document is on its body or nowhere.
+ * Tells whether the focus is on the body or nowhere.
  *
- * @param doc - The document
  * @returns `true` when no element other than the body holds the focus
  */
-const focusIsLoose = (doc: Document): boolean => !doc.activeElement || doc.activeElement === doc.body
+const focusIsLoose = (): boolean => !document.activeElement || document.activeElement === document.body
 
 /**
  * Forgets a press that no click has taken yet, so that only presses made from now on count.
@@ -37,32 +36,30 @@ export const forgetPress = (): void => {
 }
 
 /**
- * Starts recording where left-button presses begin and end in a document, so that a later `click`
- * can tell where its own press started and was released. Recording starts on the first call for a
- * document and stays on for the page.
- *
- * @param doc - The document to record in, the page's own by default
+ * Starts recording where left-button presses begin and end, so that a later `click` can tell where
+ * its own press started and was released. Recording starts on the first call and stays on for the
+ * page.
  */
-export const trackPress = (doc: Document = document): void => {
-  if (listening.has(doc)) {
+export const trackPress = (): void => {
+  if (listening) {
     return
   }
 
-  listening.add(doc)
-  doc.addEventListener('pointerdown', event => {
+  listening = true
+  document.addEventListener('pointerdown', event => {
     pressPath = event.button === 0 ? event.composedPath() : null
     releaseTarget = null
     pressPoints = [event]
     lastPressed = controlIn(pressPath ?? [])
   }, true)
-  doc.addEventListener('pointerup', event => {
+  document.addEventListener('pointerup', event => {
     releaseTarget = event.button === 0 ? event.composedPath()[0] : null
     pressPoints[1] = event
   }, true)
-  doc.addEventListener('click', event => {
+  document.addEventListener('click', event => {
     const path = event.composedPath()
 
-    clicked = focusIsLoose(doc) || path.includes(doc.activeElement!) ? controlIn(path) : null
+    clicked = focusIsLoose() || path.includes(document.activeElement!) ? controlIn(path) : null
 
     if (pressPath?.includes(path[0])) {
       clickPresses.set(event, pressPath)
@@ -75,18 +72,18 @@ export const trackPress = (doc: Document = document): void => {
 
     pressPath = null
   }, true)
-  doc.addEventListener('keydown', event => {
+  document.addEventListener('keydown', event => {
     lastPressed = null
 
     if (event.key === 'Enter' || event.key === ' ') {
       forgetPress()
     }
   }, true)
-  doc.addEventListener('focusin', () => {
+  document.addEventListener('focusin', () => {
     clicked = null
   }, true)
-  doc.addEventListener('contextmenu', forgetPress, true)
-  doc.addEventListener('pointercancel', forgetPress, true)
+  document.addEventListener('contextmenu', forgetPress, true)
+  document.addEventListener('pointercancel', forgetPress, true)
 }
 
 /**
@@ -162,7 +159,7 @@ export const lastPressedElement = (): Element | null => lastPressed
 export const activeOrClickedElement = (node: Node): Element | null => {
   const active = rootActiveElement(node)
 
-  if (!focusIsLoose(node.ownerDocument!)) {
+  if (!focusIsLoose()) {
     return active
   }
 

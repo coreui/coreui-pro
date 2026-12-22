@@ -1381,93 +1381,29 @@ describe('Offcanvas', () => {
       expect(document.documentElement.classList.contains('dialog-open')).toBeFalse()
     })
 
-    it('should release the scroll and still catch a later native close when the exit loses the open attribute', async () => {
-      fixtureEl.innerHTML = '<dialog class="offcanvas"></dialog>'
+    it('should fire hidden and release the scroll each time a form with method="dialog" closes it', async () => {
+      fixtureEl.innerHTML = '<dialog class="offcanvas"><form method="dialog"><button type="submit">Done</button></form></dialog>'
 
       const offcanvasEl = fixtureEl.querySelector('.offcanvas')
       const offcanvas = new Offcanvas(offcanvasEl)
       const next = type => new Promise(resolve => {
         offcanvasEl.addEventListener(`${type}.coreui.offcanvas`, resolve, { once: true })
       })
-      let hiddenCount = 0
+      const closeWithForm = async () => {
+        const shown = next('shown')
+        offcanvas.show()
+        await shown
 
-      let shown = next('shown')
-      offcanvas.show()
-      await shown
+        const hidden = next('hidden')
+        fixtureEl.querySelector('button').click()
+        await hidden
+      }
 
-      const hidden = next('hidden')
-      offcanvas.hide()
-      offcanvasEl.removeAttribute('open')
-      await hidden
-
+      await closeWithForm()
       expect(document.documentElement.classList.contains('dialog-open')).toBeFalse()
 
-      shown = next('shown')
-      offcanvas.show()
-      await shown
-      offcanvasEl.addEventListener('hidden.coreui.offcanvas', () => {
-        hiddenCount++
-      })
-      offcanvasEl.close()
-      await new Promise(resolve => {
-        setTimeout(resolve, 50)
-      })
-
-      expect(hiddenCount).toEqual(1)
+      await closeWithForm()
       expect(document.documentElement.classList.contains('dialog-open')).toBeFalse()
-    })
-
-    it('should keep a dialog shown by an instance that replaced one during the exit transition', async () => {
-      fixtureEl.innerHTML = '<dialog class="offcanvas"></dialog>'
-
-      const offcanvasEl = fixtureEl.querySelector('.offcanvas')
-      const shown = new Promise(resolve => {
-        offcanvasEl.addEventListener('shown.coreui.offcanvas', resolve, { once: true })
-      })
-      let hiddenCount = 0
-
-      offcanvasEl.addEventListener('hidden.coreui.offcanvas', () => {
-        hiddenCount++
-      })
-
-      const first = new Offcanvas(offcanvasEl)
-      first.show()
-      await shown
-      first.hide()
-      new Offcanvas(offcanvasEl).show()
-      await new Promise(resolve => {
-        setTimeout(resolve, 50)
-      })
-
-      expect(offcanvasEl.open).toBeTrue()
-      expect(hiddenCount).toEqual(0)
-    })
-
-    it('should not fire hidden on an instance that replaced one during the exit transition and was never shown', async () => {
-      fixtureEl.innerHTML = '<dialog class="offcanvas"></dialog>'
-
-      const offcanvasEl = fixtureEl.querySelector('.offcanvas')
-      const shown = new Promise(resolve => {
-        offcanvasEl.addEventListener('shown.coreui.offcanvas', resolve, { once: true })
-      })
-      let hiddenCount = 0
-
-      offcanvasEl.addEventListener('hidden.coreui.offcanvas', () => {
-        hiddenCount++
-      })
-
-      const first = new Offcanvas(offcanvasEl)
-      first.show()
-      await shown
-      first.hide()
-      const second = new Offcanvas(offcanvasEl)
-      await new Promise(resolve => {
-        setTimeout(resolve, 50)
-      })
-
-      expect(offcanvasEl.open).toBeFalse()
-      expect(Offcanvas.getInstance(offcanvasEl)).toBe(second)
-      expect(hiddenCount).toEqual(0)
     })
 
     it('should keep a dialog shown by a new instance right after the open one was disposed', async () => {

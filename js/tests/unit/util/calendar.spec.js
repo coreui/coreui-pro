@@ -25,7 +25,6 @@ import {
   getDateOfISOWeek,
   getISOWeekNumberAndYear,
   getKeptDay,
-  getLocalDateFromString,
   getMonthsNames,
   getPageIndex,
   getSelectableDates,
@@ -236,6 +235,58 @@ describe('Calendar Utilities', () => {
       expect(result.getFullYear()).toBe(2025)
       expect(result.getMonth()).toBe(0) // January
       expect(result.getDate()).toBe(1)
+    })
+
+    it('should parse date-only ISO strings as local midnight in every timezone', () => {
+      expect(convertToDateObject('2026-07-14', 'day', 'en-US')).toEqual(new Date(2026, 6, 14))
+      expect(convertToDateObject('2000-01-15', 'day', 'pl-PL')).toEqual(new Date(2000, 0, 15))
+    })
+
+    it('should parse a date string in the default locale', () => {
+      const result = convertToDateObject('2/15/2023', 'day')
+      expect(result).toBeInstanceOf(Date)
+      expect(result.getFullYear()).toBe(2023)
+      expect(result.getMonth()).toBe(1) // February
+      expect(result.getDate()).toBe(15)
+    })
+
+    it('should parse date string with custom locale', () => {
+      const result = convertToDateObject('15.2.2023', 'day', 'de-DE')
+      expect(result).toBeInstanceOf(Date)
+      expect(result.getFullYear()).toBe(2023)
+      expect(result.getMonth()).toBe(1) // February
+      expect(result.getDate()).toBe(15)
+    })
+
+    it('should not treat the separator as a wildcard', () => {
+      expect(convertToDateObject('2x15x2023', 'day', 'en-US')).toBeNull()
+      expect(convertToDateObject('15x2x2023', 'day', 'de-DE')).toBeNull()
+    })
+
+    it('should parse date string with time when includeTime is true', () => {
+      const result = convertToDateObject('2/15/2023, 2:30:45 PM', 'day', 'en-US', true)
+      expect(result).toBeInstanceOf(Date)
+      expect(result.getHours()).toBe(14)
+      expect(result.getMinutes()).toBe(30)
+      expect(result.getSeconds()).toBe(45)
+    })
+
+    it('should return null for a date and time without the separator the locale writes', () => {
+      expect(convertToDateObject('2/16/2022 14:30', 'day', 'en-US', true)).toBeNull()
+    })
+
+    it('should handle different selection types', () => {
+      const weekResult = convertToDateObject('2023W12', 'week', 'en-US')
+      expect(weekResult).toBeInstanceOf(Date)
+      expect(weekResult.getDate()).toBe(20) // Monday of week 12
+
+      const monthResult = convertToDateObject('2023-06', 'month', 'en-US')
+      expect(monthResult).toBeInstanceOf(Date)
+      expect(monthResult.getMonth()).toBe(5) // June
+
+      const yearResult = convertToDateObject('2023', 'year', 'en-US')
+      expect(yearResult).toBeInstanceOf(Date)
+      expect(yearResult.getFullYear()).toBe(2023)
     })
   })
 
@@ -524,10 +575,6 @@ describe('Calendar Utilities', () => {
       expect(createDateTimeFormat('ja-JP-u-ca-japanese').resolvedOptions().calendar).toBe('japanese')
       expect(createDateTimeFormat('en-US').resolvedOptions().calendar).toBe('gregory')
     })
-
-    it('should keep an explicit calendar option', () => {
-      expect(createDateTimeFormat('en-US', { calendar: 'hebrew' }).resolvedOptions().calendar).toBe('hebrew')
-    })
   })
 
   describe('createDateFormatter', () => {
@@ -560,12 +607,6 @@ describe('Calendar Utilities', () => {
       }
 
       expect(built).toBe(3)
-    })
-
-    it('should write an invalid date the way toLocaleDateString does', () => {
-      const invalid = new Date(Number.NaN)
-
-      expect(createDateFormatter()(invalid, 'en-US')).toBe(invalid.toLocaleDateString('en-US'))
     })
   })
 
@@ -2223,66 +2264,6 @@ describe('Calendar Utilities', () => {
       } else {
         expect(result2).toBe(currentCentury + 90)
       }
-    })
-  })
-
-  describe('getLocalDateFromString', () => {
-    it('should return null for invalid input', () => {
-      expect(getLocalDateFromString(null)).toBeNull()
-      expect(getLocalDateFromString('')).toBeNull()
-      expect(getLocalDateFromString(123)).toBeNull()
-    })
-
-    it('should parse date-only ISO strings as local midnight in every timezone', () => {
-      expect(getLocalDateFromString('2026-07-14', 'en-US')).toEqual(new Date(2026, 6, 14))
-      expect(getLocalDateFromString('2000-01-15', 'pl-PL')).toEqual(new Date(2000, 0, 15))
-    })
-
-    it('should parse date string with default parameters', () => {
-      const result = getLocalDateFromString('2/15/2023')
-      expect(result).toBeInstanceOf(Date)
-      expect(result.getFullYear()).toBe(2023)
-      expect(result.getMonth()).toBe(1) // February
-      expect(result.getDate()).toBe(15)
-    })
-
-    it('should parse date string with custom locale', () => {
-      const result = getLocalDateFromString('15.2.2023', 'de-DE')
-      expect(result).toBeInstanceOf(Date)
-      expect(result.getFullYear()).toBe(2023)
-      expect(result.getMonth()).toBe(1) // February
-      expect(result.getDate()).toBe(15)
-    })
-
-    it('should not treat the separator as a wildcard', () => {
-      expect(getLocalDateFromString('2x15x2023', 'en-US')).toBeNull()
-      expect(getLocalDateFromString('15x2x2023', 'de-DE')).toBeNull()
-    })
-
-    it('should parse date string with time when includeTime is true', () => {
-      const result = getLocalDateFromString('2/15/2023, 2:30:45 PM', 'en-US', true)
-      expect(result).toBeInstanceOf(Date)
-      expect(result.getHours()).toBe(14)
-      expect(result.getMinutes()).toBe(30)
-      expect(result.getSeconds()).toBe(45)
-    })
-
-    it('should return null for a date and time without the separator the locale writes', () => {
-      expect(getLocalDateFromString('2/16/2022 14:30', 'en-US', true)).toBeNull()
-    })
-
-    it('should handle different selection types', () => {
-      const weekResult = getLocalDateFromString('2023W12', 'en-US', false, 'week')
-      expect(weekResult).toBeInstanceOf(Date)
-      expect(weekResult.getDate()).toBe(20) // Monday of week 12
-
-      const monthResult = getLocalDateFromString('2023-06', 'en-US', false, 'month')
-      expect(monthResult).toBeInstanceOf(Date)
-      expect(monthResult.getMonth()).toBe(5) // June
-
-      const yearResult = getLocalDateFromString('2023', 'en-US', false, 'year')
-      expect(yearResult).toBeInstanceOf(Date)
-      expect(yearResult.getFullYear()).toBe(2023)
     })
   })
 })

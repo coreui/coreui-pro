@@ -2056,7 +2056,6 @@ describe('ListBox', () => {
         options: [
           { value: 'lettuce' },
           { label: 'Tomato' },
-          'nonsense',
           {
             label: 'Protein', options: [{
               value: 'ham', label: 'Ham', description: 'Cured', disabled: true
@@ -3027,10 +3026,15 @@ describe('ListBox', () => {
       expect(() => listBox.setOptions('x')).toThrowError(TypeError)
     })
 
-    it('should take null', () => {
-      const listBox = new ListBox(setMarkup())
+    it('should empty the list with null', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { options: [{ value: 'ham', label: 'Ham' }] })
 
-      expect(() => listBox.setOptions(null)).not.toThrow()
+      expect(el.querySelectorAll('.list-box-option')).toHaveSize(1)
+
+      listBox.setOptions(null)
+
+      expect(el.querySelectorAll('.list-box-option')).toHaveSize(0)
     })
   })
 

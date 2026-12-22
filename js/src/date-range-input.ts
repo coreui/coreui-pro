@@ -140,7 +140,6 @@ class DateRangeInput extends BaseComponent {
   protected declare _hostDescribedBy: string | null
   protected declare _describedFields: [HTMLElement, string | null, string][]
   protected declare _batching: boolean
-  protected declare _generation: number
   protected declare _reported: { end: Date | null, start: Date | null }
   declare _validation: FieldValidation
 
@@ -159,7 +158,6 @@ class DateRangeInput extends BaseComponent {
       restore: () => this.reset()
     })
     this._batching = false
-    this._generation = 0
 
     this._createDateRangeInput()
     this._reported = { end: this.getEndDate(), start: this.getStartDate() }
@@ -402,7 +400,6 @@ class DateRangeInput extends BaseComponent {
 
   _applyRange(startDate: Date | null | undefined, endDate?: Date | null, triggerChange = true): void {
     const batching = this._batching
-    const generation = ++this._generation
     this._batching = true
     this._startInput._holdErrors(true)
     this._endInput._holdErrors(true)
@@ -414,7 +411,7 @@ class DateRangeInput extends BaseComponent {
         this._startInput.setDate(startDate, triggerChange)
       }
 
-      if (generation === this._generation && endDate !== undefined) {
+      if (endDate !== undefined) {
         this._endInput.setDate(endDate, triggerChange)
       }
 
