@@ -1,5 +1,5 @@
-import { vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { onTestFinished, vi } from 'vitest'
+import { cdp, userEvent } from 'vitest/browser'
 import DateInput from '../../src/date-input.js'
 import TimeInput from '../../src/time-input.js'
 import Form from '../../src/form.js'
@@ -3274,6 +3274,45 @@ describe('DateInput', () => {
       pressKey(day, 'ArrowUp')
 
       expect(spy.calls.mostRecent().args[0].error).toEqual('disabledDate')
+    })
+
+    it('should step a two-digit year over the turn of the century', () => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14), format: 'MM/dd/yy' })
+      const year = getSections(dateInput._element)[2]
+      const read = () => [year.textContent, year.getAttribute('aria-valuenow'), dateInput.getDate().getFullYear()]
+
+      year.focus()
+      pressKey(year, '9')
+      pressKey(year, '9')
+      pressKey(year, 'ArrowUp')
+      expect(read()).toEqual(['00', '2000', 2000])
+
+      pressKey(year, 'ArrowDown')
+      expect(read()).toEqual(['99', '1999', 1999])
+    })
+
+    it('should keep a typed hour the clocks skip, report it as invalidDate and take the next one', async () => {
+      await cdp().send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Warsaw' })
+      onTestFinished(() => cdp().send('Emulation.setTimezoneOverride', { timezoneId: '' }))
+
+      const dateInput = createDateInput({ date: new Date(2026, 2, 29, 1, 30), format: 'MM/dd/yyyy HH:mm', name: 'when' })
+      const hour = getSections(dateInput._element)[3]
+      const field = dateInput._element.querySelector('[name="when"]')
+      const seen = []
+      const read = () => [hour.textContent, field.value, dateInput.getDate()]
+
+      dateInput._element.addEventListener('dateChange.coreui.date-input', event => seen.push([event.date, event.error]))
+      hour.focus()
+      pressKey(hour, 'ArrowUp')
+      expect(read()).toEqual(['02', '', null])
+
+      pressKey(hour, 'ArrowUp')
+      expect(read()).toEqual(['03', '03/29/2026 03:30', new Date(2026, 2, 29, 3, 30)])
+      expect(seen).toEqual([[null, 'invalidDate'], [new Date(2026, 2, 29, 3, 30), null]])
+
+      pressKey(hour, 'ArrowDown')
+      pressKey(hour, 'ArrowDown')
+      expect(read()).toEqual(['01', '03/29/2026 01:30', new Date(2026, 2, 29, 1, 30)])
     })
 
     it('should report a date that does not exist as invalidDate, with dateChange only when the date changes', () => {

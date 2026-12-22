@@ -74,7 +74,7 @@ Set an explicit format with the `data-coreui-format` attribute. The parser accep
     <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="MM/DD/YY" aria-labelledby="dateInputMMDDYYLabel"></div>
   </div>`} />
 
-Two-digit year sections expand with smart century assignment — values up to 50 years in the future resolve to the current century, older ones to the previous century.
+Two-digit year sections expand with smart century assignment — values up to 50 years in the future resolve to the current century, older ones to the previous century. The arrow keys move the year by one from there, so <kbd>Arrow Up</kbd> on 99, which stands for 1999, gives 00 for 2000. A year they carry past the 50 years, or one your code gives, keeps its century in the date while the text shows two digits, so use a four-digit year when the text is submitted and such years matter.
 
 The format doesn't have to include every section — a month-and-year mask works like the native `month` input and reports the first day of the month:
 
@@ -195,6 +195,8 @@ A change of the month or the year keeps the day as well. In this example press <
 
 <Example pro code={`<label class="form-label" id="dateInputInvalidDateLabel">Last day of the contract</label>
   <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="MM/dd/yyyy" data-coreui-date="2026-01-31" data-coreui-invalid-date-message="This month has fewer days." aria-labelledby="dateInputInvalidDateLabel"></div>`} />
+
+In a field with a time the same goes for a time the clocks skip when daylight saving time starts, such as 02:30 on 03/29/2026 in Warsaw: the entry stays as typed, with the same error and message, and <kbd>Arrow Up</kbd> on the hour moves on to 03:30. A time or a day picked in the panel of a [date picker](/forms/date-picker/) gives a time that exists instead, here 03:30. The field works in the time zone of the browser.
 
 ## Custom formats
 
