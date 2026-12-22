@@ -1001,7 +1001,7 @@ describe('Form validation utilities', () => {
       fixtureEl.innerHTML = '<form data-coreui-validate novalidate><select id="value" required><option value="">None</option><option value="1">One</option></select><input id="other" required></form>'
       const control = fixtureEl.querySelector('#value')
       const updates = []
-      const validity = followUserValidity(control, state => updates.push(state))
+      const validity = followUserValidity(control, () => updates.push(validity.read()))
 
       expect(validity.read()).toBeUndefined()
 
@@ -1090,8 +1090,8 @@ describe('Form validation utilities', () => {
     it('should drop the task of a reset in progress when it stops', async () => {
       fixtureEl.innerHTML = '<form novalidate><input id="value" required></form>'
       const control = fixtureEl.querySelector('#value')
-      const updates = []
-      const validity = followUserValidity(control, state => updates.push(state))
+      const onUpdate = vi.fn()
+      const validity = followUserValidity(control, onUpdate)
 
       control.form.reset()
       validity.stop()
@@ -1099,7 +1099,7 @@ describe('Form validation utilities', () => {
         setTimeout(resolve)
       })
 
-      expect(updates).toEqual([])
+      expect(onUpdate).not.toHaveBeenCalled()
     })
 
     it('should follow a reset in a shadow root and one whose propagation a listener stops', async () => {
@@ -1144,7 +1144,7 @@ describe('Form validation utilities', () => {
       fixtureEl.innerHTML = '<form id="owner" data-coreui-validate novalidate><input id="other"></form><input id="value" form="owner" required>'
       const control = fixtureEl.querySelector('#value')
       const updates = []
-      const validity = followUserValidity(control, state => updates.push(state))
+      const validity = followUserValidity(control, () => updates.push(validity.read()))
 
       fixtureEl.querySelector('#other').dispatchEvent(new Event('input', { bubbles: true }))
       expect(updates).toEqual([])
@@ -1166,7 +1166,7 @@ describe('Form validation utilities', () => {
       fixtureEl.innerHTML = '<input id="value" required>'
       const control = fixtureEl.querySelector('#value')
       const updates = []
-      const validity = followUserValidity(control, state => updates.push(state))
+      const validity = followUserValidity(control, () => updates.push(validity.read()))
 
       control.checkValidity()
       expect(updates).toEqual(['invalid'])

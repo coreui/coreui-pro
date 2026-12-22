@@ -31,8 +31,8 @@ export type FieldValidationConfig = {
  *   whether the state is `'invalid'`, and the host itself when it keeps that description, which the
  *   other targets then get as well, as the host had it at the start. By default the first described
  *   target, and every described target while the state is `'invalid'`.
- * - `restore`: puts back the value the component had when it was built, on a native reset. An owner
- *   that has it puts back the values of its parts as well, which then leave the reset to it.
+ * - `restore`: puts back the value the component had when it was built, on a native reset. A part
+ *   leaves the reset to its owner, whose `restore` puts back the values of the parts as well.
  */
 export type FieldValidationOptions = {
   aliases?: boolean
@@ -365,8 +365,8 @@ class FieldValidation {
   }
 
   /**
-   * Answers a native reset of the form of a value field of the component or of its parts, unless an
-   * owner restores them: in the next task, unless a listener cancelled the reset, restores the value;
+   * Answers a native reset of the form of a value field of the component or of its parts, unless the
+   * component has an owner: in the next task, unless a listener cancelled the reset, restores the value;
    * of several resets of the form in one task, the last decides.
    * The given state stays. The followers of the fields draw the state of the restored value right
    * after, in their own tasks for the same reset.
@@ -374,7 +374,7 @@ class FieldValidation {
    * @param event - The `reset` event
    */
   _handleReset(event: Event): void {
-    if (this._restorer() !== this || !this._followsForm(event.target)) {
+    if (this._owner || !this._followsForm(event.target)) {
       return
     }
 
@@ -384,16 +384,6 @@ class FieldValidation {
         this._options.restore?.()
       }
     })
-  }
-
-  /**
-   * Finds the controller that answers a native reset for this one: the topmost owner up the chain
-   * that restores a value, else this controller when it restores one itself.
-   *
-   * @returns The restoring controller, or `null` when nothing in the chain restores a value
-   */
-  _restorer(): FieldValidation | null {
-    return this._owner?._restorer() ?? (this._options.restore ? this : null)
   }
 
   /**
