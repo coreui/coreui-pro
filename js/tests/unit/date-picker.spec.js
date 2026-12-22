@@ -1,4 +1,4 @@
-import { userEvent } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 import { onTestFinished, vi } from 'vitest'
 import DateInput from '../../src/date-input.js'
 import DatePicker from '../../src/date-picker.js'
@@ -1247,6 +1247,38 @@ describe('DatePicker', () => {
 
       fixtureEl.querySelector('.date-picker-popup .calendar-cell[data-coreui-selectable]').click()
       expect([offered(), picker.getDate().getHours()]).toEqual([24, 10])
+    })
+
+    it('should offer a time while only the hour does not exist, and take the picked one', async () => {
+      await cdp().send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Warsaw' })
+      onTestFinished(() => cdp().send('Emulation.setTimezoneOverride', { timezoneId: '' }))
+
+      const picker = buildPicker({ date: new Date(2026, 2, 29, 1, 30), format: 'MM/dd/yyyy HH:mm', locale: 'en-GB', timepicker: true })
+      const sections = fixtureEl.querySelectorAll('.form-date-time-section')
+      const select = () => fixtureEl.querySelector('.date-picker-popup select.date-picker-time-select.hours')
+      const read = () => [select().value, [...select().options].filter(option => option.value && !option.disabled).length, picker.getContext().error, picker.getDate()]
+      const press = (index, key) => {
+        sections[index].focus()
+        sections[index].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+      }
+
+      picker.show()
+      press(3, 'ArrowUp')
+      expect(read()).toEqual(['2', 24, 'invalidDate', null])
+
+      press(0, 'ArrowDown')
+      expect(read()).toEqual(['2', 0, 'invalidDate', null])
+
+      press(0, 'ArrowUp')
+      expect(read()).toEqual(['2', 24, 'invalidDate', null])
+
+      select().value = '4'
+      select().dispatchEvent(new Event('change', { bubbles: true }))
+      expect([sections[3].textContent, picker.getContext().error, picker.getDate()]).toEqual(['04', null, new Date(2026, 2, 29, 4, 30)])
+
+      select().value = '2'
+      select().dispatchEvent(new Event('change', { bubbles: true }))
+      expect(read()).toEqual(['3', 24, null, new Date(2026, 2, 29, 3, 30)])
     })
 
     it('should not offer a time next to a typed day that does not exist while the time is empty', () => {

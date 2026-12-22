@@ -376,6 +376,7 @@ export type SectionFormat = ((locale: string) => DateSection[]) | string | null
 export type TimeEntry = {
   day: Date | null
   hours: number | null
+  isDayImpossible: boolean
   isDayStarted: boolean
   meridiem: 'am' | 'pm' | null
   minutes: number | null
@@ -566,10 +567,10 @@ export const applyLetterToSection = (section: EditableSection, draft: string, le
 
 /**
  * Steps a section value up or down, wrapping around within its bounds;
- * the year clamps instead. An empty section starts at its minimum when stepping
- * up and at its maximum when stepping down, and an empty year starts at the
- * current year. A value above the upper bound steps down to the bound and up to
- * the minimum.
+ * the year clamps instead, and a two-digit one steps from its full year. An
+ * empty section starts at its minimum when stepping up and at its maximum when
+ * stepping down, and an empty year starts at the current year. A value above the
+ * upper bound steps down to the bound and up to the minimum.
  *
  * @param section - The section to step
  * @param delta - The signed step
@@ -588,7 +589,7 @@ export const getIncrementedSectionValue = (section: EditableSection, delta: numb
   }
 
   if (section.type === 'year') {
-    return Math.min(Math.max(section.value + delta, min), max)
+    return Math.min(Math.max(getFullYearFromSection(section)! + delta, min), max)
   }
 
   if (section.value > max) {
@@ -675,11 +676,9 @@ export const getFullYearFromSection = (section: EditableSection): number | null 
  * @returns `true` for a filled field whose only section below its minimum is a year below 1
  */
 export const isBeforeYearOne = (sections: DateSection[]): boolean => {
-  const editable = sections.filter(isEditableSection)
-  const year = editable.find(section => section.type === 'year')
+  const year = sections.filter(isEditableSection).find(section => section.type === 'year')
 
-  return year !== undefined && (getFullYearFromSection(year) ?? 1) < 1 && editable.every(section =>
-    section === year || (section.value !== null && section.value >= getSectionBounds(section).min))
+  return year !== undefined && (getFullYearFromSection(year) ?? 1) < 1 && isEntryComplete(sections.filter(section => section !== year))
 }
 
 /**
@@ -725,16 +724,14 @@ const isEntryComplete = (sections: DateSection[]): boolean =>
 /**
  * Tells whether the date part of a field is finished and names a date that does
  * not exist, such as 31 April, 29 February of a common year or week 53 of a
- * short one. The time next to it can still be empty.
+ * short one, while the time next to it can still be empty, or whether the whole
+ * entry is finished and names an hour the clocks skip on that day.
  *
  * @param sections - The sections and literals of a field
- * @returns `true` when every section of the date part is filled and they build no date
+ * @returns `true` when every section of the date part, or of the field, is filled and they build no date
  */
-export const isImpossibleDate = (sections: DateSection[]): boolean => {
-  const date = sections.filter(isDateSection)
-
-  return isEntryComplete(date) && getDateFromSections(date) === null
-}
+export const isImpossibleDate = (sections: DateSection[]): boolean =>
+  [sections.filter(isDateSection), sections].some(part => isEntryComplete(part) && getDateFromSections(part) === null)
 
 /**
  * Builds a date from filled sections. A week section gives the Monday of the
@@ -745,7 +742,7 @@ export const isImpossibleDate = (sections: DateSection[]): boolean => {
  * midnight.
  *
  * @param sections - The sections and literals of a field
- * @returns The date, or `null` while any section is empty or below its minimum and for a day or a week that does not exist
+ * @returns The date, or `null` while any section is empty or below its minimum and for a day, a week or an hour that does not exist
  */
 export const getDateFromSections = (sections: DateSection[]): Date | null => {
   if (!isEntryComplete(sections)) {
@@ -753,18 +750,13 @@ export const getDateFromSections = (sections: DateSection[]): Date | null => {
   }
 
   const values: Record<string, any> = Object.fromEntries(sections.filter(isEditableSection).map(({ type, value }) => [type, value]))
-  const { day = 1, hour = 0, meridiem, minute = 0, quarter = 1, second = 0, week = 1 } = values
+  const { day = 1, hour = 0, meridiem, minute = 0, quarter = 1, second = 0, week } = values
   const { month = ((quarter - 1) * 3) + 1 } = values
   const year = getEntryYear(sections)
-
-  if (day > getDaysInMonth(year, month) || week > getISOWeeksInYear(year)) {
-    return null
-  }
-
-  const date = values.week ? getDateOfISOWeek(year, week) : createDate(year, month - 1, day)
+  const date = week ? getDateOfISOWeek(year, week) : createDate(year, month - 1, day)
 
   date.setHours(getHourCycle(sections) === 'h12' ? convert12hTo24h(meridiem === 2 ? 'pm' : 'am', hour) : hour, minute, second, 0)
-  return date
+  return formatDateWithin(sections, date) === formatSections(sections) ? date : null
 }
 
 /**
@@ -796,7 +788,7 @@ export const getTimeFromSections = (sections: DateSection[], hours: PartialFilte
  * of the time on its own.
  *
  * @param sections - The sections and literals of a field
- * @returns The day at midnight and the sections of the time, each `null` while it is missing, and whether any section of the date part has a value
+ * @returns The day at midnight and the sections of the time, each `null` while it is missing, whether the date part names a date that does not exist, and whether any section of it has a value
  */
 export const getTimeEntry = (sections: DateSection[]): TimeEntry => {
   const date = sections.filter(isDateSection)
@@ -805,6 +797,7 @@ export const getTimeEntry = (sections: DateSection[]): TimeEntry => {
   return {
     day: date.length > 0 ? getDateFromSections(date) : null,
     hours: hour ?? null,
+    isDayImpossible: isImpossibleDate(date),
     isDayStarted: date.some(section => section.value !== null),
     meridiem: meridiem ? (meridiem === 2 ? 'pm' : 'am') : null,
     minutes: minute ?? null,
@@ -822,6 +815,7 @@ export const getTimeEntry = (sections: DateSection[]): TimeEntry => {
 export const getTimeEntryFromDate = (date: Date, hour12: boolean): TimeEntry => ({
   day: date,
   hours: hour12 ? convert24hTo12h(date.getHours()) : date.getHours(),
+  isDayImpossible: false,
   isDayStarted: true,
   meridiem: date.getHours() < 12 ? 'am' : 'pm',
   minutes: date.getMinutes(),
@@ -1019,8 +1013,9 @@ export const getSectionsFromString = (text: string, sections: DateSection[]): Da
  * Reads pasted text into the sections: with the page's parser when there is
  * one, else by the mask, else as a date of the locale. A date from the page's
  * parser brings its year. The year of a date read as text of the locale counts
- * only when the text has it in four digits, since the reader makes one up
- * otherwise; without it the entry keeps its year.
+ * only when the text has it in four digits, or one next to it, which a time zone
+ * in the text can move it from, since the reader makes one up otherwise; without
+ * it the entry keeps its year.
  *
  * @param text - The pasted text
  * @param sections - The sections and literals of a field
@@ -1038,7 +1033,7 @@ export const getSectionsFromPaste = (text: string, sections: DateSection[], loca
 
   const next = setSectionsFromDate(sections, date)
 
-  return parse || text.includes(String(date.getFullYear())) ?
+  return parse || [-1, 0, 1].some(offset => text.includes(String(date.getFullYear() + offset))) ?
     next :
     setSectionYears(next, { valueYear: getValueYear(sections) })
 }

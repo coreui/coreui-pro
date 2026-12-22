@@ -447,6 +447,25 @@ describe('Date Sections Utilities', () => {
       expect([[null, null], [10, 30]].map(numbers => isImpossibleDate(fill(getSectionsFromFormat('HH:mm'), ...numbers)))).toEqual([false, false])
     })
 
+    it.each([
+      ['Europe/Warsaw', [3, 29, 2026, 1, 59], [3, 29, 2026, 2, 30], [3, 29, 2026, 3, 0]],
+      ['America/Santiago', [9, 5, 2026, 23, 59], [9, 6, 2026, 0, 0], [9, 6, 2026, 1, 0]],
+      ['Australia/Lord_Howe', [10, 4, 2026, 1, 59], [10, 4, 2026, 2, 15], [10, 4, 2026, 2, 30]]
+    ])('should give no date for a time the clocks skip in %s, and keep the day', async (timezoneId, before, skipped, after) => {
+      await cdp().send('Emulation.setTimezoneOverride', { timezoneId })
+      onTestFinished(() => cdp().send('Emulation.setTimezoneOverride', { timezoneId: '' }))
+
+      const timed = getSectionsFromFormat('MM/dd/yyyy HH:mm')
+      const entries = [before, skipped, after].map(numbers => fill(timed, ...numbers))
+      const [month, day, year] = skipped
+
+      expect(entries.map(entry => getDateFromSections(entry) === null)).toEqual([false, true, false])
+      expect(entries.map(entry => isImpossibleDate(entry))).toEqual([false, true, false])
+      expect(getTimeEntry(entries[1])).toMatchObject({ day: expect.any(Date), isDayImpossible: false })
+      expect(getDateFromSections(fill(getSectionsFromFormat('MM/dd/yyyy'), month, day, year))?.getDate()).toEqual(day)
+      expect(isImpossibleDate(fill(getSectionsFromFormat('HH:mm'), ...skipped.slice(3)))).toBeFalse()
+    })
+
     it('should read the time next to any date part', () => {
       const timed = getSectionsFromFormat('MM/dd/yyyy hh:mm a')
       const read = (...numbers) => getTimeFromSections(fill(timed, ...numbers))
@@ -469,11 +488,11 @@ describe('Date Sections Utilities', () => {
     it('should read an unfinished entry as its day and the parts of its time', () => {
       const timed = getSectionsFromFormat('MM/dd/yyyy hh:mm a')
       const read = (...numbers) => getTimeEntry(fill(timed, ...numbers))
-      const empty = { hours: null, meridiem: null, minutes: null, seconds: null }
+      const empty = { hours: null, isDayImpossible: false, meridiem: null, minutes: null, seconds: null }
 
       expect(read(2, 15, 2026)).toEqual({ ...empty, day: new Date(2026, 1, 15), isDayStarted: true })
       expect(read(2, 15, null, 4, null, 2)).toEqual({ ...empty, day: null, hours: 4, isDayStarted: true, meridiem: 'pm' })
-      expect(read(2, 31, 2026)).toEqual({ ...empty, day: null, isDayStarted: true })
+      expect(read(2, 31, 2026)).toEqual({ ...empty, day: null, isDayImpossible: true, isDayStarted: true })
       expect(read(null, null, null, null, 0, 1)).toEqual({ ...empty, day: null, isDayStarted: false, meridiem: 'am', minutes: 0 })
       expect(getTimeEntry(fill(getSectionsFromFormat('HH:mm:ss'), 4, null, 30))).toEqual({ ...empty, day: null, hours: 4, isDayStarted: false, seconds: 30 })
       expect(getTimeEntry(fill(getSectionsFromFormat('MM/dd HH:mm', 'en-US').map(section => ({ ...section, referenceYear: 2028 })), 2, 29)).day).toEqual(new Date(2028, 1, 29))
@@ -507,6 +526,18 @@ describe('Date Sections Utilities', () => {
       expect(getValueYear(getSectionsFromPaste('01/10 14:30', filled, 'en-US'))).toEqual(1990)
       expect(getValueYear(getSectionsFromPaste('any', filled, 'en-US', () => new Date(2026, 4, 18)))).toEqual(2026)
       expect(getSectionsFromPaste('any', filled, 'en-US')).toBeNull()
+    })
+
+    it('should keep the year of a pasted text whose time zone moves the date into the next or the previous year', async () => {
+      await cdp().send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Warsaw' })
+      onTestFinished(() => cdp().send('Emulation.setTimezoneOverride', { timezoneId: '' }))
+
+      const read = (format, text) => getDateFromSections(getSectionsFromPaste(text, setSectionYears(getSectionsFromFormat(format), { referenceYear: 2025 }), 'en-US'))
+
+      expect(read('ww', '2020-12-31T23:30:00Z')).toEqual(new Date(2020, 11, 28))
+      expect(read('MM/dd', '2020-12-31T23:30:00Z')).toEqual(new Date(2021, 0, 1))
+      expect(read('MM/dd', '2021-01-01T00:30:00+05:00')).toEqual(new Date(2020, 11, 31))
+      expect(read('MM/dd', '12/10 14:30 +0100')).toEqual(new Date(2025, 11, 10))
     })
   })
 
@@ -651,6 +682,16 @@ describe('Date Sections Utilities', () => {
       expect(getIncrementedSectionValue({ type: 'year', value: 2026 }, 1)).toBe(2027)
       expect(getIncrementedSectionValue({ type: 'year', value: 9999 }, 1)).toBe(9999)
       expect(getIncrementedSectionValue({ type: 'year', value: 1 }, -1)).toBe(1)
+    })
+
+    it('should step a two-digit year from its full year', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      onTestFinished(() => vi.useRealTimers())
+      vi.setSystemTime(new Date(2026, 11, 22))
+
+      const step = (value, delta) => getIncrementedSectionValue({ type: 'year', length: 2, value }, delta)
+
+      expect([step(99, 1), step(0, -1), step(76, 1), step(77, -1), step(26, 1), step(2026, 1)]).toEqual([2000, 1999, 2077, 1976, 2027, 2027])
     })
   })
 

@@ -680,7 +680,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     const date = getDateFromSections(this._sections)
     const isFilled = this._isFilled()
     const error = this._getValidationError(date, isFilled)
-    const value = date ? formatSections(setSectionsFromDate(this._sections, date)) : ''
+    const value = date ? formatSections(this._sections) : ''
 
     this._element.classList.toggle(CLASS_NAME_FILLED, isFilled)
     this._rejected = error !== null && error !== 'incomplete'

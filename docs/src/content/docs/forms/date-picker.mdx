@@ -193,7 +193,9 @@ field refuses stays the value and the selects show it. On a day outside
 the date to another day; correct the day first. While the field holds a day
 that does not exist, such as 02/31/2026, every time option is disabled until
 the day is corrected or picked in the calendar, which keeps the time the field
-shows.
+shows. For a typed hour the clocks skip on an existing day, such as 03/29/2026
+02:30 in Warsaw, the options stay enabled, and a pick moves the time to one that
+exists.
 
 <Example pro code={`<div class="row">
     <div class="col-lg-5">

@@ -231,12 +231,6 @@ class DatePicker extends PickerBase {
       ...(format ? { format } : {})
     })
 
-    EventHandler.on(inputEl, 'errorChange.coreui.date-input', () => {
-      if (this._selection && this._selection._config.disabled !== this._isImpossible()) {
-        this._selection.setConfig({ disabled: this._isImpossible() })
-      }
-    })
-
     this._calendarElement = this._createDiv(CLASS_NAME_CALENDAR)
     const parts = [this._createDiv(CLASS_NAME_CALENDARS, this._calendarElement)]
 
@@ -283,11 +277,7 @@ class DatePicker extends PickerBase {
       return
     }
 
-    this._selection = this._createSelection(TimeSelects, this._selectionElement, { disabled: this._isImpossible() }, (time: Date) => this._applyTime(time))
-  }
-
-  _isImpossible(): boolean {
-    return this._input._getOwnError() === 'invalidDate'
+    this._selection = this._createSelection(TimeSelects, this._selectionElement, {}, (time: Date) => this._applyTime(time))
   }
 
   _withinTimeLimits(date: Date): Date {
