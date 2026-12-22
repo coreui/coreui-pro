@@ -37,7 +37,7 @@ export type DateSection = EditableSection | LiteralSection
 
 export type SectionInputType = 'date' | 'datetime' | 'time'
 
-export type DateLimitError = 'disabledDate' | 'maxDate' | 'minDate' | null
+export type DateLimitError = 'disabledDate' | 'invalidDate' | 'maxDate' | 'minDate' | null
 
 /**
  * Tells an editable section from a literal.
@@ -493,13 +493,13 @@ export const isTypedKey = (event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'ke
  * @param section - The section being typed into
  * @param draft - The digits typed into the section so far
  * @param digit - The digit just typed
- * @param max - The upper bound, such as the day count of the selected month
  * @returns The next draft, the value, and whether the section is complete, or `null` for a digit the section ignores
  */
-export const applyDigitToSection = (section: EditableSection, draft: string, digit: string, max: number = getSectionBounds(section).max): SectionEntry | null => {
+export const applyDigitToSection = (section: EditableSection, draft: string, digit: string): SectionEntry | null => {
+  const { max, min } = getSectionBounds(section)
   const typed = Number.parseInt(digit, 10)
 
-  if (typed > max || (max < 10 && typed < getSectionBounds(section).min)) {
+  if (typed > max || (max < 10 && typed < min)) {
     return null
   }
 
@@ -559,7 +559,8 @@ export const applyLetterToSection = (section: EditableSection, draft: string, le
  * Steps a section value up or down, wrapping around within its bounds;
  * the year clamps instead. An empty section starts at its minimum when stepping
  * up and at its maximum when stepping down, and an empty year starts at the
- * current year.
+ * current year. A value above the upper bound steps down to the bound and up to
+ * the minimum.
  *
  * @param section - The section to step
  * @param delta - The signed step
@@ -581,6 +582,10 @@ export const getIncrementedSectionValue = (section: EditableSection, delta: numb
     return Math.min(Math.max(section.value + delta, min), max)
   }
 
+  if (section.value > max) {
+    return delta > 0 ? min : max
+  }
+
   const range = max - min + 1
   return ((((section.value - min + delta) % range) + range) % range) + min
 }
@@ -596,22 +601,23 @@ export const getISOWeeksInYear = (year: number): number => {
 }
 
 /**
- * Gives the highest week the week section accepts for the selected year, and
- * 53 while the year is unknown, since it can still turn out to be a long one.
+ * Gives the last week of the year a field works in, where the arrow keys of the
+ * week section turn around, and 53 while its year section is empty. The section
+ * takes a typed 53 in any year.
  *
  * @param sections - The sections and literals of a field
- * @returns The number of weeks in the selected year
+ * @returns The number of weeks in the year
  */
 export const getWeekSectionMax = (sections: DateSection[]): number => {
-  const year = getLayoutYear(sections)
+  const year = getBoundYear(sections)
 
   return year === null ? getSectionBounds({ type: 'week' }).max : getISOWeeksInYear(year)
 }
 
 /**
- * Gives the highest day the day section accepts for the selected month and
- * year: 31 while the month is unknown, and a leap year while the year is
- * unknown, since February can still turn out to have 29 days.
+ * Gives the last day of the selected month, where the arrow keys of the day
+ * section turn around: 31 while the month is unknown, and 29 for February while
+ * the year section is empty. The section takes a typed 31 in any month.
  *
  * @param sections - The sections and literals of a field
  * @returns The number of days in the selected month
@@ -619,11 +625,12 @@ export const getWeekSectionMax = (sections: DateSection[]): number => {
 export const getDaySectionMax = (sections: DateSection[]): number => {
   const month = sections.filter(isEditableSection).find(section => section.type === 'month')?.value
 
-  return month ? getDaysInMonth(getLayoutYear(sections) ?? 2000, month) : getSectionBounds({ type: 'day' }).max
+  return month ? getDaysInMonth(getBoundYear(sections) ?? 2000, month) : getSectionBounds({ type: 'day' }).max
 }
 
 /**
- * Gives the highest value a section accepts next to the other sections.
+ * Gives the value at which the arrow keys of a section turn around next to the
+ * other sections. A typed day or week can be above it.
  *
  * @param sections - The sections and literals of a field
  * @param section - The section to bound
@@ -631,19 +638,6 @@ export const getDaySectionMax = (sections: DateSection[]): number => {
  */
 export const getSectionMax = (sections: DateSection[], section: EditableSection): number =>
   (section.type === 'day' ? getDaySectionMax(sections) : (section.type === 'week' ? getWeekSectionMax(sections) : getSectionBounds(section).max))
-
-/**
- * Gives the highest value digits may type into a section. A field without a
- * year section takes 29 in February and week 53 of any year, for
- * `settleSections` to cut, since nothing in the field says that they are
- * missing.
- *
- * @param sections - The sections and literals of a field
- * @param section - The section being typed into
- * @returns The highest value a typed digit may lead to
- */
-export const getTypedSectionMax = (sections: DateSection[], section: EditableSection): number =>
-  getSectionMax(setSectionYears(sections, { referenceYear: undefined, valueYear: undefined }), section)
 
 /**
  * Reads the full year of a year section, expanding a two-digit value to the
@@ -680,35 +674,99 @@ export const isBeforeYearOne = (sections: DateSection[]): boolean => {
 }
 
 /**
- * Builds a date from filled sections, cutting the day to the length of the
- * month. A week section gives the Monday of the ISO week (the year section then
- * holds the ISO week-numbering year), and a quarter section the first day of
- * the quarter. A layout without a year takes the year of its value or its
- * reference year, else the current year; one without a date part gets
- * 1 January 1970, and one without a time part gets midnight.
+ * Tells whether a section belongs to the date part of a layout.
+ *
+ * @param section - The section or literal
+ * @returns `true` for a day, a week, a month, a quarter or a year
+ */
+const isDateSection = ({ type }: DateSection): boolean => ['day', 'week', 'month', 'quarter', 'year'].includes(type)
+
+/**
+ * Reads the year a filled field works in, the current one while a layout
+ * without a year section knows none, and 1970 for a layout without a date part.
  *
  * @param sections - The sections and literals of a field
- * @returns The date, or `null` while any section is empty or below its minimum, such as a day of `0` before its second digit
+ * @returns The full year
+ */
+const getEntryYear = (sections: DateSection[]): number =>
+  sections.some(isDateSection) ?
+    getLayoutYear(sections) ?? getLayoutYear(setSectionsFromDate(sections, new Date())) as number :
+    1970
+
+/**
+ * Reads the year that bounds the day and the week of a field: its year section,
+ * or in a layout without one the year its entry is going to work in.
+ *
+ * @param sections - The sections and literals of a field
+ * @returns The full year, or `null` while the year section is empty
+ */
+const getBoundYear = (sections: DateSection[]): number | null =>
+  (sections.some(({ type }) => type === 'year') ? getLayoutYear(sections) : getEntryYear(sections))
+
+/**
+ * Tells whether every section of a field has a value that is not below its
+ * minimum, such as a day of `0` before its second digit.
+ *
+ * @param sections - The sections and literals of a field
+ * @returns `true` for a finished entry, also one of a date that does not exist
+ */
+const isEntryComplete = (sections: DateSection[]): boolean =>
+  sections.every(section => !isEditableSection(section) || (section.value !== null && section.value >= getSectionBounds(section).min))
+
+/**
+ * Tells whether the date part of a field is finished and names a date that does
+ * not exist, such as 31 April, 29 February of a common year or week 53 of a
+ * short one. The time next to it can still be empty.
+ *
+ * @param sections - The sections and literals of a field
+ * @returns `true` when every section of the date part is filled and they build no date
+ */
+export const isImpossibleDate = (sections: DateSection[]): boolean => {
+  const date = sections.filter(isDateSection)
+
+  return isEntryComplete(date) && getDateFromSections(date) === null
+}
+
+/**
+ * Builds a date from filled sections. A week section gives the Monday of the
+ * ISO week (the year section then holds the ISO week-numbering year), and a
+ * quarter section the first day of the quarter. A layout without a year takes
+ * the year of its value or its reference year, else the current year; one
+ * without a date part gets 1 January 1970, and one without a time part gets
+ * midnight.
+ *
+ * @param sections - The sections and literals of a field
+ * @returns The date, or `null` while any section is empty or below its minimum and for a day or a week that does not exist
  */
 export const getDateFromSections = (sections: DateSection[]): Date | null => {
-  const editable = sections.filter(isEditableSection)
-
-  if (editable.some(section => section.value === null || section.value < getSectionBounds(section).min)) {
+  if (!isEntryComplete(sections)) {
     return null
   }
 
-  const values: Record<string, any> = Object.fromEntries(editable.map(({ type, value }) => [type, value]))
-  const { day = 1, hour = 0, meridiem, minute = 0, quarter = 1, second = 0, week } = values
+  const values: Record<string, any> = Object.fromEntries(sections.filter(isEditableSection).map(({ type, value }) => [type, value]))
+  const { day = 1, hour = 0, meridiem, minute = 0, quarter = 1, second = 0, week = 1 } = values
   const { month = ((quarter - 1) * 3) + 1 } = values
-  const isDated = ['day', 'week', 'month', 'quarter', 'year'].some(type => type in values)
-  const year = isDated ? getLayoutYear(sections) ?? getLayoutYear(setSectionsFromDate(sections, new Date())) as number : 1970
-  const date = week ?
-    getDateOfISOWeek(year, Math.min(week, getISOWeeksInYear(year))) :
-    createDate(year, month - 1, Math.min(day, getDaysInMonth(year, month)))
+  const year = getEntryYear(sections)
+
+  if (day > getDaysInMonth(year, month) || week > getISOWeeksInYear(year)) {
+    return null
+  }
+
+  const date = values.week ? getDateOfISOWeek(year, week) : createDate(year, month - 1, day)
 
   date.setHours(getHourCycle(sections) === 'h12' ? convert12hTo24h(meridiem === 2 ? 'pm' : 'am', hour) : hour, minute, second, 0)
   return date
 }
+
+/**
+ * Reads the time a field shows without its date part, for a field that has no
+ * date to read it from.
+ *
+ * @param sections - The sections and literals of a field
+ * @returns The time on 1 January 1970, midnight in a layout without a time part, or `null` while the time is unfinished
+ */
+export const getTimeFromSections = (sections: DateSection[]): Date | null =>
+  getDateFromSections(sections.filter(section => !isDateSection(section)))
 
 /**
  * Fills a copy of the sections with the values of a date. In a layout with a
@@ -749,23 +807,23 @@ export const setSectionsFromDate = (sections: DateSection[], date: Date | null):
 }
 
 /**
- * Finishes an entry: cuts the day and the week to the month and the year the
- * field works in, stores the year of the first date a layout without a year
- * section holds, and forgets it once no section has a value.
+ * Finishes an entry in a layout without a year section: stores the year the
+ * first finished entry works in, also one of a date that does not exist, and
+ * forgets it once no section has a value.
  *
  * @param sections - The sections and literals of a field
  * @returns The finished sections
  */
 export const settleSections = (sections: DateSection[]): DateSection[] => {
-  const date = getDateFromSections(sections)
+  const editable = sections.filter(isEditableSection)
 
-  if (sections.every(section => !isEditableSection(section) || (date ? section.type !== 'year' && !section.valueYear : section.value === null))) {
-    return setSectionsFromDate(sections, date)
+  if (editable.every(section => section.value === null)) {
+    return setSectionYears(sections, { valueYear: undefined })
   }
 
-  return sections.map(section => ((section.type === 'day' || section.type === 'week') && section.value !== null ?
-    { ...section, value: Math.min(section.value, getSectionMax(sections, section)) } :
-    section))
+  return isEntryComplete(sections) && !getValueYear(sections) && !editable.some(section => section.type === 'year') ?
+    setSectionYears(sections, { valueYear: getEntryYear(sections) }) :
+    sections
 }
 
 /**

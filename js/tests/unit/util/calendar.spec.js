@@ -348,7 +348,7 @@ describe('Calendar Utilities', () => {
       expect(convertToDateObject(value, 'day', locale)).toEqual(new Date(year, month, day))
     })
 
-    it.each(['', '   ', 'not-a-date', '2/16', '2/32/2022', '13/16/2022', '2/30/2022', '2/29/2023', '4/31/2022', '2022-02-30'])('should return null for %j', value => {
+    it.each(['', '   ', 'not-a-date', '2/16', '2/32/2022', '13/16/2022', '2/30/2022', '2/29/2023', '4/31/2022', '2022-02-30', '2022/02/30', '2022.02.30'])('should return null for %j', value => {
       expect(convertToDateObject(value, 'day', 'en-US')).toBeNull()
     })
 

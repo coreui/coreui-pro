@@ -230,7 +230,7 @@ Set `allowDisabledDatesInRange` to let a range run across disabled dates, for ex
 
 ## Validation
 
-The picker takes its validation state the way the [date range input](/forms/date-range-input/#validation) does: an end before the start makes the frame invalid while it stands, blocks the submit and keeps both fields from being drawn valid, and a state you give lands on the frame and on both ends. An end before the start and a date the limits reject show at once, in any form, as they always did, and now also block the submit. You give it with the `validationState` option (`'valid'`, `'invalid'` or a state of `$validation-states`, with `invalid` and `valid` as deprecated aliases), which the HTML the server renders sets with `data-coreui-validation-state` on the picker element. While the given state is `'invalid'`, every section of both fields carries `aria-invalid="true"` and is described by the message after the picker. A given state does not block the submit; to stop it on your own verdict, call `setCustomValidity()` on the value field of an end, `form.elements[startName]` or `form.elements[endName]`, see [Form components](/forms/validation/#form-components).
+The picker takes its validation state the way the [date range input](/forms/date-range-input/#validation) does: an end before the start makes the frame invalid while it stands, blocks the submit and keeps both fields from being drawn valid, and a state you give lands on the frame and on both ends. An end before the start and a date the limits reject show at once, in any form, as they always did, and now also block the submit. You give it with the `validationState` option (`'valid'`, `'invalid'` or a state of `$validation-states`, with `invalid` and `valid` as deprecated aliases), which the HTML the server renders sets with `data-coreui-validation-state` on the picker element. While the given state is `'invalid'`, every section of both fields carries `aria-invalid="true"` and is described by the message after the picker. A given state does not block the submit; to stop it on your own verdict, call `setCustomValidity()` on the value field of an end, `form.elements[startName]` or `form.elements[endName]`, see [Form components](/forms/validation/#form-components). A typed date that does not exist, such as 04/31/2026, blocks the submit as well, with `invalidDateMessage` (`'This date does not exist.'`), see [Dates that do not exist](/forms/date-input/#dates-that-do-not-exist).
 
 <Example pro code={`<div class="row">
     <div class="col-lg-7 form-field">
@@ -243,7 +243,7 @@ A given state stays on both ends and the picker element until you change it: the
 
 ### Blocking the submit
 
-A `required` end that is empty or incomplete blocks the submit by itself. An end holding a date the limits reject blocks it whether it is required or not, and so does an end before the start, with the browser's message naming the start date. An optional end that is empty or incomplete does not block, and submits no date. In a form with `novalidate` the browser blocks none of these, so to ask for both dates without `required`, or to check the range there, check it in your `submit` listener. `getStartDate()` and `getEndDate()` return `null` only for an end that is empty or incomplete, and keep a date the limits reject, so ask the form for the rest: `checkValidity()` is `false` while an end holds a rejected date or comes before the start:
+A `required` end that is empty or incomplete blocks the submit by itself. An end holding a date the limits reject blocks it whether it is required or not, and so does an end before the start, with the browser's message naming the start date. An optional end that is empty or incomplete does not block, and submits no date. In a form with `novalidate` the browser blocks none of these, so to ask for both dates without `required`, or to check the range there, check it in your `submit` listener. `getStartDate()` and `getEndDate()` return `null` only for an end that is empty or incomplete or holds a date that does not exist, and keep a date the limits reject, so ask the form for the rest: `checkValidity()` is `false` while an end holds a rejected date or comes before the start:
 
 ```js
 const element = document.querySelector('#stayRange')
@@ -434,10 +434,10 @@ and `selectEndDate` are set by the picker itself.
 | `clear` | Clears the range. |
 | `dispose` | Destroys the picker and its inner components. |
 | `getContext` | Returns the slot context (see below). |
-| `getEndDate` | Returns the end of the range (`Date` or `null`), also a date the field refuses. |
+| `getEndDate` | Returns the end of the range (`Date` or `null`), also a date the field refuses; `null` as well for a date that does not exist. |
 | `getInstance` | Static — returns the instance for a DOM element. |
 | `getOrCreateInstance` | Static — returns the instance, creating it if needed. |
-| `getStartDate` | Returns the start of the range (`Date` or `null`), also a date the field refuses. |
+| `getStartDate` | Returns the start of the range (`Date` or `null`), also a date the field refuses; `null` as well for a date that does not exist. |
 | `hide` | Closes the popup. |
 | `reset` | Restores the initial range. |
 | `setEndDate(date)` | Sets the end date and keeps the start, without an event. |
@@ -457,9 +457,9 @@ context.setRange(start, end)   // set both ends (null allowed)
 context.clear()                // clear the range
 context.reset()                // restore the initial range
 context.close()                // close the popup
-context.startDate              // current start (Date | null), also a date the field refuses
-context.endDate                // current end (Date | null), also a date the field refuses
-context.startError             // why the start field refuses its date ('minDate' | 'maxDate' | 'disabledDate' | null)
+context.startDate              // current start (Date | null), also a date the field refuses; null for one that does not exist
+context.endDate                // current end (Date | null), also a date the field refuses; null for one that does not exist
+context.startError             // why the start field refuses its date ('invalidDate' | 'minDate' | 'maxDate' | 'disabledDate' | null)
 context.endError               // why the end field refuses its date, the same values
 context.disabled               // disabled state
 ```
@@ -474,7 +474,7 @@ context.disabled               // disabled state
 | `hide.coreui.date-range-picker` | Fired immediately when `hide` is called. |
 | `show.coreui.date-range-picker` | Fired immediately when `show` is called. Call `event.preventDefault()` to keep the popup closed. |
 | `shown.coreui.date-range-picker` | Fired once the popup has finished its entry transition. Skipped when the popup closes first. |
-| `startDateChange.coreui.date-range-picker` | Fired when the start changes. `event.date` is the `Date` the field holds, also one it refuses, or `null`, and `event.error` is `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null`; `event.formattedDate` is the same value in the shape of `selectionType` (`2026-01`, `2026W03`, `2026Q1`, `2026`, or the `Date` itself for `day`), with the year in at least four digits (`0026-01`). |
+| `startDateChange.coreui.date-range-picker` | Fired when the start changes. `event.date` is the `Date` the field holds, also one it refuses, or `null`, and `event.error` is `'invalidDate'` for a date that does not exist, `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null`; `event.formattedDate` is the same value in the shape of `selectionType` (`2026-01`, `2026W03`, `2026Q1`, `2026`, or the `Date` itself for `day`), with the year in at least four digits (`0026-01`). |
 
 `startDateChange` and `endDateChange` fire before the fields' `errorChange.coreui.date-input` for the same change, whether it comes from the calendar, the fields or an action such as `clear()` or `getContext().setRange()`; the setters do not fire them.
 

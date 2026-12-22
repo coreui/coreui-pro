@@ -38,7 +38,7 @@ const inherited = {
     reason: 'inherited from Menu; the dropdown markup has no `.submenu > .menu-item` for them to act on, and a dropdown never stacks submenus, so it renders no back item'
   },
   'time-input': {
-    keys: ['ariaDayLabel', 'ariaMonthLabel', 'ariaQuarterLabel', 'ariaWeekLabel', 'ariaYearLabel', 'dayPlaceholder', 'monthNames', 'monthPlaceholder', 'quarterPlaceholder', 'referenceYear', 'type', 'weekPlaceholder', 'yearPlaceholder'],
+    keys: ['ariaDayLabel', 'ariaMonthLabel', 'ariaQuarterLabel', 'ariaWeekLabel', 'ariaYearLabel', 'dayPlaceholder', 'invalidDateMessage', 'monthNames', 'monthPlaceholder', 'quarterPlaceholder', 'referenceYear', 'type', 'weekPlaceholder', 'yearPlaceholder'],
     reason: 'inherited from DateInput for the date sections a time field does not render, and its type, which a time field fixes to time'
   }
 }

@@ -107,7 +107,7 @@ Week and quarter masks work the same way. A week mask edits the ISO week directl
 A mask can leave the year out, for a birthday or a yearly renewal. The date still has one: a field with a value keeps the year of that value while the user changes the day or the month, and an empty field works in `referenceYear`, or in the current year when the option is not set. The limits, the disabled dates and the length of February follow that year.
 
 <Callout color="warning">
-In a year that is not a leap year, 29 February cannot be entered: the field changes the day to 28 without an error. For birthdays and other yearly dates, set `referenceYear` to a leap year such as `2000`, and give stored dates in that year too.
+29 February does not exist in a year that is not a leap year, so a field that works in such a year refuses it, see [Dates that do not exist](#dates-that-do-not-exist). For birthdays and other yearly dates, set `referenceYear` to a leap year such as `2000`, and give stored dates in that year too.
 </Callout>
 
 <Example pro code={`<label class="form-label" id="dateInputBirthdayLabel">Birthday</label>
@@ -187,6 +187,15 @@ Pass a function to disable dates by rule — here Saturdays and Sundays:
 
 <Code code={dateInputDisabledDates2} lang="js" />
 
+## Dates that do not exist
+
+The field keeps a typed day up to 31 and a typed week up to 53, also when the finished entry names a day or a week that does not exist: 31 April, 29 February of a year that is not a leap year, or week 53 of a year with 52 weeks. It does not move such an entry to the nearest day. The entry stays as typed, the field gets the `.is-invalid` class and blocks the submit, whether it is required or not, and `errorChange` reports `'invalidDate'`. There is no date to give, so `getDate()` returns `null` and the value field is empty; `dateChange` fires only when the field held a date before, with `null` in `event.date` and `'invalidDate'` in `event.error`. The field gives its own message for such an entry, `invalidDateMessage` (`'This date does not exist.'`), which the browser shows in its bubble.
+
+A change of the month or the year keeps the day as well. In this example press <kbd>Arrow Up</kbd> on the month: 01/31/2026 becomes 02/31/2026 with the error, and the next press gives 03/31/2026. On such a day <kbd>Arrow Down</kbd> goes to the last day of the month and <kbd>Arrow Up</kbd> to the first:
+
+<Example pro code={`<label class="form-label" id="dateInputInvalidDateLabel">Last day of the contract</label>
+  <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="MM/dd/yyyy" data-coreui-date="2026-01-31" data-coreui-invalid-date-message="This month has fewer days." aria-labelledby="dateInputInvalidDateLabel"></div>`} />
+
 ## Custom formats
 
 The built-in token parser covers dayjs, moment, date-fns, and luxon format strings for date masks, so you can reuse the format string from the date library you already work with — the library itself isn't required to render or edit the mask. Pair it with `inputDateParse` when you want that library to also parse text pasted into the field.
@@ -222,7 +231,7 @@ The field shows its validation state on the element and on its sections, and lin
 
 The state comes from four places, in this order:
 
-- The limits: a completed date outside `minDate`/`maxDate`/`disabledDates` makes the field invalid until it is corrected, whatever else is set. The date stays the value, so `getDate()` returns it and the value field holds it: a submit the browser does not validate, with `novalidate`, `formnovalidate` or `form.submit()`, sends it, and so does a read-only field. Check the date on the server as well. The field shows the error at once, in any form and outside one, as it always did, and now also blocks the submit; a disabled or read-only field, also one in a disabled `<fieldset>`, neither shows nor blocks it, as a native date field does, and shows it again once it is enabled. A date before year 1 counts as before `minDate` even without that option, with the browser's message for an empty field; when the field loses the focus, its year becomes 1.
+- The limits: a completed date outside `minDate`/`maxDate`/`disabledDates` makes the field invalid until it is corrected, whatever else is set. The date stays the value, so `getDate()` returns it and the value field holds it: a submit the browser does not validate, with `novalidate`, `formnovalidate` or `form.submit()`, sends it, and so does a read-only field. Check the date on the server as well. The field shows the error at once, in any form and outside one, as it always did, and now also blocks the submit; a disabled or read-only field, also one in a disabled `<fieldset>`, neither shows nor blocks it, as a native date field does, and shows it again once it is enabled. A date before year 1 counts as before `minDate` even without that option, with the browser's message for an empty field; when the field loses the focus, its year becomes 1. An entry of a date that does not exist makes the field invalid the same way, but it is no value, see [Dates that do not exist](#dates-that-do-not-exist).
 - The `validationState` option: `'valid'`, `'invalid'` or a state you added to `$validation-states`. In the markup, for example from a server that has already checked the date, set it with `data-coreui-validation-state`.
 - A validation that reports the field invalid: a submit, `checkValidity()` or `reportValidity()`, which the form plugin calls as well. From then on the field shows it invalid whenever its date is invalid, until a native reset of the form. This holds in a form with `data-coreui-validate`, in a form the form plugin validated, and outside a form; in any other form the field shows what a native field shows after a blocked submit, the browser's message and the focus, see [Form components](/forms/validation/#form-components).
 - In a form with `data-coreui-validate`, the `:user-invalid` and `:user-valid` states of the value field, the same states the stylesheet reads on a native field. A field becomes `.is-valid` after a submit only when the form opts into success styling with `data-coreui-validate="valid"`.
@@ -299,7 +308,7 @@ The date input implements the [spinbutton pattern](https://www.w3.org/WAI/ARIA/a
 - **Roving tabindex**: the whole field is a single tab stop; arrow keys move between sections.
 - **Labels**: point `aria-labelledby` at the visible label, as the examples on this page do, because a `<label for>` does not name a group. An `aria-label` written on the element stays as it is, and the `ariaLabel` option fills it in only when the element has none. Sections receive `aria-label`s (`Day`, `Month`, `Year`), each replaceable on its own — `ariaDayLabel`, `ariaMonthLabel`, `ariaYearLabel` — for localization.
 - **Label click**: clicking a label that names the field, through `aria-labelledby` or a `<label for>` pointing at the element, moves focus to the first empty section, as clicking the label of an input focuses it.
-- **Validity**: while the field is invalid (a date outside `minDate` / `maxDate` or in `disabledDates`, a date before year 1, a given `'invalid'` state, or a validation that reported the field where the field shows it, see [Validation](#validation)), every section carries `aria-invalid="true"`. The group does not, since ARIA defines no invalid state for a group, and an `aria-invalid` you write on the element is left as it is and does not change the state; set it with `validationState`. A disabled or read-only field is never reported as missing. With `required`, every section carries `aria-required="true"`.
+- **Validity**: while the field is invalid (a date outside `minDate` / `maxDate` or in `disabledDates`, a date that does not exist, a date before year 1, a given `'invalid'` state, or a validation that reported the field where the field shows it, see [Validation](#validation)), every section carries `aria-invalid="true"`. The group does not, since ARIA defines no invalid state for a group, and an `aria-invalid` you write on the element is left as it is and does not change the state; set it with `validationState`. A disabled or read-only field is never reported as missing. With `required`, every section carries `aria-required="true"`.
 - **Description**: the `aria-describedby` the field has when it starts, pointing at its help text or feedback message, reaches the first section, and every section while the field is invalid, together with the error message shown for the field, so the reason for an error is read wherever the focus sits without the help text repeating on each section. A description the page sets on the field later stays on the field.
 - **Mobile input**: sections use `inputmode="numeric"`, so touch devices show the numeric keyboard.
 
@@ -366,6 +375,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `format` | function, string, null | `null` | Mask layout: `null` derives it from the locale, a string is parsed as format tokens, a function receives the locale and returns the section layout |
 | `hourPlaceholder` | string, null | `null` | Replaces the `HH` (`hh` on a 12-hour clock) the hour section shows while it is empty. |
 | `inputDateParse` | function, null | `null` | Custom parser used for pasted text, e.g. a date library |
+| `invalidDateMessage` | string | `'This date does not exist.'` | The message the browser shows for a completed date that does not exist, such as 31 April, when it blocks the submit, see [Dates that do not exist](#dates-that-do-not-exist). |
 | `locale` | string | `'default'` | Locale used to derive the mask layout and month names |
 | `maxDate` | date, number, string, null | `null` | Latest selectable date. A completed date after it blocks the submit, see [Validation](#validation). |
 | `meridiemPlaceholder` | string, null | `null` | Replaces the `AM` the meridiem section shows while it is empty. |
@@ -390,7 +400,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | Method | Description |
 | --- | --- |
 | `clear` | Clear all sections |
-| `getDate` | Return the current date, also one the field refuses, or `null` when the field is empty or incomplete |
+| `getDate` | Return the current date, also one the field refuses, or `null` when the field is empty or incomplete, or holds a date that does not exist |
 | `reset` | Reset the field to the date it was created with, emitting `dateChange` and the native `input` and `change` of the value field when the value moves. A native form reset does the same. |
 | `disable()` | Disables the field. |
 | `enable()` | Enables the field. |
@@ -408,8 +418,8 @@ dateInput.setDate('2026-10-19')
 
 | Event | Description |
 | --- | --- |
-| `dateChange.coreui.date-input` | Fired when the date changes, once the section being typed is complete or left; `event.date` is a `Date`, or `null` when the field is empty or incomplete, and `event.error` is `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null` |
-| `errorChange.coreui.date-input` | Fired when the validation state changes; `event.error` is `'incomplete'`, `'minDate'`, `'maxDate'`, `'disabledDate'`, `'order'` on the end field of a [date range input](/forms/date-range-input/) whose end comes before its start, or `null` when the value is valid or the field is empty |
+| `dateChange.coreui.date-input` | Fired when the date changes, once the section being typed is complete or left; `event.date` is a `Date`, or `null` when the field is empty or incomplete or holds a date that does not exist, and `event.error` is `'invalidDate'` for one that does not exist, `'minDate'`, `'maxDate'` or `'disabledDate'` for a date the field refuses, otherwise `null` |
+| `errorChange.coreui.date-input` | Fired when the validation state changes; `event.error` is `'incomplete'`, `'invalidDate'` for a date that does not exist, `'minDate'`, `'maxDate'`, `'disabledDate'`, `'order'` on the end field of a [date range input](/forms/date-range-input/) whose end comes before its start, or `null` when the value is valid or the field is empty |
 
 When one change moves both the value and the validation state, `dateChange` fires first and `errorChange` after it, so a date an `errorChange` listener sets replaces the one just reported.
 

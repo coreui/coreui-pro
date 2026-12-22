@@ -37,6 +37,7 @@ type TimeSelectionConfig = {
   ariaSelectMinutesLabel: string,
   ariaLabel: string,
   ariaSelectSecondsLabel: string,
+  disabled: boolean,
   hourCycle: string | null,
   hours: number[] | ((hour: number) => boolean) | null,
   locale: string,
@@ -55,6 +56,7 @@ const Default: TimeSelectionConfig = {
   ariaSelectMinutesLabel: 'Select minutes',
   ariaLabel: 'Time',
   ariaSelectSecondsLabel: 'Select seconds',
+  disabled: false,
   hourCycle: null,
   hours: null,
   locale: 'default',
@@ -73,6 +75,7 @@ const DefaultType = {
   ariaSelectMinutesLabel: 'string',
   ariaLabel: 'string',
   ariaSelectSecondsLabel: 'string',
+  disabled: 'boolean',
   hourCycle: '(string|null)',
   hours: '(array|function|null)',
   locale: 'string',
@@ -206,7 +209,7 @@ abstract class TimeSelection extends Config {
       })
     }
 
-    const isEmpty = Boolean(this._minDate || this._maxDate) && this._firstAllowedHour() === undefined
+    const isEmpty = this._config.disabled || (Boolean(this._minDate || this._maxDate) && this._firstAllowedHour() === undefined)
 
     return parts.map(part => ({
       ...part,

@@ -34,8 +34,8 @@ import {
   getSectionsFromPaste,
   getSectionsFromString,
   getSectionValueText,
+  getTimeFromSections,
   getTimeSectionsFromLocale,
-  getTypedSectionMax,
   getValueYear,
   getWeekLabel,
   getWeekSectionMax,
@@ -44,6 +44,7 @@ import {
   isBeforeYearOne,
   isDateSelectableWithin,
   isEditableSection,
+  isImpossibleDate,
   isTypedKey,
   setSectionsFromDate,
   setSectionYears,
@@ -403,25 +404,53 @@ describe('Date Sections Utilities', () => {
       expect(getReferenceToday(2027)).toEqual(new Date(2027, 2, 1, 10, 30))
     })
 
-    it('should bound a section by the year, and a typed one by any year', () => {
+    it('should bound a section by the year', () => {
       const february = fill(layout, 2, null)
       const [week] = getSectionLayout('ww', 'en-US', null, false, 2027)
 
-      expect([getSectionMax(february, february[2]), getTypedSectionMax(february, february[2])]).toEqual([28, 29])
-      expect([getSectionMax([week], week), getTypedSectionMax([week], week)]).toEqual([52, 53])
-      expect([getSectionMax(february, february[0]), getTypedSectionMax(february, february[0])]).toEqual([12, 12])
-
-      const dated = setSectionsFromDate(getSectionLayout('MM/dd/yyyy', 'en-US'), new Date(2027, 1, 10))
-
-      expect(getTypedSectionMax(dated, dated[2])).toEqual(28)
+      expect([getSectionMax(february, february[2]), getSectionMax([week], week), getSectionMax(february, february[0])]).toEqual([28, 52, 12])
     })
 
-    it('should cut a finished entry and store its year, and forget the year of an emptied one', () => {
+    it('should store the year of a finished entry, also an impossible one, and forget the year of an emptied one', () => {
       const settled = settleSections(fill(layout, 2, 29))
 
-      expect([values(settled), getValueYear(settled)]).toEqual([[2, 28], 2027])
+      expect([values(settled), getValueYear(settled)]).toEqual([[2, 29], 2027])
+      expect(getValueYear(settleSections(fill(layout, 2, null)))).toBeUndefined()
       expect(getValueYear(settleSections(fill(settled, 2, null)))).toEqual(2027)
       expect(getValueYear(settleSections(fill(settled, null, null)))).toBeUndefined()
+    })
+
+    it('should leave an entry with a year section as it is', () => {
+      const dated = fill(getSectionsFromFormat('MM/dd/yyyy'), 2, 31, 2026)
+
+      expect(settleSections(dated)).toBe(dated)
+    })
+
+    it('should tell a finished entry of a date that does not exist', () => {
+      const dated = getSectionsFromFormat('MM/dd/yyyy')
+      const weeks = getSectionsFromFormat('yyyy-ww')
+
+      expect([[4, 31, 2026], [2, 29, 2026], [2, 29, 2024], [4, 31, null], [4, 0, 2026], [4, 30, 2026], [null, null, null]]
+        .map(numbers => isImpossibleDate(fill(dated, ...numbers)))).toEqual([true, true, false, false, false, false, false])
+      expect([isImpossibleDate(fill(weeks, 2025, 53)), isImpossibleDate(fill(weeks, 2026, 53))]).toEqual([true, false])
+      expect([isImpossibleDate(fill(layout, 2, 29)), isImpossibleDate(fill(setSectionYears(layout, { valueYear: 2024 }), 2, 29))]).toEqual([true, false])
+    })
+
+    it('should tell a date that does not exist also while the time is empty, and never in a time layout', () => {
+      const timed = getSectionsFromFormat('MM/dd/yyyy HH:mm')
+
+      expect([[4, 31, 2026, null, null], [4, 31, 2026, 10, 30], [4, 30, 2026, null, null], [4, 31, null, 10, 30]]
+        .map(numbers => isImpossibleDate(fill(timed, ...numbers)))).toEqual([true, true, false, false])
+      expect([[null, null], [10, 30]].map(numbers => isImpossibleDate(fill(getSectionsFromFormat('HH:mm'), ...numbers)))).toEqual([false, false])
+    })
+
+    it('should read the time next to any date part', () => {
+      const timed = getSectionsFromFormat('MM/dd/yyyy hh:mm a')
+      const read = (...numbers) => getTimeFromSections(fill(timed, ...numbers))
+
+      expect([read(2, 31, 2026, 2, 30, 2), read(null, null, null, 2, 30, 2), read(2, 28, 2026, 2, null, 2)])
+        .toEqual([new Date(1970, 0, 1, 14, 30), new Date(1970, 0, 1, 14, 30), null])
+      expect(getTimeFromSections(getSectionsFromFormat('MM/dd'))).toEqual(new Date(1970, 0, 1))
     })
 
     it('should take the year pasted text has, and that of a date from the parser', () => {
@@ -514,14 +543,6 @@ describe('Date Sections Utilities', () => {
         .toEqual({ draft: '31', value: 31, completed: true })
     })
 
-    it('should respect a custom upper bound', () => {
-      expect(applyDigitToSection({ type: 'day', length: 2 }, '2', '9', 28))
-        .toEqual({ draft: '9', value: 9, completed: true })
-
-      expect(applyDigitToSection({ type: 'day', length: 2 }, '', '3', 28))
-        .toEqual({ draft: '3', value: 3, completed: true })
-    })
-
     it('should complete a year section at its full length', () => {
       expect(applyDigitToSection({ type: 'year', length: 4 }, '202', '6'))
         .toEqual({ draft: '2026', value: 2026, completed: true })
@@ -572,6 +593,10 @@ describe('Date Sections Utilities', () => {
       expect(getIncrementedSectionValue({ type: 'day', value: 28 }, 1, 28)).toBe(1)
     })
 
+    it('should step a value above the upper bound down to it and up to the minimum', () => {
+      expect([-1, 1].map(delta => getIncrementedSectionValue({ type: 'day', value: 31 }, delta, 28))).toEqual([28, 1])
+    })
+
     it('should start an empty day at the custom upper bound when decrementing', () => {
       expect(getIncrementedSectionValue({ type: 'day', value: null }, -1, 28)).toBe(28)
     })
@@ -619,6 +644,19 @@ describe('Date Sections Utilities', () => {
 
     it('should allow 29 days in February while the year is unknown', () => {
       expect(getDaySectionMax(layout(2, null))).toBe(29)
+    })
+
+    it('should follow the current year, or the reference year, in a layout without a year', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      onTestFinished(() => vi.useRealTimers())
+
+      const february = getSectionsFromFormat('MM/dd').map(section => (section.type === 'month' ? { ...section, value: 2 } : section))
+      const max = year => {
+        vi.setSystemTime(new Date(year, 5, 1))
+        return getDaySectionMax(february)
+      }
+
+      expect([max(2026), max(2028), getDaySectionMax(setSectionYears(february, { referenceYear: 2025 }))]).toEqual([28, 29, 28])
     })
   })
 
@@ -745,10 +783,10 @@ describe('Date Sections Utilities', () => {
       expect(getDateFromSections(twoDigit)).toEqual(new Date(2000, 5, 15))
     })
 
-    it('should clamp the day to the length of the month', () => {
+    it('should give no date for a day the month does not have', () => {
       const overflowing = sections(new Date(2026, 0, 31)).map(section => (section.type === 'month' ? { ...section, value: 2 } : section))
 
-      expect(getDateFromSections(overflowing)).toEqual(new Date(2026, 1, 28))
+      expect(getDateFromSections(overflowing)).toBeNull()
     })
 
     it('should build a 1970-01-01 date from time-only sections', () => {
@@ -777,10 +815,10 @@ describe('Date Sections Utilities', () => {
       expect(getDateFromSections(week)).toEqual(new Date(2026, 6, 13))
     })
 
-    it('should clamp the week to the week count of the year', () => {
+    it('should give no date for a week the year does not have', () => {
       const week = getSectionsFromFormat('yyyy-Www').map(section => ({ ...section, value: section.type === 'year' ? 2025 : (section.type === 'week' ? 53 : section.value) }))
 
-      expect(getDateFromSections(week)).toEqual(getDateOfISOWeek(2025, 52))
+      expect(getDateFromSections(week)).toBeNull()
     })
 
     it('should resolve a quarter section to the first day of the quarter', () => {
