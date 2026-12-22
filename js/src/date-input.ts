@@ -10,7 +10,7 @@ import DateField, { type DateFieldConfig } from './date-field.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import {
-  getLocalDateFromString, isSameInstantAs
+  isSameInstantAs
 } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
@@ -23,20 +23,23 @@ import {
   getDateLimitError,
   getDateLimitMessage,
   getDateWithin,
-  getDaySectionMax,
   getFullYearFromSection,
   getIncrementedSectionValue,
   getSectionBounds,
   getSectionLayout,
-  getSectionsFromString,
+  getSectionMax,
+  getSectionsFromPaste,
   getSectionValueText,
   getTimeSectionsFromLocale,
-  getWeekSectionMax,
+  getTypedSectionMax,
+  getValueYear,
   hasShortcutModifier,
   isBeforeYearOne,
   isEditableSection,
   isTypedKey,
-  setSectionsFromDate
+  setSectionsFromDate,
+  setSectionYears,
+  settleSections
 } from './util/date-sections.js'
 import type {
   DateSection, EditableSection, SectionInputType
@@ -356,8 +359,8 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _applyConfig(): void {
-    const { date, format, locale, maxDate, minDate, monthNames } = this._config
-    const sections = format ? getSectionLayout(format, locale, monthNames) : this._getDefaultSections(locale)
+    const { date, format, locale, maxDate, minDate, monthNames, referenceYear } = this._config
+    const sections = format ? getSectionLayout(format, locale, monthNames, false, referenceYear) : this._getDefaultSections(locale)
 
     this._minDate = this._convertDate(minDate)
     this._maxDate = this._convertDate(maxDate)
@@ -488,7 +491,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     if ((key === ARROW_UP_KEY || key === ARROW_DOWN_KEY) && !hasShortcutModifier(event)) {
       event.preventDefault()
-      section.value = getIncrementedSectionValue(section, key === ARROW_UP_KEY ? 1 : -1, this._getSectionMax(section))
+      section.value = getIncrementedSectionValue(section, key === ARROW_UP_KEY ? 1 : -1, getSectionMax(this._sections, section))
       this._draft = ''
       this._commitSections()
       return
@@ -525,7 +528,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     event.preventDefault()
     this._setAllSelected(false)
     this._draft = ''
-    this._sections = setSectionsFromDate(this._sections, null)
+    this._sections = this._sections.map(section => (isEditableSection(section) ? { ...section, value: null } : section))
     const [firstSection] = this._getSectionElements()
     firstSection.focus()
 
@@ -549,7 +552,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _applyCharacter(sectionElement: HTMLElement, character: string): boolean {
     const section = this._getSection(this._getSectionIndex(sectionElement))
     const result = /^\d$/.test(character) ?
-      applyDigitToSection(section, this._draft, character, this._getSectionMax(section)) :
+      applyDigitToSection(section, this._draft, character, getTypedSectionMax(this._sections, section)) :
       applyLetterToSection(section, this._draft, character)
 
     if (!result) {
@@ -574,9 +577,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       return
     }
 
-    const parsed = this._config.inputDateParse ? null : getSectionsFromString(text, this._sections)
-    const date = parsed ? null : (this._config.inputDateParse ? this._config.inputDateParse(text) : getLocalDateFromString(text, this._config.locale))
-    const sections = parsed ?? (date instanceof Date && !Number.isNaN(date.getTime()) ? setSectionsFromDate(this._sections, date) : null)
+    const sections = getSectionsFromPaste(text, this._sections, this._config.locale, this._config.inputDateParse?.bind(this._config))
 
     if (sections) {
       this._draft = ''
@@ -593,7 +594,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       }
 
       const { min } = getSectionBounds(section)
-      section.value = Math.min(Math.max(section.value, min), this._getSectionMax(section))
+      section.value = Math.min(Math.max(section.value, min), getSectionMax(this._sections, section))
     }
 
     this._draft = ''
@@ -602,7 +603,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
   _commitSections(sections: DateSection[] = this._sections, notify = true): void {
     this._sections = sections
-    this._syncSections()
     this._applyValidationState()
 
     if (!notify) {
@@ -672,13 +672,11 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _applyValidationState(): void {
-    for (const section of this._sections) {
-      if (!this._draft && (section.type === 'day' || section.type === 'week') && section.value !== null && section.value > this._getSectionMax(section)) {
-        section.value = this._getSectionMax(section)
-        this._syncSections()
-      }
+    if (!this._draft) {
+      this._sections = settleSections(this._sections)
     }
 
+    this._syncSections()
     const date = getDateFromSections(this._sections)
     const isFilled = this._isFilled()
     const error = this._getValidationError(date, isFilled)
@@ -705,6 +703,11 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
   _getOwnError(): string | null {
     return this._rejected ? this._validationError : null
+  }
+
+  _followYear(field: DateInput): void {
+    this._sections = setSectionYears(this._sections, { referenceYear: getValueYear(field._sections) ?? this._config.referenceYear ?? undefined })
+    this._syncSections()
   }
 
   _setOrderMessage(message: string): void {
@@ -830,7 +833,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     })
     this._element.append(this._errorElement, this._inputElement)
     this._fieldsetWatch = watchFieldset(this._inputElement, () => this._applyDisabledState(), () => this._releaseFocus())
-    this._syncSections()
     this._writeDisabled()
     this._validation.refresh()
   }
@@ -844,7 +846,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       sectionElement.textContent = formatSectionValue(section, placeholder)
       sectionElement.classList.toggle(CLASS_NAME_SECTION_EMPTY, section.value === null)
 
-      sectionElement.setAttribute('aria-valuemax', String(this._getSectionMax(section)))
+      sectionElement.setAttribute('aria-valuemax', String(getSectionMax(this._sections, section)))
       sectionElement.setAttribute('aria-valuetext', getSectionValueText(section, this._config.locale))
       writeAttribute(sectionElement, 'aria-valuenow', section.value === null ? null : String(section.type === 'year' ? getFullYearFromSection(section) : section.value))
     }
@@ -882,18 +884,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     if (sibling && sibling !== sectionElement) {
       sibling.focus()
     }
-  }
-
-  _getSectionMax(section: EditableSection): number {
-    if (section.type === 'day') {
-      return getDaySectionMax(this._sections)
-    }
-
-    if (section.type === 'week') {
-      return getWeekSectionMax(this._sections)
-    }
-
-    return getSectionBounds(section).max
   }
 
   _isEditable(): boolean {

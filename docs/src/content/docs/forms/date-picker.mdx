@@ -428,7 +428,9 @@ the `format` option), which the field forwards from the shell. The parser accept
   </div>`} />
 
 A format does not have to include every section — a month-and-year mask reports
-the first day of the month.
+the first day of the month. A mask without a year works in the year of its
+date, or in `referenceYear` while it is empty, see
+[Formats without a year](/forms/date-input/#formats-without-a-year).
 
 <Example pro code={`<div class="row">
     <div class="col-lg-5">
@@ -528,6 +530,7 @@ by the picker itself.
 | `name` | string, null | `null` | Name of the generated value input. Without it the field is not submitted with the form. |
 | `pickerIcon` | string, boolean | `true` | The button that opens the calendar: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. Not used for a `data-coreui-picker-toggle` you wrote. Without either the popup has no pointer opener and nothing reports the expanded state, though the field keeps the keyboard openers below. |
 | `readonly` | boolean | `false` | Makes the field read-only and keeps the calendar closed: the value can be read, not changed. |
+| `referenceYear` | number, null | `null` | The year an empty field works in when its `format` has no year; `null` takes the current year. A field with a value keeps the year of the value, see [Formats without a year](/forms/date-input/#formats-without-a-year). The calendar of an empty picker opens in that year. |
 | `sanitize` | boolean | `true` | Sanitize the icon markup. |
 | `sanitizeFn` | function, null | `null` | Custom sanitizer. |
 | `seconds` | array, boolean, function | `true` | Seconds offered by the time half. Ignored without `timepicker`. |
@@ -553,7 +556,7 @@ by the picker itself.
 | `setValidationState(state)` | Gives the picker a validation state (`'valid'`, `'invalid'` or a state added to `$validation-states`), or drops it with `null`. The value stays. See [Validation](#validation). |
 | `setDate` | Sets the value without firing `dateChange`, in any shape `date` takes. The open calendar, the time selection and the name of the toggle follow it. |
 | `show` | Opens the popup. |
-| `today` | Sets today's date. |
+| `today` | Sets today's date, in the current year also when `referenceYear` is set. |
 | `toggle` | Toggles the popup. |
 
 #### Slot context

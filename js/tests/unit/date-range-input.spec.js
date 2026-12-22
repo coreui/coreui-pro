@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import DateRangeInput from '../../src/date-range-input.js'
 import {
   clearFixture, getFixture, getValueField, getValueFields, jQueryMock
@@ -1608,6 +1609,88 @@ describe('DateRangeInput', () => {
       expect(spy).toHaveBeenCalled()
 
       instance.dispose()
+    })
+  })
+
+  describe('a format without a year', () => {
+    const type = (field, keys) => {
+      field.querySelector('.form-date-time-section').focus()
+
+      for (const key of keys) {
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+      }
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 22, 9), toFake: ['Date'] })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should give both typed ends the same year', () => {
+      const range = build({ format: 'MM/dd', referenceYear: 2027 })
+      type(fields()[0], '1228')
+      type(fields()[1], '0103')
+
+      expect([range.getStartDate(), range.getEndDate(), range.isRangeValid()]).toEqual([new Date(2027, 11, 28), new Date(2027, 0, 3), false])
+    })
+
+    it('should give an empty end the year of the other end', () => {
+      const range = build({ format: 'MM/dd', startDate: new Date(2027, 0, 3) })
+      type(fields()[1], '0105')
+
+      expect([range.getEndDate(), range.isRangeValid()]).toEqual([new Date(2027, 0, 5), true])
+
+      range.setStartDate(null)
+      type(fields()[0], '0102')
+
+      expect(range.getStartDate()).toEqual(new Date(2027, 0, 2))
+
+      range.clear()
+      type(fields()[1], '1230')
+
+      expect(range.getEndDate()).toEqual(new Date(2026, 11, 30))
+    })
+
+    it('should give an empty end the year of the other end before referenceYear', () => {
+      const range = build({ format: 'MM/dd', referenceYear: 2000, startDate: new Date(2027, 0, 3) })
+      type(fields()[1], '0105')
+
+      expect(range.getEndDate()).toEqual(new Date(2027, 0, 5))
+
+      range.setStartDate(null)
+      type(fields()[0], '0102')
+
+      expect(range.getStartDate()).toEqual(new Date(2027, 0, 2))
+    })
+
+    it('should give an empty end the year of the other end while a section of that end is missing', () => {
+      const range = build({ format: 'MM/dd', startDate: new Date(2027, 0, 3) })
+      const day = fields()[0].querySelectorAll('.form-date-time-section')[1]
+      day.focus()
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Backspace' }))
+      type(fields()[1], '0105')
+      day.focus()
+      day.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '4' }))
+
+      expect([range.getStartDate(), range.getEndDate(), range.isRangeValid()]).toEqual([new Date(2027, 0, 4), new Date(2027, 0, 5), true])
+    })
+
+    it('should announce the bounds of an empty end in the year of the other end', () => {
+      build({ format: 'ww', referenceYear: 2026, startDate: new Date(2027, 2, 1) })
+
+      expect(fields()[1].querySelector('.form-date-time-section').getAttribute('aria-valuemax')).toEqual('52')
+    })
+
+    it('should keep the year of an end that is typed over', () => {
+      const range = build({ endDate: new Date(2028, 0, 14), format: 'MM/dd', startDate: new Date(2028, 0, 10) })
+      fields()[0].querySelector('.form-date-time-section').focus()
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'a' }))
+      type(fields()[0], '0108')
+
+      expect([range.getStartDate(), range.isRangeValid()]).toEqual([new Date(2028, 0, 8), true])
     })
   })
 })

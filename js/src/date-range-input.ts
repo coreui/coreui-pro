@@ -456,6 +456,8 @@ class DateRangeInput extends BaseComponent {
   }
 
   _applyOrder(): void {
+    this._startInput._followYear(this._endInput)
+    this._endInput._followYear(this._startInput)
     this._endInput._setOrderMessage(this.isRangeValid() ? '' : getDateLimitMessage(this._endInput._sections, this.getEndDate(), this.getStartDate(), null, 'minDate'))
   }
 

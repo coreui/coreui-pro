@@ -6,6 +6,7 @@
  */
 
 import PickerBase from './picker-base.js'
+import PickerOptions, { type PickerConfig } from './picker-options.js'
 import Calendar, { type CalendarConfig } from './calendar.js'
 import type { DateInputConfig } from './date-input.js'
 import DateRangeInput, { type DateRangeInputConfig } from './date-range-input.js'
@@ -14,16 +15,14 @@ import SelectorEngine from './dom/selector-engine.js'
 import { holdAnnouncements } from './util/announce.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { containsFocus } from './util/focus.js'
-import type { ValidationState } from './util/form-validation.js'
 import {
-  constrainDate, convertToLimitDate, formatSelectionRangeName, getDateBySelectionType, isSameDateAs, type SelectionTypes, setTimeFromDate
+  formatSelectionRangeName, getDateBySelectionType, isSameDateAs, type SelectionTypes, setTimeFromDate
 } from './util/calendar.js'
 import { getPickerFormat } from './util/date-sections.js'
 import {
-  CALENDAR_ICON, CLEANER_ICON, SEPARATOR_ICON, SEPARATOR_ICON_RTL
+  CALENDAR_ICON, SEPARATOR_ICON, SEPARATOR_ICON_RTL
 } from './util/icons.js'
 import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
-import { type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 
 /**
  * Constants
@@ -48,8 +47,7 @@ const CLASS_NAME_RANGES = 'date-picker-ranges'
 const SELECTOR_DATA_DATE_RANGE_PICKER = '[data-coreui-date-range-picker]'
 const SELECTOR_TEMPLATE_RANGES = 'template[data-coreui-template="ranges"]'
 
-type DateRangePickerConfig = {
-  allowList: SanitizerAllowList,
+type DateRangePickerConfig = PickerConfig & {
   ariaCleanerLabel: string,
   ariaEndLabel: string,
   ariaPickerLabel: string,
@@ -57,32 +55,20 @@ type DateRangePickerConfig = {
   ariaStartLabel: string,
   calendarOptions: Partial<CalendarConfig>,
   calendars: number,
-  cleaner: boolean,
-  cleanerIcon: string,
-  container: Element | boolean | string,
-  disabled: boolean,
   endDate: Date | string | null,
   endFloatingLabel: string | null,
   endName: string | null,
   format: DateInputConfig['format'],
   inputOptions: Partial<DateInputConfig>,
-  invalid: boolean,
-  locale: string,
   maxDate: Date | string | null,
   minDate: Date | string | null,
-  pickerIcon: string | boolean,
-  readonly: boolean,
-  sanitize: boolean,
-  sanitizeFn: ((unsafeHtml: string) => string) | null,
+  referenceYear: number | null,
   selectionType: SelectionTypes,
   separatorIcon: string,
   separatorIconRtl: string,
-  size: string | null,
   startDate: Date | string | null,
   startFloatingLabel: string | null,
-  startName: string | null,
-  valid: boolean,
-  validationState: ValidationState | null
+  startName: string | null
 }
 
 type DateRangePickerOptions = Partial<DateRangePickerConfig>
@@ -90,7 +76,7 @@ type DateRangePickerOptions = Partial<DateRangePickerConfig>
   & Partial<Omit<DateRangeInputConfig, keyof DateRangePickerConfig>>
 
 const Default: DateRangePickerConfig = {
-  allowList: SVGAllowlist,
+  ...PickerOptions.Default,
   ariaCleanerLabel: 'Clear date range',
   ariaEndLabel: 'End date',
   ariaPickerLabel: 'Toggle calendar',
@@ -98,38 +84,26 @@ const Default: DateRangePickerConfig = {
   ariaStartLabel: 'Start date',
   calendarOptions: {},
   calendars: 2,
-  cleaner: true,
-  cleanerIcon: CLEANER_ICON,
-  container: false,
-  disabled: false,
   endDate: null,
   endFloatingLabel: null,
   endName: null,
   format: null,
   inputOptions: {},
-  invalid: false,
-  locale: navigator.language,
   maxDate: null,
   minDate: null,
-  pickerIcon: true,
-  readonly: false,
-  sanitize: true,
-  sanitizeFn: null,
+  referenceYear: null,
   selectionType: 'day',
   separatorIcon: SEPARATOR_ICON,
   separatorIconRtl: SEPARATOR_ICON_RTL,
-  size: null,
   startDate: null,
   startFloatingLabel: null,
-  startName: null,
-  valid: false,
-  validationState: null
+  startName: null
 }
 
 const ORIGINAL_DEFAULT: DateRangePickerConfig = { ...Default }
 
 const DefaultType: Record<string, string> = {
-  allowList: 'object',
+  ...PickerOptions.DefaultType,
   ariaCleanerLabel: 'string',
   ariaEndLabel: 'string',
   ariaPickerLabel: 'string',
@@ -137,32 +111,20 @@ const DefaultType: Record<string, string> = {
   ariaStartLabel: 'string',
   calendarOptions: 'object',
   calendars: 'number',
-  cleaner: 'boolean',
-  cleanerIcon: 'string',
-  container: '(string|element|boolean)',
-  disabled: 'boolean',
   endDate: '(date|string|null)',
   endFloatingLabel: '(string|null)',
   endName: '(string|null)',
   format: '(function|string|null)',
   inputOptions: 'object',
-  invalid: 'boolean',
-  locale: 'string',
   maxDate: '(date|string|null)',
   minDate: '(date|string|null)',
-  pickerIcon: '(string|boolean)',
-  readonly: 'boolean',
-  sanitize: 'boolean',
-  sanitizeFn: '(function|null)',
+  referenceYear: '(number|null)',
   selectionType: 'string',
   separatorIcon: 'string',
   separatorIconRtl: 'string',
-  size: '(string|null)',
   startDate: '(date|string|null)',
   startFloatingLabel: '(string|null)',
-  startName: '(string|null)',
-  valid: 'boolean',
-  validationState: '(string|null|undefined)'
+  startName: '(string|null)'
 }
 
 /**
@@ -365,6 +327,7 @@ class DateRangePicker extends PickerBase {
 
     this._calendar?.dispose()
     this._calendar = new Calendar(this._calendarElement, this._forwardConfig(Calendar, {
+      calendarDate: this._config.calendarDate ?? this._pageWithinLimits(),
       calendars: this._config.calendars,
       endDate,
       locale: this._config.locale,
@@ -373,7 +336,7 @@ class DateRangePicker extends PickerBase {
       startDate
     }, {
       ...this._config.calendarOptions,
-      ...((startDate ?? endDate) && { calendarDate: this._selectEndDate && endDate ? constrainDate(endDate, convertToLimitDate(this._config.minDate, this._config.selectionType), convertToLimitDate(this._config.maxDate, this._config.selectionType)) : null })
+      ...((startDate ?? endDate) && { calendarDate: this._selectEndDate && endDate ? this._pageWithinLimits(endDate) : null })
     }))
     this._calendar._toggle = this._footerTemplate ? null : this._toggleElement
 

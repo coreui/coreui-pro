@@ -3,6 +3,7 @@ import { cdp } from 'vitest/browser'
 import {
   addDays,
   constrainDate,
+  constrainPage,
   convertIsoWeekToDate,
   convertToDateObject,
   convertToLimitDate,
@@ -628,6 +629,17 @@ describe('Calendar Utilities', () => {
     it('should keep years below 100 as they are', () => {
       expect(formatYearsRange(96, 'pl-PL')).toBe('90–101')
       expect(formatYearsRange(50, 'pl-PL')).toBe('44–55')
+    })
+  })
+
+  describe('constrainPage', () => {
+    it('should move a date into the limits of the selection type', () => {
+      const [min, max] = [new Date(2027, 2, 1), '2027-06-30']
+
+      expect(constrainPage(new Date(2027, 3, 5), min, max, 'day')).toEqual(new Date(2027, 3, 5))
+      expect(constrainPage(new Date(2027, 11, 22), min, max, 'day')).toEqual(new Date(2027, 5, 30))
+      expect(constrainPage(new Date(2027, 0, 5), min, null, 'day')).toEqual(min)
+      expect(constrainPage(new Date(2027, 11, 22), null, '2027-06', 'month')).toEqual(new Date(2027, 5, 1))
     })
   })
 

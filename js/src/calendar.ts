@@ -1017,8 +1017,8 @@ class Calendar extends BaseComponent {
   _cellHtml(date: Date, attributes: Record<string, any>, label: string): string {
     const renderer = CELL_RENDERERS[this._view]
     const content = this._config[renderer] ? this._cellContent(date, attributes.meta) : label
-    const ariaLabel = attributes.ariaLabel && !this._config[renderer] ? ` aria-label="${escapeHtml(attributes.ariaLabel)}"` : ''
-    const ariaCurrent = attributes.ariaCurrent ? ' aria-current="date"' : ''
+    const ariaLabel = this._view === 'days' && !this._config[renderer] ? ` aria-label="${escapeHtml(this._cellName(date))}"` : ''
+    const ariaCurrent = attributes.meta.isToday ? ' aria-current="date"' : ''
 
     return `<td class="${attributes.className}" role="gridcell"${this._stateHtml(attributes)}${ariaCurrent}${ariaLabel} data-coreui-date="${date.toDateString()}"><div class="${CLASS_NAME_CALENDAR_CELL_INNER} ${this._view.slice(0, -1)}">${content}</div></td>`
   }
@@ -1350,8 +1350,6 @@ class Calendar extends BaseComponent {
         focusable: false,
         selectable: false,
         ariaSelected: false,
-        ariaLabel: this._cellName(date),
-        ariaCurrent: isTodayDate,
         meta
       }
     }
@@ -1375,8 +1373,6 @@ class Calendar extends BaseComponent {
       selectable: !isDisabled && !isFiller,
       ariaDisabled: isDisabled || isFiller,
       ariaSelected: !isFiller && (isSelected || (this._picksRange() && !isDisabled && (isInRange || (Boolean(this._anchorDate) && isRangeHover)))),
-      ariaLabel: this._cellName(date),
-      ariaCurrent: isTodayDate,
       meta
     }
   }

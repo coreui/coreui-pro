@@ -6,19 +6,18 @@
  */
 
 import PickerBase from './picker-base.js'
+import PickerOptions, { type PickerConfig } from './picker-options.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import TimeInput, { type TimeInputConfig } from './time-input.js'
 import type { TimeSelectionConfig } from './time-selection/base.js'
 import TimeRoll from './time-selection/roll.js'
 import { onDocumentReady } from './util/component-functions.js'
-import { type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 import { createDate, isSameInstantAs } from './util/calendar.js'
 import {
   constrainDateTime, convertValue, getDateWithin
 } from './util/date-sections.js'
-import type { ValidationState } from './util/form-validation.js'
-import { CLEANER_ICON, CLOCK_ICON } from './util/icons.js'
+import { CLOCK_ICON } from './util/icons.js'
 import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
 
 /**
@@ -38,30 +37,16 @@ const CLASS_NAME_TIME_PICKER = 'time-picker'
 const SELECTOR_ACTION_NOW = '[data-coreui-picker-action="now"]'
 const SELECTOR_DATA_TIME_PICKER = '[data-coreui-time-picker]'
 
-type TimePickerConfig = {
-  allowList: SanitizerAllowList,
+type TimePickerConfig = PickerConfig & {
   ariaCleanerLabel: string,
   ariaPickerLabel: string,
   ariaPopupLabel: string,
-  cleaner: boolean,
-  cleanerIcon: string,
-  container: Element | boolean | string,
-  disabled: boolean,
   floatingLabel: string | null,
   inputOptions: Partial<TimeInputConfig>,
-  invalid: boolean,
-  locale: string,
   name: string | null,
-  pickerIcon: string | boolean,
-  readonly: boolean,
-  sanitize: boolean,
-  sanitizeFn: ((unsafeHtml: string) => string) | null,
   seconds: boolean | number[] | ((second: number) => boolean),
   selectionOptions: Record<string, any>,
-  size: string | null,
-  time: Date | string | null,
-  valid: boolean,
-  validationState: ValidationState | null
+  time: Date | string | null
 }
 
 type TimePickerOptions = Partial<TimePickerConfig>
@@ -69,57 +54,31 @@ type TimePickerOptions = Partial<TimePickerConfig>
   & Partial<Omit<TimeSelectionConfig, keyof TimePickerConfig | 'hourCycle' | 'onChange'>>
 
 const Default: TimePickerConfig = {
-  allowList: SVGAllowlist,
+  ...PickerOptions.Default,
   ariaCleanerLabel: 'Clear time',
   ariaPickerLabel: 'Toggle time selection',
   ariaPopupLabel: 'Time selection',
-  cleaner: true,
-  cleanerIcon: CLEANER_ICON,
-  container: false,
-  disabled: false,
   floatingLabel: null,
   inputOptions: {},
-  invalid: false,
-  locale: navigator.language,
   name: null,
-  pickerIcon: true,
-  readonly: false,
-  sanitize: true,
-  sanitizeFn: null,
   seconds: true,
   selectionOptions: {},
-  size: null,
-  time: null,
-  valid: false,
-  validationState: null
+  time: null
 }
 
 const ORIGINAL_DEFAULT: TimePickerConfig = { ...Default }
 
 const DefaultType: Record<string, string> = {
-  allowList: 'object',
+  ...PickerOptions.DefaultType,
   ariaCleanerLabel: 'string',
   ariaPickerLabel: 'string',
   ariaPopupLabel: 'string',
-  cleaner: 'boolean',
-  cleanerIcon: 'string',
-  container: '(string|element|boolean)',
-  disabled: 'boolean',
   floatingLabel: '(string|null)',
   inputOptions: 'object',
-  invalid: 'boolean',
-  locale: 'string',
   name: '(string|null)',
-  pickerIcon: '(string|boolean)',
-  readonly: 'boolean',
-  sanitize: 'boolean',
-  sanitizeFn: '(function|null)',
   seconds: '(array|boolean|function)',
   selectionOptions: 'object',
-  size: '(string|null)',
-  time: '(date|string|null)',
-  valid: 'boolean',
-  validationState: '(string|null|undefined)'
+  time: '(date|string|null)'
 }
 
 /**

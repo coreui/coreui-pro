@@ -237,15 +237,11 @@ const getPeriod = (date: Date, view: PeriodTypes) : number => {
  * @returns `true` when every day the walk reaches is disabled
  */
 const isEveryDayDisabled = (start: Date, end: Date, min: Date | null | undefined, max: Date | null | undefined, disabledDates: DisabledDate | DisabledDate[]) : boolean => {
-  const first = min && min > start ? createDate(min.getFullYear(), min.getMonth(), min.getDate()) : start
-  const last = max && max < end ? createDate(max.getFullYear(), max.getMonth(), max.getDate()) : end
+  const first = min && min > start ? removeTimeFromDate(min) : start
+  const last = max && max < end ? removeTimeFromDate(max) : end
 
-  for (
-    const currentDate = new Date(first);
-    currentDate.getTime() <= last.getTime();
-    currentDate.setDate(currentDate.getDate() + 1)
-  ) {
-    if (!isDateDisabled(currentDate, null, null, disabledDates)) {
+  for (let date = first; date <= last; date = addDays(date, 1)) {
+    if (!isDateDisabled(date, null, null, disabledDates)) {
       return false
     }
   }
@@ -735,6 +731,19 @@ export const convertToLimitDate = (date: Date | string | null | undefined, selec
 }
 
 /**
+ * Moves the date a calendar opens on into its limits, each read as a date of
+ * the selection type.
+ *
+ * @param date - The date to open on
+ * @param minDate - The earliest date allowed
+ * @param maxDate - The latest date allowed
+ * @param selectionType - The unit the calendar picks
+ * @returns The date, or the limit it crosses
+ */
+export const constrainPage = (date: Date, minDate: Date | string | null | undefined, maxDate: Date | string | null | undefined, selectionType: SelectionTypes | undefined) : Date =>
+  constrainDate(date, convertToLimitDate(minDate, selectionType), convertToLimitDate(maxDate, selectionType))
+
+/**
  * Reads a date string for a selection type, as `convertToDateObject` does,
  * and returns `null` for anything that is not a non-empty string.
  *
@@ -1025,79 +1034,6 @@ export const formatSelectionRangeName = (start: Date, end: Date, options: Select
 }
 
 /**
- * Lists the days of the previous month that fill the first week row of a
- * month.
- *
- * @param year - The full year
- * @param month - The month, 0 to 11
- * @param firstDayOfWeek - The first day of the week, 0 for Sunday
- * @returns The leading days, marked `previous`
- */
-const getLeadingDays = (year: number, month: number, firstDayOfWeek: number) : { date: Date; month: string }[] => {
-  const dates = []
-  const d = createDate(year, month)
-  const y = d.getFullYear()
-  const m = d.getMonth()
-  const firstWeekday = createDate(y, m, 1).getDay()
-  let leadingDays = 6 - (6 - firstWeekday) - firstDayOfWeek
-
-  if (firstDayOfWeek) {
-    leadingDays = leadingDays < 0 ? 7 + leadingDays : leadingDays
-  }
-
-  for (let i = leadingDays * -1; i < 0; i++) {
-    dates.push({
-      date: createDate(y, m, i + 1),
-      month: "previous"
-    })
-  }
-
-  return dates
-}
-
-/**
- * Lists the days of a month.
- *
- * @param year - The full year
- * @param month - The month, 0 to 11
- * @returns The days, marked `current`
- */
-const getMonthDays = (year: number, month: number) : { date: Date; month: string }[] => {
-  const dates = []
-  const lastDay = getDaysInMonth(year, month + 1)
-  for (let i = 1; i <= lastDay; i++) {
-    dates.push({
-      date: createDate(year, month, i),
-      month: "current"
-    })
-  }
-
-  return dates
-}
-
-/**
- * Lists the days of the next month that fill a month page to six weeks.
- *
- * @param year - The full year
- * @param month - The month, 0 to 11
- * @param leadingDays - The days before the month on the page
- * @param monthDays - The days of the month
- * @returns The trailing days, marked `next`
- */
-const getTrailingDays = (year: number, month: number, leadingDays: { date: Date; month: string }[], monthDays: { date: Date; month: string }[]) => {
-  const dates = []
-  const days = 42 - (leadingDays.length + monthDays.length)
-  for (let i = 1; i <= days; i++) {
-    dates.push({
-      date: createDate(year, month + 1, i),
-      month: "next"
-    })
-  }
-
-  return dates
-}
-
-/**
  * Gives the ISO 8601 week of a date and the year that week belongs to.
  * Weeks start on Monday and week 1 holds 4 January, so the week-numbering
  * year can differ from the calendar year: 29 December 2025 falls in week 1
@@ -1131,40 +1067,19 @@ export const getISOWeekNumberAndYear = (date: Date) : { weekNumber: number; year
  * @returns The week rows
  */
 export const getMonthDetails = (year: number, month: number, firstDayOfWeek: number) : { week: { number: number; year: number }; days: { date: Date; month: string }[] }[] => {
-  const daysPrevMonth = getLeadingDays(year, month, firstDayOfWeek)
-  const daysThisMonth = getMonthDays(year, month)
-  const daysNextMonth = getTrailingDays(
-    year,
-    month,
-    daysPrevMonth,
-    daysThisMonth
-  )
-  const days = [...daysPrevMonth, ...daysThisMonth, ...daysNextMonth]
-  const weeks: { week: { number: number, year: number }, days: { date: Date, month: string }[] }[] = []
+  const first = createDate(year, month)
+  const start = getStartOfWeek(first, firstDayOfWeek)
 
-  for (const [index, day] of days.entries()) {
-    if (index % 7 === 0 || weeks.length === 0) {
-      weeks.push({
-        week: { number: 0, year: 0 },
-        days: []
-      })
-    }
+  return Array.from({ length: 6 }, (_, row) => {
+    const days = Array.from({ length: 7 }, (_, column) => {
+      const date = addDays(start, (row * 7) + column)
 
-    if (index % 7 === 3) {
-      const { weekNumber, year } = getISOWeekNumberAndYear(day.date)
-      const lastWeek = weeks[weeks.length - 1]
-      if (lastWeek) {
-        lastWeek.week = { number: weekNumber, year }
-      }
-    }
+      return { date, month: date < first ? 'previous' : (date.getMonth() === first.getMonth() ? 'current' : 'next') }
+    })
+    const { weekNumber, year } = getISOWeekNumberAndYear(days[3].date)
 
-    const lastWeek = weeks[weeks.length - 1]
-    if (lastWeek) {
-      lastWeek.days.push(day)
-    }
-  }
-
-  return weeks
+    return { week: { number: weekNumber, year }, days }
+  })
 }
 
 /**
@@ -1605,8 +1520,7 @@ const getGridArrowTarget = (forward: boolean, context: CalendarKeyContext) : Dat
  */
 const getRevealOffset = (date: Date, { calendarDate, calendars, rows, view }: CalendarKeyContext) : { months: number; years: number } => {
   if (view === 'days') {
-    const end = new Date(date)
-    end.setDate(end.getDate() + (rows ? 6 : 0))
+    const end = addDays(date, rows ? 6 : 0)
     const monthsFrom = (value: Date) : number => ((value.getFullYear() - calendarDate.getFullYear()) * 12) + value.getMonth() - calendarDate.getMonth()
 
     return {
@@ -1648,8 +1562,7 @@ const getRowEdge = (date: Date, last: boolean, context: CalendarKeyContext) : Da
   } else {
     switch (view) {
       case 'days': {
-        edge = getStartOfWeek(createDate(year, month, date.getDate()), firstDayOfWeek)
-        edge.setDate(edge.getDate() + (last ? 6 : 0))
+        edge = addDays(getStartOfWeek(date, firstDayOfWeek), last ? 6 : 0)
 
         break
       }
@@ -1946,43 +1859,17 @@ export const constrainDate = (date: Date, min: Date | null, max: Date | null) : 
 export const isDateDisabled = (date: Date, min?: Date | null, max?: Date | null, disabledDates?: DisabledDate | DisabledDate[]) : boolean => {
   const day = removeTimeFromDate(date)
 
-  if ((min && day < removeTimeFromDate(min)) || date.getFullYear() < 1) {
+  if ((min && day < removeTimeFromDate(min)) || (max && day > removeTimeFromDate(max)) || date.getFullYear() < 1) {
     return true
   }
 
-  if (max && day > removeTimeFromDate(max)) {
-    return true
-  }
-
-  if (disabledDates === undefined) {
-    return false
-  }
-
-  if (typeof disabledDates === "function") {
-    return disabledDates(date)
-  }
-
-  if (disabledDates instanceof Date && isSameDateAs(date, disabledDates)) {
-    return true
-  }
-
-  if (Array.isArray(disabledDates) && disabledDates) {
-    for (const _date of disabledDates) {
-      if (typeof _date === "function" && _date(date)) {
-        return true
-      }
-
-      if (Array.isArray(_date) && isDateInRange(date, _date[0], _date[1])) {
-        return true
-      }
-
-      if (_date instanceof Date && isSameDateAs(date, _date)) {
-        return true
-      }
+  return [disabledDates].flat().some((rule: any) => {
+    if (typeof rule === 'function') {
+      return rule(date)
     }
-  }
 
-  return false
+    return Array.isArray(rule) ? isDateInRange(date, rule[0], rule[1]) : rule instanceof Date && isSameDateAs(date, rule)
+  })
 }
 
 /**
@@ -2010,17 +1897,8 @@ export const isDateInRange = (date: Date, start: Date | null, end: Date | null) 
  * @param end - The selected end
  * @returns `true` when the day matches either end
  */
-export const isDateSelected = (date: Date, start: Date | null, end: Date | null) : boolean => {
-  if (start !== null && isSameDateAs(start, date)) {
-    return true
-  }
-
-  if (end !== null && isSameDateAs(end, date)) {
-    return true
-  }
-
-  return false
-}
+export const isDateSelected = (date: Date, start: Date | null, end: Date | null) : boolean =>
+  [start, end].some(value => value !== null && isSameDateAs(value, date))
 
 /**
  * Tells whether a disabled day comes after the start of a range, where for
@@ -2037,7 +1915,7 @@ export const isDateSelected = (date: Date, start: Date | null, end: Date | null)
  */
 export const isDisableDateInRange = (startDate?: Date | null, endDate?: Date | null, disabledDates?: DisabledDate | DisabledDate[], view: ViewTypes | 'weeks' = 'days') : boolean => {
   if (startDate && endDate) {
-    const end = createDate(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
+    const end = removeTimeFromDate(endDate)
 
     for (let date = addDays(startDate, 1); date <= end; date = addDays(date, 1)) {
       if (isCellDisabled(date, view, null, null, disabledDates)) {
