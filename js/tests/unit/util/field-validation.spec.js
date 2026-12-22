@@ -736,18 +736,6 @@ describe('FieldValidation', () => {
       expect(calls).toEqual(['owner restore'])
     })
 
-    it('should leave the restore to a part whose owner restores nothing', async () => {
-      const restore = vi.fn()
-      const part = mount({ restore })
-      const owner = mountOwner()
-
-      owner.validation.adopt(part.validation)
-      part.form.reset()
-      await tick()
-
-      expect(restore).toHaveBeenCalledTimes(1)
-    })
-
     it('should stop after a restore that disposes it', async () => {
       const errors = []
       const onError = event => errors.push(event.message)

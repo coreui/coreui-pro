@@ -761,12 +761,12 @@ const readControlValue = (control: Element): string => (control instanceof HTMLS
  * its propagation.
  *
  * @param control - The control that carries the value
- * @param onUpdate - Called with the state after every event that may change it
+ * @param onUpdate - Called after every event that may change the state
  * @returns `read()` for the current state and `stop()` to remove the listeners
  */
 export const followUserValidity = (
   control: FormControl,
-  onUpdate: (state: ValidationState | undefined) => void
+  onUpdate: () => void
 ): UserValidity => {
   const root = control.getRootNode()
   const formRoot = root instanceof ShadowRoot ? root : control.ownerDocument
@@ -783,16 +783,15 @@ export const followUserValidity = (
     return getUserValidity(control, reported, isShown)
   }
 
-  const update = () => onUpdate(read())
   const handleInvalid = () => {
     reported = true
     reportedSinceReset = true
-    update()
+    onUpdate()
   }
 
   const listen = (method: 'addEventListener' | 'removeEventListener') => {
     for (const type of ['change', 'focusout', 'input']) {
-      control[method](type, update)
+      control[method](type, onUpdate)
     }
 
     control[method]('invalid', handleInvalid)
@@ -804,7 +803,7 @@ export const followUserValidity = (
     }
 
     if (event.type === 'submit') {
-      update()
+      onUpdate()
       return
     }
 
@@ -815,7 +814,7 @@ export const followUserValidity = (
         reported = reportedSinceReset
       }
 
-      update()
+      onUpdate()
     })
   }
 
