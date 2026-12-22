@@ -1340,6 +1340,36 @@ describe('DateRangePicker', () => {
     })
   })
 
+  describe('a format without a year', () => {
+    const day = number => [...document.querySelectorAll('.date-picker-popup .calendar-cell')]
+      .find(cell => cell.textContent.trim() === String(number) && !cell.classList.contains('previous') && !cell.classList.contains('next'))
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 22, 9), toFake: ['Date'] })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should pick a range across New Year', () => {
+      const picker = buildPicker({ calendars: 1, format: 'MM/dd', locale: 'en-US' })
+      picker.show()
+      day(28).click()
+      document.querySelector('.date-picker-popup .btn-next').click()
+      day(3).click()
+
+      expect([picker.getStartDate(), picker.getEndDate(), picker.getContext().endError]).toEqual([new Date(2026, 11, 28), new Date(2027, 0, 3), null])
+      expect(fixtureEl.querySelector('.is-invalid')).toBeNull()
+    })
+
+    it('should open empty in referenceYear', () => {
+      buildPicker({ calendars: 1, format: 'MM/dd', locale: 'en-US', referenceYear: 2027 }).show()
+
+      expect(document.querySelector('.date-picker-popup .calendar-nav-date').textContent.replaceAll(/\s+/g, ' ')).toContain('December 2027')
+    })
+  })
+
   describe('picker toggle', () => {
     it('should not render the toggle when pickerIcon is off', () => {
       buildPicker({ startDate: new Date(2026, 5, 1), pickerIcon: false })

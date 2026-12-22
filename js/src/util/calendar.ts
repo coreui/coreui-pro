@@ -731,6 +731,19 @@ export const convertToLimitDate = (date: Date | string | null | undefined, selec
 }
 
 /**
+ * Moves the date a calendar opens on into its limits, each read as a date of
+ * the selection type.
+ *
+ * @param date - The date to open on
+ * @param minDate - The earliest date allowed
+ * @param maxDate - The latest date allowed
+ * @param selectionType - The unit the calendar picks
+ * @returns The date, or the limit it crosses
+ */
+export const constrainPage = (date: Date, minDate: Date | string | null | undefined, maxDate: Date | string | null | undefined, selectionType: SelectionTypes | undefined) : Date =>
+  constrainDate(date, convertToLimitDate(minDate, selectionType), convertToLimitDate(maxDate, selectionType))
+
+/**
  * Reads a date string for a selection type, as `convertToDateObject` does,
  * and returns `null` for anything that is not a non-empty string.
  *

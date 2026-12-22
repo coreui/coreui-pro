@@ -9,7 +9,7 @@ import EventHandler from '../dom/event-handler.js'
 import SelectorEngine from '../dom/selector-engine.js'
 import Config from '../util/config.js'
 import { constrainDate } from '../util/calendar.js'
-import { convertValue, getDayPeriodNames, getInclusiveMax } from '../util/date-sections.js'
+import { convertValue, getDayPeriodNames, getInclusiveMax, getReferenceToday } from '../util/date-sections.js'
 import {
   convert12hTo24h,
   type FormattedPartial,
@@ -44,6 +44,7 @@ type TimeSelectionConfig = {
   minDate: Date | string | null,
   minutes: number[] | boolean | ((minute: number) => boolean),
   onChange: ((...args: any[]) => void) | null,
+  referenceYear: number | null,
   seconds: number[] | boolean | ((second: number) => boolean),
   time: Date | null
 }
@@ -61,6 +62,7 @@ const Default: TimeSelectionConfig = {
   minDate: null,
   minutes: true,
   onChange: null,
+  referenceYear: null,
   seconds: true,
   time: null
 }
@@ -78,6 +80,7 @@ const DefaultType = {
   minDate: '(date|string|null)',
   minutes: '(array|boolean|function)',
   onChange: '(function|null)',
+  referenceYear: '(number|null)',
   seconds: '(array|boolean|function)',
   time: '(date|null)'
 }
@@ -227,7 +230,7 @@ abstract class TimeSelection extends Config {
       return false
     }
 
-    const date = new Date((this._config.time as Date | null) ?? constrainDate(new Date(), this._minDate, this._maxDate))
+    const date = new Date((this._config.time as Date | null) ?? constrainDate(getReferenceToday(this._config.referenceYear), this._minDate, this._maxDate))
 
     if (this._date) {
       date.setHours(this._date.getHours(), this._date.getMinutes(), this._date.getSeconds())

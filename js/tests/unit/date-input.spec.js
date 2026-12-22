@@ -33,6 +33,250 @@ describe('DateInput', () => {
     clearFixture()
   })
 
+  describe('a format without a year', () => {
+    const NOW = new Date(2026, 11, 22, 9)
+    let changes
+    let natives
+
+    const mount = (config = {}) => {
+      fixtureEl.innerHTML = '<form><div class="date-input"></div></form>'
+      const element = fixtureEl.querySelector('.date-input')
+      const dateInput = new DateInput(element, { format: 'MM/dd', locale: 'en-US', name: 'day', ...config })
+      changes = []
+      natives = []
+      element.addEventListener('dateChange.coreui.date-input', event => changes.push(event.date))
+      element.addEventListener('change', event => natives.push(event.target.value))
+
+      return dateInput
+    }
+
+    const sections = () => [...fixtureEl.querySelectorAll('.form-date-time-section')]
+    const shown = () => sections().map(section => section.textContent).join('/')
+    const submitted = () => new FormData(fixtureEl.querySelector('form')).get('day')
+    const type = (keys, index = 0) => {
+      sections()[index].focus()
+
+      for (const key of keys) {
+        pressKey(document.activeElement, key)
+      }
+    }
+
+    const selectAll = () => pressKey(document.activeElement, 'a', { ctrlKey: true })
+    const paste = text => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text', text)
+      sections()[0].focus()
+      sections()[0].dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }))
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should work in the current year while it is empty', () => {
+      const dateInput = mount()
+      type('0315')
+
+      expect([dateInput.getDate(), submitted()]).toEqual([new Date(2026, 2, 15), '03/15'])
+    })
+
+    it('should work in referenceYear while it is empty', () => {
+      const dateInput = mount({ referenceYear: 2027 })
+      type('0315')
+
+      expect(dateInput.getDate()).toEqual(new Date(2027, 2, 15))
+    })
+
+    it('should take the year in which the entry becomes a date, and keep it', () => {
+      const dateInput = mount()
+      vi.setSystemTime(new Date(2027, 0, 4))
+      type('0108')
+
+      expect(dateInput.getDate()).toEqual(new Date(2027, 0, 8))
+
+      vi.setSystemTime(new Date(2028, 0, 4))
+      changes.length = 0
+      sections()[0].focus()
+      document.activeElement.blur()
+
+      expect([dateInput.getDate(), changes]).toEqual([new Date(2027, 0, 8), []])
+    })
+
+    it('should keep the year of the value while a section changes', () => {
+      const dateInput = mount({ date: new Date(1990, 4, 17), referenceYear: 2000 })
+      type(['ArrowUp'], 1)
+
+      expect(dateInput.getDate()).toEqual(new Date(1990, 4, 18))
+
+      type(['Backspace', '2', '0'], 1)
+
+      expect(dateInput.getDate()).toEqual(new Date(1990, 4, 20))
+    })
+
+    it('should keep the year of the value when the whole entry is typed over', () => {
+      const dateInput = mount({ date: new Date(1990, 4, 17) })
+      sections()[0].focus()
+      selectAll()
+      type('0315')
+
+      expect(dateInput.getDate()).toEqual(new Date(1990, 2, 15))
+    })
+
+    for (const [name, empty] of [
+      ['clear()', dateInput => dateInput.clear()],
+      ['setDate(null)', dateInput => dateInput.setDate(null)],
+      ['Backspace in every section', () => {
+        type(['Backspace'], 1)
+        type(['Backspace'])
+      }],
+      ['Delete over the whole entry', () => {
+        sections()[0].focus()
+        selectAll()
+        pressKey(document.activeElement, 'Delete')
+      }]
+    ]) {
+      it(`should start over in the current year after ${name}`, () => {
+        const dateInput = mount({ date: new Date(1990, 4, 17) })
+        empty(dateInput)
+        type('0315')
+
+        expect(dateInput.getDate()).toEqual(new Date(2026, 2, 15))
+      })
+    }
+
+    it('should keep the year of the value for pasted text without a year, and take the year the text has', () => {
+      const dateInput = mount({ date: new Date(1990, 4, 17) })
+      paste('05/18')
+
+      expect(dateInput.getDate()).toEqual(new Date(1990, 4, 18))
+
+      paste('12/10 14:30')
+
+      expect(dateInput.getDate()).toEqual(new Date(1990, 11, 10))
+
+      paste('05/17/1985')
+
+      expect(dateInput.getDate()).toEqual(new Date(1985, 4, 17))
+    })
+
+    it('should take the year of a date from inputDateParse', () => {
+      const dateInput = mount({ date: new Date(1990, 4, 17), inputDateParse: () => new Date(2026, 4, 18) })
+      paste('05/18')
+
+      expect(dateInput.getDate()).toEqual(new Date(2026, 4, 18))
+    })
+
+    it('should report a change of the year alone, without native events for the same text', () => {
+      const dateInput = mount({ date: new Date(1990, 4, 17) })
+      dateInput.setDate(new Date(1991, 4, 17), true)
+
+      expect([changes, natives, submitted()]).toEqual([[new Date(1991, 4, 17)], [], '05/17'])
+    })
+
+    it('should put back the year of the initial date on reset', () => {
+      const dateInput = mount({ date: new Date(1990, 4, 17) })
+      dateInput.clear()
+      type('0517')
+
+      expect(dateInput.getDate()).toEqual(new Date(2026, 4, 17))
+
+      dateInput.reset()
+
+      expect(dateInput.getDate()).toEqual(new Date(1990, 4, 17))
+    })
+
+    it('should cut the 29th of February to the year of the field', () => {
+      const dateInput = mount()
+      type('0229')
+
+      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['02/28', '02/28', new Date(2026, 1, 28)])
+
+      const dayFirst = mount({ format: 'dd/MM' })
+      type('2902')
+
+      expect([shown(), dayFirst.getDate()]).toEqual(['28/02', new Date(2026, 1, 28)])
+    })
+
+    it('should cut a typed 29th of February to the known year of the field', () => {
+      const dateInput = mount({ referenceYear: 2027 })
+      type('0229')
+
+      expect([shown(), dateInput.getDate()]).toEqual(['02/28', new Date(2027, 1, 28)])
+
+      const filled = mount({ date: new Date(2027, 1, 10) })
+      type('29', 1)
+
+      expect([shown(), filled.getDate()]).toEqual(['02/28', new Date(2027, 1, 28)])
+    })
+
+    it('should hold the 29th of February in a leap referenceYear', () => {
+      const dateInput = mount({ referenceYear: 2000 })
+      type('0229')
+
+      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['02/29', '02/29', new Date(2000, 1, 29)])
+    })
+
+    it('should cut the day to the month of the year of the value', () => {
+      const dateInput = mount({ date: new Date(2026, 0, 31), minDate: new Date(2026, 0, 1) })
+      type(['ArrowUp'])
+
+      expect([shown(), dateInput.getDate(), changes.length]).toEqual(['02/28', new Date(2026, 1, 28), 1])
+      expect(fixtureEl.querySelector('form').checkValidity()).toBeTrue()
+    })
+
+    it('should compare the limits with the year of the date', () => {
+      for (const format of ['MM/dd', 'MM/dd HH:mm']) {
+        const dateInput = mount({ format, maxDate: new Date(2026, 7, 31), minDate: new Date(2026, 5, 1) })
+
+        expect([new Date(2026, 6, 15, 12), new Date(2026, 2, 15, 12), new Date(2026, 8, 15, 12), new Date(2025, 6, 15, 12)].map(date => dateInput.isDateSelectable(date)))
+          .toEqual([true, false, false, false])
+      }
+    })
+
+    it('should keep the year of a month, a quarter and a week', () => {
+      for (const [format, date, expected] of [
+        ['MM', new Date(1990, 6, 15), new Date(1990, 6, 1)],
+        ['q', new Date(1990, 6, 15), new Date(1990, 6, 1)],
+        ['MM/dd HH:mm', new Date(1990, 6, 15, 10, 30), new Date(1990, 6, 15, 10, 30)],
+        ['ww', new Date(2025, 11, 29), new Date(2025, 11, 29)],
+        ['ww', new Date(2027, 0, 1), new Date(2026, 11, 28)]
+      ]) {
+        expect(mount({ date, format }).getDate()).toEqual(expected)
+      }
+    })
+
+    it('should count the week of an empty field in the current ISO year', () => {
+      vi.setSystemTime(new Date(2027, 0, 1))
+      const dateInput = mount({ format: 'ww' })
+      type('10')
+
+      expect(dateInput.getDate()).toEqual(new Date(2026, 2, 2))
+    })
+
+    it('should cut a typed week 53 to the known year of the field', () => {
+      const dateInput = mount({ format: 'ww', referenceYear: 2027 })
+      type('53')
+
+      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['52', '52', new Date(2027, 11, 27)])
+    })
+
+    it('should cut the week to the year of the field', () => {
+      vi.setSystemTime(new Date(2027, 5, 1))
+      const dateInput = mount({ format: 'ww' })
+      type('53')
+
+      expect([shown(), submitted(), dateInput.getDate()]).toEqual(['52', '52', new Date(2027, 11, 27)])
+    })
+
+    it('should keep a time field on 1 January 1970', () => {
+      expect(mount({ date: new Date(2026, 6, 15, 10, 30), format: 'HH:mm', referenceYear: 2027 }).getDate()).toEqual(new Date(1970, 0, 1, 10, 30))
+    })
+  })
+
   describe('form payload', () => {
     it('should not submit a field the page only gave an id', () => {
       fixtureEl.innerHTML = '<form id="form"><div class="date-input" id="start"></div></form>'
@@ -75,22 +319,6 @@ describe('DateInput', () => {
 
       expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([2, 1, 28])
       expect([...new FormData(fixtureEl.querySelector('#form')).entries()]).toEqual([['from', '28.02.0002']])
-    })
-
-    it('should show, submit and report the 29th of February of a field without a year', () => {
-      fixtureEl.innerHTML = '<form id="form"><div class="date-input"></div></form>'
-      const dateInput = new DateInput(fixtureEl.querySelector('.date-input'), { format: 'MM/dd', name: 'from' })
-      const month = getSections(dateInput._element)[0]
-
-      month.focus()
-
-      for (const key of '0229') {
-        pressKey(document.activeElement, key)
-      }
-
-      expect([...getSections(dateInput._element)].map(section => section.textContent)).toEqual(['02', '29'])
-      expect(dateInput.getDate()).toEqual(new Date(2000, 1, 29))
-      expect([...new FormData(fixtureEl.querySelector('#form')).entries()]).toEqual([['from', '02/29']])
     })
 
     it('should submit a date the field rejects, as getDate does', () => {

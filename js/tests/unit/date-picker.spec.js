@@ -1563,6 +1563,108 @@ describe('DatePicker', () => {
     })
   })
 
+  describe('a format without a year', () => {
+    const page = () => document.querySelector('.date-picker-popup .calendar-nav-date').textContent.replaceAll(/\s+/g, ' ').trim()
+    const day = text => [...document.querySelectorAll('.date-picker-popup .calendar-cell')]
+      .find(cell => cell.textContent.trim() === text && !cell.classList.contains('previous') && !cell.classList.contains('next'))
+    const build = config => {
+      const picker = buildPicker({ format: 'MM/dd', locale: 'en-US', ...config })
+      picker.show()
+
+      return picker
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 22, 9), toFake: ['Date'] })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should keep the year of the clicked day', () => {
+      const weekend = date => [0, 6].includes(date.getDay())
+      const picker = build({ calendarOptions: { disabledDates: weekend }, inputOptions: { disabledDates: weekend }, minDate: new Date(2026, 0, 1) })
+      day('10').click()
+
+      expect([picker.getDate(), picker.getContext().error]).toEqual([new Date(2026, 11, 10), null])
+
+      picker.show()
+
+      expect(page()).toContain('December 2026')
+      expect(fixtureEl.querySelector('.form-control-action').getAttribute('aria-label')).toContain('2026')
+    })
+
+    it('should report the same day clicked in another year', () => {
+      const picker = build({ date: new Date(2026, 11, 10) })
+      const dates = []
+      picker._element.addEventListener('dateChange.coreui.date-picker', event => dates.push(event.date))
+      picker._calendar.setCalendarDate(new Date(2027, 11, 1))
+      day('10').click()
+
+      expect(dates).toEqual([new Date(2027, 11, 10)])
+    })
+
+    it('should open empty in referenceYear, within the limits', () => {
+      const picker = build({ referenceYear: 2027 })
+
+      expect(page()).toContain('December 2027')
+
+      day('10').click()
+
+      expect(picker.getDate()).toEqual(new Date(2027, 11, 10))
+
+      build({ maxDate: new Date(2027, 5, 30), minDate: new Date(2027, 2, 1), referenceYear: 2027 })
+
+      expect(page()).toContain('June 2027')
+
+      build({ calendarOptions: { calendarDate: new Date(2027, 7, 1) }, referenceYear: 2027 })
+
+      expect(page()).toContain('August 2027')
+    })
+
+    it('should open empty within the limits of calendarOptions', () => {
+      build({ calendarOptions: { minDate: new Date(2027, 2, 1) } })
+
+      expect(page()).toContain('March 2027')
+
+      build({ calendarOptions: { maxDate: new Date(2027, 5, 30) }, referenceYear: 2027 })
+
+      expect(page()).toContain('June 2027')
+    })
+
+    it('should type into an empty field in referenceYear, and set today in the current year', () => {
+      const picker = build({ referenceYear: 2027 })
+      const [month, day] = fixtureEl.querySelectorAll('.form-date-time-section')
+
+      for (const [section, keys] of [[month, '03'], [day, '15']]) {
+        section.focus()
+
+        for (const key of keys) {
+          section.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+        }
+      }
+
+      expect(picker.getDate()).toEqual(new Date(2027, 2, 15))
+
+      picker.today()
+
+      expect(picker.getDate().getFullYear()).toEqual(2026)
+    })
+
+    it('should set a time on today in referenceYear', () => {
+      const picker = build({ format: 'MM/dd HH:mm', minDate: new Date(2027, 0, 1, 9, 30), referenceYear: 2027, timepicker: true })
+      const hours = document.querySelector('select.date-picker-time-select.hours')
+
+      expect(hours.querySelector('option[value="8"]').disabled).toBeFalse()
+
+      hours.value = '8'
+      hours.dispatchEvent(new Event('change', { bubbles: true }))
+
+      expect(picker.getDate()).toEqual(new Date(2027, 11, 22, 8))
+    })
+  })
+
   describe('time selects', () => {
     it('should disable the day period no listed hour falls in', () => {
       const picker = buildPicker({ locale: 'en-US', selectionOptions: { hours: [13, 14, 15] }, timepicker: true })

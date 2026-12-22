@@ -87,8 +87,6 @@ The format doesn't have to include every section — a month-and-year mask works
     <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="MMMM yyyy" data-coreui-locale="en-US" aria-labelledby="dateInputMMMMYyyyLabel"></div>
   </div>`} />
 
-A day-and-month mask without a year reports its date in 2000, a leap year, so it can hold 29 February.
-
 Week and quarter masks work the same way. A week mask edits the ISO week directly and reports the Monday of that week; its year section holds the ISO week-numbering year, which can differ from the calendar year around January 1st. Combine a quoted label with the `ww` token for the native week input's presentation, or use `yyyy-Www` (the uppercase `W` is a literal) for the ISO wire format. A quarter mask reports the first day of the quarter:
 
 <Example pro code={`<div class="mb-4">
@@ -103,6 +101,19 @@ Week and quarter masks work the same way. A week mask edits the ISO week directl
     <label class="form-label" id="dateInputQQQYyyyLabel">QQQ yyyy</label>
     <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="QQQ yyyy" aria-labelledby="dateInputQQQYyyyLabel"></div>
   </div>`} />
+
+### Formats without a year
+
+A mask can leave the year out, for a birthday or a yearly renewal. The date still has one: a field with a value keeps the year of that value while the user changes the day or the month, and an empty field works in `referenceYear`, or in the current year when the option is not set. The limits, the disabled dates and the length of February follow that year.
+
+<Callout color="warning">
+In a year that is not a leap year, 29 February cannot be entered: the field changes the day to 28 without an error. For birthdays and other yearly dates, set `referenceYear` to a leap year such as `2000`, and give stored dates in that year too.
+</Callout>
+
+<Example pro code={`<label class="form-label" id="dateInputBirthdayLabel">Birthday</label>
+  <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="MMMM dd" data-coreui-locale="en-US" data-coreui-reference-year="2000" data-coreui-date="2000-02-29" aria-labelledby="dateInputBirthdayLabel"></div>`} />
+
+The submitted value is the text of the field, `February 29` here, so it carries no year. In a range, an empty end works in the year of the other end. A range typed across New Year, such as 12/28 to 01/03, therefore gets one year for both ends and is out of order; use a format with a year there.
 
 ## Month names
 
@@ -144,7 +155,7 @@ Without an explicit format, the mask follows the locale set via `data-coreui-loc
 
 Set the initial date with the `data-coreui-date` attribute.
 
-A field holds what its format shows. A date given with a time of day to a field without a time keeps only its day: `getDate()` and `dateChange` report midnight. Use a format with a time when the time matters.
+A field holds what its format shows, and the year of the date when the format has none. A date given with a time of day to a field without a time keeps only its day: `getDate()` and `dateChange` report midnight. Use a format with a time when the time matters.
 
 <Example pro code={`<label class="form-label" id="dateInputDateOfBirthLabel">Date of birth</label>
   <div class="form-control form-date-time" data-coreui-date-input data-coreui-format="dd.MM.yyyy" data-coreui-date="2000-01-15" aria-labelledby="dateInputDateOfBirthLabel"></div>`} />
@@ -365,6 +376,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `name` | string, null | `null` | Name of the value input the value is submitted under. Without it the field is not submitted with the form. |
 | `quarterPlaceholder` | string, null | `null` | Replaces the `Q` the quarter section shows while it is empty. |
 | `readonly` | boolean | `false` | Make the field focusable but non-editable |
+| `referenceYear` | number, null | `null` | The year an empty field works in when its `format` has no year; `null` takes the current year. A field with a value keeps the year of the value, see [Formats without a year](#formats-without-a-year) |
 | `required` | boolean | `false` | Required attribute of the value input |
 | `secondPlaceholder` | string, null | `null` | Replaces the `ss` the second section shows while it is empty. |
 | `seconds` | boolean | `false` | Include a seconds section in the locale-derived layout of `type="datetime"` and `type="time"` |

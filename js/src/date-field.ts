@@ -33,6 +33,7 @@ type DateFieldConfig = {
   monthPlaceholder: string | null
   quarterPlaceholder: string | null
   readonly: boolean
+  referenceYear: number | null
   required: boolean
   secondPlaceholder: string | null
   seconds: boolean
@@ -65,6 +66,7 @@ const Default: DateFieldConfig = {
   monthPlaceholder: null,
   quarterPlaceholder: null,
   readonly: false,
+  referenceYear: null,
   required: false,
   secondPlaceholder: null,
   seconds: false,
@@ -97,6 +99,7 @@ const DefaultType: Record<string, string> = {
   monthPlaceholder: '(string|null)',
   quarterPlaceholder: '(string|null)',
   readonly: 'boolean',
+  referenceYear: '(number|null)',
   required: 'boolean',
   secondPlaceholder: '(string|null)',
   seconds: 'boolean',

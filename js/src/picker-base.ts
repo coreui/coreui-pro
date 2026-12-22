@@ -8,10 +8,10 @@
 import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
-import { convertToDateObject } from './util/calendar.js'
+import { constrainPage, convertToDateObject } from './util/calendar.js'
 import { getForwardedOptions } from './util/composite.js'
 import type { ComponentConfig } from './util/config.js'
-import { getHourCycle } from './util/date-sections.js'
+import { getHourCycle, getReferenceToday } from './util/date-sections.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
 import { holdsFocusOrNone } from './util/focus.js'
@@ -429,6 +429,12 @@ abstract class PickerBase extends BaseComponent {
 
   _toDate(value: any, { locale, selectionType }: ComponentConfig = this._config): any {
     return selectionType && selectionType !== 'day' ? convertToDateObject(value, selectionType, locale) ?? convertToDateObject(value, 'day', locale) ?? value : value
+  }
+
+  _pageWithinLimits(date: Date = getReferenceToday(this._config.referenceYear)): Date {
+    const { calendarOptions, maxDate, minDate, selectionType } = this._config
+
+    return constrainPage(date, calendarOptions.minDate ?? minDate, calendarOptions.maxDate ?? maxDate, selectionType)
   }
 
   _baseContext(): Record<string, any> {

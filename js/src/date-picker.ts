@@ -6,6 +6,7 @@
  */
 
 import PickerBase from './picker-base.js'
+import PickerOptions, { type PickerConfig } from './picker-options.js'
 import Calendar, { type CalendarConfig } from './calendar.js'
 import DateInput, { type DateInputConfig } from './date-input.js'
 import EventHandler from './dom/event-handler.js'
@@ -23,12 +24,10 @@ import {
 } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
-  constrainDateTime, convertValue, getPickerFormat
+  constrainDateTime, convertValue, getPickerFormat, getReferenceToday
 } from './util/date-sections.js'
-import type { ValidationState } from './util/form-validation.js'
-import { CALENDAR_ICON, CLEANER_ICON } from './util/icons.js'
+import { CALENDAR_ICON } from './util/icons.js'
 import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
-import { type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 
 /**
  * Constants
@@ -54,37 +53,24 @@ const SELECTOR_ROLE_FIELD = '[data-coreui-picker-field]'
 const SELECTOR_ROLE_TOGGLE = '[data-coreui-picker-toggle]'
 const SELECTOR_ACTION_TODAY = '[data-coreui-picker-action="today"]'
 
-type DatePickerConfig = {
-  allowList: SanitizerAllowList,
+type DatePickerConfig = PickerConfig & {
   ariaCleanerLabel: string,
   ariaPickerLabel: string,
   ariaPopupLabel: string,
   calendarOptions: Partial<CalendarConfig>,
-  cleaner: boolean,
-  cleanerIcon: string,
-  container: Element | boolean | string,
   date: Date | string | null,
-  disabled: boolean,
   floatingLabel: string | null,
   format: DateInputConfig['format'],
   inputOptions: Partial<DateInputConfig>,
-  invalid: boolean,
-  locale: string,
   maxDate: Date | string | null,
   minDate: Date | string | null,
   monthNames: DateInputConfig['monthNames'],
   name: string | null,
-  pickerIcon: string | boolean,
-  readonly: boolean,
-  sanitize: boolean,
-  sanitizeFn: ((unsafeHtml: string) => string) | null,
+  referenceYear: number | null,
   seconds: boolean | number[] | ((second: number) => boolean),
   selectionOptions: Record<string, any>,
   selectionType: SelectionTypes,
-  size: string | null,
-  timepicker: boolean,
-  valid: boolean,
-  validationState: ValidationState | null
+  timepicker: boolean
 }
 
 type DatePickerOptions = Partial<DatePickerConfig>
@@ -93,71 +79,47 @@ type DatePickerOptions = Partial<DatePickerConfig>
   & Partial<Omit<TimeSelectionConfig, keyof DatePickerConfig | 'hourCycle' | 'onChange' | 'time'>>
 
 const Default: DatePickerConfig = {
-  allowList: SVGAllowlist,
+  ...PickerOptions.Default,
   ariaCleanerLabel: 'Clear date',
   ariaPickerLabel: 'Toggle calendar',
   ariaPopupLabel: 'Calendar',
   calendarOptions: {},
-  cleaner: true,
-  cleanerIcon: CLEANER_ICON,
-  container: false,
   date: null,
-  disabled: false,
   floatingLabel: null,
   format: null,
   inputOptions: {},
-  invalid: false,
-  locale: navigator.language,
   maxDate: null,
   minDate: null,
   monthNames: null,
   name: null,
-  pickerIcon: true,
-  readonly: false,
-  sanitize: true,
-  sanitizeFn: null,
+  referenceYear: null,
   seconds: true,
   selectionOptions: {},
   selectionType: 'day',
-  size: null,
-  timepicker: false,
-  valid: false,
-  validationState: null
+  timepicker: false
 }
 
 const ORIGINAL_DEFAULT: DatePickerConfig = { ...Default }
 
 const DefaultType: Record<string, string> = {
-  allowList: 'object',
+  ...PickerOptions.DefaultType,
   ariaCleanerLabel: 'string',
   ariaPickerLabel: 'string',
   ariaPopupLabel: 'string',
   calendarOptions: 'object',
-  cleaner: 'boolean',
-  cleanerIcon: 'string',
-  container: '(string|element|boolean)',
   date: '(date|string|null)',
-  disabled: 'boolean',
   floatingLabel: '(string|null)',
   format: '(function|string|null)',
   inputOptions: 'object',
-  invalid: 'boolean',
-  locale: 'string',
   maxDate: '(date|string|null)',
   minDate: '(date|string|null)',
   monthNames: '(array|null)',
   name: '(string|null)',
-  pickerIcon: '(string|boolean)',
-  readonly: 'boolean',
-  sanitize: 'boolean',
-  sanitizeFn: '(function|null)',
+  referenceYear: '(number|null)',
   seconds: '(array|boolean|function)',
   selectionOptions: 'object',
   selectionType: 'string',
-  size: '(string|null)',
-  timepicker: 'boolean',
-  valid: 'boolean',
-  validationState: '(string|null|undefined)'
+  timepicker: 'boolean'
 }
 
 /**
@@ -293,6 +255,7 @@ class DatePicker extends PickerBase {
 
     this._calendar?.dispose()
     this._calendar = new Calendar(this._calendarElement, this._forwardConfig(Calendar, {
+      calendarDate: this._config.calendarDate ?? this._pageWithinLimits(),
       locale: this._config.locale,
       startDate: date
     }, {
@@ -343,7 +306,7 @@ class DatePicker extends PickerBase {
       return
     }
 
-    const merged = new Date(this.getDate() ?? this._withinTimeLimits(new Date()))
+    const merged = new Date(this.getDate() ?? this._withinTimeLimits(getReferenceToday(this._config.referenceYear)))
     merged.setHours(time.getHours(), time.getMinutes(), time.getSeconds())
     const limited = this._withinTimeLimits(merged)
 

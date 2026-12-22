@@ -1,4 +1,4 @@
-import { onTestFinished } from 'vitest'
+import { onTestFinished, vi } from 'vitest'
 import { cdp } from 'vitest/browser'
 import {
   applyDigitToSection,
@@ -23,14 +23,20 @@ import {
   getIncrementedSectionValue,
   getISOWeeksInYear,
   getLayoutPeriod,
+  getLayoutYear,
   getPickerFormat,
+  getReferenceToday,
   getSectionBounds,
   getSectionLayout,
+  getSectionMax,
   getSectionsFromFormat,
   getSectionsFromLocale,
+  getSectionsFromPaste,
   getSectionsFromString,
   getSectionValueText,
   getTimeSectionsFromLocale,
+  getTypedSectionMax,
+  getValueYear,
   getWeekLabel,
   getWeekSectionMax,
   getWeekSectionsFromLocale,
@@ -39,7 +45,9 @@ import {
   isDateSelectableWithin,
   isEditableSection,
   isTypedKey,
-  setSectionsFromDate
+  setSectionsFromDate,
+  setSectionYears,
+  settleSections
 } from '../../../src/util/date-sections.js'
 import { getISOWeekNumberAndYear } from '../../../src/util/calendar.js'
 
@@ -361,6 +369,72 @@ describe('Date Sections Utilities', () => {
     })
   })
 
+  describe('the year of a layout without a year section', () => {
+    const layout = getSectionLayout('MM/dd', 'en-US', null, false, 2027)
+    const values = sections => sections.filter(isEditableSection).map(section => section.value)
+    const fill = (sections, ...numbers) => sections.map(section => (isEditableSection(section) ? { ...section, value: numbers.shift() } : section))
+
+    it('should read the year of the value before the reference year', () => {
+      const filled = setSectionsFromDate(layout, new Date(1990, 4, 17))
+
+      expect([getLayoutYear(layout), getValueYear(layout)]).toEqual([2027, undefined])
+      expect([getLayoutYear(filled), getValueYear(filled)]).toEqual([1990, 1990])
+      expect(getLayoutYear(getSectionLayout('MM/dd', 'en-US'))).toBeNull()
+      expect(getValueYear(setSectionsFromDate(getSectionLayout('MM/dd/yyyy', 'en-US'), new Date(1990, 4, 17)))).toBeUndefined()
+    })
+
+    it('should read the year section of a layout that has one', () => {
+      expect(getLayoutYear(setSectionsFromDate(getSectionLayout('MM/dd/yy', 'en-US', null, false, 2000), new Date(2027, 4, 17)))).toEqual(2027)
+    })
+
+    it('should write one of the years and keep the values', () => {
+      const next = setSectionYears(setSectionsFromDate(layout, new Date(1990, 4, 17)), { referenceYear: 2000 })
+
+      expect([getValueYear(next), values(next)]).toEqual([1990, [5, 17]])
+      expect(getLayoutYear(setSectionYears(next, { valueYear: undefined }))).toEqual(2000)
+    })
+
+    it('should give today in a year, with 29 February as 1 March in a common year', () => {
+      vi.useFakeTimers({ now: new Date(2028, 1, 29, 10, 30), toFake: ['Date'] })
+      onTestFinished(() => vi.useRealTimers())
+
+      expect(getReferenceToday()).toEqual(new Date(2028, 1, 29, 10, 30))
+      expect(getReferenceToday(2024)).toEqual(new Date(2024, 1, 29, 10, 30))
+      expect(getReferenceToday(2027)).toEqual(new Date(2027, 2, 1, 10, 30))
+    })
+
+    it('should bound a section by the year, and a typed one by any year', () => {
+      const february = fill(layout, 2, null)
+      const [week] = getSectionLayout('ww', 'en-US', null, false, 2027)
+
+      expect([getSectionMax(february, february[2]), getTypedSectionMax(february, february[2])]).toEqual([28, 29])
+      expect([getSectionMax([week], week), getTypedSectionMax([week], week)]).toEqual([52, 53])
+      expect([getSectionMax(february, february[0]), getTypedSectionMax(february, february[0])]).toEqual([12, 12])
+
+      const dated = setSectionsFromDate(getSectionLayout('MM/dd/yyyy', 'en-US'), new Date(2027, 1, 10))
+
+      expect(getTypedSectionMax(dated, dated[2])).toEqual(28)
+    })
+
+    it('should cut a finished entry and store its year, and forget the year of an emptied one', () => {
+      const settled = settleSections(fill(layout, 2, 29))
+
+      expect([values(settled), getValueYear(settled)]).toEqual([[2, 28], 2027])
+      expect(getValueYear(settleSections(fill(settled, 2, null)))).toEqual(2027)
+      expect(getValueYear(settleSections(fill(settled, null, null)))).toBeUndefined()
+    })
+
+    it('should take the year pasted text has, and that of a date from the parser', () => {
+      const filled = setSectionsFromDate(layout, new Date(1990, 4, 17))
+
+      expect(getValueYear(getSectionsFromPaste('05/18', filled, 'en-US'))).toEqual(1990)
+      expect(getValueYear(getSectionsFromPaste('05/18/1985', filled, 'en-US'))).toEqual(1985)
+      expect(getValueYear(getSectionsFromPaste('01/10 14:30', filled, 'en-US'))).toEqual(1990)
+      expect(getValueYear(getSectionsFromPaste('any', filled, 'en-US', () => new Date(2026, 4, 18)))).toEqual(2026)
+      expect(getSectionsFromPaste('any', filled, 'en-US')).toBeNull()
+    })
+  })
+
   describe('getHourCycle', () => {
     it('should read the hour cycle of a layout', () => {
       expect(getHourCycle(getSectionsFromFormat('hh:mm a', 'en-US'))).toBe('h12')
@@ -655,11 +729,13 @@ describe('Date Sections Utilities', () => {
       expect(getDateFromSections(zero('HH:mm', 'hour'))).toEqual(new Date(1970, 0, 1, 0, 5))
     })
 
-    it('should keep the 29th of February of a layout with a day but no year', () => {
-      const noYear = setSectionsFromDate(getSectionsFromFormat('MM/dd'), new Date(2024, 1, 29))
+    it('should build the date in the year of the value, then the reference year, then the current year', () => {
+      const layout = (referenceYear, date) => setSectionsFromDate(getSectionLayout('MM/dd', 'en-US', null, false, referenceYear), date)
+      const typed = sections => sections.map(section => ({ ...section, value: section.type === 'month' ? 2 : 14 }))
 
-      expect(getDateFromSections(noYear)).toEqual(new Date(2000, 1, 29))
-      expect(getDaySectionMax(noYear)).toBe(29)
+      expect(getDateFromSections(layout(2027, new Date(1990, 1, 14)))).toEqual(new Date(1990, 1, 14))
+      expect(getDateFromSections(typed(layout(2027, null)))).toEqual(new Date(2027, 1, 14))
+      expect(getDateFromSections(typed(layout(null, null)))).toEqual(new Date(new Date().getFullYear(), 1, 14))
     })
 
     it('should read a two-digit year of 00 as 2000', () => {

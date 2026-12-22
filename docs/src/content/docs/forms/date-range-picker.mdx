@@ -414,6 +414,7 @@ and `selectEndDate` are set by the picker itself.
 | `minDate` | date, string, null | `null` | Lower bound, enforced by both layers. An end typed before it blocks the submit, see [Validation](#validation). |
 | `pickerIcon` | string, boolean | `true` | The button that opens the calendar: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. Without it the popup has no pointer opener and nothing reports the expanded state, though the field keeps the keyboard openers below. |
 | `readonly` | boolean | `false` | Makes both fields read-only and keeps the calendar closed: the range can be read, not changed. |
+| `referenceYear` | number, null | `null` | The year an empty field works in when its `format` has no year; `null` takes the current year. A field with a value keeps the year of the value, see [Formats without a year](/forms/date-input/#formats-without-a-year). The calendar of an empty picker opens in that year. |
 | `sanitize` | boolean | `true` | Sanitize the icon markup. |
 | `sanitizeFn` | function, null | `null` | Custom sanitizer. |
 | `selectionType` | string | `'day'` | What the picker selects: `'day'`, `'week'`, `'month'`, `'quarter'` or `'year'`. The calendar and the field masks follow it. |
