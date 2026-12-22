@@ -1,7 +1,10 @@
 import { vi } from 'vitest'
+import Autocomplete from '../../src/autocomplete.js'
 import DateInput from '../../src/date-input.js'
 import Form from '../../src/form.js'
 import MultiSelect from '../../src/multi-select.js'
+import OTPInput from '../../src/otp-input.js'
+import Rating from '../../src/rating.js'
 import { clearFixture, getFixture, jQueryMock } from '../helpers/fixture.js'
 
 describe('Form', () => {
@@ -460,6 +463,104 @@ describe('Form', () => {
 
       expect(select.validity.valid).toBeFalse()
       expect(drawn()).toEqual([false, null, null])
+    })
+  })
+
+  describe('the error of a form component after reset()', () => {
+    const mount = (Component, markup, options, focusSelector) => {
+      fixtureEl.innerHTML = `<form>${markup}<button type="button" id="next">Next</button></form>`
+      const element = fixtureEl.querySelector('#field')
+      const component = new Component(element, options)
+      const form = new Form(fixtureEl.querySelector('form'))
+
+      return {
+        component,
+        form,
+        focusTarget: fixtureEl.querySelector(focusSelector),
+        isInvalid: () => Boolean(fixtureEl.querySelector('.is-invalid')) && Boolean(fixtureEl.querySelector('[aria-invalid="true"]')),
+        leave: () => fixtureEl.querySelector('#next').focus()
+      }
+    }
+
+    const otp = value => [OTPInput, `<div id="field" class="otp"><input maxlength="4" name="code" required value="${value}"></div>`, {}, '#field input']
+    const date = [DateInput, '<div id="field"></div>', { name: 'day', required: true }, '[role="spinbutton"]']
+    const autocomplete = [Autocomplete, '<div id="field"></div>', { name: 'city', options: ['Oslo'], required: true }, 'input:not([tabindex="-1"])']
+    const rating = [Rating, '<div id="field"></div>', { allowClear: true, name: 'score', required: true }, 'input[value="3"]']
+
+    it.each([
+      ['an empty OTPInput', otp('')],
+      ['an incomplete OTPInput', otp('12')],
+      ['an empty DateInput', date],
+      ['an empty Autocomplete', autocomplete],
+      ['an empty Rating', rating]
+    ])('should stay on %s the user enters and leaves', (_, args) => {
+      const { focusTarget, form, isInvalid, leave } = mount(...args)
+
+      form.validate()
+      form.reset()
+      focusTarget.focus()
+      leave()
+
+      expect(isInvalid()).toBeTrue()
+    })
+
+    it('should stay for the value the user left it with before reset()', () => {
+      const { focusTarget, form, isInvalid, leave } = mount(...otp(''))
+
+      form.validate()
+      type(focusTarget, '1')
+      form.reset()
+      focusTarget.focus()
+      leave()
+
+      expect(isInvalid()).toBeTrue()
+    })
+
+    it('should go once the user changes the value, and stay away when the old value is back', () => {
+      const { focusTarget, form, isInvalid } = mount(...otp('12'))
+
+      form.validate()
+      form.reset()
+
+      expect(isInvalid()).toBeTrue()
+
+      type(focusTarget, '123')
+
+      expect(isInvalid()).toBeFalse()
+
+      type(focusTarget, '12')
+
+      expect(isInvalid()).toBeFalse()
+    })
+
+    it('should stay away from a Rating the user picks and clears', () => {
+      const { focusTarget, form, isInvalid } = mount(...rating)
+
+      form.validate()
+      form.reset()
+      focusTarget.click()
+
+      expect(isInvalid()).toBeFalse()
+
+      focusTarget.click()
+
+      expect(fixtureEl.querySelector('input:checked')).toBeNull()
+      expect(isInvalid()).toBeFalse()
+    })
+
+    it('should go once the user adds an option to a MultiSelect that has one', () => {
+      const options = [{ value: '1', text: 'Angular', selected: true }, { value: '2', text: 'React' }]
+      const { component, form, isInvalid } = mount(MultiSelect, '<select id="field" multiple></select>', { options, search: true }, 'input')
+
+      fixtureEl.querySelector('#field').setCustomValidity('Pick another.')
+      form.validate()
+      form.reset()
+
+      expect(isInvalid()).toBeTrue()
+
+      component._optionsElement.querySelector('[data-coreui-value="2"]').click()
+
+      expect(isInvalid()).toBeFalse()
     })
   })
 

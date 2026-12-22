@@ -724,10 +724,12 @@ const showsReportedError = (control: Element): boolean => {
  *
  * @param control - The control
  * @param reported - Whether a validation reported the control, that is fired `invalid` on it
+ * @param shown - Whether a reported error is shown for the control; `showsReportedError()` decides
+ * when omitted
  * @returns The state, or `undefined` when the form shows none
  */
-export const getUserValidity = (control: Element, reported = false): ValidationState | undefined => {
-  const reportedInvalid = reported && (control as FormControl).willValidate && !(control as FormControl).validity.valid && showsReportedError(control)
+export const getUserValidity = (control: Element, reported = false, shown?: boolean): ValidationState | undefined => {
+  const reportedInvalid = reported && (control as FormControl).willValidate && !(control as FormControl).validity.valid && (shown ?? showsReportedError(control))
 
   if (reportedInvalid || control.matches(SELECTOR_USER_INVALID)) {
     return 'invalid'
@@ -737,14 +739,26 @@ export const getUserValidity = (control: Element, reported = false): ValidationS
 }
 
 /**
+ * Reads the value of a control as one string, for a select the values it has selected.
+ *
+ * @param control - The control
+ * @returns The value
+ */
+const readControlValue = (control: Element): string => (control instanceof HTMLSelectElement ?
+  JSON.stringify(Array.from(control.selectedOptions, option => option.value)) :
+  (control as HTMLInputElement).value)
+
+/**
  * Follows the state a form shows for the control a component carries its value in, as
  * `getUserValidity()` reads it. The control counts as reported from the first time a validation
  * reports it, that is `checkValidity()`, `reportValidity()` or a submit fires `invalid` on it. A
  * native reset of the form the control belongs to forgets the report in the next task, unless a
  * listener cancelled the reset or a validation reported the control again before that task; of
- * several resets of the form in one task, the last decides. The control is followed wherever it
- * sits, also outside the `<form>` it names with `form` and inside a shadow root, and a reset
- * reaches it even when a listener stops its propagation.
+ * several resets of the form in one task, the last decides. A reported error shown in a form without
+ * `data-coreui-validate` stays for the value it was shown for, also after the owner that showed it
+ * cleared the state of the form. The control is followed wherever it sits, also outside the `<form>`
+ * it names with `form` and inside a shadow root, and a reset reaches it even when a listener stops
+ * its propagation.
  *
  * @param control - The control that carries the value
  * @param onUpdate - Called with the state after every event that may change it
@@ -759,7 +773,16 @@ export const followUserValidity = (
   let reported = false
   let reportedSinceReset = false
   let resetTimeout: ReturnType<typeof setTimeout> | undefined
-  const read = () => getUserValidity(control, reported)
+  let shownValue: string | null = null
+  const read = () => {
+    const value = readControlValue(control)
+    const isShown = reported && (value === shownValue || showsReportedError(control))
+
+    shownValue = isShown && !control.validity.valid && !control.form?.closest(SELECTOR_VALIDATE) ? value : null
+
+    return getUserValidity(control, reported, isShown)
+  }
+
   const update = () => onUpdate(read())
   const handleInvalid = () => {
     reported = true
