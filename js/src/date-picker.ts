@@ -24,7 +24,7 @@ import {
 } from './util/calendar.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
-  constrainDateTime, convertValue, getPickerFormat, getReferenceToday, getTimeFromSections
+  constrainDateTime, convertValue, getPickerFormat, getReferenceToday, getTimeEntry, getTimeFromSections, setSectionsFromTime
 } from './util/date-sections.js'
 import { CALENDAR_ICON } from './util/icons.js'
 import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
@@ -283,7 +283,7 @@ class DatePicker extends PickerBase {
       return
     }
 
-    this._selection = this._createSelection(TimeSelects, this._selectionElement, { disabled: this._isImpossible() }, (time: Date | null) => this._applyTime(time))
+    this._selection = this._createSelection(TimeSelects, this._selectionElement, { disabled: this._isImpossible() }, (time: Date) => this._applyTime(time))
   }
 
   _isImpossible(): boolean {
@@ -301,26 +301,28 @@ class DatePicker extends PickerBase {
       return date
     }
 
-    const merged = new Date(date)
-    const current = this.getDate() ?? getTimeFromSections(this._input._sections)
+    return this._mergeTime(date, this.getDate() ?? getTimeFromSections(this._input._sections, this._config.hours))
+  }
 
-    if (current) {
-      merged.setHours(current.getHours(), current.getMinutes(), current.getSeconds())
+  _mergeTime(date: Date, time: Date | null): Date {
+    const merged = new Date(date)
+
+    if (time) {
+      merged.setHours(time.getHours(), time.getMinutes(), time.getSeconds())
     }
 
     return this._withinTimeLimits(merged)
   }
 
-  _applyTime(time: Date | null): void {
-    if (!time) {
+  _applyTime(time: Date): void {
+    const { day, isDayStarted } = getTimeEntry(this._input._sections)
+
+    if (!day && isDayStarted) {
+      this._input._commitSections(setSectionsFromTime(this._input._sections, time))
       return
     }
 
-    const merged = new Date(this.getDate() ?? this._withinTimeLimits(getReferenceToday(this._config.referenceYear)))
-    merged.setHours(time.getHours(), time.getMinutes(), time.getSeconds())
-    const limited = this._withinTimeLimits(merged)
-
-    this._write(limited, 'selection')
+    this._write(this._mergeTime(day ?? this._withinTimeLimits(getReferenceToday(this._config.referenceYear)), time), 'selection')
 
     if (this._element && isSameInstantAs(this._selection?.getTime(), time)) {
       this._selection.setTime(this.getDate())
@@ -347,7 +349,6 @@ class DatePicker extends PickerBase {
 
     if (inPlace) {
       this._calendar?._showSelection(date, null)
-      this._selection?.setTime(date)
       return
     }
 

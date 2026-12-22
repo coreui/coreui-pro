@@ -3470,6 +3470,281 @@ describe('DatePicker', () => {
       expect([select('hours').value, select('meridiem').value]).toEqual(['1', 'pm'])
     })
 
+    describe('unfinished entry', () => {
+      const select = part => fixtureEl.querySelector(`select.date-picker-time-select.${part}`)
+      const shown = () => [...fixtureEl.querySelectorAll('select.date-picker-time-select')].map(({ value }) => value)
+      const text = () => [...fixtureEl.querySelectorAll('.form-date-time-section')].map(({ textContent }) => textContent).join(' ')
+      const enabled = part => [...select(part).options].filter(option => option.value && !option.disabled).map(({ value }) => value)
+
+      const pick = (part, value) => {
+        select(part).value = value
+        select(part).dispatchEvent(new Event('change', { bubbles: true }))
+      }
+
+      const type = entry => {
+        const sections = [...fixtureEl.querySelectorAll('.form-date-time-section')]
+
+        for (const [index, keys] of Object.entries(entry)) {
+          sections[index].focus()
+
+          for (const key of keys.split(' ')) {
+            sections[index].dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+          }
+        }
+
+        document.activeElement.blur()
+      }
+
+      const open = (entry, config = {}) => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date(2026, 11, 22, 12))
+        onTestFinished(() => vi.useRealTimers())
+        const picker = buildPicker({ format: 'MM/dd/yyyy HH:mm', locale: 'en-US', seconds: false, timepicker: true, ...config })
+        type(entry)
+        picker.show()
+
+        return picker
+      }
+
+      const DAY = { 0: '0 2', 1: '1 5' }
+      const FULL_DAY = { ...DAY, 2: '2 0 2 6' }
+
+      const press = (part, value) => {
+        select(part).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+        select(part).focus()
+        pick(part, value)
+      }
+
+      it('should take the option a press picks right after typing in the field', () => {
+        const picker = open(FULL_DAY)
+
+        fixtureEl.querySelectorAll('.form-date-time-section')[3].focus()
+        press('hours', '4')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 4))
+        expect(shown()).toEqual(['4', '0'])
+      })
+
+      it('should take the option a press picks while the field waits for a digit', () => {
+        const picker = open({ ...FULL_DAY, 3: '1 0', 4: '3 0' })
+        const minutes = fixtureEl.querySelectorAll('.form-date-time-section')[4]
+
+        minutes.focus()
+        minutes.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '2' }))
+        press('hours', '4')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 4, 2))
+        expect(shown()).toEqual(['4', '2'])
+      })
+
+      it('should set a time on the typed day', () => {
+        const picker = open(FULL_DAY)
+
+        pick('hours', '4')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 4))
+        expect(shown()).toEqual(['4', '0'])
+      })
+
+      it('should write only the time while the typed day is unfinished', () => {
+        const picker = open(DAY)
+        const changes = vi.fn()
+        fixtureEl.addEventListener('dateChange.coreui.date-picker', changes)
+
+        pick('hours', '4')
+        pick('minutes', '30')
+
+        expect(text()).toEqual('02 15 YYYY 04 30')
+        expect(shown()).toEqual(['4', '30'])
+        expect(picker.getDate()).toBeNull()
+        expect(changes).not.toHaveBeenCalled()
+
+        type({ 2: '2 0 2 7' })
+
+        expect(picker.getDate()).toEqual(new Date(2027, 1, 15, 4, 30))
+        expect(shown()).toEqual(['4', '30'])
+      })
+
+      it('should set a time on today while no part of the day is typed', () => {
+        const picker = open({ 3: '0 4', 4: '1 5' })
+
+        expect(shown()).toEqual(['4', '15'])
+
+        pick('hours', '5')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 11, 22, 5, 15))
+      })
+
+      it('should keep every typed part of the time', () => {
+        const picker = open({ ...FULL_DAY, 3: '1 4' })
+
+        expect(shown()).toEqual(['14', ''])
+
+        pick('minutes', '30')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 14, 30))
+      })
+
+      it('should read a typed hour and AM/PM together', () => {
+        const config = { format: 'MM/dd/yyyy hh:mm a' }
+        let picker = open({ ...FULL_DAY, 3: '0 4', 4: '1 5' }, config)
+
+        expect(shown()).toEqual(['4', '15', ''])
+
+        pick('meridiem', 'pm')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 16, 15))
+
+        picker = open({ ...FULL_DAY, 5: 'p' }, config)
+
+        expect(shown()).toEqual(['', '', 'pm'])
+
+        pick('hours', '4')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 16))
+
+        picker = open({ ...FULL_DAY, 5: 'p' }, config)
+        pick('minutes', '30')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 12, 30))
+      })
+
+      it('should keep the typed part of the time with a day picked in the calendar', () => {
+        const picker = open({ 3: '1 4' })
+
+        fixtureEl.querySelector('.date-picker-popup .calendar-cell[data-coreui-date^="Thu Dec 10 2026"]').click()
+
+        expect(picker.getDate()).toEqual(new Date(2026, 11, 10, 14))
+      })
+
+      it('should disable the time on a typed day outside the limits and show the error', () => {
+        const picker = open(FULL_DAY, { minDate: new Date(2026, 1, 16, 10, 30) })
+        const errorField = fixtureEl.querySelector('.form-date-time > textarea')
+
+        expect(enabled('hours')).toEqual([])
+        expect(picker.getContext().error).toEqual('minDate')
+        expect(errorField.validationMessage).toEqual(Object.assign(document.createElement('input'), { type: 'date', min: '2026-02-16', value: '2026-02-15' }).validationMessage)
+
+        type({ 1: '1 6' })
+
+        expect(enabled('hours')[0]).toEqual('10')
+        expect(picker.getContext().error).toBeNull()
+
+        type({ 3: '1 0' })
+
+        expect(enabled('minutes')[0]).toEqual('30')
+      })
+
+      it('should move a time on the typed day to the limit', () => {
+        const picker = open({ ...FULL_DAY, 1: '1 6' }, { minDate: new Date(2026, 1, 16, 10, 30) })
+
+        pick('hours', '10')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 16, 10, 30))
+      })
+
+      it('should move an hour the list does not offer to the first one of the picked AM/PM', () => {
+        const picker = open({ ...FULL_DAY, 3: '0 6', 5: 'a' }, { format: 'MM/dd/yyyy hh:mm a', hours: [9, 10, 11, 12, 13, 14, 15, 16, 17] })
+
+        pick('meridiem', 'pm')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 12))
+      })
+
+      it('should read a typed hour without AM/PM in the only period that offers it', () => {
+        const config = { format: 'MM/dd/yyyy hh:mm a', hours: [9, 10, 11, 12, 13, 14, 15, 16, 17] }
+        let picker = open({ ...FULL_DAY, 3: '0 2' }, config)
+
+        expect(enabled('meridiem')).toEqual(['pm'])
+
+        pick('minutes', '30')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 14, 30))
+
+        picker = open({ 3: '0 2' }, config)
+        fixtureEl.querySelector('.date-picker-popup .calendar-cell[data-coreui-date^="Thu Dec 10 2026"]').click()
+
+        expect(picker.getDate()).toEqual(new Date(2026, 11, 10, 14))
+
+        picker = open({ ...FULL_DAY, 3: '0 2' }, { format: config.format, minDate: new Date(2026, 1, 15, 13) })
+        pick('minutes', '30')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 14, 30))
+      })
+
+      it('should offer the seconds before the minutes', () => {
+        open({ ...FULL_DAY, 3: '1 0' }, { format: 'MM/dd/yyyy HH:mm:ss', minDate: new Date(2026, 1, 15, 10, 30), seconds: true })
+
+        expect(enabled('minutes')[0]).toEqual('30')
+        expect(enabled('seconds').length).toEqual(60)
+      })
+
+      it('should focus the day when it blocks the submit', () => {
+        open(FULL_DAY, { minDate: new Date(2026, 1, 16) })
+
+        fixtureEl.querySelector('.form-date-time > textarea').focus()
+
+        expect(document.activeElement).toBe(fixtureEl.querySelector('.form-date-time-section'))
+      })
+
+      it('should keep the typed seconds', () => {
+        const picker = open({ ...FULL_DAY, 5: '2 0' }, { format: 'MM/dd/yyyy HH:mm:ss', seconds: true })
+
+        pick('hours', '4')
+
+        expect(picker.getDate()).toEqual(new Date(2026, 1, 15, 4, 0, 20))
+      })
+
+      it('should wait for the end of an entry in a section', () => {
+        open(FULL_DAY)
+        const hours = fixtureEl.querySelectorAll('.form-date-time-section')[3]
+
+        hours.focus()
+        hours.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: '1' }))
+
+        expect(shown()).toEqual(['', ''])
+
+        hours.blur()
+
+        expect(shown()).toEqual(['1', ''])
+      })
+
+      it('should offer every time while the typed day is unfinished', () => {
+        const picker = open(DAY, { minDate: new Date(2027, 1, 15, 10) })
+
+        expect(enabled('hours').length).toEqual(24)
+
+        pick('hours', '4')
+        type({ 2: '2 0 2 7' })
+
+        expect(picker.getDate()).toEqual(new Date(2027, 1, 15, 4))
+        expect(picker.getContext().error).toEqual('minDate')
+      })
+
+      it('should set a time on the typed day of the reference year', () => {
+        const picker = open(DAY, { format: 'MM/dd HH:mm', referenceYear: 2028 })
+
+        pick('hours', '4')
+
+        expect(picker.getDate()).toEqual(new Date(2028, 1, 15, 4))
+      })
+
+      it('should follow the entry in place', () => {
+        const picker = open({ 3: '0 4', 4: '1 5' })
+
+        picker.clear()
+
+        expect(shown()).toEqual(['', ''])
+
+        const hours = select('hours')
+
+        type({ 3: '0 7' })
+
+        expect(shown()).toEqual(['7', ''])
+        expect(select('hours')).toBe(hours)
+      })
+    })
+
     it('should keep the placeholder through a form reset while no date is picked', () => {
       buildPicker({ timepicker: true, locale: 'en-GB' }, '<form><div id="picker"></div></form>').show()
 

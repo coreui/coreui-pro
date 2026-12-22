@@ -23,6 +23,7 @@ import {
   getDateLimitError,
   getDateLimitMessage,
   getDateWithin,
+  getDayLimitError,
   getFullYearFromSection,
   getIncrementedSectionValue,
   getSectionBounds,
@@ -774,7 +775,11 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
         return 'invalidDate'
       }
 
-      return !containsFocus(this._element) && isBeforeYearOne(this._sections) ? 'minDate' : 'incomplete'
+      if (!containsFocus(this._element) && isBeforeYearOne(this._sections)) {
+        return 'minDate'
+      }
+
+      return getDayLimitError(this._sections, this._minDate, this._maxDate) ?? 'incomplete'
     }
 
     return getDateLimitError(this._sections, date, this._minDate, this._maxDate, this._config.disabledDates)
@@ -832,7 +837,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._element.append(element)
     }
 
-    this._errorElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
+    this._errorElement = createValueField('textarea', () => this._getSectionElements()[0], this._element)
     this._inputElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
     configureValueField(this._errorElement, { disabled, readOnly: readonly, required: false })
     configureValueField(this._inputElement, {

@@ -15,6 +15,7 @@ import {
   getDateTimeSectionsFromLocale,
   getDaysInMonth,
   getDateWithin,
+  getDayLimitError,
   getDaySectionMax,
   getFormatMonthNames,
   getFullYearFromSection,
@@ -34,6 +35,7 @@ import {
   getSectionsFromPaste,
   getSectionsFromString,
   getSectionValueText,
+  getTimeEntry,
   getTimeFromSections,
   getTimeSectionsFromLocale,
   getValueYear,
@@ -47,6 +49,7 @@ import {
   isImpossibleDate,
   isTypedKey,
   setSectionsFromDate,
+  setSectionsFromTime,
   setSectionYears,
   settleSections
 } from '../../../src/util/date-sections.js'
@@ -373,7 +376,7 @@ describe('Date Sections Utilities', () => {
   describe('the year of a layout without a year section', () => {
     const layout = getSectionLayout('MM/dd', 'en-US', null, false, 2027)
     const values = sections => sections.filter(isEditableSection).map(section => section.value)
-    const fill = (sections, ...numbers) => sections.map(section => (isEditableSection(section) ? { ...section, value: numbers.shift() } : section))
+    const fill = (sections, ...numbers) => sections.map(section => (isEditableSection(section) ? { ...section, value: numbers.shift() ?? null } : section))
 
     it('should read the year of the value before the reference year', () => {
       const filled = setSectionsFromDate(layout, new Date(1990, 4, 17))
@@ -449,8 +452,51 @@ describe('Date Sections Utilities', () => {
       const read = (...numbers) => getTimeFromSections(fill(timed, ...numbers))
 
       expect([read(2, 31, 2026, 2, 30, 2), read(null, null, null, 2, 30, 2), read(2, 28, 2026, 2, null, 2)])
-        .toEqual([new Date(1970, 0, 1, 14, 30), new Date(1970, 0, 1, 14, 30), null])
-      expect(getTimeFromSections(getSectionsFromFormat('MM/dd'))).toEqual(new Date(1970, 0, 1))
+        .toEqual([new Date(1970, 0, 1, 14, 30), new Date(1970, 0, 1, 14, 30), new Date(1970, 0, 1, 14)])
+      expect([read(2, 28, 2026, null, 15), read(2, 28, 2026, null, null, 2), read(2, 28, 2026)])
+        .toEqual([new Date(1970, 0, 1, 0, 15), new Date(1970, 0, 1, 12), null])
+      expect(getTimeFromSections(getSectionsFromFormat('MM/dd'))).toBeNull()
+    })
+
+    it('should read an hour without AM/PM in the only period that offers it', () => {
+      const typed = hour => fill(getSectionsFromFormat('hh:mm a'), hour)
+      const read = (hour, hours) => getTimeFromSections(typed(hour), hours).getHours()
+
+      expect([read(2), read(2, null), read(2, [9, 14]), read(2, [2, 14]), read(2, [9]), read(12, [12]), read(12, [0, 12])]).toEqual([2, 2, 14, 2, 2, 12, 0])
+      expect(read(2, hour => hour > 8)).toEqual(14)
+    })
+
+    it('should read an unfinished entry as its day and the parts of its time', () => {
+      const timed = getSectionsFromFormat('MM/dd/yyyy hh:mm a')
+      const read = (...numbers) => getTimeEntry(fill(timed, ...numbers))
+      const empty = { hours: null, meridiem: null, minutes: null, seconds: null }
+
+      expect(read(2, 15, 2026)).toEqual({ ...empty, day: new Date(2026, 1, 15), isDayStarted: true })
+      expect(read(2, 15, null, 4, null, 2)).toEqual({ ...empty, day: null, hours: 4, isDayStarted: true, meridiem: 'pm' })
+      expect(read(2, 31, 2026)).toEqual({ ...empty, day: null, isDayStarted: true })
+      expect(read(null, null, null, null, 0, 1)).toEqual({ ...empty, day: null, isDayStarted: false, meridiem: 'am', minutes: 0 })
+      expect(getTimeEntry(fill(getSectionsFromFormat('HH:mm:ss'), 4, null, 30))).toEqual({ ...empty, day: null, hours: 4, isDayStarted: false, seconds: 30 })
+      expect(getTimeEntry(fill(getSectionsFromFormat('MM/dd HH:mm', 'en-US').map(section => ({ ...section, referenceYear: 2028 })), 2, 29)).day).toEqual(new Date(2028, 1, 29))
+    })
+
+    it('should fill the time and leave the date part', () => {
+      const timed = fill(getSectionsFromFormat('MM/dd/yyyy hh:mm a'), 2, 15)
+      const next = setSectionsFromTime(timed, new Date(1970, 0, 1, 16, 5))
+
+      expect(next.filter(({ type }) => type !== 'literal').map(({ value }) => value)).toEqual([2, 15, null, 4, 5, 2])
+      expect(timed.filter(({ type }) => type !== 'literal').map(({ value }) => value)).toEqual([2, 15, null, null, null, null])
+      expect(getValueYear(setSectionsFromTime(getSectionsFromFormat('HH:mm MM/dd'), new Date(1970, 0, 1, 16)))).toBeUndefined()
+    })
+
+    it('should name the limit a finished day breaks before its time', () => {
+      const timed = getSectionsFromFormat('MM/dd/yyyy HH:mm')
+      const read = (min, max, ...numbers) => getDayLimitError(fill(timed, ...numbers), min, max)
+
+      expect([
+        read(new Date(2026, 1, 16), null, 2, 15, 2026), read(new Date(2026, 1, 15, 10, 30), null, 2, 15, 2026),
+        read(null, new Date(2026, 1, 14, 23), 2, 15, 2026), read(null, new Date(2026, 1, 15), 2, 15, 2026),
+        read(new Date(2027, 0, 1), null, 2, 15), read(new Date(2027, 0, 1), null)
+      ]).toEqual(['minDate', null, 'maxDate', null, null, null])
     })
 
     it('should take the year pasted text has, and that of a date from the parser', () => {
@@ -1189,6 +1235,13 @@ describe('Date Sections Utilities', () => {
       expect(required).not.toBe('')
       expect(getDateLimitMessage(date, new Date(2026, 10, 20), null, null, 'disabledDate')).toBe(required)
       expect(getDateLimitMessage(date, null, new Date(2026, 0, 1), null, 'minDate')).toBe(required)
+    })
+
+    it('should give the message of the day while the time is unfinished', () => {
+      const [month, slash, day, dash, year, ...time] = getSectionsFromFormat('MM/dd/yyyy HH:mm', 'en-US')
+      const entry = [{ ...month, value: 2 }, slash, { ...day, value: 15 }, dash, { ...year, value: 2026 }, ...time]
+
+      expect(getDateLimitMessage(entry, null, new Date(2026, 1, 16, 10, 30), null, 'minDate')).toBe(native('date', { min: '2026-02-16', value: '2026-02-15' }))
     })
   })
 

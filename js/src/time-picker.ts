@@ -172,10 +172,10 @@ class TimePicker extends PickerBase {
     this._selection = this._createSelection(TimeRoll, this._selectionElement, {
       maxDate: maxDate ?? (minDate && createDate(1970)),
       minDate
-    }, (time: Date | null) => this._applyTime(time && constrainDateTime(time, minDate, maxDate), time))
+    }, (time: Date) => this._applyTime(constrainDateTime(time, minDate, maxDate), time))
   }
 
-  _applyTime(time: Date | null, picked: Date | null): void {
+  _applyTime(time: Date, picked: Date): void {
     this._write(time, 'selection')
 
     if (this._element && isSameInstantAs(this._selection.getTime(), picked)) {

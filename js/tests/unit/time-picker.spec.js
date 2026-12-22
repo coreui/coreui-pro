@@ -254,6 +254,46 @@ describe('TimePicker', () => {
       const hour = popup.querySelector('[data-coreui-hours][aria-selected="true"]')
       expect(hour.dataset.coreuiHours).toEqual('14')
     })
+
+    it('should not scroll a column under a press that takes the focus from the field', () => {
+      const picker = buildPicker({ locale: 'en-GB', seconds: false })
+      picker.show()
+
+      const [column] = fixtureEl.querySelectorAll('.time-picker-popup .time-picker-col')
+      const cell = column.querySelector('[data-coreui-hours="18"]')
+
+      fixtureEl.querySelector('.form-date-time-section').focus()
+      const scroll = vi.spyOn(column, 'scrollTo')
+      cell.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      cell.focus()
+
+      expect(scroll).not.toHaveBeenCalled()
+
+      cell.click()
+
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 18))
+    })
+
+    it('should keep the typed minutes when an hour is picked', () => {
+      const picker = buildPicker({ locale: 'en-GB', seconds: false })
+      const minutes = fixtureEl.querySelectorAll('.form-date-time-section')[1]
+      const selected = () => [...fixtureEl.querySelectorAll('.time-picker-popup [aria-selected="true"]')].map(({ textContent }) => textContent)
+
+      minutes.focus()
+
+      for (const key of '15') {
+        minutes.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+      }
+
+      picker.show()
+
+      expect(selected()).toEqual(['15'])
+
+      fixtureEl.querySelector('.time-picker-popup [data-coreui-hours="4"]').click()
+
+      expect(picker.getTime()).toEqual(new Date(1970, 0, 1, 4, 15))
+      expect(selected()).toEqual(['04', '15'])
+    })
   })
 
   describe('variants', () => {
@@ -701,6 +741,13 @@ describe('TimePicker', () => {
 
       expect(cell('meridiem', 'pm').getAttribute('aria-disabled')).toEqual('false')
       expect(cell('meridiem', 'am').getAttribute('aria-disabled')).toEqual('false')
+    })
+
+    it('should offer only the periods the list holds for a time it does not hold', () => {
+      buildPicker({ locale: 'en-US', hours: [8, 9, 10, 11], time: '06:00' }).show()
+
+      expect(cell('meridiem', 'am').getAttribute('aria-disabled')).toEqual('false')
+      expect(cell('meridiem', 'pm').getAttribute('aria-disabled')).toEqual('true')
     })
 
     it('should pick an hour listed twice as that hour', () => {
