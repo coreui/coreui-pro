@@ -12,6 +12,7 @@ js:
 ---
 
 import timeInputCustomFormats1 from './snippets/time-input-custom-formats1.js?raw'
+import timeInputDisabledTimes from './snippets/time-input-disabled-times.js?raw'
 
 ## Example
 
@@ -87,6 +88,18 @@ Constrain the selectable range with `minDate` and `maxDate` — time strings wor
 <Example pro code={`<label class="form-label" id="timeInputBusinessHours09001700Label">Business hours (09:00–17:00)</label>
   <div class="form-control form-date-time" data-coreui-time-input data-coreui-format="HH:mm" data-coreui-date="09:30"
        data-coreui-min-date="09:00" data-coreui-max-date="17:00" aria-labelledby="timeInputBusinessHours09001700Label"></div>`} />
+
+## Disabled times
+
+Exclude specific times with the `disabledDates` option: single `Date`s, `[start, end]` ranges, or a matcher function. Only the time of day of a `Date` counts, so its day can be any, and it is compared to the smallest unit the field shows. A range holds both its ends, and one that starts later than it ends, such as 22:00 to 06:00, goes past midnight. A completed time among them gets the `.is-invalid` class, blocks the submit and stays the value, with `'disabledDate'` in `event.error`. The browser shows `disabledDateMessage` in its bubble; its default speaks of a date, so give the field a message of its own. Give a hint next to the field as well, such as the hours you are closed, and link it with `aria-describedby`: a screen reader reads that hint with the field, not the bubble.
+
+In this example 12:00–13:00 and 15:30 can't be entered, try typing one of them:
+
+<Example pro code={`<label class="form-label" id="timeInputPickupTimeLabel">Pickup time</label>
+  <div class="form-control form-date-time" id="myTimeInputDisabledTimes" aria-labelledby="timeInputPickupTimeLabel" aria-describedby="timeInputPickupTimeHelp"></div>
+  <div class="form-text" id="timeInputPickupTimeHelp">Closed from 12:00 to 13:00 and at 15:30.</div>`} sandboxJs={timeInputDisabledTimes} />
+
+<Code code={timeInputDisabledTimes} lang="js" />
 
 ## Custom formats
 
@@ -202,7 +215,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `date` | date, number, string, null | `null` | Initial time — a `Date` or a time string like `'14:30'` |
 | `disabled` | boolean | `false` | Disable the component. |
 | `disabledDateMessage` | string | `'This date is not available.'` | The message the browser shows for a time among `disabledDates` when it blocks the submit. |
-| `disabledDates` | array, date, function, null | `null` | Times (or a matcher function) that can't be selected. A completed time among them blocks the submit, with `disabledDateMessage` in the browser's bubble, see [Validation](#validation). |
+| `disabledDates` | array, date, function, null | `null` | Times, `[start, end]` ranges in an array, or a matcher function, that can't be selected. Only the time of day counts. A completed time among them blocks the submit, with `disabledDateMessage` in the browser's bubble, see [Disabled times](#disabled-times). |
 | `format` | function, string, null | `null` | Mask layout: `null` derives it from the locale, a string is parsed as format tokens, a function receives the locale and returns the section layout |
 | `hourPlaceholder` | string, null | `null` | Replaces the `HH` (`hh` on a 12-hour clock) the hour section shows while it is empty. |
 | `inputDateParse` | function, null | `null` | Custom parser used for pasted text, e.g. a date library |

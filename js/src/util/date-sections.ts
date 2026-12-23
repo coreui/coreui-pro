@@ -1205,13 +1205,39 @@ export const getDateLimitMessage = (layout: DateSection[], date: Date | null, mi
 }
 
 /**
+ * Tells whether a time cannot be picked in a field with only a time: it matches the disabled
+ * dates, which can be a function, a date, or an array mixing functions, dates and `[start, end]`
+ * ranges. Only the time of day of a date counts, to the smallest unit the field shows. A range
+ * holds both its ends, and one that starts later than it ends goes past midnight.
+ *
+ * @param layout - The sections and literals of the field
+ * @param time - The time the field holds
+ * @param disabledDates - The times that cannot be picked
+ * @returns `true` for a time that cannot be picked
+ */
+const isTimeDisabled = (layout: DateSection[], time: Date, disabledDates?: DisabledDate | DisabledDate[]): boolean =>
+  [disabledDates].flat().some((rule: any) => {
+    if (typeof rule === 'function') {
+      return rule(time)
+    }
+
+    const [start, end = start] = [rule].flat().map(limit => limit instanceof Date ? getDateWithin(layout, limit) : null)
+
+    if (!start || !end) {
+      return false
+    }
+
+    return start <= end ? start <= time && time <= end : start <= time || time <= end
+  })
+
+/**
  * Names the limit a date a field holds breaks. The bounds are compared at the
  * field's precision: to the smallest unit the field shows when it has a time,
  * where a latest date without a time of day covers its whole day, by the day
  * when it has none, by the whole period when it picks weeks, months, quarters
  * or years. A field with only a time compares the time of day of both bounds,
- * where a latest time at midnight still covers the whole day, and ignores their
- * days.
+ * where a latest time at midnight still covers the whole day, and of the
+ * disabled dates, and ignores their days.
  *
  * @param layout - The sections and literals of the field
  * @param date - The date the field holds
@@ -1235,7 +1261,7 @@ export const getDateLimitError = (layout: DateSection[], date: Date, minDate: Da
     return 'maxDate'
   }
 
-  if (timeOnly ? isCellDisabled(date, 'days', null, null, disabledDates) : isCellDisabled(date, period ?? 'days', minDate, maxDate, disabledDates)) {
+  if (timeOnly ? isTimeDisabled(layout, date, disabledDates) : isCellDisabled(date, period ?? 'days', minDate, maxDate, disabledDates)) {
     return 'disabledDate'
   }
 
