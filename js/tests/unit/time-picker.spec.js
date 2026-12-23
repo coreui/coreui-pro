@@ -1210,6 +1210,19 @@ describe('TimePicker', () => {
   })
 
   describe('picker toggle', () => {
+    it('should return focus to the toggle when the click that opened the panel left it without focus', () => {
+      const picker = buildPicker({ time: new Date(2026, 0, 1, 14, 30) })
+      const toggle = fixtureEl.querySelector('[aria-haspopup]')
+
+      toggle.click()
+
+      expect(document.querySelector('.time-picker-popup').contains(document.activeElement)).toBeTrue()
+
+      picker.hide()
+
+      expect(document.activeElement).toBe(toggle)
+    })
+
     it('should not render the toggle when pickerIcon is off', () => {
       buildPicker({ time: new Date(2026, 0, 1, 14, 30), pickerIcon: false })
 

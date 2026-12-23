@@ -1386,6 +1386,19 @@ describe('DateRangePicker', () => {
   })
 
   describe('picker toggle', () => {
+    it('should return focus to the toggle after a range when the click that opened the panel left it without focus', () => {
+      buildPicker({ calendarDate: new Date(2026, 7, 1), locale: 'en-US' })
+      const toggle = fixtureEl.querySelector('[aria-haspopup]')
+
+      toggle.click()
+
+      for (const day of [14, 18]) {
+        document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, day).toDateString()}"]`).click()
+      }
+
+      expect(document.activeElement).toBe(toggle)
+    })
+
     it('should not render the toggle when pickerIcon is off', () => {
       buildPicker({ startDate: new Date(2026, 5, 1), pickerIcon: false })
 

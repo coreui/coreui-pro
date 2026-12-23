@@ -211,7 +211,13 @@ abstract class PickerBase extends BaseComponent {
       })
     }
 
-    EventHandler.on(this._toggleElement, eventName, () => this.toggle())
+    EventHandler.on(this._toggleElement, eventName, () => {
+      this._toggleElement!.focus({ preventScroll: true })
+
+      if (this._element) {
+        this.toggle()
+      }
+    })
 
     EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._holdParts())
 

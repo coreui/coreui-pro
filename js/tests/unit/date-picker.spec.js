@@ -429,7 +429,7 @@ describe('DatePicker', () => {
       expect(selected()).toEqual(1)
     })
 
-    it('should announce a date picked in a panel opened by a toggle that did not take the focus', () => {
+    it('should announce a date picked in a panel opened from code with nothing focused', () => {
       const picker = buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
       document.activeElement.blur()
 
@@ -1867,6 +1867,41 @@ describe('DatePicker', () => {
   })
 
   describe('picker toggle', () => {
+    it('should return focus to the toggle after a pick when the click that opened the panel left it without focus', () => {
+      buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
+      const toggle = fixtureEl.querySelector('[aria-haspopup]')
+      const focus = vi.spyOn(toggle, 'focus')
+
+      toggle.click()
+
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+      expect(document.querySelector('.date-picker-popup').contains(document.activeElement)).toBeTrue()
+
+      document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 14).toDateString()}"]`).click()
+
+      expect(document.activeElement).toBe(toggle)
+    })
+
+    it('should return focus to the toggle clicked while a section kept the focus', () => {
+      buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
+      const toggle = fixtureEl.querySelector('[aria-haspopup]')
+
+      fixtureEl.querySelector('.form-date-time-section').focus()
+      toggle.click()
+      document.querySelector(`.date-picker-popup [data-coreui-date="${new Date(2026, 7, 14).toDateString()}"]`).click()
+
+      expect(document.activeElement).toBe(toggle)
+    })
+
+    it('should not open when the page disposes the picker as the toggle takes the focus', () => {
+      const picker = buildPicker({ date: new Date(2026, 7, 10) })
+      const toggle = fixtureEl.querySelector('[aria-haspopup]')
+      toggle.addEventListener('focus', () => picker.dispose())
+
+      expect(captureErrors(() => toggle.click())).toEqual([])
+      expect(document.querySelector('.date-picker-popup')).toBeNull()
+    })
+
     it('should name the toggle with the picked date before focus returns to it after a pointer pick', () => {
       buildPicker({ date: new Date(2026, 7, 10), locale: 'en-US' })
       const toggle = fixtureEl.querySelector('[aria-haspopup]')
