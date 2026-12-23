@@ -203,7 +203,7 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       new MultiSelect(selectEl, { options: [], multiple: true }) // eslint-disable-line no-new
 
-      expect(selectEl.getAttribute('multiple')).toBe('true')
+      expect(selectEl.getAttribute('multiple')).toEqual('')
     })
 
     it('should set required attribute on native select when required is true', () => {
@@ -211,7 +211,7 @@ describe('MultiSelect', () => {
       const selectEl = fixtureEl.querySelector('select')
       new MultiSelect(selectEl, { options: [], required: true }) // eslint-disable-line no-new
 
-      expect(selectEl.getAttribute('required')).toBe('true')
+      expect(selectEl.getAttribute('required')).toEqual('')
     })
 
     it('should hide native select', () => {
@@ -5537,6 +5537,96 @@ describe('MultiSelect', () => {
 
           expect(messages()).toEqual(['Usunięto: Opt 2'])
         })
+
+        const pick = async (multiSelect, text) => {
+          multiSelect.show()
+          multiSelect._searchElement.focus()
+          multiSelect._searchElement.value = text
+          multiSelect._searchElement.dispatchEvent(new Event('input', { bubbles: true }))
+          key(multiSelect._searchElement, 'Enter')
+          await settle()
+        }
+
+        const pickOptions = [{ value: '1', text: 'Angular' }, { value: '2', text: 'React' }]
+
+        it.each(['chips', 'counter', 'text'])('should announce a pick made with Enter in the search input, and its removal on the next Enter, with the focus kept there (%s)', async selectionType => {
+          const multiSelect = create({ options: pickOptions, selectionType })
+
+          await pick(multiSelect, 'rea')
+
+          expect(messages()).toEqual(['React added'])
+
+          key(multiSelect._searchElement, 'Enter')
+          await settle()
+
+          expect(messages()).toEqual(['React added', 'React removed'])
+          expect(document.activeElement).toBe(multiSelect._searchElement)
+        })
+
+        it('should word the pick with ariaAddedAnnouncement', async () => {
+          const multiSelect = create({ ariaAddedAnnouncement: values => `Dodano: ${values.join(', ')}`, options: pickOptions })
+
+          await pick(multiSelect, 'rea')
+
+          expect(messages()).toEqual(['Dodano: React'])
+        })
+
+        it('should announce a pick from the list when clearSearchOnSelect returns the focus to the search input', async () => {
+          const multiSelect = create({ clearSearchOnSelect: true, options: pickOptions })
+          multiSelect.show()
+          const option = multiSelect._optionsElement.querySelector('[data-coreui-value="2"]')
+          option.focus()
+
+          key(option, 'Enter')
+          await settle()
+
+          expect(document.activeElement).toBe(multiSelect._searchElement)
+          expect(messages()).toEqual(['React added'])
+        })
+
+        it('should announce every option Ctrl+A adds when clearSearchOnSelect returns the focus to the search input', async () => {
+          const multiSelect = create({ clearSearchOnSelect: true, options: pickOptions })
+          multiSelect.show()
+          const option = multiSelect._optionsElement.querySelector('[data-coreui-value="1"]')
+          option.focus()
+
+          option.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }))
+          await settle()
+
+          expect(document.activeElement).toBe(multiSelect._searchElement)
+          expect(messages()).toEqual(['Angular, React added'])
+        })
+
+        it('should stay quiet for a pick that leaves the focus on the option', async () => {
+          const multiSelect = create({ options: pickOptions })
+          multiSelect.show()
+          const option = multiSelect._optionsElement.querySelector('[data-coreui-value="2"]')
+          option.focus()
+
+          key(option, 'Enter')
+          await settle()
+
+          expect(multiSelect.getValue().map(({ value }) => value)).toEqual(['2'])
+          expect(messages()).toEqual([])
+        })
+
+        it('should stay quiet for Enter in the search input of a single select', async () => {
+          const multiSelect = create({ multiple: false, options: pickOptions })
+
+          await pick(multiSelect, 'rea')
+
+          expect(multiSelect.getValue().map(({ value }) => value)).toEqual(['2'])
+          expect(messages()).toEqual([])
+        })
+
+        it('should stay quiet for a pick the selection limit refuses', async () => {
+          const multiSelect = create({ options: [{ value: '1', text: 'Angular', selected: true }, { value: '2', text: 'React' }], selectionLimit: 1 })
+
+          await pick(multiSelect, 'rea')
+
+          expect(multiSelect.getValue().map(({ value }) => value)).toEqual(['1'])
+          expect(messages()).toEqual([])
+        })
       })
     })
 
@@ -6624,8 +6714,8 @@ describe('MultiSelect', () => {
         required: true
       })
 
-      expect(selectEl.getAttribute('multiple')).toBe('true')
-      expect(selectEl.getAttribute('required')).toBe('true')
+      expect(selectEl.getAttribute('multiple')).toEqual('')
+      expect(selectEl.getAttribute('required')).toEqual('')
 
       multiSelect.dispose()
       // eslint-disable-next-line no-new
@@ -8427,6 +8517,19 @@ describe('MultiSelect', () => {
 
         return { multiSelect, selectEl, wrapper: multiSelect._wrapperElement }
       }
+
+      it.each([
+        ['the cleaner', multiSelect => {
+          multiSelect._selectionCleanerElement.focus()
+          multiSelect._selectionCleanerElement.click()
+        }],
+        ['the remove button of a chip', multiSelect => multiSelect._getChips()[0].querySelector('.chip-remove').click()]
+      ])('should remove a value with %s without an error when a change listener disposes it', (_, remove) => {
+        const { multiSelect, selectEl } = mountWith('change', { search: true, value: ['a'] })
+
+        expect(captureErrors(() => remove(multiSelect))).toEqual([])
+        expect(MultiSelect.getInstance(selectEl)).toBeNull()
+      })
 
       for (const type of ['show', 'shown']) {
         it(`should open from a click without an error when a ${type} listener disposes it`, () => {
