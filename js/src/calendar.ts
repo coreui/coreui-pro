@@ -1121,31 +1121,32 @@ class Calendar extends BaseComponent {
   }
 
   _initializeDates(values?: Partial<CalendarConfig>): void {
+    const { locale, selectionType } = this._config
     const given: Partial<CalendarConfig> = values ?? this._config
     const changed = (...names: string[]) => !values || names.some(name => name in values)
 
     if (!values) {
-      this._minDate = convertToLimitDate(this._config.minDate, this._config.selectionType)
-      this._maxDate = convertToLimitDate(this._config.maxDate, this._config.selectionType)
+      this._minDate = convertToLimitDate(this._config.minDate, selectionType, locale)
+      this._maxDate = convertToLimitDate(this._config.maxDate, selectionType, locale)
     }
 
     if (changed('calendarDate', 'startDate', 'endDate')) {
       const source: any = given.calendarDate || given.startDate || given.endDate || null
 
-      const value = convertToDateObject(source, this._config.selectionType)
+      const value = convertToDateObject(source, selectionType, locale)
       const date = source === given.calendarDate ?
         value :
-        convertToShownDate(value && constrainDate(value, this._minDate, this._maxDate), this._config.selectionType, this._config.firstDayOfWeek)
+        convertToShownDate(value && constrainDate(value, this._minDate, this._maxDate), selectionType, this._config.firstDayOfWeek)
 
       this._calendarDate = date || this._calendarDate || constrainDate(new Date(), this._minDate, this._maxDate)
     }
 
     if (changed('startDate')) {
-      this._startDate = convertToDateObject(given.startDate, this._config.selectionType)
+      this._startDate = convertToDateObject(given.startDate, selectionType, locale)
     }
 
     if (changed('endDate')) {
-      this._endDate = convertToDateObject(given.endDate, this._config.selectionType)
+      this._endDate = convertToDateObject(given.endDate, selectionType, locale)
     }
 
     if (changed('selectEndDate')) {

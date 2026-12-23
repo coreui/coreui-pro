@@ -442,9 +442,9 @@ abstract class PickerBase extends BaseComponent {
   }
 
   _pageWithinLimits(date: Date = getReferenceToday(this._config.referenceYear)): Date {
-    const { calendarOptions, maxDate, minDate, selectionType } = this._config
+    const { locale, maxDate, minDate, selectionType } = { ...this._config, ...this._config.calendarOptions }
 
-    return constrainPage(date, calendarOptions.minDate ?? minDate, calendarOptions.maxDate ?? maxDate, selectionType)
+    return constrainPage(date, minDate, maxDate, selectionType, locale)
   }
 
   _baseContext(): Record<string, any> {

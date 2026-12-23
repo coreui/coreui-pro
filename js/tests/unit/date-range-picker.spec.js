@@ -360,6 +360,21 @@ describe('DateRangePicker', () => {
     })
   })
 
+  describe('limits given as text', () => {
+    it('should be read in the locale of the picker by the fields, the calendar and the page it opens on', () => {
+      const popup = () => document.querySelector('.date-picker-popup')
+      buildPicker({ locale: 'en-GB', maxDate: '12/06/2026', minDate: '05/06/2026', startDate: '10/06/2026' }).show()
+      const cell = day => popup().querySelector(`td.current[data-coreui-date="${new Date(2026, 5, day).toDateString()}"]`)
+
+      expect([4, 5, 12, 13].map(day => cell(day).getAttribute('aria-disabled'))).toEqual(['true', null, null, 'true'])
+
+      pickers.pop().dispose()
+      buildPicker({ locale: 'en-GB', maxDate: '05/06/2020' }).show()
+
+      expect(popup().querySelector('table').getAttribute('aria-label')).toEqual('June 2020')
+    })
+  })
+
   describe('selection types', () => {
     const periods = [
       ['week', '2025W10', '2025W12', new Date(2025, 2, 3), new Date(2025, 2, 17)],

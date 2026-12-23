@@ -2607,6 +2607,31 @@ describe('DatePicker', () => {
     })
   })
 
+  describe('limits given as text', () => {
+    it('should be read in the locale of the picker by the field and the calendar', () => {
+      const picker = buildPicker({ date: '10/06/2026', locale: 'en-GB', maxDate: '12/06/2026', minDate: '05/06/2026' })
+      picker.show()
+      const cell = day => document.querySelector(`.date-picker-popup td.current[data-coreui-date="${new Date(2026, 5, day).toDateString()}"]`)
+
+      expect([4, 5, 12, 13].map(day => cell(day).getAttribute('aria-disabled'))).toEqual(['true', null, null, 'true'])
+
+      cell(4).click()
+      expect(picker.getDate()).toEqual(new Date(2026, 5, 10))
+    })
+
+    it('should give the page an empty picker opens on', () => {
+      const page = () => document.querySelector('.date-picker-popup table').getAttribute('aria-label')
+      const limits = { locale: 'en-GB', maxDate: '05/06/2020' }
+      buildPicker(limits).show()
+
+      expect(page()).toEqual('June 2020')
+      pickers.pop().dispose()
+
+      buildPicker({ calendarOptions: limits, locale: 'en-US' }).show()
+      expect(page()).toEqual('June 2020')
+    })
+  })
+
   describe('calendar navigation', () => {
     it('should keep the popup open when navigating months', () => {
       const picker = buildPicker({ date: new Date(2026, 5, 15) })

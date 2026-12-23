@@ -165,6 +165,8 @@ Set `allowDisabledDatesInRange` to let a range run across disabled dates, for ex
 
 Without a `calendarDate`, `startDate` or `endDate`, the calendar opens on today, or on the `minDate` or `maxDate` that today falls outside of, and that date takes the focus even when it cannot be picked.
 
+A day given as text, with or without a time, is read in the `locale`: `05/06/2026` is June 5 in `en-GB` and May 6 in `en-US`. Write it as `2026-06-05` or `2026/06/05`, or give a `Date`, for a day that stays the same in every locale.
+
 To disable certain dates, you can provide them in an array. For date ranges, use nested arrays, where each inner array indicates a start date and an end date for that range:
 
 <Example pro code={`<div class="d-flex justify-content-center">
