@@ -206,7 +206,7 @@ The locale decides whether the field and the time columns use a 12-hour or a 24-
 
 ## Accessibility
 
-The toggle button carries the panel's state — `aria-haspopup="dialog"`, `aria-controls` pointing at the popup while it is open, and `aria-expanded` tracking whether it is open — so a screen reader announces what the button does and whether the panel is showing. The panel itself is a `dialog` with `aria-modal`, so focus moves into it on open, stays there while it is open, and returns to the field when it closes. The field itself is a [time input](/forms/time-input/#accessibility), a group of spinbutton sections, so its arrow keys belong to the value and the popup opens on the native dropdown keys.
+The toggle button carries the panel's state — `aria-haspopup="dialog"`, `aria-controls` pointing at the popup while it is open, and `aria-expanded` tracking whether it is open — so a screen reader announces what the button does and whether the panel is showing. The panel itself is a `dialog` with `aria-modal`, so focus moves into it on open, stays there while it is open, and returns to the element that opened it, the toggle or the field, when it closes. The field itself is a [time input](/forms/time-input/#accessibility), a group of spinbutton sections, so its arrow keys belong to the value and the popup opens on the native dropdown keys.
 
 Clicking a label that names the field, through `aria-labelledby` or a `<label for>` pointing at the element, moves focus to the first empty section of the field.
 
@@ -220,7 +220,7 @@ While the picker shows an invalid state, the sections of its field carry `aria-i
 | --- | --- |
 | <kbd>Alt</kbd> (<kbd>Option</kbd> on macOS) + <kbd>Arrow Down</kbd> / <kbd>F4</kbd> | Open the time popup and move focus into it |
 | <kbd>Ctrl</kbd> + <kbd>A</kbd> (<kbd>Cmd</kbd> + <kbd>A</kbd> on macOS), then <kbd>Backspace</kbd> | Clear the field, as the cleaner does; the cleaner is not a Tab stop |
-| <kbd>Escape</kbd> | Close the popup and return focus to the field |
+| <kbd>Escape</kbd> | Close the popup and return focus to the field or the toggle that opened it |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Move within the open panel; the time selection is one stop, so Tab steps over it rather than through it |
 | <kbd>Arrow Up</kbd> / <kbd>Arrow Down</kbd> | Move through the focused hour, minute or second list |
 | <kbd>Arrow Left</kbd> / <kbd>Arrow Right</kbd> | Move between the hour, minute, second and AM/PM parts |
