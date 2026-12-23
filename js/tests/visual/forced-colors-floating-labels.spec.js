@@ -1,8 +1,7 @@
 /*!
- * A resting floating label hides the placeholder and the date mask with a
- * transparent color, and aligns its text with a transparent border. Forced
- * colors mode ignores both, so the placeholder and the mask showed under the
- * label and a box was drawn around it. Only the stylesheet decides it, so only
+ * A resting floating label hides the placeholder with a transparent color, and
+ * aligns its text with a transparent border. Forced colors mode ignores both,
+ * so the placeholder showed under the label and a box was drawn around it. Only the stylesheet decides it, so only
  * a real browser with it can tell.
  */
 
@@ -126,7 +125,7 @@ describe('forced colors floating labels', () => {
     expect(getComputedStyle(input, '::placeholder').opacity).toBe('1')
     container.remove()
 
-    const root = build(DateInput, {})
-    expect(getComputedStyle(root.querySelector('.form-date-time-section')).opacity).toBe('1')
+    const root = build(MultiSelect, { options: OPTIONS })
+    expect(getComputedStyle(root.querySelector('.multi-select-placeholder')).opacity).toBe('1')
   })
 })

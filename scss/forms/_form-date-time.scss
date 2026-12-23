@@ -62,24 +62,13 @@ $form-date-time-tokens: defaults(
     outline: 0;
     @include border-radius(var(--#{$prefix}form-date-time-section-border-radius), 0);
 
-    &:focus {
-      background-color: var(--#{$prefix}theme-bg-subtle, var(--#{$prefix}form-date-time-section-focus-bg));
-
-      &::selection {
-        background-color: transparent;
-      }
+    &:focus::selection {
+      background-color: transparent;
     }
   }
 
   .form-date-time-section-empty {
     color: var(--#{$prefix}form-date-time-placeholder-color);
-  }
-
-  .form-date-time-all-selected {
-    .form-date-time-section,
-    .form-date-time-separator {
-      background-color: var(--#{$prefix}theme-bg-subtle, var(--#{$prefix}form-date-time-section-focus-bg));
-    }
   }
 
   .form-date-time-separator {
@@ -88,6 +77,17 @@ $form-date-time-tokens: defaults(
 
   .form-date-time:not(.form-date-time-filled) .form-date-time-separator {
     color: var(--#{$prefix}form-date-time-placeholder-color);
+  }
+
+  .form-date-time-section:focus,
+  .form-date-time.form-date-time-all-selected :is(.form-date-time-section, .form-date-time-separator) {
+    background-color: var(--#{$prefix}theme-bg-subtle, var(--#{$prefix}form-date-time-section-focus-bg));
+
+    @include forced-colors() {
+      color: HighlightText;
+      background-color: Highlight;
+      forced-color-adjust: none;
+    }
   }
 
   .form-floating > .form-date-time {
@@ -114,11 +114,7 @@ $form-date-time-tokens: defaults(
 
     .form-date-time-section,
     .form-date-time-separator {
-      color: transparent;
-
-      @include forced-colors() {
-        opacity: 0;
-      }
+      opacity: 0;
     }
 
     ~ label {
@@ -179,20 +175,12 @@ $form-date-time-tokens: defaults(
     > .form-date-time:not(:focus-within, .form-date-time-filled) {
       .form-date-time-section,
       .form-date-time-separator {
-        color: transparent;
-
-        @include forced-colors() {
-          opacity: 0;
-        }
+        opacity: 0;
       }
     }
 
     &:not(:focus-within) > .form-control-icon:has(+ .form-date-time:not(.form-date-time-filled)) {
-      color: transparent;
-
-      @include forced-colors() {
-        opacity: 0;
-      }
+      opacity: 0;
     }
   }
 
