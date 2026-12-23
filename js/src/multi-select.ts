@@ -99,6 +99,7 @@ const CLASS_NAME_VALUE = 'multi-select-value'
 
 type MultiSelectConfig = {
   allowList: SanitizerAllowList
+  ariaAddedAnnouncement: ChipAnnouncement
   ariaChipRemoveLabel: ChipRemoveLabel
   ariaCleanerLabel: string
   ariaPickerLabel: string
@@ -148,6 +149,7 @@ type MultiSelectConfig = {
 
 const Default: MultiSelectConfig = {
   allowList: DefaultAllowlist as SanitizerAllowList,
+  ariaAddedAnnouncement: 'added',
   ariaChipRemoveLabel: 'Remove',
   ariaCleanerLabel: 'Clear all selections',
   ariaPickerLabel: 'Toggle options list',
@@ -197,6 +199,7 @@ const Default: MultiSelectConfig = {
 
 const DefaultType: Record<string, string> = {
   allowList: 'object',
+  ariaAddedAnnouncement: '(string|function)',
   ariaChipRemoveLabel: '(string|function)',
   ariaCleanerLabel: 'string',
   ariaPickerLabel: 'string',
@@ -710,7 +713,7 @@ class MultiSelect extends ComboboxBase {
         this._removeAndAnnounce(() => this.deselectAll())
         EventHandler.trigger(this._element, EVENT_CLEAR)
 
-        if (refocus) {
+        if (refocus && this._config) {
           this._getFocusTarget().focus()
         }
       }
@@ -846,18 +849,8 @@ class MultiSelect extends ComboboxBase {
   _configureNativeSelect(): void {
     this._element.classList.add(CLASS_NAME_SELECT)
 
-    // Set or clear so update() can flip these on or off.
-    if (this._config.multiple) {
-      this._element.setAttribute('multiple', true as any)
-    } else {
-      this._element.removeAttribute('multiple')
-    }
-
-    if (this._config.required) {
-      this._element.setAttribute('required', true as any)
-    } else {
-      this._element.removeAttribute('required')
-    }
+    this._element.toggleAttribute('multiple', this._config.multiple)
+    this._element.toggleAttribute('required', this._config.required)
   }
 
   _createNativeOptions(parentElement: HTMLElement, options: any[]): void {
@@ -871,15 +864,8 @@ class MultiSelect extends ComboboxBase {
       } else {
         const opt = document.createElement('OPTION') as HTMLOptionElement
         opt.value = option.value
-
-        if (option.disabled === true) {
-          opt.setAttribute('disabled', 'disabled')
-        }
-
-        if (option.selected === true) {
-          opt.setAttribute('selected', 'selected')
-        }
-
+        opt.toggleAttribute('disabled', option.disabled === true)
+        opt.toggleAttribute('selected', option.selected === true)
         opt.textContent = option.text
         parentElement.append(opt)
       }
@@ -995,7 +981,7 @@ class MultiSelect extends ComboboxBase {
     const selectionEl = document.createElement('div')
     selectionEl.classList.add(CLASS_NAME_SELECTION)
 
-    if (this._config.multiple && ['chips', 'tags'].includes(this._config.selectionType)) {
+    if (this._showsChips()) {
       selectionEl.classList.add(CLASS_NAME_SELECTION_CHIPS)
     }
 
@@ -1011,7 +997,7 @@ class MultiSelect extends ComboboxBase {
     this._updateSelection()
     this._selectionElement = selectionEl
 
-    if (this._config.multiple && ['chips', 'tags'].includes(this._config.selectionType)) {
+    if (this._showsChips()) {
       this._selectionChipSet = new MultiSelectChipSet(selectionEl, { removable: !this._isDisabled(), typeahead: false })
     }
   }
@@ -1199,6 +1185,8 @@ class MultiSelect extends ComboboxBase {
   }
 
   override _onSelectionChange(): void {
+    const before = [...(this._element as HTMLSelectElement).selectedOptions]
+
     this._settle(true)
 
     if (!this._config) {
@@ -1217,6 +1205,10 @@ class MultiSelect extends ComboboxBase {
       this.search('')
       this._searchElement.value = null
       this._searchElement.focus()
+    }
+
+    if (this._config.multiple && containsFocus(this._searchElement)) {
+      this._announceChange(before)
     }
 
     this._updateSearchSize()
@@ -1275,9 +1267,9 @@ class MultiSelect extends ComboboxBase {
       return this._total
     }
 
-    const values = new Set(flattenOptions(this._options).map((option: any) => String(option.value)))
+    const listed = this._listedOptions()
 
-    return values.size + this._store.values().filter(value => !values.has(value)).length
+    return listed.size + this._store.values().filter(value => !listed.has(value)).length
   }
 
   _deselectOption(value: any): void {
@@ -1290,6 +1282,10 @@ class MultiSelect extends ComboboxBase {
     if (last) {
       this._removeAndAnnounce(() => this._deselectOption(last.value))
     }
+  }
+
+  _showsChips(): boolean {
+    return this._config.multiple && ['chips', 'tags'].includes(this._config.selectionType)
   }
 
   _getChips(): HTMLElement[] {
@@ -1324,12 +1320,18 @@ class MultiSelect extends ComboboxBase {
 
     remove()
 
-    const after = new Set(this._store.values())
-    const removed = before.filter((option: any) => !after.has(String(option.value))).map((option: any) => option.text)
-    const message = getChipAnnouncement(removed, [], this._config.ariaRemovedAnnouncement, this._config.ariaRemovedAnnouncement)
-    if (message) {
-      announce(message, { context: this._wrapperElement })
+    if (this._config) {
+      this._announceChange(before)
     }
+  }
+
+  _announceChange(before: any[]): void {
+    const after = this._selectedOptions()
+    const without = (options: any[], others: any[]) => options
+      .filter(option => others.every(other => other.value !== option.value))
+      .map(option => option.text)
+
+    announce(getChipAnnouncement(without(before, after), without(after, before), this._config.ariaAddedAnnouncement, this._config.ariaRemovedAnnouncement) ?? '', { context: this._wrapperElement })
   }
 
   _fit(values: string[]): string[] {
@@ -1441,7 +1443,7 @@ class MultiSelect extends ComboboxBase {
 
     // `tags` and `chips` were the same idea built twice; both render the Chip
     // component now, so a selection is a chip everywhere in the library.
-    if (this._config.multiple && ['chips', 'tags'].includes(this._config.selectionType)) {
+    if (this._showsChips()) {
       this._updateChips(selection, field)
     }
 

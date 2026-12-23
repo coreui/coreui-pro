@@ -573,10 +573,11 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `allowList` | object | `DefaultAllowlist` | Object containing allowed tags and attributes for HTML sanitization when using custom templates. |
+| `ariaAddedAnnouncement` | string, function | `'added'` | Announced after a pick that leaves the focus in the search input: <kbd>Enter</kbd> on the typed text, or a pick with `clearSearchOnSelect`, when `multiple` is on. A string follows the added labels (`Angular added`); a function receives them and returns the whole message. A pick that leaves the focus on the option is not announced, since the option says it is selected. |
 | `ariaChipRemoveLabel` | string, function | `'Remove'` | Names a chip's remove button with the selected option's text: a string has `{label}` replaced by it, or gets it appended when there is no `{label}` ("Remove Angular"); a function receives the text and returns the whole name. |
 | `ariaCleanerLabel`| string | `Clear all selections` | A string that provides an accessible label for the cleaner button. This label is read by screen readers to describe the action associated with the button. |
 | `ariaPickerLabel` | string | `'Toggle options list'` | Accessible label of the picker button. |
-| `ariaRemovedAnnouncement` | string, function | `'removed'` | Announced after a value is removed through its chip, <kbd>Backspace</kbd> or the cleaner. A string follows the removed labels (`Angular removed`); a function receives them and returns the whole message. A pick in the list is not announced, since the option says it is selected. |
+| `ariaRemovedAnnouncement` | string, function | `'removed'` | Announced after a value is removed through its chip, <kbd>Backspace</kbd> or the cleaner, or deselected in the list with the focus left in the search input. A string follows the removed labels (`Angular removed`); a function receives them and returns the whole message. |
 | `ariaSearchLabel`| string | `Search` | Second part of the accessible name of the search input, after the name of the control (when `search` is enabled). |
 | `ariaTagDeleteLabel` | string, null | `null` | Deprecated, use `ariaChipRemoveLabel`. While it is set, it takes precedence over `ariaChipRemoveLabel`. |
 | `cleaner`| boolean | `true` | Enables selection cleaner element. |
@@ -671,12 +672,14 @@ The options panel is a dialog named like the control. Opening it without `search
 
 The select stays in the page as an invisible overlay for form validation and is hidden from screen readers, so the control speaks for it. The `aria-describedby` the select has when the component starts goes on the control, the search box when `search` is on, and while the state is invalid the control carries `aria-invalid` and is described by the message that follows it as well. Focus that reaches the select, from validation or from its label, goes on to the control. A change of selection fires `input` and `change` on the select, as a native list does, so a script that clears a field's error on input sees it.
 
+While the focus is on an option, the option says whether it is selected. With `multiple`, a change made in the list that leaves the focus in the search box, as <kbd>Enter</kbd> on the typed text does, or a pick with `clearSearchOnSelect`, is announced: `React added` or `React removed`. A pick in a single select is not, since the field shows it. Removing a value through its chip, <kbd>Backspace</kbd> or the clear button is announced as well. Set the wording with `ariaAddedAnnouncement` and `ariaRemovedAnnouncement`. A change made by a button of a `headerTemplate` is not announced, so let the button's label or state show the result, as the counts in the [example](#custom-dropdown-header) do.
+
 ### Keyboard support
 
 | Key | Action |
 | --- | --- |
 | <kbd>Tab</kbd> | Move between the select all button and the options list, and with `search` on also the search box; the focus stays in the open panel. The chips and the picker button are not stops |
-| <kbd>Enter</kbd>/<kbd>Space</kbd> | Open the panel from the control unless <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> is held, or select the focused option; in the search box <kbd>Enter</kbd> opens the panel, or takes the option the list points at once it is open, and <kbd>Space</kbd> types. In the list, during a typed search, `Space` continues the search when an option starts with the typed text and a space. |
+| <kbd>Enter</kbd>/<kbd>Space</kbd> | Open the panel from the control unless <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> is held, or select the focused option; in the search box <kbd>Enter</kbd> opens the panel, or, once it is open, selects or deselects the option the list points at and keeps the focus in the box, and <kbd>Space</kbd> types. In the list, during a typed search, `Space` continues the search when an option starts with the typed text and a space. |
 | <kbd>Arrow Up</kbd>/<kbd>Arrow Down</kbd> | Open the panel from the control (also with <kbd>Alt</kbd> or <kbd>Shift</kbd>) or the search box (also with <kbd>Alt</kbd>) and focus the selected option, or the last/first option; once it is open, move through the options (and the selectable group labels), or enter the list from the search box |
 | <kbd>F4</kbd> | Open the panel from the control or the search box; with a modifier held, the key stays with the browser |
 | <kbd>A</kbd> – <kbd>Z</kbd> | Without `search`, open the panel from the control on the next option whose label starts with what you typed, or move the focus there in the open list; with `search` on, type in the search box |
