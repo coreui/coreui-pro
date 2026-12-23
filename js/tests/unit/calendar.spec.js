@@ -1211,6 +1211,40 @@ describe('Calendar', () => {
       }
     })
 
+    it('should read dates given as text in its locale', () => {
+      const page = config => {
+        fixtureEl.innerHTML = '<div></div>'
+        const div = fixtureEl.querySelector('div')
+        const calendar = new Calendar(div, { locale: 'en-GB', ...config })
+        const cell = day => div.querySelector(`td.current[data-coreui-date="${new Date(2026, 5, day).toDateString()}"]`)
+        const result = {
+          label: div.querySelector('table').getAttribute('aria-label'),
+          disabled: [4, 5, 10, 11].filter(day => cell(day)?.getAttribute('aria-disabled') === 'true'),
+          selected: [4, 5, 10, 11].filter(day => cell(day)?.getAttribute('aria-selected') === 'true')
+        }
+        calendar.dispose()
+        return result
+      }
+
+      expect(page({ calendarDate: '05/06/2026', maxDate: '10/06/2026', minDate: '05/06/2026' })).toEqual({ label: 'June 2026', disabled: [4, 11], selected: [] })
+      expect(page({ endDate: '10/06/2026', range: true, startDate: '05/06/2026' })).toEqual({ label: 'June 2026', disabled: [], selected: [5, 10] })
+      expect(page({ calendarDate: '2026-06-05', maxDate: '2026-06-10', minDate: '2026/06/05' })).toEqual({ label: 'June 2026', disabled: [4, 11], selected: [] })
+    })
+
+    it('should read dates given as text in the locale of the browser without one of its own', () => {
+      const { toLocaleDateString } = Date.prototype
+      spyOn(Date.prototype, 'toLocaleDateString').and.callFake(function (locale, options) {
+        return toLocaleDateString.call(this, locale === 'default' ? 'en-GB' : locale, options)
+      })
+      fixtureEl.innerHTML = '<div></div>'
+      const div = fixtureEl.querySelector('div')
+      const calendar = new Calendar(div, { calendarDate: '05/06/2026', minDate: '05/06/2026, 09:30' })
+      const cell = day => div.querySelector(`td.current[data-coreui-date="${new Date(2026, 5, day).toDateString()}"]`)
+
+      expect([4, 5].map(day => cell(day).getAttribute('aria-disabled'))).toEqual(['true', null])
+      calendar.dispose()
+    })
+
     it('should disable dates before minDate', () => {
       fixtureEl.innerHTML = '<div></div>'
 

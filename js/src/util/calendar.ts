@@ -175,6 +175,8 @@ const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift'])
 
 const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 
+const YEAR_FIRST_DAY = /^(?<year>\d{4,})[-/.](?<month>\d{1,2})[-/.](?<day>\d{1,2})(?!\d)/
+
 const GREGORIAN_MONTH_CALENDARS = new Set(['buddhist', 'gregory', 'iso8601', 'japanese', 'roc'])
 
 const yearBeforeMonth = new Map<string, boolean>()
@@ -369,8 +371,8 @@ const generateDatePatterns = (locale: string, includeTime: boolean) : string[] =
 
   try {
     const standardFormat = includeTime ?
-      referenceDate.toLocaleString(locale, { calendar: 'gregory' }) :
-      referenceDate.toLocaleDateString(locale, { calendar: 'gregory' })
+      referenceDate.toLocaleString(locale, { calendar: 'gregory', numberingSystem: 'latn' }) :
+      referenceDate.toLocaleDateString(locale, { calendar: 'gregory', numberingSystem: 'latn' })
 
     patterns.push(standardFormat)
   } catch {
@@ -459,29 +461,19 @@ const tryParseWithPatterns = (dateString: string, patterns: string[], includeTim
 }
 
 /**
- * Reads the year, month and day a string starts with, in year-first order or in the
- * locale's numeric order, without checking that they name a day.
+ * Matches the year, month and day a string starts with in the locale's numeric
+ * order, with one separator between them, whichever the locale writes, and
+ * without checking that they name a day.
  *
  * @param dateString - The trimmed string
- * @param locale - The locale whose numeric order is tried after the year-first one
- * @returns The parts as written, or `null` when the string starts with neither
+ * @param locale - The locale whose numeric order is read
+ * @returns The match with the parts as named groups, or `null`
  */
-const readWrittenDay = (dateString: string, locale: string) : DateOnlyGroups | null => {
-  const iso = /^(?<year>\d{4,})[-/.](?<month>\d{1,2})[-/.](?<day>\d{1,2})(?!\d)/.exec(dateString)
+const matchLocaleDay = (dateString: string, locale: string) : RegExpExecArray | null => {
+  const [pattern] = generateDatePatterns(locale, false)
+  const [first, second, third] = (pattern.match(/2013|12|31/g) ?? []).map(part => buildDateRegexPattern(part, false))
 
-  if (iso?.groups) {
-    return iso.groups as DateOnlyGroups
-  }
-
-  for (const pattern of generateDatePatterns(locale, false)) {
-    const match = new RegExp(`^${buildDateRegexPattern(pattern, false)}(?!\\d)`).exec(dateString)
-
-    if (match?.groups) {
-      return match.groups as DateOnlyGroups
-    }
-  }
-
-  return null
+  return new RegExp(String.raw`^${first}(?<separator>[-/.\s])\s?${second}\k<separator>\s?${third}(?!\d)`).exec(dateString)
 }
 
 /**
@@ -559,46 +551,48 @@ const createDateOnly = ({ year, month, day }: DateOnlyGroups) : Date =>
   createDate(parseYearSmart(year), Number.parseInt(month, 10) - 1, Number.parseInt(day, 10))
 
 /**
- * Parses a day, and optionally its time, in the locale's numeric format
- * written with Latin digits and a Gregorian year. When no pattern of the locale
- * matches, an ISO date or a string with separators and at least as many parts as
- * the locale's format goes to the native date parser, unless it starts with a day that does
- * not exist, in year-first order or the locale's.
+ * Parses a day, and optionally its time, written with Latin digits and a
+ * Gregorian year. A day that starts with its year is read as year, month and
+ * day in every locale, any other in the locale's numeric format. A time that
+ * follows the day in another format than the locale's goes to the native date
+ * parser, and so does a string with separators and at least as many parts as
+ * the locale's format that starts with no such day.
  *
  * @param dateString - The string to parse
- * @param locale - The locale whose format is tried first
- * @param includeTime - Whether the time is read too
- * @returns The date, or `null` for an unreadable string
+ * @param locale - The locale whose format is read
+ * @param includeTime - Whether the time in the locale's format is read too
+ * @returns The date, or `null` for an unreadable string or a day that does not exist
  */
 const parseDayString = (dateString: string, locale: string, includeTime: boolean) : Date | null => {
+  const trimmed = dateString.trim()
   const patterns = generateDatePatterns(locale, includeTime)
-  const groups = tryParseWithPatterns(dateString, patterns, includeTime)
+  const yearFirst = YEAR_FIRST_DAY.exec(trimmed)
+  const groups = tryParseWithPatterns(trimmed, patterns, includeTime)
+  const written = yearFirst ?? (groups ? null : matchLocaleDay(trimmed, locale))
 
-  if (!groups) {
-    const trimmed = dateString.trim()
-    const hasDateSeparators = /[-/.:]/.test(trimmed)
-    const parts = trimmed.split(/[-/.\s:]+/).filter(part => part.length > 0)
-    const expectedPartsCount = patterns[0].split(/[-/.\s:]+/).filter(part => part.length > 0).length
-    const hasRequiredParts = parts.length >= expectedPartsCount || ISO_DATE_ONLY.test(trimmed)
+  if (!groups && !written) {
+    const countParts = (text: string) => text.split(/[-/.\s:]+/).filter(Boolean).length
 
-    if (hasDateSeparators && hasRequiredParts) {
-      const written = readWrittenDay(trimmed, locale)
-      return written && !validateDateComponents(written.year, written.month, written.day) ? null : parseLocalDateString(dateString)
-    }
+    return /[-/.:]/.test(trimmed) && countParts(trimmed) >= countParts(patterns[0]) ? parseLocalDateString(trimmed) : null
+  }
 
+  const parts = { ...groups, ...written?.groups } as DateTimeGroups
+
+  if (!validateDateComponents(parts.year, parts.month, parts.day)) {
     return null
   }
 
-  if ("year" in groups && "month" in groups && "day" in groups) {
-    const { year, month, day } = groups
-    if (!validateDateComponents(year, month, day)) {
-      return null
-    }
-  } else {
-    return null
+  if (groups) {
+    return includeTime ? createDateWithTime(parts) : createDateOnly(parts)
   }
 
-  return includeTime ? createDateWithTime(groups as DateTimeGroups) : createDateOnly(groups as DateOnlyGroups)
+  const time = trimmed.slice(written![0].length)
+
+  if (!time) {
+    return yearFirst || !includeTime ? createDateOnly(parts) : null
+  }
+
+  return parseLocalDateString(yearFirst ? trimmed : `${parts.month}/${parts.day}/${parts.year}${time}`)
 }
 
 /**
@@ -701,10 +695,11 @@ export const convertToShownDate = (date: Date | string | null | undefined, selec
  *
  * @param date - The limit as a `Date` or a string
  * @param selectionType - The unit the string names
+ * @param locale - The locale whose format reads a day
  * @returns The limit, or `null` for no value or an unreadable one
  */
-export const convertToLimitDate = (date: Date | string | null | undefined, selectionType: SelectionTypes | undefined) : Date | null => {
-  const value = convertToDateObject(date, selectionType)
+export const convertToLimitDate = (date: Date | string | null | undefined, selectionType: SelectionTypes | undefined, locale?: string) : Date | null => {
+  const value = convertToDateObject(date, selectionType, locale)
 
   if (!value || selectionType !== 'week') {
     return value
@@ -722,10 +717,11 @@ export const convertToLimitDate = (date: Date | string | null | undefined, selec
  * @param minDate - The earliest date allowed
  * @param maxDate - The latest date allowed
  * @param selectionType - The unit the calendar picks
+ * @param locale - The locale whose format reads a limit given as text
  * @returns The date, or the limit it crosses
  */
-export const constrainPage = (date: Date, minDate: Date | string | null | undefined, maxDate: Date | string | null | undefined, selectionType: SelectionTypes | undefined) : Date =>
-  constrainDate(date, convertToLimitDate(minDate, selectionType), convertToLimitDate(maxDate, selectionType))
+export const constrainPage = (date: Date, minDate: Date | string | null | undefined, maxDate: Date | string | null | undefined, selectionType: SelectionTypes | undefined, locale?: string) : Date =>
+  constrainDate(date, convertToLimitDate(minDate, selectionType, locale), convertToLimitDate(maxDate, selectionType, locale))
 
 /**
  * Splits an array into `numberOfGroups` groups of

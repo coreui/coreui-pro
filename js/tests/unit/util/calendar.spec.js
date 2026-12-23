@@ -271,8 +271,55 @@ describe('Calendar Utilities', () => {
       expect(result.getSeconds()).toBe(45)
     })
 
-    it('should return null for a date and time without the separator the locale writes', () => {
-      expect(convertToDateObject('2/16/2022 14:30', 'day', 'en-US', true)).toBeNull()
+    it('should read a time written in another way than the locale writes it on the day the locale reads', () => {
+      const june = new Date(2026, 5, 5, 14, 30)
+
+      for (const text of ['05/06/2026 14:30', '05/06/2026, 14:30', '05.06.2026 14:30:00', '05/06/2026 2:30 PM']) {
+        expect(convertToDateObject(text, 'day', 'en-GB')).toEqual(june)
+        expect(convertToDateObject(text, 'day', 'en-GB', true)).toEqual(june)
+      }
+
+      expect(convertToDateObject('25/06/2026 14:30', 'day', 'en-GB')).toEqual(new Date(2026, 5, 25, 14, 30))
+      expect(convertToDateObject('05/06/2026 14:30', 'day', 'en-US')).toEqual(new Date(2026, 4, 6, 14, 30))
+      expect(convertToDateObject('31/06/2026 14:30', 'day', 'en-GB')).toBeNull()
+      expect(convertToDateObject('25/06/75 14:30', 'day', 'en-GB')).toEqual(new Date(1975, 5, 25, 14, 30))
+      expect(convertToDateObject('05/06/2026 25:30', 'day', 'en-GB')).toBeNull()
+      expect(convertToDateObject('05/06/2026', 'day', 'en-GB', true)).toBeNull()
+    })
+
+    it('should read a day in the order of the locale, whatever separators the locale writes', () => {
+      for (const locale of ['ar-AE', 'ar-EG', 'bg-BG', 'cs-CZ', 'hr-HR', 'lv-LV', 'sk-SK', 'sr-RS']) {
+        for (const text of ['05.06.2026', '5/6/2026', '05-06-2026', '5. 6. 2026']) {
+          expect(convertToDateObject(text, 'day', locale)).toEqual(new Date(2026, 5, 5))
+        }
+
+        expect(convertToDateObject('25.06.2026 09:30', 'day', locale)).toEqual(new Date(2026, 5, 25, 9, 30))
+        expect(convertToDateObject('31.06.2026', 'day', locale)).toBeNull()
+        expect(convertToDateObject('06/25/2026', 'day', locale)).toBeNull()
+      }
+    })
+
+    it('should read a time the locale writes after a day that starts with its year', () => {
+      expect(convertToDateObject('2026-06-05 09 h 30 min 00 s', 'day', 'fr-CA', true)).toEqual(new Date(2026, 5, 5, 9, 30))
+      expect(convertToDateObject('2026-06-05 09:30:00', 'day', 'sv-SE', true)).toEqual(new Date(2026, 5, 5, 9, 30))
+    })
+
+    it('should not take the hour after a day without a year for its year', () => {
+      expect(convertToDateObject('12/10 14:30', 'day', 'en-US')).not.toEqual(new Date(2014, 11, 10))
+    })
+
+    it('should read a day that starts with its year the same way in every locale', () => {
+      for (const locale of ['bg-BG', 'de-DE', 'en-GB', 'en-US', 'fr-CA', 'ja-JP', 'sv-SE']) {
+        for (const text of ['2026-06-05', '2026/06/05', '2026/6/5', '2026.06.05']) {
+          expect(convertToDateObject(text, 'day', locale)).toEqual(new Date(2026, 5, 5))
+        }
+
+        for (const text of ['2026-06-05T09:30', '2026-06-05 09:30', '2026/06/05 09:30']) {
+          expect(convertToDateObject(text, 'day', locale)).toEqual(new Date(2026, 5, 5, 9, 30))
+        }
+
+        expect(convertToDateObject('2026-02-31', 'day', locale)).toBeNull()
+      }
     })
 
     it('should handle different selection types', () => {
@@ -302,6 +349,11 @@ describe('Calendar Utilities', () => {
       expect(convertToLimitDate(new Date(2026, 8, 6, 10), 'day')).toEqual(new Date(2026, 8, 6, 10))
       expect(convertToLimitDate('2026-09', 'month')).toEqual(new Date(2026, 8, 1))
       expect(convertToLimitDate(null, 'week')).toBeNull()
+    })
+
+    it('should read a day in the locale it is given', () => {
+      expect(convertToLimitDate('05/06/2026', 'day', 'en-GB')).toEqual(new Date(2026, 5, 5))
+      expect(convertToLimitDate('05/06/2026', 'day', 'en-US')).toEqual(new Date(2026, 4, 6))
     })
   })
 
@@ -681,6 +733,11 @@ describe('Calendar Utilities', () => {
       expect(constrainPage(new Date(2027, 11, 22), min, max, 'day')).toEqual(new Date(2027, 5, 30))
       expect(constrainPage(new Date(2027, 0, 5), min, null, 'day')).toEqual(min)
       expect(constrainPage(new Date(2027, 11, 22), null, '2027-06', 'month')).toEqual(new Date(2027, 5, 1))
+    })
+
+    it('should read the limits in the locale it is given', () => {
+      expect(constrainPage(new Date(2027, 11, 22), null, '05/06/2027', 'day', 'en-GB')).toEqual(new Date(2027, 5, 5))
+      expect(constrainPage(new Date(2027, 0, 5), '05/06/2027', null, 'day', 'en-GB')).toEqual(new Date(2027, 5, 5))
     })
   })
 
