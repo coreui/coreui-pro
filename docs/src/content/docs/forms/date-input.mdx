@@ -326,7 +326,7 @@ The date input implements the [spinbutton pattern](https://www.w3.org/WAI/ARIA/a
 | <kbd>Backspace</kbd> | Clear the focused section; move to the previous section when already empty |
 | <kbd>Delete</kbd> | Clear the focused section |
 | <kbd>Ctrl</kbd> + <kbd>A</kbd> / <kbd>Cmd</kbd> + <kbd>A</kbd> | Select the whole value; <kbd>Backspace</kbd> then clears all sections, typing restarts from the first section |
-| <kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Cmd</kbd> + <kbd>C</kbd> | Copy the selection — the whole formatted value after <kbd>Ctrl</kbd> + <kbd>A</kbd> |
+| <kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Cmd</kbd> + <kbd>C</kbd> | Copy the whole formatted value after <kbd>Ctrl</kbd> + <kbd>A</kbd> |
 | <kbd>Ctrl</kbd> + <kbd>V</kbd> / <kbd>Cmd</kbd> + <kbd>V</kbd> | Paste a date and fill all sections |
 
 A digit that can still grow into a longer number, such as `1` in a month section, waits for the next digit. The field shows it at once, and `getDate()`, the value field and the block of a submit follow it, but `dateChange`, `errorChange`, the native `input` and `change` of the value field and the drawn error wait until the section is complete, focus leaves it or a key such as an arrow changes it. In a [date picker](/forms/date-picker/), a press in the panel ends such an entry as focus leaves the field, and the calendar and the time selection keep what they show until the click is over, so the click picks what it lands on.

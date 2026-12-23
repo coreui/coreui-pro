@@ -222,10 +222,10 @@ describe('floating labels', () => {
     const input = build(HOST_DIV, DateInput, {})
     floatingClass = 'form-floating'
 
-    expect(getComputedStyle(root.querySelector('.form-date-time-section')).color).not.toBe(TRANSPARENT)
-    expect(getComputedStyle(root.querySelector('.form-control-icon')).color).not.toBe(TRANSPARENT)
-    expect(getComputedStyle(single.querySelector('.form-date-time-section')).color).not.toBe(TRANSPARENT)
-    expect(getComputedStyle(input.querySelector('.form-date-time-section')).color).not.toBe(TRANSPARENT)
+    expect(getComputedStyle(root.querySelector('.form-date-time-section')).opacity).toBe('1')
+    expect(getComputedStyle(root.querySelector('.form-control-icon')).opacity).toBe('1')
+    expect(getComputedStyle(single.querySelector('.form-date-time-section')).opacity).toBe('1')
+    expect(getComputedStyle(input.querySelector('.form-date-time-section')).opacity).toBe('1')
   })
 
   const rulesSettingNoTransform = element => {
@@ -277,16 +277,16 @@ describe('floating labels', () => {
   it('hides the picker mask while at rest and reveals it when filled', () => {
     const rest = build(HOST_DIV, DatePicker, { locale: 'en-US' })
     const restSection = rest.querySelector('.form-date-time-section')
-    expect(getComputedStyle(restSection).color).toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(restSection).opacity).toBe('0')
 
     const filled = build(HOST_DIV, DatePicker, { locale: 'en-US', date: DATE })
     const filledSection = filled.querySelector('.form-date-time-section')
-    expect(getComputedStyle(filledSection).color).not.toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(filledSection).opacity).toBe('1')
   })
 
   it('hides the range arrow while at rest', () => {
     const rest = build(HOST_DIV, DateRangePicker, { locale: 'en-US' })
-    expect(getComputedStyle(rest.querySelector('.form-control-icon')).color).toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(rest.querySelector('.form-control-icon')).opacity).toBe('0')
   })
 
   // Search mode renders no placeholder element — a single selection lives in
@@ -444,7 +444,7 @@ describe('floating labels', () => {
     new DatePicker(container.querySelector('#host'), { locale: 'en-US', floatingLabel: 'Delivery date' })
     const group = container.querySelector('.form-control-group')
     expect(getComputedStyle(group.querySelector('label')).transform).not.toBe('none')
-    expect(getComputedStyle(group.querySelector('.form-date-time-section')).color).not.toBe(TRANSPARENT)
+    expect(getComputedStyle(group.querySelector('.form-date-time-section')).opacity).toBe('1')
     expect(Math.round(group.getBoundingClientRect().height)).toBe(plainHeight)
   })
 
@@ -468,14 +468,14 @@ describe('floating labels', () => {
   it('shows only the start date while the rest of the range is empty and blurred', () => {
     const root = build(HOST_DIV, DateRangePicker, { locale: 'en-US', startDate: DATE })
     const [start, end] = root.querySelectorAll('.form-date-time')
-    expect(getComputedStyle(start.querySelector('.form-date-time-section')).color).not.toBe('rgba(0, 0, 0, 0)')
-    expect(getComputedStyle(end.querySelector('.form-date-time-section')).color).toBe('rgba(0, 0, 0, 0)')
-    expect(getComputedStyle(root.querySelector('.form-control-icon')).color).toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(start.querySelector('.form-date-time-section')).opacity).toBe('1')
+    expect(getComputedStyle(end.querySelector('.form-date-time-section')).opacity).toBe('0')
+    expect(getComputedStyle(root.querySelector('.form-control-icon')).opacity).toBe('0')
   })
 
   it('shows the arrow once the end date is set', () => {
     const root = build(HOST_DIV, DateRangePicker, { locale: 'en-US', startDate: DATE, endDate: new Date(2026, 6, 20) })
-    expect(getComputedStyle(root.querySelector('.form-control-icon')).color).not.toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(root.querySelector('.form-control-icon')).opacity).toBe('1')
   })
 
   it('floats the range label once only the start date is set', () => {

@@ -1,8 +1,8 @@
 /*!
  * In forced colors mode the browser replaces author colors with system colors.
  * The mark of a checkbox and a radio, the thumb of a switch and the track, fill
- * and thumb of a range are drawn only with a background, so each has to get a
- * system color or an outline to stay visible. Only the stylesheet decides it,
+ * and thumb of a range and the focused section of a date field are drawn only
+ * with a background, so each has to get a system color or an outline to stay visible. Only the stylesheet decides it,
  * so only a real browser with it can tell. `getComputedStyle()` does not reach
  * the thumb and track of a range, so they are read through the DevTools protocol.
  */
@@ -10,6 +10,7 @@
 import { cdp, userEvent } from 'vitest/browser'
 // eslint-disable-next-line import/no-unassigned-import
 import '../../../scss/coreui.scss'
+import DateInput from '../../src/date-input.js'
 import RangeSlider from '../../src/range-slider.js'
 
 let host
@@ -202,6 +203,41 @@ describe('forced colors form controls', () => {
     expect(label.color).toBe(resolved('color', 'CanvasText'))
     slider.dispose()
   })
+
+  it('should paint the focused section of a date field in Highlight in forced colors, also after an arrow key', async () => {
+    await forceColors()
+    const field = mount('<div id="field"></div>')
+    const dateInput = new DateInput(field, { date: new Date(2026, 6, 14), locale: 'en-US' })
+    const [month, day] = field.querySelectorAll('.form-date-time-section')
+    const highlight = resolved('background-color', 'Highlight')
+
+    month.focus()
+    expect(getComputedStyle(month).backgroundColor).toBe(highlight)
+    expect(getComputedStyle(month).color).toBe(resolved('color', 'HighlightText'))
+    expect(getComputedStyle(day).backgroundColor).not.toBe(highlight)
+
+    await userEvent.keyboard('{ArrowUp}')
+    expect(getComputedStyle(month).backgroundColor).toBe(highlight)
+    dateInput.dispose()
+  })
+
+  for (const [name, date] of [['a filled', new Date(2026, 6, 14)], ['an empty', null]]) {
+    it(`should paint every part of ${name} date field in Highlight after Ctrl+A in forced colors`, async () => {
+      await forceColors()
+      const field = mount('<div id="field"></div>')
+      const dateInput = new DateInput(field, { date, locale: 'en-US' })
+
+      field.querySelector('.form-date-time-section').focus()
+      await userEvent.keyboard('{Control>}a{/Control}')
+
+      for (const part of field.querySelectorAll('.form-date-time-section, .form-date-time-separator')) {
+        expect(getComputedStyle(part).backgroundColor).toBe(resolved('background-color', 'Highlight'))
+        expect(getComputedStyle(part).color).toBe(resolved('color', 'HighlightText'))
+      }
+
+      dateInput.dispose()
+    })
+  }
 
   it('should leave the controls alone outside forced colors', () => {
     expect(getComputedStyle(mount('<input type="checkbox" class="switch" role="switch" id="field">'), '::before').outlineStyle).toBe('none')

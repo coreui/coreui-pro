@@ -2036,7 +2036,124 @@ describe('DateInput', () => {
     })
   })
 
+  describe('selection', () => {
+    const selection = () => {
+      const { anchorNode, isCollapsed } = getSelection()
+
+      return { isCollapsed, section: anchorNode?.parentElement?.closest('[data-coreui-section]') ?? anchorNode }
+    }
+
+    it('should place a caret in the focused section without selecting its text', () => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+      const [day, month] = getSections(dateInput._element)
+
+      day.focus()
+      expect(selection()).toEqual({ isCollapsed: true, section: day })
+
+      pressKey(day, 'ArrowRight')
+      expect(selection()).toEqual({ isCollapsed: true, section: month })
+    })
+
+    it('should place a caret in the pressed section without selecting its text', () => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+      const [, month] = getSections(dateInput._element)
+
+      month.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+
+      expect(document.activeElement).toEqual(month)
+      expect(selection()).toEqual({ isCollapsed: true, section: month })
+    })
+
+    it('should not select the section while a number is being typed', () => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+      const [day] = getSections(dateInput._element)
+
+      day.focus()
+      pressKey(day, '2')
+
+      expect(day.textContent).toEqual('02')
+      expect(selection()).toEqual({ isCollapsed: true, section: day })
+    })
+
+    it('should select text with Ctrl+A, so the browser offers to copy it', () => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+      const [day] = getSections(dateInput._element)
+
+      day.focus()
+      pressKey(day, 'a', { ctrlKey: true })
+
+      expect(getSelection().toString()).toEqual('14')
+    })
+
+    it('should take the selection of the whole value off in the section pressed after Ctrl+A', () => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+      const [day] = getSections(dateInput._element)
+
+      day.focus()
+      pressKey(day, 'a', { ctrlKey: true })
+      day.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+
+      expect(dateInput._element.classList.contains('form-date-time-all-selected')).toBeFalse()
+      expect(getSelection().isCollapsed).toBeTrue()
+    })
+  })
+
   describe('select all', () => {
+    it('should drop the selection of all sections when an arrow or a paste changes the value', () => {
+      const paste = section => {
+        const clipboardData = new DataTransfer()
+        clipboardData.setData('text', '20.08.2026')
+        section.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }))
+      }
+
+      for (const [change, text] of [[day => pressKey(day, 'ArrowUp'), '15'], [day => pressKey(day, 'ArrowDown'), '13'], [paste, '20']]) {
+        const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+        const [day] = getSections(dateInput._element)
+
+        day.focus()
+        pressKey(day, 'a', { ctrlKey: true })
+        change(day)
+
+        expect(day.textContent).toEqual(text)
+        expect(dateInput._element.classList.contains('form-date-time-all-selected')).toBeFalse()
+        dateInput.dispose()
+      }
+    })
+
+    it('should drop the selection of all sections when a key moves between them or stays at the edge', () => {
+      for (const [from, key, to] of [[0, 'ArrowLeft', 0], [0, 'Home', 0], [0, 'ArrowRight', 1], [2, 'ArrowRight', 2], [2, 'End', 2]]) {
+        const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+        const sections = getSections(dateInput._element)
+
+        sections[from].focus()
+        pressKey(sections[from], 'a', { ctrlKey: true })
+        pressKey(sections[from], key)
+
+        expect(document.activeElement).toBe(sections[to])
+        expect(dateInput._element.classList.contains('form-date-time-all-selected')).toBeFalse()
+        expect(getSelection().isCollapsed).toBeTrue()
+        dateInput.dispose()
+      }
+    })
+
+    it('should keep the selection of all sections under a press that opens the context menu', () => {
+      for (const press of [{ button: 2 }, { ctrlKey: true }]) {
+        for (const index of [0, 1]) {
+          const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
+          const sections = getSections(dateInput._element)
+
+          sections[0].focus()
+          pressKey(sections[0], 'a', { ctrlKey: true })
+          sections[index].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...press }))
+
+          expect(document.activeElement).toBe(sections[0])
+          expect(dateInput._element.classList.contains('form-date-time-all-selected')).toBeTrue()
+          expect(getSelection().toString()).toEqual('14')
+          dateInput.dispose()
+        }
+      }
+    })
+
     it('should select the whole value with Ctrl+A and copy it with Ctrl+C', () => {
       const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
       const [day] = getSections(dateInput._element)

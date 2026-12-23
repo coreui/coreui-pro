@@ -388,7 +388,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     EventHandler.on(this._element, eventName('focusin'), SELECTOR_SECTION, (event: any) => {
       this._endEntry()
       this._setTabIndexes(event.target)
-      this._selectSectionContent(event.target)
+      this._placeCaret(event.target)
     })
 
     EventHandler.on(this._element, eventName('mousedown'), SELECTOR_SECTION, (event: any) => {
@@ -397,8 +397,13 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       }
 
       event.preventDefault()
+
+      if (this._allSelected && (event.button !== 0 || event.ctrlKey)) {
+        return
+      }
+
       event.target.focus()
-      this._selectSectionContent(event.target)
+      this._placeCaret(event.target)
     })
 
     EventHandler.on(this._element, eventName('focusout'), (event: any) => {
@@ -467,11 +472,13 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'a') {
       event.preventDefault()
       this._setAllSelected(true)
+      window.getSelection()!.selectAllChildren(target)
       return
     }
 
     if ([ARROW_LEFT_KEY, ARROW_RIGHT_KEY, HOME_KEY, END_KEY].includes(key) && !hasShortcutModifier(event)) {
       event.preventDefault()
+      this._placeCaret(target)
       this._focusSectionByKey(target, key)
       return
     }
@@ -492,6 +499,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     if ((key === ARROW_UP_KEY || key === ARROW_DOWN_KEY) && !hasShortcutModifier(event)) {
       event.preventDefault()
+      this._setAllSelected(false)
       section.value = getIncrementedSectionValue(section, key === ARROW_UP_KEY ? 1 : -1, getSectionMax(this._sections, section))
       this._draft = ''
       this._commitSections()
@@ -567,7 +575,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     if (result.completed) {
       this._focusSibling(sectionElement, true)
     } else {
-      this._selectSectionContent(sectionElement)
+      this._placeCaret(sectionElement)
     }
 
     return true
@@ -581,6 +589,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     const sections = getSectionsFromPaste(text, this._sections, this._config.locale, this._config.inputDateParse?.bind(this._config))
 
     if (sections) {
+      this._setAllSelected(false)
       this._draft = ''
       this._commitSections(sections)
     } else {
@@ -875,13 +884,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
   }
 
-  _selectSectionContent(sectionElement: HTMLElement): void {
+  _placeCaret(sectionElement: HTMLElement): void {
     this._setAllSelected(false)
-    const selection = window.getSelection()
-    const range = document.createRange()
-    range.selectNodeContents(sectionElement)
-    selection!.removeAllRanges()
-    selection!.addRange(range)
+    window.getSelection()!.collapse(sectionElement)
   }
 
   _setAllSelected(allSelected: boolean): void {
