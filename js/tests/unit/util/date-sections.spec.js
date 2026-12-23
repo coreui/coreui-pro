@@ -1325,6 +1325,51 @@ describe('Date Sections Utilities', () => {
       expect(getDateLimitError(time, new Date(1970, 0, 1, 23, 59), null, new Date(2026, 9, 15))).toBeNull()
     })
 
+    it('should compare the disabled dates by the day in a field with a date and a time', () => {
+      const range = [new Date(2026, 9, 15), new Date(2026, 9, 16)]
+
+      expect(getDateLimitError(dateTime, new Date(2026, 9, 15, 10, 30), null, null, [new Date(2026, 9, 15)])).toBe('disabledDate')
+      expect(getDateLimitError(dateTime, new Date(2026, 9, 16, 10, 30), null, null, [range])).toBe('disabledDate')
+      expect(getDateLimitError(dateTime, new Date(2026, 9, 17), null, null, [range])).toBeNull()
+    })
+
+    describe('disabled times in a field with only a time', () => {
+      const time = getTimeSectionsFromLocale('en-GB', false)
+      const at = (hours, minutes = 0, seconds = 0) => new Date(1970, 0, 1, hours, minutes, seconds)
+      const getErrors = (disabledDates, ...times) => times.map(value => getDateLimitError(time, value, null, null, disabledDates))
+
+      it('should disable only the time given, whatever its day', () => {
+        expect(getErrors(at(9, 30), at(9, 29), at(9, 30), at(9, 31))).toEqual([null, 'disabledDate', null])
+        expect(getErrors([new Date(2026, 9, 15, 9, 30), at(11)], at(9, 30), at(10), at(11))).toEqual(['disabledDate', null, 'disabledDate'])
+      })
+
+      it('should compare to the smallest unit the field shows', () => {
+        const withSeconds = getTimeSectionsFromLocale('en-GB', true)
+
+        expect(getErrors([at(9, 30, 20)], at(9, 30))).toEqual(['disabledDate'])
+        expect(getDateLimitError(withSeconds, at(9, 30), null, null, [at(9, 30, 20)])).toBeNull()
+        expect(getDateLimitError(withSeconds, at(9, 30, 20), null, null, [at(9, 30, 20)])).toBe('disabledDate')
+      })
+
+      it('should disable a range with both its ends', () => {
+        expect(getErrors([[at(12), new Date(2026, 9, 15, 13)]], at(11, 59), at(12), at(12, 30), at(13), at(13, 1)))
+          .toEqual([null, 'disabledDate', 'disabledDate', 'disabledDate', null])
+      })
+
+      it('should take a range that starts later than it ends past midnight', () => {
+        expect(getErrors([[at(22), at(6)]], at(21, 59), at(22), at(0), at(6), at(6, 1)))
+          .toEqual([null, 'disabledDate', 'disabledDate', 'disabledDate', null])
+      })
+
+      it('should mix functions, times and ranges, and skip a rule without a time', () => {
+        const rules = [value => value.getHours() === 8, at(9, 30), [at(12), at(13)], new Date(Number.NaN), [at(15), null]]
+
+        expect(getErrors(rules, at(8, 15), at(9, 30), at(12, 30), at(10), at(15)))
+          .toEqual(['disabledDate', 'disabledDate', 'disabledDate', null, null])
+        expect(getErrors(undefined, at(10))).toEqual([null])
+      })
+    })
+
     it('should compare a field without a time by the day', () => {
       expect(getDateLimitError(date, new Date(2026, 9, 15), new Date(2026, 9, 15, 10), null)).toBeNull()
       expect(getDateLimitError(date, new Date(2026, 9, 14), new Date(2026, 9, 15, 10), null)).toBe('minDate')

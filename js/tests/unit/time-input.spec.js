@@ -250,6 +250,45 @@ describe('TimeInput', () => {
     })
   })
 
+  describe('disabledDates', () => {
+    const at = (hours, minutes = 0) => new Date(1970, 0, 1, hours, minutes)
+
+    it('should refuse only the disabled time and block the submit for it', () => {
+      fixtureEl.innerHTML = '<form><div></div></form>'
+      const element = fixtureEl.querySelector('div')
+      const form = fixtureEl.querySelector('form')
+      const errors = []
+      const timeInput = new TimeInput(element, { date: '09:30', format: 'HH:mm', disabledDates: [at(9, 30)] })
+      const [, minute] = getSections(element)
+
+      expect(element.classList.contains('is-invalid')).toBeTrue()
+      expect(form.checkValidity()).toBeFalse()
+
+      element.addEventListener('timeChange.coreui.time-input', event => errors.push(event.error))
+      minute.focus()
+      pressKey(minute, 'ArrowUp')
+
+      expect(timeInput.getDate()).toEqual(at(9, 31))
+      expect(errors).toEqual([null])
+      expect(element.classList.contains('is-invalid')).toBeFalse()
+      expect(form.checkValidity()).toBeTrue()
+    })
+
+    it('should refuse the times of a range', () => {
+      const timeInput = createTimeInput({ date: '11:45', disabledDates: [[at(12), at(13)]] })
+      const element = timeInput._element
+      const [hour] = getSections(element)
+
+      expect(element.classList.contains('is-invalid')).toBeFalse()
+
+      hour.focus()
+      pressKey(hour, 'ArrowUp')
+
+      expect(timeInput.getDate()).toEqual(at(12, 45))
+      expect(element.classList.contains('is-invalid')).toBeTrue()
+    })
+  })
+
   describe('typing', () => {
     it('should complete the minute section when the digit is unambiguous', () => {
       const timeInput = createTimeInput()
