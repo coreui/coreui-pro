@@ -853,6 +853,18 @@ describe('ChipSet', () => {
       expect(chipSet.getValues()).toEqual(['b', 'a'])
     })
 
+    it('should move the tab stop to the neighbor when the chip holding it is removed without focus', () => {
+      const el = setMarkup(['a', 'b', 'c'])
+      const chipSet = new ChipSet(el, { removable: true })
+      const tabIndexes = () => [...el.querySelectorAll('.chip')].map(chip => chip.tabIndex)
+
+      chipSet.remove('a')
+      expect(tabIndexes()).toEqual([0, -1])
+
+      chipSet.remove('b')
+      expect(tabIndexes()).toEqual([0])
+    })
+
     it('should move its own chip to the end when an earlier one repeats it', () => {
       const el = setMarkup(['a', 'b', 'a', 'c'])
       const chipSet = new ChipSet(el)

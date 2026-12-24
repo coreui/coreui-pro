@@ -705,7 +705,7 @@ class ChipSet extends BaseComponent {
   _handleChipRemoval(chip: HTMLElement): void {
     this._ownedChips.delete(chip)
     this._syncRoles(chip)
-    this._moveTabStop()
+    this._moveTabStop(chip.tabIndex === 0 ? getRemovalNeighbor(this._getFocusableChips(), chip) : null)
 
     if (this._chips.has(chip)) {
       this._noteChange()
