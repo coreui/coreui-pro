@@ -278,6 +278,7 @@ class MultiSelectChipSet extends ChipSet {
 
 class MultiSelect extends ComboboxBase {
   protected declare _hostAttributes: Map<string, string | null>
+  protected declare _hostLocks: any[]
   protected declare _hostOptions: ChildNode[]
   protected declare _initialSelection: any[]
   protected declare _known: Map<string, any>
@@ -337,6 +338,12 @@ class MultiSelect extends ComboboxBase {
     this._givenApplies = Boolean(this._config.value)
     this._givenValues = this._config.value ? new Set(this._config.value as string[]) : null
     this._sourceOptions = this._config.options || this._getOptionsFromElement()
+    this._hostLocks = SelectorEngine.find(this._config.multiple ? '[disabled]' : '[disabled]:not([value=""], option:not([value]))', this._element)
+
+    for (const node of this._hostLocks) {
+      node.disabled = false
+    }
+
     this._total = this._config.total
     this._store = createSelectionStore(next => this._fit(next))
     this._options = this._getOptionsFromConfig(this._sourceOptions)
@@ -460,6 +467,10 @@ class MultiSelect extends ComboboxBase {
 
     if (this._element.firstChild !== this._hostOptions[0]) {
       this._element.replaceChildren(...this._hostOptions)
+    }
+
+    for (const node of this._hostLocks) {
+      node.disabled = true
     }
 
     for (const [name, value] of this._hostAttributes) {
@@ -835,7 +846,7 @@ class MultiSelect extends ComboboxBase {
 
   _getOptionsFromElement(node: any = this._element): any[] {
     return [...node.children]
-      .filter((child: any) => child.nodeName === 'OPTGROUP' || (child.nodeName === 'OPTION' && child.value))
+      .filter((child: any) => child.nodeName === 'OPTGROUP' || child.value)
       .map((child: any) => (child.nodeName === 'OPTGROUP' ?
         { label: child.label, disabled: child.disabled, options: this._getOptionsFromElement(child) } :
         {
@@ -858,16 +869,10 @@ class MultiSelect extends ComboboxBase {
       if (isOptionGroup(option)) {
         const optgroup = document.createElement('optgroup')
         optgroup.label = option.label
-        optgroup.disabled = option.disabled === true
         this._createNativeOptions(optgroup, option.options)
         parentElement.append(optgroup)
       } else {
-        const opt = document.createElement('OPTION') as HTMLOptionElement
-        opt.value = option.value
-        opt.toggleAttribute('disabled', option.disabled === true)
-        opt.toggleAttribute('selected', option.selected === true)
-        opt.textContent = option.text
-        parentElement.append(opt)
+        parentElement.append(new Option(option.text, option.value, option.selected))
       }
     }
   }
@@ -1404,7 +1409,7 @@ class MultiSelect extends ComboboxBase {
 
     this._offListOptions = this._selectedOptions()
       .filter((option: any) => !options.has(option.value))
-      .map((option: any) => Object.assign(new Option(option.text, option.value), { disabled: option.disabled === true, hidden: true }))
+      .map((option: any) => new Option(option.text, option.value))
     this._element.append(...this._offListOptions)
 
     if (!this._config.multiple) {
