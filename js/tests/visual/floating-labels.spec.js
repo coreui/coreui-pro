@@ -122,6 +122,41 @@ describe('floating labels', () => {
     })
   })
 
+  const labelBox = root => {
+    const { height, top } = root.querySelector('label').getBoundingClientRect()
+
+    return [top - root.getBoundingClientRect().top, height]
+  }
+
+  const expectLabelToStay = root => {
+    const label = root.querySelector('label')
+    label.style.transition = 'none'
+    const before = labelBox(root)
+
+    root.insertAdjacentHTML('beforeend', '<div class="form-text">Help text</div><div class="invalid-feedback d-block">Error</div>')
+
+    expect(labelBox(root)).toEqual(before)
+  }
+
+  it.each([
+    ['an empty input', '<input type="text" class="form-control" id="host" placeholder=" ">'],
+    ['a filled input', '<input type="text" class="form-control" id="host" placeholder=" " value="x">'],
+    ['a plain-text input', '<input type="text" class="form-control-plaintext" id="host" readonly value="x">'],
+    ['a select', '<select class="form-select" id="host"><option>One</option></select>'],
+    ['a combobox toggle', '<button type="button" class="form-control combobox-toggle" id="host"><span class="combobox-value">One</span></button>'],
+    ['an empty textarea', '<textarea class="form-control" id="host" placeholder=" " style="height: 120px"></textarea>'],
+    ['a filled textarea', '<textarea class="form-control" id="host" placeholder=" " style="height: 120px">x</textarea>']
+  ])('keeps the label of %s in place with help text and a message below', (_, html) => {
+    expectLabelToStay(mount(html))
+  })
+
+  it('makes the label as tall as a control with its own height token', () => {
+    const root = mount('<input type="text" class="form-control" id="host" placeholder=" ">')
+    root.style.setProperty('--cui-form-floating-height', '5rem')
+
+    expect(root.querySelector('label').offsetHeight).toBe(root.querySelector('input').offsetHeight)
+  })
+
   // Mount, initialise, hand back the wrapper — one expression per case, so the
   // table below reads as a matrix rather than a pile of statements.
   const build = (html, Component, config) => {
@@ -410,6 +445,15 @@ describe('floating labels', () => {
     expect(Math.round(group.getBoundingClientRect().height)).toBe(plainHeight)
   })
 
+  it('makes a per-field label as tall as its field', () => {
+    const group = buildTwoLabel({})
+
+    for (const label of group.querySelectorAll('label')) {
+      const field = label.parentElement.querySelector('.form-date-time')
+      expect(label.getBoundingClientRect().height).toBe(field.getBoundingClientRect().height)
+    }
+  })
+
   // The field keeps its own inline padding, so the group's start padding would
   // stack under it and indent label and value twice.
   it('starts the range value at a plain control text offset', () => {
@@ -519,6 +563,12 @@ describe('floating labels', () => {
 
         it(`gives ${name} the same height as a plain control`, () => {
           expect(wrapperHeight(empty())).toBe(plainHeight)
+        })
+
+        it(`keeps the label of ${name} in place with help text and a message below`, () => {
+          expectLabelToStay(empty())
+          container.remove()
+          expectLabelToStay(filled())
         })
 
         it(`floats the label of an empty ${name} under .form-floating-always`, () => {

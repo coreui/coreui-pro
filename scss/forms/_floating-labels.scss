@@ -70,7 +70,7 @@ $form-floating-tokens: defaults(
       display: flex;
       align-items: center;
       max-width: 100%;
-      height: 100%; // allow textareas
+      height: var(--#{$prefix}form-floating-height);
       padding: var(--#{$prefix}form-floating-padding-y) var(--#{$prefix}form-floating-padding-x);
       overflow: hidden;
       color: color-mix(in oklch, var(--#{$prefix}fg-body) calc(var(--#{$prefix}form-floating-label-opacity) * 100%), transparent);

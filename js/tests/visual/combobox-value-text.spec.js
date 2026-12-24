@@ -61,6 +61,12 @@ describe('Combobox value text', () => {
     expectLaidOut(element)
   })
 
+  it('should stand under its label when its width is limited', () => {
+    const element = mount('<label class="form-label" for="toggle">Country</label><button class="form-control combobox-toggle" id="toggle" type="button" style="max-width: 220px"><span class="combobox-value">Canada</span></button>')
+
+    expect(element.getBoundingClientRect().top).toBeGreaterThanOrEqual(container.querySelector('label').getBoundingClientRect().bottom)
+  })
+
   it('should keep the gap between an icon and the text of a value', () => {
     const element = mount('<button class="form-control combobox-toggle" type="button" style="width: 220px"><span class="combobox-value"><svg class="icon" width="16" height="16"></svg> HTML</span></button>')
     const value = element.querySelector('.combobox-value')

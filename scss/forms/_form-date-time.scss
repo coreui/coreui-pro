@@ -136,6 +136,10 @@ $form-date-time-tokens: defaults(
       flex: 1 1 auto;
       min-width: 0;
 
+      > label {
+        height: 100%;
+      }
+
       > .form-date-time {
         width: 100%;
         height: calc(var(--#{$prefix}form-floating-height) - var(--#{$prefix}btn-input-border-width) * 2);

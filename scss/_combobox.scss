@@ -46,7 +46,7 @@ $combobox-toggle-tokens: defaults(
   .combobox-toggle {
     @include tokens($combobox-toggle-tokens);
 
-    display: inline-flex;
+    display: flex;
     gap: var(--#{$prefix}combobox-toggle-gap);
     align-items: center;
     justify-content: space-between;
