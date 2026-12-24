@@ -33,6 +33,10 @@ const inherited = {
     keys: ['owned'],
     reason: 'set by the component that owns the chip, ChipSet, ChipInput, MultiSelect and ChipFilter; a page sets the behaviour on those'
   },
+  'chip-input': {
+    keys: ['unique'],
+    reason: 'inherited from ChipSet; a chip input always refuses a value it holds'
+  },
   dropdown: {
     keys: ['ariaBackLabel', 'backLabel', 'submenuDelay', 'submenuTrigger'],
     reason: 'inherited from Menu; the dropdown markup has no `.submenu > .menu-item` for them to act on, and a dropdown never stacks submenus, so it renders no back item'

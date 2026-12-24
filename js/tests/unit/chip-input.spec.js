@@ -294,14 +294,23 @@ describe('ChipInput', () => {
       expect(new FormData(fixtureEl.querySelector('#form')).getAll('names')).toEqual(['Smith, John', 'Doe'])
     })
 
-    it('should submit a repeated chip once per chip when values may repeat', () => {
-      fixtureEl.innerHTML = '<form id="form"><div class="chip-input"></div></form>'
-      const chipInput = new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags', unique: false })
-
-      chipInput.add('a')
-      chipInput.add('a')
+    it('should submit a repeated chip of the markup once per chip', () => {
+      fixtureEl.innerHTML = '<form id="form"><div class="chip-input"><span class="chip">a</span><span class="chip">a</span></div></form>'
+      // eslint-disable-next-line no-new
+      new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags' })
 
       expect(new FormData(fixtureEl.querySelector('#form')).getAll('tags')).toEqual(['a', 'a'])
+    })
+
+    it('should take the clicked chip out of the values when an earlier one repeats it', () => {
+      fixtureEl.innerHTML = '<form id="form"><div class="chip-input"><span class="chip">a</span><span class="chip">b</span><span class="chip">a</span></div></form>'
+      const element = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(element, { name: 'tags' })
+
+      element.querySelectorAll('.chip-remove')[2].click()
+
+      expect(chipInput.getValues()).toEqual(['a', 'b'])
+      expect(new FormData(fixtureEl.querySelector('#form')).getAll('tags')).toEqual(['a', 'b'])
     })
 
     it('should submit no entry without chips', () => {
@@ -686,7 +695,7 @@ describe('ChipInput', () => {
     it('should put back repeated start chips on a native reset', async () => {
       fixtureEl.innerHTML = '<form><div class="chip-input"><span class="chip">a</span><span class="chip">a</span></div></form>'
       const form = fixtureEl.querySelector('form')
-      const chipInput = new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags', unique: false })
+      const chipInput = new ChipInput(fixtureEl.querySelector('.chip-input'), { name: 'tags' })
 
       chipInput.add('x')
       form.reset()
@@ -1166,6 +1175,17 @@ describe('ChipInput', () => {
 
       expect(result).toBeNull()
       expect(chipInput.getValues()).toEqual(['JavaScript'])
+    })
+
+    it('should not add duplicate values when the page sets the unique option of the chip set', () => {
+      fixtureEl.innerHTML = '<div class="chip-input" data-coreui-unique="false"></div>'
+
+      const chipInput = new ChipInput(fixtureEl.querySelector('.chip-input'), { unique: false })
+
+      chipInput.add('a')
+
+      expect(chipInput.add('a')).toBeNull()
+      expect(chipInput.getValues()).toEqual(['a'])
     })
 
     it('should not add when disabled', () => {
@@ -1745,11 +1765,11 @@ describe('ChipInput', () => {
       expect(chipInput._input.value).toEqual('TypeScript')
     })
 
-    it('should keep the typed text on Enter when unique turns down a value already there', () => {
+    it('should keep the typed text on Enter when the field already holds the value', () => {
       fixtureEl.innerHTML = '<div class="form-control-group chip-input"></div>'
 
       const el = fixtureEl.querySelector('.chip-input')
-      const chipInput = new ChipInput(el, { unique: true })
+      const chipInput = new ChipInput(el)
 
       chipInput.add('JavaScript')
       chipInput._input.value = 'JavaScript'

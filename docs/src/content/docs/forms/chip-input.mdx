@@ -53,6 +53,12 @@ Wrap chips and add `data-coreui-chip-input` to enable behavior. The component ad
 </div>
 ```
 
+### Chip values
+
+A field holds each value once: one it already holds is refused, whether typed, pasted or passed to `add()`, and typed text stays in the field to be corrected. Repeated chips in the page's own markup stay as written, and the form submits every one of them.
+
+A chip's value is its text, unless the chip carries [`data-coreui-chip-value`](/components/chip-set/#chip-values). Values are compared, not labels, so give two people with the same name labels a user can tell apart, such as "Alex Smith (Design)" and "Alex Smith (Sales)".
+
 ## Theme variants
 
 Color a chip with a [`.theme-*` class](/customize/components/#theme-variants) to represent categories, status, or priority.
@@ -224,7 +230,6 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `required` | boolean | `false` | Makes the hidden field required, so an empty chip input blocks the submit, and marks the text field `aria-required`. See [Validation](#validation). |
 | `separator` | string, null | `','` | Character that triggers chip creation when typed. Set to `null` to disable. |
 | `typeahead` | boolean | `true` | Moves focus to the chip whose value starts with the typed characters. |
-| `unique` | boolean | `true` | Refuses a chip whose value the field already holds. A Chip Input turns this on, where a bare [Chip Set](/components/chip-set/) leaves it off. |
 | `validationState` | string, null | `null` | The state the chip input shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
 
 ### Methods
@@ -261,7 +266,7 @@ chipInput.clear()
 
 | Event | Description |
 | --- | --- |
-| `add.coreui.chip-input` | Fired before a chip is added. Call `event.preventDefault()` to cancel; a value then stays in the field, whether confirmed with <kbd>Enter</kbd>, by leaving the field, with a separator or in a paste, as it does when `maxChips` or `unique` turns the value down. |
+| `add.coreui.chip-input` | Fired before a chip is added. Call `event.preventDefault()` to cancel; a value then stays in the field, whether confirmed with <kbd>Enter</kbd>, by leaving the field, with a separator or in a paste, as it does when the field already holds the value or `maxChips` turns it down. |
 | `change.coreui.chip-input` | Fired after any chip is added or removed; `event.value` is the array of chip values. One action fires it once, after its last chip and only when the chips changed: a paste, <kbd>Enter</kbd>, a typed separator or leaving the field that adds several chips, and `clear()`. The value field then sends one native `input` and `change` when its value changed, while `add.coreui.chip-input` and `remove.coreui.chip-input` still fire for every chip. |
 | `input.coreui.chip-input` | Fired when the text in the field changes: typing, a paste, a separator, <kbd>Enter</kbd>, leaving the field or <kbd>Escape</kbd>, but not a native reset of the form. `event.value` is the text, not the chips. When the same action also changed the chips, it fires after `change.coreui.chip-input`. Contains `relatedTarget`. |
 | `remove.coreui.chip-input` | Fired before a chip is removed by `remove()`, by `clear()` for every chip, or with its button, <kbd>Backspace</kbd> or <kbd>Delete</kbd>. Call `event.preventDefault()` to keep the chip. A native reset of the form that puts back the chips the field started with does not fire it. |

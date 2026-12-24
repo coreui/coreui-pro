@@ -259,9 +259,9 @@ class ChipFilter extends ChipSet {
     this._anchor = target
   }
 
-  override _handleChipRemoval(chip: HTMLElement, value: string): void {
+  override _handleChipRemoval(chip: HTMLElement): void {
     this._leaving = chip
-    super._handleChipRemoval(chip, value)
+    super._handleChipRemoval(chip)
     this._leaving = null
   }
 

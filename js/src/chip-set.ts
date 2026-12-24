@@ -109,7 +109,7 @@ class ChipSet extends BaseComponent {
   protected declare _disabled: boolean
   protected declare _fieldsetWatch: HTMLElement | null
   protected declare _pendingFocus: HTMLElement | null
-  protected declare _chips: string[]
+  protected declare _chips: Map<HTMLElement, string>
   protected declare _ownedChips: Map<HTMLElement, Chip>
   protected declare _input: HTMLElement | null
   protected declare _typeaheadBuffer: TypeaheadBuffer
@@ -123,7 +123,7 @@ class ChipSet extends BaseComponent {
     this._disabled = this._config.disabled
     this._fieldsetWatch = null
     this._pendingFocus = null
-    this._chips = []
+    this._chips = new Map()
     this._ownedChips = new Map()
     this._typeaheadBuffer = createTypeaheadBuffer()
     this._announcedFrom = null
@@ -165,11 +165,11 @@ class ChipSet extends BaseComponent {
       return null
     }
 
-    if (this._config.unique && this._chips.includes(value)) {
+    if (this._config.unique && this.getValues().includes(value)) {
       return null
     }
 
-    if (this._config.maxChips !== null && this._chips.length >= this._config.maxChips) {
+    if (this._config.maxChips !== null && this._chips.size >= this._config.maxChips) {
       return null
     }
 
@@ -197,12 +197,11 @@ class ChipSet extends BaseComponent {
     this._syncRoles()
     this._moveTabStop()
     this._noteChange()
-    this._chips.push(value)
+    this._chips.delete(element)
+    this._chips.set(element, value)
 
-    if (owner === this) {
-      this._chips.splice(this._chips.indexOf(value), 1)
-    } else {
-      owner?._handleChipRemoval(element, value)
+    if (owner !== this) {
+      owner?._handleChipRemoval(element)
     }
 
     if (this._batch) {
@@ -241,7 +240,7 @@ class ChipSet extends BaseComponent {
       const row = this._chipRoot(chip)
 
       row.remove()
-      this._handleChipRemoval(chip, value)
+      this._handleChipRemoval(chip)
     }
 
     return !chip.isConnected
@@ -252,7 +251,7 @@ class ChipSet extends BaseComponent {
   }
 
   getValues(): string[] {
-    return [...this._chips]
+    return [...this._chips.values()]
   }
 
   override dispose(): void {
@@ -390,7 +389,7 @@ class ChipSet extends BaseComponent {
     for (const chip of this._getChipElements()) {
       const value = this._getChipValue(chip)
       if (value) {
-        this._chips.push(value)
+        this._chips.set(chip, value)
         this._applyChipClassName(chip, value)
       }
 
@@ -457,7 +456,7 @@ class ChipSet extends BaseComponent {
       return
     }
 
-    this._announcedFrom = [...this._chips]
+    this._announcedFrom = this.getValues()
     queueMicrotask(() => this._announceChange())
   }
 
@@ -469,7 +468,7 @@ class ChipSet extends BaseComponent {
       return
     }
 
-    const message = getChipAnnouncement(before, this._chips, this._config.ariaAddedAnnouncement, this._config.ariaRemovedAnnouncement)
+    const message = getChipAnnouncement(before, this.getValues(), this._config.ariaAddedAnnouncement, this._config.ariaRemovedAnnouncement)
 
     if (message) {
       announce(message, { context: this._element })
@@ -700,18 +699,17 @@ class ChipSet extends BaseComponent {
       }
     }
 
-    this._handleChipRemoval(chip as HTMLElement, this._getChipValue(chip as HTMLElement))
+    this._handleChipRemoval(chip as HTMLElement)
   }
 
-  _handleChipRemoval(chip: HTMLElement, value: string): void {
+  _handleChipRemoval(chip: HTMLElement): void {
     this._ownedChips.delete(chip)
     this._syncRoles(chip)
     this._moveTabStop()
 
-    const index = this._chips.indexOf(value)
-    if (index !== -1) {
+    if (this._chips.has(chip)) {
       this._noteChange()
-      this._chips.splice(index, 1)
+      this._chips.delete(chip)
     }
 
     if (this._batch) {
