@@ -160,6 +160,29 @@ describe('ListBox', () => {
       expect(item(el, 'tomato')).toHaveClass('selected')
     })
 
+    it('should take one number as the selection, from an option or a data attribute', () => {
+      const values = ['<div class="list-box-option" data-coreui-value="1">Lettuce</div>', '<div class="list-box-option" data-coreui-value="2">Tomato</div>']
+
+      expect(new ListBox(setMarkup('', values), { selected: 2 }).getSelectedValues()).toEqual(['2'])
+      expect(new ListBox(setMarkup(' data-coreui-selected="2"', values)).getSelectedValues()).toEqual(['2'])
+    })
+
+    it('should select options whose values are numbers', () => {
+      const el = setMarkup('', [])
+      const listBox = new ListBox(el, {
+        options: [{ value: 1, label: 'Lettuce' }, { value: 2, label: 'Tomato' }],
+        selected: [2],
+        selectionMode: 'multiple'
+      })
+
+      expect(listBox.getSelectedValues()).toEqual(['2'])
+      expect(el.querySelectorAll('.list-box-option')[1].getAttribute('aria-selected')).toBe('true')
+
+      listBox.select('1')
+
+      expect(listBox.getSelectedValues()).toEqual(['2', '1'])
+    })
+
     it('should keep only the first value of an array in single mode', () => {
       const listBox = new ListBox(setMarkup(), { selected: ['tomato', 'onion'] })
 
@@ -1292,6 +1315,41 @@ describe('ListBox', () => {
 
       expect(fixtureEl.querySelector('.list-box-options').getAttribute('tabindex')).toBe('-1')
       expect(fixtureEl.querySelector('#roving .list-box-options').hasAttribute('tabindex')).toBeFalse()
+    })
+
+    it('should keep one linked option in the Tab order of a list without a field', () => {
+      const el = setMarkup('', [
+        '<a class="list-box-option" href="#docs" data-coreui-value="docs">Docs</a>',
+        '<a class="list-box-option" href="#blog" data-coreui-value="blog">Blog</a>'
+      ])
+      const listBox = new ListBox(el, { selectionMode: 'none' })
+      const stops = () => [...el.querySelectorAll('.list-box-option')].map(option => option.getAttribute('tabindex'))
+
+      expect(stops()).toEqual(['0', '-1'])
+
+      listBox.setActive('blog')
+
+      expect(stops()).toEqual(['-1', '0'])
+    })
+
+    it('should take a linked option out of the Tab order, also after an update', () => {
+      fixtureEl.innerHTML = [
+        '<input type="text" id="field">',
+        '<div class="list-box"><div class="list-box-options">',
+        '<a class="list-box-option" href="#docs" data-coreui-value="docs">Docs</a>',
+        '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>',
+        '</div></div>'
+      ].join('')
+
+      const listBox = new ListBox(fixtureEl.querySelector('.list-box'), { activeDescendant: '#field' })
+      const [link, option] = fixtureEl.querySelectorAll('.list-box-option')
+
+      expect(link.getAttribute('tabindex')).toBe('-1')
+      expect(option.hasAttribute('tabindex')).toBeFalse()
+
+      listBox.setActive('docs')
+
+      expect(link.getAttribute('tabindex')).toBe('-1')
     })
 
     it('should keep the focus in the field when the list is pressed', () => {

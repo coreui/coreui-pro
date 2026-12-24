@@ -457,7 +457,7 @@ class ListBox extends BaseComponent {
       this._decorateSection(section)
     }
 
-    if (this._active !== null && !this._navigable().some(element => this._optionValue(element) === this._active)) {
+    if (!this._activeOption()) {
       this._active = null
     }
 
@@ -601,25 +601,18 @@ class ListBox extends BaseComponent {
         option.id = getUID(`${NAME}-option-`)
       }
 
-      const value = this._optionValue(option)
+      const selected = this._store.has(this._optionValue(option))
 
       this._decorateOption(option)
 
       if (this._config.selectionMode === SELECTION_MODE_NONE) {
         option.removeAttribute('aria-selected')
       } else {
-        option.setAttribute('aria-selected', String(this._store.has(value)))
+        option.setAttribute('aria-selected', String(selected))
       }
 
-      option.classList.toggle(CLASS_NAME_SELECTED, this._store.has(value))
-      option.classList.toggle(CLASS_NAME_ACTIVE, value === this._active && (this._focused || Boolean(this._field)))
-
-      if (this._field) {
-        option.removeAttribute('tabindex')
-        continue
-      }
-
-      option.setAttribute('tabindex', value === this._active || option === roving ? '0' : '-1')
+      option.classList.toggle(CLASS_NAME_SELECTED, selected)
+      this._markPosition(option, roving)
     }
 
     const emptyText = this._config.loading || this._navigableOptions().length > 0 ? '' : this._config.emptyLabel
@@ -728,12 +721,16 @@ class ListBox extends BaseComponent {
     }
   }
 
+  override _configAfterMerge(config: any): any {
+    config.selected = toSelectionValues(config.selected, SELECTION_MODE_MULTIPLE).map(String)
+
+    return super._configAfterMerge(config)
+  }
+
   _initialSelection(): string[] {
-    const { selected } = this._config
-    const configured = toSelectionValues(selected, SELECTION_MODE_MULTIPLE)
     const marked = this._flatOptions().filter(item => item.selected).map(item => item.value)
 
-    return toSelectionValues([...new Set([...configured, ...marked])], this._config.selectionMode as SelectionMode)
+    return [...this._config.selected, ...marked]
   }
 
   _normalizeOptions(items: ListBoxEntry[]): ListBoxEntry[] {
@@ -830,7 +827,7 @@ class ListBox extends BaseComponent {
     }
 
     if (item.description === undefined) {
-      this._setContent(option, item.label ?? item.value)
+      this._setContent(option, item.label!)
       return option
     }
 
@@ -838,7 +835,7 @@ class ListBox extends BaseComponent {
     const description = document.createElement('span')
 
     label.classList.add(CLASS_NAME_OPTION_LABEL)
-    this._setContent(label, item.label ?? item.value)
+    this._setContent(label, item.label!)
 
     description.classList.add(CLASS_NAME_OPTION_DESCRIPTION)
     this._setContent(description, item.description)
@@ -978,15 +975,22 @@ class ListBox extends BaseComponent {
         getSelectionState(shown.filter(option => this._store.has(this._optionValue(option))).length, shown.length)
 
       this._showSelectionState(label, state)
-      label.classList.toggle(CLASS_NAME_ACTIVE, this._optionValue(label) === this._active && (this._focused || Boolean(this._field)))
-
-      if (this._field) {
-        label.removeAttribute('tabindex')
-        continue
-      }
-
-      label.setAttribute('tabindex', this._optionValue(label) === this._active || label === roving ? '0' : '-1')
+      this._markPosition(label, roving)
     }
+  }
+
+  _markPosition(item: HTMLElement, roving: HTMLElement | null): void {
+    const active = this._optionValue(item) === this._active
+    const paired = Boolean(this._field)
+
+    item.classList.toggle(CLASS_NAME_ACTIVE, active && (paired || this._focused))
+
+    if (paired && !item.matches('a[href]')) {
+      item.removeAttribute('tabindex')
+      return
+    }
+
+    item.setAttribute('tabindex', !paired && (active || item === roving) ? '0' : '-1')
   }
 
   _toggleSection(section: HTMLElement | null): void {

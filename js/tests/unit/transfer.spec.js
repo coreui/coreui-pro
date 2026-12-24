@@ -660,6 +660,16 @@ describe('Transfer', () => {
   })
 
   describe('options', () => {
+    it('should put options whose values are numbers in the target list', () => {
+      const transfer = new Transfer(setMarkup('', [], []), {
+        options: [{ value: 1, label: 'Ada' }, { value: 2, label: 'Bob' }],
+        value: [2]
+      })
+
+      expect(transfer.getSource()).toEqual(['1'])
+      expect(transfer.getTarget()).toEqual(['2'])
+    })
+
     const users = [
       { value: 'ada', label: 'Ada' },
       { value: 'bob', label: 'Bob' },

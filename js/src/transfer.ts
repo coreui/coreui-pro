@@ -194,7 +194,7 @@ class Transfer extends BaseComponent {
     this._rendered = false
 
     if (this._entries) {
-      this._applyItems(this._config.value)
+      this._applyItems(this._config.value.map(String))
     }
 
     this._addEventListeners()
