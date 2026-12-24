@@ -31,6 +31,7 @@ const DATA_API_KEY = '.data-api'
 
 const EVENT_CHANGE = `change${EVENT_KEY}`
 const EVENT_INPUT = `input${EVENT_KEY}`
+const EVENT_RESET = `reset${EVENT_KEY}`
 
 const CLASS_NAME_BUSY = 'password-strength-busy'
 const CLASS_NAME_FEEDBACK = 'password-strength-feedback'
@@ -92,14 +93,21 @@ const DefaultType = {
 class PasswordStrength extends BaseComponent {
   protected declare _config: PasswordStrengthConfig
   private _input: HTMLInputElement | null = null
-  private _meterElement: HTMLElement | null = null
-  private _textElement: HTMLElement | null = null
-  private _warningElement: HTMLElement | null = null
-  private _suggestionsElement: HTMLElement | null = null
+  private declare _meterElement: HTMLElement
+  private declare _textElement: HTMLElement
+  private declare _warningElement: HTMLElement
+  private declare _suggestionsElement: HTMLElement
   private _segments: HTMLElement[] = []
   private _score: number | null = null
   private _evaluator: PasswordStrengthEvaluator
   private _value = ''
+  private _resetHandler = (): void => {
+    setTimeout(() => {
+      if (this._input) {
+        this._schedule()
+      }
+    })
+  }
 
   constructor(element: string | Element, config?: Partial<PasswordStrengthConfig>) {
     super(element, config)
@@ -119,6 +127,11 @@ class PasswordStrength extends BaseComponent {
     if (this._input) {
       EventHandler.on(this._input, EVENT_INPUT, () => this._schedule())
       EventHandler.on(this._input, EVENT_CHANGE, () => this._schedule())
+
+      if (this._input.form) {
+        EventHandler.on(this._input.form, EVENT_RESET, this._resetHandler)
+      }
+
       this.evaluate()
     }
   }
@@ -151,9 +164,10 @@ class PasswordStrength extends BaseComponent {
 
     if (this._input) {
       EventHandler.off(this._input, EVENT_KEY)
+      EventHandler.off(this._input.form, EVENT_RESET, this._resetHandler)
     }
 
-    this._meterElement?.remove()
+    this._meterElement.remove()
     SelectorEngine.findOne(`.${CLASS_NAME_FEEDBACK}`, this._element)?.remove()
     this._element.classList.remove(CLASS_NAME_BUSY)
 
@@ -221,7 +235,7 @@ class PasswordStrength extends BaseComponent {
   _setBusy(busy: boolean): void {
     this._element.classList.toggle(CLASS_NAME_BUSY, busy)
 
-    if (busy && this._textElement) {
+    if (busy) {
       this._textElement.textContent = this._config.busyLabel
     }
   }
@@ -257,22 +271,14 @@ class PasswordStrength extends BaseComponent {
       segment.classList.toggle('active', score !== null && index < score)
     }
 
-    if (this._textElement) {
-      this._textElement.textContent = score === null ? '' : this._config.levels[score]
-    }
+    this._textElement.textContent = score === null ? '' : this._config.levels[score]
+    this._warningElement.textContent = result?.warning ?? ''
+    this._suggestionsElement.replaceChildren()
 
-    if (this._warningElement) {
-      this._warningElement.textContent = result?.warning ?? ''
-    }
-
-    if (this._suggestionsElement) {
-      this._suggestionsElement.replaceChildren()
-
-      for (const suggestion of result?.suggestions ?? []) {
-        const item = document.createElement('li')
-        item.textContent = suggestion
-        this._suggestionsElement.append(item)
-      }
+    for (const suggestion of result?.suggestions ?? []) {
+      const item = document.createElement('li')
+      item.textContent = suggestion
+      this._suggestionsElement.append(item)
     }
   }
 
