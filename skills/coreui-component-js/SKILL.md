@@ -6,7 +6,7 @@ guide: /getting-started/javascript/
 
 # Write a Custom Plugin on CoreUI PRO for Bootstrap v6
 
-This skill builds a plugin in a user's project with the same structure as the CoreUI plugins in `@coreui/coreui-pro` `6.0.0-alpha.0`. The plugin gets `getInstance()`, `getOrCreateInstance()`, `data-coreui-*` options, `.coreui.<name>` events and `dispose()` from the base class. The running example is `Peek`, a panel that opens next to its trigger.
+This skill builds a plugin in a user's project with the same structure as the CoreUI plugins in `@coreui/coreui-pro` `6.0.0-alpha.1`. The plugin gets `getInstance()`, `getOrCreateInstance()`, `data-coreui-*` options, `.coreui.<name>` events and `dispose()` from the base class. The running example is `Peek`, a panel that opens next to its trigger.
 
 The package must come from npm and go through a bundler (Vite, Webpack, Parcel, Rolldown). For the install itself, see the `coreui-v6-install` skill.
 

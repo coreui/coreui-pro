@@ -17,7 +17,7 @@ import { executeAfterTransition, getElement, noop } from './util/index.js'
  * Constants
  */
 
-const VERSION = '6.0.0-alpha.0'
+const VERSION = '6.0.0-alpha.1'
 
 /**
  * Class definition
