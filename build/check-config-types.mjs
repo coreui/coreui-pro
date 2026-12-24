@@ -20,6 +20,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const { accepts, components: exported, optionType, typeToString } = loadConfigTypes(root)
 const components = exported.filter(({ file }) => readMaps(file).DefaultType)
 
+const FIXED_OPTIONS = { ChipInput: ['unique'] }
 const problems = []
 
 for (const { name, file } of components) {
@@ -27,6 +28,10 @@ for (const { name, file } of components) {
   const declared = effectiveEntries(readMaps(file).DefaultType, 'DefaultType', 'types')
 
   for (const [key, rule] of declared) {
+    if (FIXED_OPTIONS[name]?.includes(key)) {
+      continue
+    }
+
     const type = optionType(name, key)
 
     if (!type) {

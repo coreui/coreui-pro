@@ -840,6 +840,39 @@ describe('ChipSet', () => {
       expect(chipSet.getValues()).toEqual(['First', 'First'])
     })
 
+    it('should remove the given chip from the values when an earlier one repeats it', () => {
+      const el = setMarkup(['a', 'b', 'a'])
+      const chipSet = new ChipSet(el, { removable: true })
+      const chips = el.querySelectorAll('.chip')
+
+      chipSet.remove(chips[2])
+      expect(chipSet.getValues()).toEqual(['a', 'b'])
+
+      chipSet.add('a')
+      chips[0].querySelector('.chip-remove').click()
+      expect(chipSet.getValues()).toEqual(['b', 'a'])
+    })
+
+    it('should move the tab stop to the neighbor when the chip holding it is removed without focus', () => {
+      const el = setMarkup(['a', 'b', 'c'])
+      const chipSet = new ChipSet(el, { removable: true })
+      const tabIndexes = () => [...el.querySelectorAll('.chip')].map(chip => chip.tabIndex)
+
+      chipSet.remove('a')
+      expect(tabIndexes()).toEqual([0, -1])
+
+      chipSet.remove('b')
+      expect(tabIndexes()).toEqual([0])
+    })
+
+    it('should move its own chip to the end when an earlier one repeats it', () => {
+      const el = setMarkup(['a', 'b', 'a', 'c'])
+      const chipSet = new ChipSet(el)
+
+      chipSet.add(el.querySelectorAll('.chip')[2])
+      expect(chipSet.getValues()).toEqual(['a', 'b', 'c', 'a'])
+    })
+
     it('should reject duplicate values when unique is set', () => {
       const el = setMarkup(['First'])
       const chipSet = new ChipSet(el, { unique: true })

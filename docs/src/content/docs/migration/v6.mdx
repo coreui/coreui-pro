@@ -2644,8 +2644,16 @@ removed in a row from the keyboard.
 
 A value confirmed with <kbd>Enter</kbd>, by leaving the field, with a separator or
 in a paste used to leave the field even when no chip came of it: an `add.coreui.chip-input` listener that
-called `preventDefault()`, `maxChips` or `unique`. The text now stays, so the user
+called `preventDefault()`, `maxChips` or a value the field already holds. The text now stays, so the user
 can correct it, the way Chip Input already behaves in React and Vue.
+
+#### Chip Input always refuses a repeated value
+
+The `unique` option is gone from Chip Input, and `unique: false` or
+`data-coreui-unique="false"` no longer has an effect: a value the field already
+holds is refused, as it was by default. Repeated chips in the page's own markup
+stay. Two entries that used to repeat need text that tells them apart.
+[Chip Set](/components/chip-set/) and [Chip Filter](/forms/chip-filter/) keep the option.
 
 #### Chip Input reports one change per action
 

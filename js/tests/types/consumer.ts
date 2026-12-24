@@ -161,6 +161,8 @@ const chip: Chip | null = Chip.getInstance(element)
 const unknownOptions = [
   // @ts-expect-error — not a chip option
   new Chip(element, { removeable: true }),
+  // @ts-expect-error — a chip input always refuses a repeated value
+  new ChipInput(element, { unique: false }),
   // @ts-expect-error — not a chip set option
   new ChipSet(element, { removeable: true }),
   // @ts-expect-error — not a combobox option

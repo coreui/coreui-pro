@@ -11,6 +11,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { getNewChipPieces, removeChipText, splitChipText } from './util/chip-values.js'
 import { onDocumentReady } from './util/component-functions.js'
+import type { ComponentConfig } from './util/config.js'
 import FieldValidation from './util/field-validation.js'
 import { containsFocus } from './util/focus.js'
 import { applyControlGroupClasses } from './util/form-control-group.js'
@@ -48,7 +49,7 @@ const CLASS_NAME_CHIP_INPUT_FIELD = 'chip-input-field'
 const CLASS_NAME_CHIP_INPUT_GRID = 'chip-input-grid'
 const CLASS_NAME_GROUP = 'form-control-group'
 
-type ChipInputConfig = ChipSetConfig & {
+type ChipInputConfig = Omit<ChipSetConfig, 'unique'> & {
   create: boolean
   createOnBlur: boolean
   id: string | null
@@ -60,7 +61,7 @@ type ChipInputConfig = ChipSetConfig & {
   validationState: ValidationState | null
 }
 
-const Default: ChipInputConfig = {
+const Default: ChipInputConfig & ChipSetConfig = {
   ...ChipSet.Default,
   create: true,
   createOnBlur: true,
@@ -230,6 +231,10 @@ class ChipInput extends ChipSet {
     }
   }
 
+  override _configAfterMerge(config: ComponentConfig): ComponentConfig {
+    return { ...config, unique: true }
+  }
+
   override _canModify(): boolean {
     return !this._isDisabled() && !this._config.readonly
   }
@@ -325,11 +330,11 @@ class ChipInput extends ChipSet {
     const chips = this._getFocusableChips()
     this._moveTabStop(chips.includes(stop!) ? stop! : chips[0])
 
-    this._chips = this._initialChips.map(chip => this._getChipValue(chip)).filter(Boolean)
+    this._chips = new Map(this._initialChips.map(chip => [chip, this._getChipValue(chip)] as const).filter(([, value]) => value))
     this._setInputSize()
 
     for (const [chip, owner] of owners) {
-      owner._handleChipRemoval(chip, this._getChipValue(chip))
+      owner._handleChipRemoval(chip)
     }
 
     if (hadFocus) {
@@ -479,11 +484,11 @@ class ChipInput extends ChipSet {
 
     this._batchChanges(() => {
       for (const piece of pieces) {
-        const count = this._chips.length
+        const count = this._chips.size
 
         this.add(piece)
 
-        if (this._chips.length > count) {
+        if (this._chips.size > count) {
           added.push(piece.trim())
         }
       }
