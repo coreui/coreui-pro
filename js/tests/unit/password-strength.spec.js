@@ -413,6 +413,106 @@ describe('PasswordStrength', () => {
     })
   })
 
+  describe('form reset', () => {
+    const nextTask = () => new Promise(resolve => {
+      setTimeout(resolve)
+    })
+
+    const setupForm = (config = {}, value = '') => {
+      fixtureEl.innerHTML = `<form id="resetForm"></form><input type="password" form="resetForm" value="${value}"><div></div>`
+
+      const form = fixtureEl.querySelector('form')
+      const input = fixtureEl.querySelector('input')
+      const element = fixtureEl.querySelector('div')
+      const instance = new PasswordStrength(element, { debounce: 0, ...config })
+
+      return { element, form, input, instance }
+    }
+
+    it('should clear the score when a reset empties the field', async () => {
+      const { element, form, input, instance } = setupForm()
+      const scores = []
+
+      type(input, 'Correct-Horse-Battery-1')
+      element.addEventListener('change.coreui.password-strength', event => scores.push(event.score))
+      form.reset()
+      await nextTask()
+
+      expect(instance.getScore()).toBeNull()
+      expect(element.dataset.coreuiStrength).toBeUndefined()
+      expect(element.querySelector('.password-strength-text').textContent).toBe('')
+      expect(element.querySelectorAll('.password-strength-segment.active').length).toBe(0)
+      expect(scores).toEqual([null])
+    })
+
+    it('should score the password the reset restores', async () => {
+      const { form, input, instance } = setupForm({}, 'abc')
+
+      type(input, 'Correct-Horse-Battery-1')
+      expect(instance.getScore()).toBe(4)
+
+      form.reset()
+      await nextTask()
+
+      expect(instance.getScore()).toBe(1)
+    })
+
+    it('should wait for the browser to restore the field', async () => {
+      const { form, input, instance } = setupForm()
+
+      type(input, 'secret')
+      form.dispatchEvent(new Event('reset'))
+      await Promise.resolve()
+      input.value = ''
+      await nextTask()
+
+      expect(instance.getScore()).toBeNull()
+    })
+
+    it('should keep the score and not ask the scorer again when the reset is canceled', async () => {
+      const scorer = jasmine.createSpy('scorer').and.returnValue(3)
+      const { form, input, instance } = setupForm({ scorer })
+
+      type(input, 'secret')
+      form.addEventListener('reset', event => event.preventDefault())
+      form.reset()
+      await nextTask()
+
+      expect(instance.getScore()).toBe(3)
+      expect(scorer).toHaveBeenCalledTimes(1)
+    })
+
+    it('should drop an answer that settles after the reset', async () => {
+      let resolveScore
+      const scorer = () => new Promise(resolve => {
+        resolveScore = resolve
+      })
+      const { element, form, input, instance } = setupForm({ scorer })
+
+      type(input, 'secret')
+      form.reset()
+      await nextTask()
+      resolveScore(4)
+      await nextTask()
+
+      expect(instance.getScore()).toBeNull()
+      expect(element.classList.contains('password-strength-busy')).toBeFalse()
+    })
+
+    it('should stop following resets when disposed between a reset and its task', async () => {
+      const { form, input, instance } = setupForm()
+      const handler = instance._resetHandler
+      const off = spyOn(EventHandler, 'off').and.callThrough()
+
+      type(input, 'secret')
+      form.reset()
+      instance.dispose()
+      await nextTask()
+
+      expect(off).toHaveBeenCalledWith(form, 'reset.coreui.password-strength', handler)
+    })
+  })
+
   describe('dispose', () => {
     it('should remove what it built and stop listening', () => {
       const { element, input, instance } = setup()
