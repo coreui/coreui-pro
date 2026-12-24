@@ -1989,6 +1989,7 @@ describe('MultiSelect', () => {
       new MultiSelect(selectEl, { multiple: false, required: true })
 
       expect(selectEl.options[0].selected).toBeTrue()
+      expect(new FormData(fixtureEl.querySelector('form')).getAll('f')).toEqual([])
       expect(selectEl.checkValidity()).toBeFalse()
     })
 
@@ -3036,7 +3037,7 @@ describe('MultiSelect', () => {
       expect(multiSelect._selectionElement.textContent).toBe('1/3')
     })
 
-    it('should send the selected option of a disabled group with the form no more than a disabled option', () => {
+    it('should send the selected option of a disabled group with the form', () => {
       fixtureEl.innerHTML = '<form><select name="f"></select></form>'
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, {
@@ -3047,8 +3048,87 @@ describe('MultiSelect', () => {
       })
 
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['1', '2'])
-      expect(selectEl.querySelector('optgroup').disabled).toBeTrue()
-      expect(new FormData(fixtureEl.querySelector('form')).getAll('f')).toEqual(['2'])
+      expect(new FormData(fixtureEl.querySelector('form')).getAll('f')).toEqual(['1', '2'])
+    })
+
+    const lockedMarkup = '<form><select multiple name="f"><optgroup label="G" disabled><option value="1" selected>One</option></optgroup><option value="2" selected disabled>Two</option><option value="3">Three</option></select></form>'
+    const sentValues = () => new FormData(fixtureEl.querySelector('form')).getAll('f')
+
+    it('should send the selected disabled options of the markup with the form', async () => {
+      fixtureEl.innerHTML = lockedMarkup
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'))
+
+      expect(sentValues()).toEqual(['1', '2'])
+
+      multiSelect.selectAll()
+      expect(sentValues()).toEqual(['1', '2', '3'])
+
+      multiSelect._selectionCleanerElement.click()
+      expect(sentValues()).toEqual(['1', '2'])
+
+      multiSelect.selectAll()
+      fixtureEl.querySelector('form').reset()
+      await vi.waitFor(() => expect(multiSelect.getValue().map(option => option.value)).toEqual(['1', '2']))
+      expect(sentValues()).toEqual(['1', '2'])
+    })
+
+    it('should leave the selected disabled options out of the form while the control is disabled', () => {
+      fixtureEl.innerHTML = lockedMarkup
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'))
+
+      multiSelect.disable()
+      expect(sentValues()).toEqual([])
+
+      multiSelect.enable()
+      expect(sentValues()).toEqual(['1', '2'])
+    })
+
+    it.each([
+      ['with an empty value', '<option value="" disabled selected>Choose</option>'],
+      ['without a value', '<option disabled selected>Choose</option>'],
+      ['without a value and a text', '<option disabled selected></option>']
+    ])('should leave the prompt of a single select %s out of the form', (_, prompt) => {
+      fixtureEl.innerHTML = `<form><select name="framework">${prompt}<option value="1">One</option><option value="2" disabled>Two</option></select></form>`
+      const formEl = fixtureEl.querySelector('form')
+      const multiSelect = new MultiSelect(formEl.querySelector('select'), { multiple: false })
+
+      expect(new FormData(formEl).getAll('framework')).toEqual([])
+
+      multiSelect.setValue('2')
+
+      expect(new FormData(formEl).getAll('framework')).toEqual(['2'])
+    })
+
+    it('should leave the empty disabled option of a multiple select out of the form', async () => {
+      fixtureEl.innerHTML = '<form><select multiple name="f"><option value="" disabled selected>Choose</option><option value="1">One</option></select></form>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'))
+
+      expect(sentValues()).toEqual([])
+
+      multiSelect.selectAll()
+      expect(sentValues()).toEqual(['1'])
+
+      fixtureEl.querySelector('form').reset()
+      await vi.waitFor(() => expect(multiSelect.getValue()).toEqual([]))
+      expect(sentValues()).toEqual([])
+    })
+
+    it('should give the options of the markup their disabled state back on dispose', () => {
+      fixtureEl.innerHTML = lockedMarkup
+      const selectEl = fixtureEl.querySelector('select')
+      const options = selectEl.innerHTML
+
+      new MultiSelect(selectEl).dispose()
+      expect(selectEl.innerHTML).toBe(options)
+
+      const multiSelect = new MultiSelect(selectEl)
+      multiSelect.setOptions([{ value: '4', text: 'Four' }])
+      multiSelect.dispose()
+      expect(selectEl.innerHTML).toBe(options)
+
+      const removable = [...new MultiSelect(selectEl)._selectionElement.querySelectorAll('.chip-remove')]
+      expect(removable).toEqual([])
+      expect(sentValues()).toEqual(['1', '2'])
     })
 
     it('should skip a disabled group in the options selectAll is given', () => {
@@ -7759,13 +7839,13 @@ describe('MultiSelect', () => {
       expect(multiSelect._selectionElement.textContent).toBe('2/5')
     })
 
-    it('should keep a selected value that comes back disabled out of the form, like a native select', () => {
+    it('should send a selected value that comes back disabled with the form', () => {
       const multiSelect = mountExternal('<select multiple name="tech"><option value="a" selected>Angular</option><option value="r">React</option></select>')
 
       multiSelect.setOptions([{ value: 'a', text: 'Angular', disabled: true }])
 
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
-      expect(new FormData(fixtureEl.querySelector('form')).getAll('tech')).toEqual([])
+      expect(new FormData(fixtureEl.querySelector('form')).getAll('tech')).toEqual(['a'])
     })
 
     it('should give the native select its own options back on dispose after the options changed', () => {
@@ -7823,7 +7903,7 @@ describe('MultiSelect', () => {
       expect(document.activeElement).toBe(chip)
     })
 
-    it('should keep a selected disabled value the new options lack out of the clear and the form', () => {
+    it('should keep a selected disabled value the new options lack through the clear and send it with the form', () => {
       fixtureEl.innerHTML = '<form><select multiple name="tech"></select></form>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
         options: [{
@@ -7836,7 +7916,7 @@ describe('MultiSelect', () => {
       multiSelect._selectionCleanerElement.click()
 
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
-      expect(new FormData(fixtureEl.querySelector('form')).getAll('tech')).toEqual([])
+      expect(new FormData(fixtureEl.querySelector('form')).getAll('tech')).toEqual(['a'])
     })
 
     it('should send nothing from a single select that gets options later', () => {
@@ -9100,8 +9180,9 @@ describe('MultiSelect', () => {
 
       const nativeOptions = selectEl.querySelectorAll('option')
       expect(nativeOptions.length).toBe(3)
-      expect(nativeOptions[1].disabled).toBe(true)
-      expect(nativeOptions[2].selected).toBe(true)
+      expect([...nativeOptions].map(option => [option.value, option.text, option.defaultSelected])).toEqual([
+        ['1', 'Opt 1', false], ['2', 'Opt 2', false], ['3', 'Opt 3', true]
+      ])
     })
 
     it('should create native optgroup elements from config', () => {

@@ -1199,7 +1199,7 @@ check, radio, carousel and toggler icons already work:
   nothing, `search.coreui.multi-select` carries the `query`, and
   `setOptions()` replaces the options without rebuilding the control or
   touching the selection; a selected value the new options lack keeps its
-  chip and is still sent with the form, unless it is disabled. `setLoading()` shows a
+  chip and is still sent with the form. `setLoading()` shows a
   `loadingLabel` row below the options meanwhile, and they stay usable. Options that depend on another field are swapped by
   the page, with `setOptions()` and then `setValue([])`, see
   [Dependent options](/forms/multi-select/#dependent-options).
@@ -1268,8 +1268,7 @@ check, radio, carousel and toggler icons already work:
   back to the options marked `selected`. A selected option that is disabled, also inside a
   disabled group, shows as a disabled chip and stays through the clear button,
   `deselectAll()` and <kbd>Backspace</kbd>; the options of a disabled group
-  are disabled in the list and in the native select as well, so, like any
-  disabled option, they are not sent with the form. A single select whose
+  are disabled in the list as well. A single select whose
   selection is empty holds its `value=""` placeholder option, or none, instead
   of letting the browser fall back to the first option, so the form gets no
   option the control does not show.
@@ -1310,6 +1309,15 @@ check, radio, carousel and toggler icons already work:
   not. It carries no `name` now, the `search-…` key is gone from the payload,
   and the input sets `autocomplete="off"` so the browser stops offering to fill
   it.
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **Multi Select sends a selected option that is disabled.** The control showed
+  it as selected and the form left it out, as a native `<select>` does; now what
+  the control shows is what the form sends, for `selected disabled` in the markup
+  and in `options` alike. Take the value out of the selection to keep it out of
+  the form. The prompt of a single select in the markup, a disabled option with
+  an empty `value` or without one, is still left out; a prompt given in `options`
+  as `{ value: '', disabled: true }` is sent as an empty value while nothing is
+  picked.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **An unnamed Multi Select stays out of the form.** A `<select>` the page had
   not named was given `name="<uid>"`, so its value was submitted under a key
