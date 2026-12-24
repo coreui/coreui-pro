@@ -179,6 +179,33 @@ A modal that stops the user to confirm an action takes `role="alertdialog"`, wit
 </dialog>
 ```
 
+Deleting the file can also remove the element the modal was opened from, such as an item of a list. The focus then has nowhere to return to and ends on the page itself. Move it yourself once the modal has closed: when the promise from `hide()` resolves, as below, or in a `hidden.coreui.modal` listener. Focus the next item or, when the list is empty, its heading with `tabindex="-1"`. After Cancel the focus returns to the button without any code.
+
+```html
+<ul>
+  <li>Report.pdf <button type="button" class="btn-solid theme-danger" data-coreui-toggle="modal" data-coreui-target="#confirmDelete">Delete Report.pdf</button></li>
+  <li>Logo.svg <button type="button" class="btn-solid theme-danger" data-coreui-toggle="modal" data-coreui-target="#confirmDelete">Delete Logo.svg</button></li>
+</ul>
+```
+
+```js
+const confirmDelete = document.getElementById('confirmDelete')
+let deleteButton
+
+confirmDelete.addEventListener('show.coreui.modal', event => {
+  deleteButton = event.relatedTarget
+})
+
+confirmDelete.querySelector('.theme-danger').addEventListener('click', async () => {
+  const item = deleteButton.closest('li')
+  const nextItem = item.nextElementSibling ?? item.previousElementSibling
+
+  item.remove()
+  await coreui.Modal.getInstance(confirmDelete).hide()
+  nextItem?.querySelector('button').focus()
+})
+```
+
 ### Scrolling long content
 
 When modals become too long for the user's viewport or device, add `.modal-scrollable` to the modal — the header and footer stay fixed while the modal body scrolls. Try the demo below to see what we mean.
