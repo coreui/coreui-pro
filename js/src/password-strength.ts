@@ -226,7 +226,7 @@ class PasswordStrength extends BaseComponent {
 
     this._feedbackElement = feedback
     this._meterElement = meter
-    this._element.append(meter, feedback)
+    this._element.replaceChildren(meter, feedback)
   }
 
   _setBusy(busy: boolean): void {

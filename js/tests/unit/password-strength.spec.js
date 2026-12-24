@@ -52,6 +52,42 @@ describe('PasswordStrength', () => {
 
       expect(element.querySelectorAll('.password-strength-segment').length).toBe(2)
     })
+
+    it('should take over markup rendered on the server', () => {
+      fixtureEl.innerHTML = [
+        '<input type="password">',
+        '<div class="password-strength" data-coreui-strength="2" data-coreui-password-strength data-coreui-debounce="0">',
+        '  <div class="password-strength-meter" aria-hidden="true">',
+        '    <span class="password-strength-segment active"></span>',
+        '    <span class="password-strength-segment active"></span>',
+        '    <span class="password-strength-segment"></span>',
+        '    <span class="password-strength-segment"></span>',
+        '  </div>',
+        '  <div class="password-strength-feedback" role="status">',
+        '    <span class="password-strength-text">Fair</span>',
+        '  </div>',
+        '</div>'
+      ].join('')
+
+      const input = fixtureEl.querySelector('input')
+      const element = fixtureEl.querySelector('.password-strength')
+
+      PasswordStrength._initializeDataApi()
+
+      expect(element.querySelectorAll('.password-strength-meter').length).toBe(1)
+      expect(element.querySelectorAll('[role="status"]').length).toBe(1)
+      expect(element.textContent.trim()).toBe('')
+      expect(element.dataset.coreuiStrength).toBeUndefined()
+
+      type(input, 'Str0ng!&Passphrase99')
+
+      expect(element.textContent.trim()).toBe('Strong')
+      expect(element.querySelectorAll('.password-strength-segment.active').length).toBe(4)
+
+      PasswordStrength.getInstance(element).dispose()
+
+      expect(element.childElementCount).toBe(0)
+    })
   })
 
   describe('built-in scorer', () => {
