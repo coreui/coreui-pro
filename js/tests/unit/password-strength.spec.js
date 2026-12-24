@@ -52,6 +52,42 @@ describe('PasswordStrength', () => {
 
       expect(element.querySelectorAll('.password-strength-segment').length).toBe(2)
     })
+
+    it('should take over markup rendered on the server', () => {
+      fixtureEl.innerHTML = [
+        '<input type="password">',
+        '<div class="password-strength" data-coreui-strength="2" data-coreui-password-strength data-coreui-debounce="0">',
+        '  <div class="password-strength-meter" aria-hidden="true">',
+        '    <span class="password-strength-segment active"></span>',
+        '    <span class="password-strength-segment active"></span>',
+        '    <span class="password-strength-segment"></span>',
+        '    <span class="password-strength-segment"></span>',
+        '  </div>',
+        '  <div class="password-strength-feedback" role="status">',
+        '    <span class="password-strength-text">Fair</span>',
+        '  </div>',
+        '</div>'
+      ].join('')
+
+      const input = fixtureEl.querySelector('input')
+      const element = fixtureEl.querySelector('.password-strength')
+
+      PasswordStrength._initializeDataApi()
+
+      expect(element.querySelectorAll('.password-strength-meter').length).toBe(1)
+      expect(element.querySelectorAll('[role="status"]').length).toBe(1)
+      expect(element.textContent.trim()).toBe('')
+      expect(element.dataset.coreuiStrength).toBeUndefined()
+
+      type(input, 'Str0ng!&Passphrase99')
+
+      expect(element.textContent.trim()).toBe('Strong')
+      expect(element.querySelectorAll('.password-strength-segment.active').length).toBe(4)
+
+      PasswordStrength.getInstance(element).dispose()
+
+      expect(element.childElementCount).toBe(0)
+    })
   })
 
   describe('built-in scorer', () => {
@@ -413,6 +449,101 @@ describe('PasswordStrength', () => {
     })
   })
 
+  describe('live region', () => {
+    const watch = element => {
+      const observer = new MutationObserver(() => {})
+      observer.observe(element.querySelector('.password-strength-feedback'), {
+        attributes: true, characterData: true, childList: true, subtree: true
+      })
+
+      return () => observer.takeRecords().map(record => record.target.className)
+    }
+
+    it('should leave the region alone when the built-in scorer gives the same score', () => {
+      const { element, input, instance } = setup()
+
+      type(input, 'Str0ng!&Passphrase99')
+      const writes = watch(element)
+      const score = instance.getScore()
+
+      type(input, 'Str0ng!&Passphrase99x')
+
+      expect(instance.getScore()).toBe(score)
+      expect(writes()).toEqual([])
+    })
+
+    it('should leave an unchanged warning and unchanged suggestions alone', () => {
+      const { element, input } = setup({
+        scorer: () => ({ score: 1, warning: 'Too common.', suggestions: ['Add a word.', 'Avoid phrases.'] })
+      })
+
+      type(input, 'password')
+      const writes = watch(element)
+
+      type(input, 'password1')
+
+      expect(writes()).toEqual([])
+    })
+
+    it('should write only the part that changes while the score stays the same', () => {
+      let result = { score: 1, warning: 'Too common.', suggestions: ['Add a word.'] }
+      const { element, input } = setup({ scorer: () => result })
+      const items = () => [...element.querySelectorAll('.password-strength-suggestions li')].map(item => item.textContent)
+
+      type(input, 'password')
+      const writes = watch(element)
+
+      result = { score: 1, warning: 'Too common.', suggestions: ['Add a word.', 'Avoid phrases.'] }
+      type(input, 'password1')
+
+      expect(writes()).toEqual(['password-strength-suggestions'])
+      expect(items()).toEqual(['Add a word.', 'Avoid phrases.'])
+
+      result = { score: 1, warning: 'Too common.', suggestions: ['Add a digit.', 'Avoid phrases.'] }
+      type(input, 'password11')
+
+      expect(writes()).toEqual(['password-strength-suggestions'])
+      expect(items()).toEqual(['Add a digit.', 'Avoid phrases.'])
+
+      result = { score: 1, warning: 'Too short.', suggestions: ['Add a digit.', 'Avoid phrases.'] }
+      type(input, 'password12')
+
+      expect(writes()).toEqual(['password-strength-warning'])
+
+      result = 1
+      type(input, 'password123')
+
+      expect(writes()).toEqual(['password-strength-warning', 'password-strength-suggestions'])
+      expect(items()).toEqual([])
+    })
+
+    it('should not write the busy label again for a password typed while the scorer is pending', () => {
+      const { element, input } = setup({ scorer: () => new Promise(() => {}) })
+
+      type(input, 'anything')
+      const writes = watch(element)
+
+      type(input, 'anything else')
+
+      expect(element.querySelector('.password-strength-text').textContent).toBe('Checking…')
+      expect(writes()).toEqual([])
+    })
+
+    it('should put the label back after the busy state when the score is the same', async () => {
+      const { element, input } = setup({ scorer: () => Promise.resolve(4) })
+
+      type(input, 'anything')
+      await Promise.resolve()
+      type(input, 'anything else')
+
+      expect(element.querySelector('.password-strength-text').textContent).toBe('Checking…')
+
+      await Promise.resolve()
+
+      expect(element.querySelector('.password-strength-text').textContent).toBe('Strong')
+    })
+  })
+
   describe('form reset', () => {
     const nextTask = () => new Promise(resolve => {
       setTimeout(resolve)
@@ -582,6 +713,17 @@ describe('PasswordStrength', () => {
       ].join('')
 
       const instance = new PasswordStrength(fixtureEl.querySelector('#meter'), { input: '#pw' })
+
+      expect(instance.getScore()).toBeGreaterThan(0)
+    })
+
+    it('should use a configured selector that says more than an id', () => {
+      fixtureEl.innerHTML = [
+        '<input type="password" id="pw" class="form-control" value="Str0ng!&Passphrase99">',
+        '<section><div id="meter"></div></section>'
+      ].join('')
+
+      const instance = new PasswordStrength(fixtureEl.querySelector('#meter'), { input: '#pw.form-control' })
 
       expect(instance.getScore()).toBeGreaterThan(0)
     })

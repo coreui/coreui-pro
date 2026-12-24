@@ -13,7 +13,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
-  defineJQueryPlugin, jQueryDispatch
+  defineJQueryPlugin, execute, jQueryDispatch
 } from './util/index.js'
 import {
   createStrengthEvaluator, PASSWORD_STRENGTH_THRESHOLDS, PASSWORD_STRENGTH_WEIGHTS,
@@ -92,15 +92,15 @@ const DefaultType = {
 
 class PasswordStrength extends BaseComponent {
   protected declare _config: PasswordStrengthConfig
-  private _input: HTMLInputElement | null = null
+  private declare _input: HTMLInputElement | null
+  private declare _feedbackElement: HTMLElement
   private declare _meterElement: HTMLElement
   private declare _textElement: HTMLElement
   private declare _warningElement: HTMLElement
   private declare _suggestionsElement: HTMLElement
-  private _segments: HTMLElement[] = []
   private _score: number | null = null
   private _evaluator: PasswordStrengthEvaluator
-  private _value = ''
+  private declare _value: string
   private _resetHandler = (): void => {
     setTimeout(() => {
       if (this._input) {
@@ -121,16 +121,13 @@ class PasswordStrength extends BaseComponent {
       onResult: (result, password) => this._apply(result, password),
       scorer: () => this._config.scorer,
       scoring: () => this._config,
-      userInputs: () => (typeof this._config.userInputs === 'function' ? this._config.userInputs() : this._config.userInputs)
+      userInputs: () => execute(this._config.userInputs)
     })
 
     if (this._input) {
       EventHandler.on(this._input, EVENT_INPUT, () => this._schedule())
       EventHandler.on(this._input, EVENT_CHANGE, () => this._schedule())
-
-      if (this._input.form) {
-        EventHandler.on(this._input.form, EVENT_RESET, this._resetHandler)
-      }
+      EventHandler.on(this._input.form, EVENT_RESET, this._resetHandler)
 
       this.evaluate()
     }
@@ -155,7 +152,7 @@ class PasswordStrength extends BaseComponent {
   }
 
   evaluate(): void {
-    this._value = this._input ? this._input.value : ''
+    this._value = this._input?.value ?? ''
     this._evaluator.evaluate(this._value)
   }
 
@@ -168,7 +165,7 @@ class PasswordStrength extends BaseComponent {
     }
 
     this._meterElement.remove()
-    SelectorEngine.findOne(`.${CLASS_NAME_FEEDBACK}`, this._element)?.remove()
+    this._feedbackElement.remove()
     this._element.classList.remove(CLASS_NAME_BUSY)
 
     super.dispose()
@@ -188,12 +185,12 @@ class PasswordStrength extends BaseComponent {
   }
 
   _schedule(): void {
-    if (this._input!.value === this._value) {
-      return
-    }
+    const { value } = this._input!
 
-    this._value = this._input!.value
-    this._evaluator.schedule(this._value)
+    if (value !== this._value) {
+      this._value = value
+      this._evaluator.schedule(value)
+    }
   }
 
   _createMeter(): void {
@@ -209,7 +206,6 @@ class PasswordStrength extends BaseComponent {
       const segment = document.createElement('span')
       segment.classList.add(CLASS_NAME_SEGMENT)
       meter.append(segment)
-      this._segments.push(segment)
     }
 
     const feedback = document.createElement('div')
@@ -228,24 +224,26 @@ class PasswordStrength extends BaseComponent {
 
     feedback.append(this._textElement, this._warningElement, this._suggestionsElement)
 
+    this._feedbackElement = feedback
     this._meterElement = meter
-    this._element.append(meter, feedback)
+    this._element.replaceChildren(meter, feedback)
   }
 
   _setBusy(busy: boolean): void {
     this._element.classList.toggle(CLASS_NAME_BUSY, busy)
 
     if (busy) {
-      this._textElement.textContent = this._config.busyLabel
+      this._setText(this._textElement, this._config.busyLabel)
     }
   }
 
   _apply(result: PasswordStrengthResult | null, password: string): void {
-    const score = result ? result.score : null
+    const score = result?.score ?? null
+    const level = score === null ? null : this._config.levels[score]
     const changed = score !== this._score
 
     this._score = score
-    this._render(result)
+    this._render(result, level)
 
     if (!changed) {
       return
@@ -253,13 +251,13 @@ class PasswordStrength extends BaseComponent {
 
     EventHandler.trigger(this._element, EVENT_CHANGE, {
       score,
-      level: score === null ? null : this._config.levels[score],
+      level,
       password: password.length > 0 ? '***' : ''
     })
   }
 
-  _render(result: PasswordStrengthResult | null): void {
-    const score = result ? result.score : null
+  _render(result: PasswordStrengthResult | null, level: string | null): void {
+    const score = this._score
 
     if (score === null) {
       delete this._element.dataset.coreuiStrength
@@ -267,18 +265,29 @@ class PasswordStrength extends BaseComponent {
       this._element.dataset.coreuiStrength = String(score)
     }
 
-    for (const [index, segment] of this._segments.entries()) {
-      segment.classList.toggle('active', score !== null && index < score)
+    for (const [index, segment] of [...this._meterElement.children].entries()) {
+      segment.classList.toggle('active', index < (score ?? 0))
     }
 
-    this._textElement.textContent = score === null ? '' : this._config.levels[score]
-    this._warningElement.textContent = result?.warning ?? ''
-    this._suggestionsElement.replaceChildren()
+    this._setText(this._textElement, level ?? '')
+    this._setText(this._warningElement, result?.warning ?? '')
+
+    const suggestions = this._suggestionsElement.cloneNode() as HTMLElement
 
     for (const suggestion of result?.suggestions ?? []) {
       const item = document.createElement('li')
       item.textContent = suggestion
-      this._suggestionsElement.append(item)
+      suggestions.append(item)
+    }
+
+    if (!suggestions.isEqualNode(this._suggestionsElement)) {
+      this._suggestionsElement.replaceChildren(...suggestions.children)
+    }
+  }
+
+  _setText(element: HTMLElement, text: string): void {
+    if (element.textContent !== text) {
+      element.textContent = text
     }
   }
 
