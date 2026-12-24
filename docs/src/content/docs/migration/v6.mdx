@@ -1314,8 +1314,10 @@ check, radio, carousel and toggler icons already work:
   it as selected and the form left it out, as a native `<select>` does; now what
   the control shows is what the form sends, for `selected disabled` in the markup
   and in `options` alike. Take the value out of the selection to keep it out of
-  the form. The prompt of a single select, a disabled option with an empty
-  `value` or without one, is still left out.
+  the form. The prompt of a single select in the markup, a disabled option with
+  an empty `value` or without one, is still left out; a prompt given in `options`
+  as `{ value: '', disabled: true }` is sent as an empty value while nothing is
+  picked.
 - <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
   **An unnamed Multi Select stays out of the form.** A `<select>` the page had
   not named was given `name="<uid>"`, so its value was submitted under a key
