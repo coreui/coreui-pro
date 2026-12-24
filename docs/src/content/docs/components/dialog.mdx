@@ -151,6 +151,33 @@ A dialog that stops the user to confirm an action takes `role="alertdialog"`, wi
 </dialog>
 ```
 
+Deleting the file can also remove the element the dialog was opened from, such as an item of a list. The focus then has nowhere to return to and ends on the page itself. Move it yourself once the dialog has closed: when the promise from `hide()` resolves, as below, or in a `hidden.coreui.dialog` listener. Focus the next item or, when the list is empty, its heading with `tabindex="-1"`. After Cancel the focus returns to the button without any code.
+
+```html
+<ul>
+  <li>Report.pdf <button type="button" class="btn-solid theme-danger" data-coreui-toggle="dialog" data-coreui-target="#confirmDelete">Delete Report.pdf</button></li>
+  <li>Logo.svg <button type="button" class="btn-solid theme-danger" data-coreui-toggle="dialog" data-coreui-target="#confirmDelete">Delete Logo.svg</button></li>
+</ul>
+```
+
+```js
+const confirmDelete = document.getElementById('confirmDelete')
+let deleteButton
+
+confirmDelete.addEventListener('show.coreui.dialog', event => {
+  deleteButton = event.relatedTarget
+})
+
+confirmDelete.querySelector('.theme-danger').addEventListener('click', async () => {
+  const item = deleteButton.closest('li')
+  const nextItem = item.nextElementSibling ?? item.previousElementSibling
+
+  item.remove()
+  await coreui.Dialog.getInstance(confirmDelete).hide()
+  nextItem?.querySelector('button').focus()
+})
+```
+
 ## Backdrop
 
 The backdrop reads three tokens from `:root` — `--cui-backdrop-color`, `--cui-backdrop-opacity` and `--cui-backdrop-blur` — and every overlay component paints it the same way. A dialog defaults to a dark scrim; the drawer defaults to a translucent tint of the page. Pick the other look with a [backdrop preset](/helpers/backdrop/) on the element: `.backdrop-translucent` here, `.backdrop-scrim` on a drawer, `.backdrop-none` on either.
