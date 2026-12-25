@@ -121,7 +121,10 @@ $list-box-tokens: defaults(
 
     &[aria-disabled="true"] {
       color: var(--#{$prefix}list-box-option-disabled-color);
-      pointer-events: none;
+
+      > * {
+        pointer-events: none;
+      }
     }
   }
 
