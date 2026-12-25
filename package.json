@@ -239,6 +239,16 @@
         "default": "./js/dist/util/form-validation.js"
       }
     },
+    "./utils/hover": {
+      "import": {
+        "types": "./js/dist/util/hover.d.mts",
+        "default": "./js/dist/util/hover.mjs"
+      },
+      "require": {
+        "types": "./js/dist/util/hover.d.ts",
+        "default": "./js/dist/util/hover.js"
+      }
+    },
     "./utils/layers": {
       "import": {
         "types": "./js/dist/util/layers.d.mts",
