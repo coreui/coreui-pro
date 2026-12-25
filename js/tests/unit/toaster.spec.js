@@ -85,6 +85,14 @@ describe('Toaster', () => {
   })
 
   describe('enter and leave', () => {
+    it('should leave the edges a container brings alone by default', () => {
+      fixtureEl.innerHTML = '<div class="toast-container" style="--cui-toast-enter-translate: 0 10px"></div>'
+      toaster = new Toaster(fixtureEl.querySelector('.toast-container'))
+
+      expect(toaster._element.style.getPropertyValue('--cui-toast-enter-translate')).toBe('0 10px')
+      expect(toaster._element.style.getPropertyValue('--cui-toast-leave-translate')).toBe('')
+    })
+
     it('should set the edges on the container, with the inline ones left to the direction', () => {
       toaster = new Toaster(null, {
         container: fixtureEl, placement: 'top-end', enter: 'top', leave: 'end'
@@ -766,12 +774,12 @@ describe('Toaster', () => {
     it('should slide the remaining toasts into place when one is removed', async () => {
       toaster = new Toaster(null, { container: fixtureEl })
       const animate = spyOn(Element.prototype, 'animate').and.callThrough()
-      spyOn(toaster, '_prefersReducedMotion').and.returnValue(false)
+      spyOn(window, 'matchMedia').and.returnValue({ matches: false })
 
       toaster.add({ description: 'first' })
       const second = toaster.add({ description: 'second' })
       for (const element of fixtureEl.querySelectorAll('.toast')) {
-        element.style.transitionDuration = '20ms'
+        element.style.transition = 'opacity 20ms'
       }
 
       animate.calls.reset()
@@ -781,14 +789,55 @@ describe('Toaster', () => {
       toaster.close(second)
       await removed
 
-      expect(animate).toHaveBeenCalledTimes(1)
-      expect(animate.calls.mostRecent().args[0].map(frame => frame.transform).join(' ')).toMatch(/translateY\(-?\d/)
+      const [[from, to], { fill }] = animate.calls.allArgs()[0]
+      expect(from.transform).toBe('translateY(0px)')
+      expect(to.transform).toMatch(/^translateY\(-?[1-9]/)
+      expect(fill).toBe('forwards')
+    })
+
+    for (const [name, stack, closed] of [['a toast that keeps its place', false, 'first'], ['the toasts of a stack', true, 'second']]) {
+      it(`should not glide ${name} when another one is removed`, async () => {
+        toaster = new Toaster(null, { container: fixtureEl, stack })
+        const animate = spyOn(Element.prototype, 'animate').and.callThrough()
+        spyOn(window, 'matchMedia').and.returnValue({ matches: false })
+        toaster._element.style.margin = '0'
+        const ids = { first: toaster.add({ description: 'first' }), second: toaster.add({ description: 'second' }) }
+        for (const element of fixtureEl.querySelectorAll('.toast')) {
+          element.style.transition = 'opacity 20ms'
+        }
+
+        animate.calls.reset()
+        const removed = hidden(toaster._entries.get(ids[closed]).toast.element)
+        toaster.close(ids[closed])
+        await removed
+
+        expect(animate).not.toHaveBeenCalled()
+      })
+    }
+
+    it('should leave out a toast hidden by the limit, also while it fades', async () => {
+      toaster = new Toaster(null, { container: fixtureEl, limit: 2 })
+      spyOn(window, 'matchMedia').and.returnValue({ matches: false })
+      const glide = vi.spyOn(toaster, '_glide')
+      const limited = toaster._entries.get(toaster.add({ description: 'first' })).toast.element
+      toaster.add({ description: 'second' })
+      const third = toaster.add({ description: 'third' })
+      expect(limited.style.display).toBe('block')
+
+      toaster.close(third)
+
+      const collapsing = glide.mock.calls.filter(call => call[4] === 'forwards').map(([element]) => element)
+      expect(collapsing.length).toBeGreaterThan(0)
+      expect(collapsing).not.toContain(limited)
+
+      limited.style.display = 'none'
+      expect(toaster._layout().has(limited)).toBeFalse()
     })
 
     it('should not glide the neighbours of an instant toast', async () => {
       toaster = new Toaster(null, { container: fixtureEl })
       const animate = spyOn(Element.prototype, 'animate').and.callThrough()
-      spyOn(toaster, '_prefersReducedMotion').and.returnValue(false)
+      spyOn(window, 'matchMedia').and.returnValue({ matches: false })
 
       toaster.add({ description: 'first', instant: true })
       const second = toaster.add({ description: 'second', instant: true })
@@ -805,7 +854,7 @@ describe('Toaster', () => {
     it('should not animate positions when reduced motion is preferred', async () => {
       toaster = new Toaster(null, { container: fixtureEl })
       const animate = spyOn(Element.prototype, 'animate').and.callThrough()
-      spyOn(toaster, '_prefersReducedMotion').and.returnValue(true)
+      spyOn(window, 'matchMedia').and.returnValue({ matches: true })
 
       const first = toaster.add({ description: 'first', instant: true })
       toaster.add({ description: 'second', instant: true })
@@ -866,6 +915,33 @@ describe('Toaster', () => {
       expect(toasts[0].getAttribute('data-coreui-stack-index')).toEqual('1')
     })
 
+    it('should bring the next toast to the front while the front one closes', () => {
+      toaster = new Toaster(null, { container: fixtureEl, stack: true })
+      const first = toaster._entries.get(toaster.add({ description: 'first', instant: true }))
+      const second = toaster.add({ description: 'second' })
+      expect(first.instance._timeout).toBeNull()
+
+      toaster.close(second)
+
+      expect(first.toast.element.getAttribute('data-coreui-stack-index')).toEqual('0')
+      expect(first.instance._timeout).not.toBeNull()
+    })
+
+    it('should not keep a limited toast hidden behind the stack', () => {
+      toaster = new Toaster(null, { container: fixtureEl, stack: true, limit: 4 })
+      const { element } = toaster._entries.get(toaster.add({ description: 'first', instant: true })).toast
+      for (const description of ['second', 'third', 'fourth']) {
+        toaster.add({ description, instant: true })
+      }
+
+      expect(element.hasAttribute('data-coreui-stack-hidden')).toBeTrue()
+
+      toaster.add({ description: 'fifth', instant: true })
+
+      expect(element.hasAttribute('data-coreui-limited')).toBeTrue()
+      expect(element.hasAttribute('data-coreui-stack-hidden')).toBeFalse()
+    })
+
     it('should leave limited toasts out of the stack', () => {
       toaster = new Toaster(null, { container: fixtureEl, stack: true, limit: 1 })
       const first = toaster.add({ description: 'first', instant: true })
@@ -877,6 +953,17 @@ describe('Toaster', () => {
   })
 
   describe('timers', () => {
+    it('should keep the running timer when the stack is laid out again', () => {
+      toaster = new Toaster(null, { container: fixtureEl, stack: true })
+      const { instance } = toaster._entries.get(toaster.add({ description: 'first', instant: true }))
+      const timer = instance._timeout
+      expect(timer).not.toBeNull()
+
+      toaster._layoutStack()
+
+      expect(instance._timeout).toBe(timer)
+    })
+
     it('should pause every toast while the pointer is over the container and resume on leave', () => {
       toaster = new Toaster(null, { container: fixtureEl })
       const first = toaster.add({ description: 'first', instant: true })
@@ -891,6 +978,149 @@ describe('Toaster', () => {
       expect(entries.every(entry => entry.instance._timeout !== null)).toBeTrue()
     })
 
+    for (const [name, enter, leave] of [['pointer', 'mouseover', 'mouseout'], ['focus', 'focusin', 'focusout']]) {
+      it(`should hold a toast added while the ${name} is in the container until it leaves`, () => {
+        toaster = new Toaster(null, { container: fixtureEl })
+        toaster.add({ description: 'Uploading', instant: true, timeout: 0 })
+        const send = type => fixtureEl.querySelector('.btn-close').dispatchEvent(new FocusEvent(type, { bubbles: true, relatedTarget: document.body }))
+
+        send(enter)
+        const { instance } = toaster._entries.get(toaster.add({ description: 'Saved', instant: true }))
+        expect(instance._timeout).toBeNull()
+
+        send(leave)
+        expect(instance._timeout).not.toBeNull()
+      })
+    }
+
+    for (const stack of [false, true]) {
+      it(`should hold a toast updated while the container is paused with stack ${stack}`, () => {
+        toaster = new Toaster(null, { container: fixtureEl, stack })
+        const id = toaster.add({ description: 'Uploading', instant: true, timeout: 0 })
+        const { instance } = toaster._entries.get(id)
+
+        toaster.pause()
+        toaster.update(id, { description: 'Uploaded', timeout: 5000 })
+        toaster.update(id, { description: 'Done' })
+        expect(instance._timeout).toBeNull()
+
+        toaster.resume()
+        expect(instance._timeout).not.toBeNull()
+      })
+    }
+
+    it('should stop the running timer when an update turns autohide off', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({ description: 'Saving', instant: true })
+      const { instance } = toaster._entries.get(id)
+      expect(instance._timeout).not.toBeNull()
+
+      toaster.update(id, { timeout: 0 })
+
+      expect(instance._timeout).toBeNull()
+    })
+
+    it('should count a new timeout from the update', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({ description: 'Saving', instant: true })
+      const { instance } = toaster._entries.get(id)
+      const timer = instance._timeout
+
+      toaster.update(id, { timeout: 2000 })
+
+      expect(instance._timeout).not.toBeNull()
+      expect(instance._timeout).not.toBe(timer)
+    })
+
+    it('should start the timer of a limited toast once it is shown', async () => {
+      toaster = new Toaster(null, { container: fixtureEl, limit: 1 })
+      const id = toaster.add({ description: 'Uploading', instant: true, timeout: 0 })
+      const newest = toaster.add({ description: 'Offline', instant: true, timeout: 0 })
+      const { instance } = toaster._entries.get(id)
+
+      toaster.update(id, { description: 'Uploaded', timeout: 5000 })
+      expect(instance._timeout).toBeNull()
+
+      const gone = hidden(toaster._entries.get(newest).toast.element)
+      toaster.close(newest)
+      await gone
+
+      expect(instance._timeout).not.toBeNull()
+    })
+
+    it('should resume when a closing toast takes the focus with it', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const first = toaster._entries.get(toaster.add({ description: 'first', instant: true }))
+      const second = toaster._entries.get(toaster.add({ description: 'second', timeout: 0 }))
+      const close = second.toast.element.querySelector('.btn-close')
+      toaster.close(second.toast.id)
+      close.focus()
+      expect(first.instance._timeout).toBeNull()
+
+      const blurred = vi.spyOn(close, 'blur')
+      toaster._remove(second)
+
+      expect(blurred).toHaveBeenCalled()
+      expect(first.instance._timeout).not.toBeNull()
+    })
+
+    const over = target => target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+
+    it('should resume once the pointer is elsewhere after the toast under it is removed', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const first = toaster._entries.get(toaster.add({ description: 'first', instant: true }))
+      const second = toaster.add({ description: 'second', instant: true, timeout: 0 })
+      over(toaster._entries.get(second).toast.element.querySelector('.btn-close'))
+      toaster.close(second)
+      expect(first.instance._timeout).toBeNull()
+
+      over(document.body)
+
+      expect(first.instance._timeout).not.toBeNull()
+    })
+
+    for (const pauseOnHover of [true, false]) {
+      it(`should hold an updated toast until the pointer is elsewhere, with pauseOnHover ${pauseOnHover}`, () => {
+        toaster = new Toaster(null, { container: fixtureEl, pauseOnHover })
+        const { instance, toast } = toaster._entries.get(toaster.add({ action: { label: 'Undo' }, description: 'Archived', instant: true }))
+        over(toast.element.querySelector('.toast-action'))
+
+        toaster.update(toast.id, { action: null, description: 'Restored' })
+        expect(instance._timeout).toBeNull()
+
+        over(document.body)
+        expect(instance._timeout).not.toBeNull()
+      })
+    }
+
+    it('should leave a toaster the page paused with pauseOnHover off when the toast under the pointer is removed', () => {
+      toaster = new Toaster(null, { container: fixtureEl, pauseOnHover: false })
+      const first = toaster._entries.get(toaster.add({ description: 'first', instant: true }))
+      const second = toaster.add({ description: 'second', instant: true })
+      over(toaster._entries.get(second).toast.element)
+      toaster.pause()
+      toaster.close(second)
+
+      over(document.body)
+
+      expect(first.instance._timeout).toBeNull()
+    })
+
+    it('should stop watching the pointer when it is disposed', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const { toast } = toaster._entries.get(toaster.add({ description: 'first', instant: true }))
+      over(toast.element)
+      const left = vi.fn()
+      document.addEventListener('mouseout', left)
+
+      toaster.dispose()
+      over(document.body)
+
+      expect(left).not.toHaveBeenCalled()
+      document.removeEventListener('mouseout', left)
+      toaster = null
+    })
+
     it('should not resume when the pointer moves between toasts', () => {
       toaster = new Toaster(null, { container: fixtureEl })
       const id = toaster.add({ description: 'first', instant: true })
@@ -901,6 +1131,47 @@ describe('Toaster', () => {
       toaster._element.querySelector('.toast').dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: [...toaster._element.querySelectorAll('.toast')].at(-1) }))
 
       expect(entry.instance._timeout).toBeNull()
+    })
+
+    for (const [name, enter, leave] of [['pointer', 'mouseover', 'mouseout'], ['focus', 'focusin', 'focusout']]) {
+      it(`should stay open when the ${name} leaves the toast and comes back`, () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+        try {
+          toaster = new Toaster(null, { container: fixtureEl, timeout: 200 })
+          const { toast } = toaster._entries.get(toaster.add({ description: 'Saved', instant: true }))
+          const close = fixtureEl.querySelector('.btn-close')
+          const send = (type, relatedTarget) => close.dispatchEvent(new FocusEvent(type, { bubbles: true, relatedTarget }))
+
+          send(enter, document.body)
+          send(leave, document.body)
+          send(enter, document.body)
+          vi.advanceTimersByTime(400)
+
+          expect(toast.element).toHaveClass('show')
+        } finally {
+          vi.useRealTimers()
+        }
+      })
+    }
+
+    it('should hide a toast whose focused action an update removes from the keyboard', async () => {
+      toaster = new Toaster(null, { container: fixtureEl, timeout: 200 })
+      toaster.add({
+        description: 'Archived',
+        dismissible: false,
+        instant: true,
+        action: { label: 'Undo', onClick: (_event, toast) => toaster.update(toast.id, { action: null, description: 'Restored' }) }
+      })
+      fixtureEl.querySelector('.toast-action').focus()
+
+      await userEvent.keyboard('{Enter}')
+      expect(fixtureEl.querySelector('.toast-action')).toBeNull()
+      await new Promise(resolve => {
+        setTimeout(resolve, 500)
+      })
+
+      expect(toaster.getToasts()).toHaveSize(0)
     })
   })
 
@@ -1183,6 +1454,7 @@ describe('Toaster', () => {
     it('should resume the toasts when the modal holding the focused one closes', async () => {
       const modal = await openModal()
       toaster = new Toaster(null, { timeout: 300 })
+      toaster._element.style.pointerEvents = 'none'
       toaster.add({ description: 'Saved', instant: true })
       closeButton().focus()
 
@@ -1331,9 +1603,88 @@ describe('Toaster', () => {
       expect(document.activeElement).toBe(fixtureEl.querySelector('.btn-close'))
     })
 
+    it('should take the focus off an action before an update removes it', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({
+        description: 'Archived', timeout: 0, instant: true, action: { label: 'Undo' }
+      })
+      fixtureEl.querySelector('.toast-action').focus()
+      const toastEl = fixtureEl.querySelector('.toast')
+      const replaceChildren = toastEl.replaceChildren.bind(toastEl)
+      let active
+      vi.spyOn(toastEl, 'replaceChildren').mockImplementation((...children) => {
+        active = document.activeElement
+        replaceChildren(...children)
+      })
+
+      toaster.update(id, { action: null })
+
+      expect(active).toBe(document.body)
+    })
+
+    it('should take the focus off a content element before an update moves it', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const link = document.createElement('a')
+      link.href = '#'
+      link.textContent = 'View'
+      const id = toaster.add({ description: link, dismissible: false, timeout: 0, instant: true })
+      link.focus()
+      const left = vi.fn()
+      fixtureEl.querySelector('.toast').addEventListener('focusout', left)
+      const render = vi.spyOn(toaster, '_render')
+
+      toaster.update(id, { theme: 'success' })
+
+      expect(left.mock.invocationCallOrder[0]).toBeLessThan(render.mock.invocationCallOrder[0])
+    })
+
+    it('should take the focus off a closing toast when there is nowhere to give it back', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({ description: 'Saved', timeout: 0 })
+      fixtureEl.querySelector('.btn-close').focus()
+
+      toaster.close(id)
+
+      expect(fixtureEl.querySelector('.toast')).not.toBeNull()
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('should give the focus back to where it came from when an update leaves nothing to focus', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      const id = toaster.add({
+        description: 'Archived', dismissible: false, timeout: 0, instant: true, action: { label: 'Undo' }
+      })
+      const save = modal._element.querySelector('#save')
+      save.focus()
+      toaster._element.querySelector('.toast-action').focus()
+
+      toaster.update(id, { action: null })
+
+      expect(document.activeElement).toBe(save)
+    })
+
+    it('should give the focus back to where it came from after an update replaced the focused action', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      const id = toaster.add({
+        description: 'Archived', timeout: 0, instant: true, action: { label: 'Undo' }
+      })
+      const save = modal._element.querySelector('#save')
+      save.focus()
+      toaster._element.querySelector('.toast-action').focus()
+      toaster.update(id, { action: null })
+
+      toaster.close(id)
+
+      expect(document.activeElement).toBe(save)
+    })
+
     it('should keep the focus on the close button of a toast updated in place', () => {
       toaster = new Toaster(null, { container: fixtureEl })
-      const id = toaster.add({ description: 'Loading', timeout: 0, instant: true })
+      const id = toaster.add({
+        description: 'Loading', timeout: 0, instant: true, action: { label: 'Cancel' }
+      })
       fixtureEl.querySelector('.btn-close').focus()
 
       toaster.update(id, { description: 'Done' })

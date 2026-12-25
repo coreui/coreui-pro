@@ -12,6 +12,7 @@ import { announce, type AnnouncePriority } from './util/announce.js'
 import {
   containsFocus, focusFirstUsable, handFocusBack, isLeavingField, rootActiveElement
 } from './util/focus.js'
+import { watchHover } from './util/hover.js'
 import { followTopModal, onLayersChange } from './util/layers.js'
 import type { TemplateContentEntry } from './util/template-factory.js'
 import { DefaultAllowlist, sanitizeByConfig, type SanitizerAllowList } from './util/sanitizer.js'
@@ -70,13 +71,14 @@ const PROPERTY_ENTER_TRANSLATE = '--cui-toast-enter-translate'
 const PROPERTY_LEAVE_TRANSLATE = '--cui-toast-leave-translate'
 
 const EDGES: Record<string, string> = {
+  auto: '',
   bottom: '0 calc(100% + var(--cui-toast-container-inset))',
   end: 'calc(var(--cui-toast-inline-sign) * (100% + var(--cui-toast-container-inset))) 0',
   start: 'calc(var(--cui-toast-inline-sign) * (-100% - var(--cui-toast-container-inset))) 0',
   top: '0 calc(-100% - var(--cui-toast-container-inset))'
 }
 
-const PLACEMENTS = new Set([
+const PLACEMENTS = [
   'top-start',
   'top-center',
   'top-end',
@@ -86,7 +88,7 @@ const PLACEMENTS = new Set([
   'bottom-start',
   'bottom-center',
   'bottom-end'
-])
+]
 
 const TEMPLATE = [
   '<div class="toast">',
@@ -223,6 +225,7 @@ type PromiseOptions<Value> = {
 type Entry = {
   instance: Toast
   leaving: boolean
+  stopAnnouncement: () => void
   stopLimit: () => void
   toast: ToastObject
 }
@@ -237,9 +240,9 @@ class Toaster extends BaseComponent {
   protected declare _ownsContainer: boolean
   protected declare _resizeObserver: ResizeObserver | null
   protected declare _order: number
-  protected declare _announcements: Map<HTMLElement, () => void>
+  protected declare _paused: boolean
   protected declare _focusOrigin: HTMLElement | null
-  protected declare _stopFollowing: (() => void) | null
+  protected declare _listeners: Array<() => void>
 
   constructor(element?: string | Element | null, config?: Partial<ToasterConfig> | null) {
     const ownsContainer = !getElement(element)
@@ -247,42 +250,36 @@ class Toaster extends BaseComponent {
 
     this._entries = new Map()
     this._order = 0
+    this._paused = false
     this._ownsContainer = ownsContainer
 
-    if (!PLACEMENTS.has(this._config.placement)) {
-      throw new TypeError(`${NAME.toUpperCase()}: Option "placement" provided value "${this._config.placement}" but expected one of ${[...PLACEMENTS].join(', ')}.`)
-    }
-
-    for (const option of ['enter', 'leave'] as const) {
-      if (this._config[option] !== 'auto' && !Object.hasOwn(EDGES, this._config[option])) {
-        throw new TypeError(`${NAME.toUpperCase()}: Option "${option}" provided value "${this._config[option]}" but expected one of auto, ${Object.keys(EDGES).join(', ')}.`)
+    const edges = Object.keys(EDGES)
+    for (const [option, values] of [['enter', edges], ['leave', edges], ['placement', PLACEMENTS]] as const) {
+      if (!values.includes(this._config[option])) {
+        throw new TypeError(`${NAME.toUpperCase()}: Option "${option}" provided value "${this._config[option]}" but expected one of ${values.join(', ')}.`)
       }
     }
 
-    this._stopFollowing = null
+    this._listeners = [watchHover(this._element)]
     if (ownsContainer) {
       const base = getElement(this._config.container)!
       this._element.className = `${CLASS_NAME_CONTAINER} ${CLASS_NAME_CONTAINER}-${this._config.placement}`
       this._element.popover = 'manual'
       base.append(this._element)
       followTopModal(this._element, this._element, base)
-      this._stopFollowing = onLayersChange(() => this._element.isConnected && followTopModal(this._element, this._element, base))
+      this._listeners.push(onLayersChange(() => this._element.isConnected && followTopModal(this._element, this._element, base)))
     }
 
     this._element.setAttribute('role', 'region')
     this._element.setAttribute('aria-label', this._config.ariaLabel)
 
-    const leave = this._config.leave === 'auto' ? this._config.enter : this._config.leave
-
-    if (this._config.enter !== 'auto') {
-      this._element.style.setProperty(PROPERTY_ENTER_TRANSLATE, EDGES[this._config.enter])
+    const { enter, leave } = this._config
+    for (const [property, edge] of [[PROPERTY_ENTER_TRANSLATE, enter], [PROPERTY_LEAVE_TRANSLATE, leave === 'auto' ? enter : leave]]) {
+      if (EDGES[edge]) {
+        this._element.style.setProperty(property, EDGES[edge])
+      }
     }
 
-    if (leave !== 'auto') {
-      this._element.style.setProperty(PROPERTY_LEAVE_TRANSLATE, EDGES[leave])
-    }
-
-    this._announcements = new Map()
     this._focusOrigin = null
 
     EventHandler.on(this._element, EVENT_FOCUSIN, ({ relatedTarget }) => {
@@ -297,10 +294,17 @@ class Toaster extends BaseComponent {
     })
 
     if (this._config.pauseOnHover) {
-      EventHandler.on(this._element, EVENT_MOUSEOVER, () => this.pause())
-      EventHandler.on(this._element, EVENT_FOCUSIN, () => this.pause())
-      EventHandler.on(this._element, EVENT_MOUSEOUT, event => this._onLeave(event))
-      EventHandler.on(this._element, EVENT_FOCUSOUT, event => this._onLeave(event))
+      for (const event of [EVENT_MOUSEOVER, EVENT_FOCUSIN]) {
+        EventHandler.on(this._element, event, () => this.pause())
+      }
+
+      for (const event of [EVENT_MOUSEOUT, EVENT_FOCUSOUT]) {
+        EventHandler.on(this._element, event, ({ relatedTarget }) => {
+          if (!this._element.contains(relatedTarget)) {
+            this.resume()
+          }
+        })
+      }
     }
 
     this._resizeObserver = null
@@ -327,7 +331,7 @@ class Toaster extends BaseComponent {
   add(options: ToastOptions = {}): string {
     this._typeCheckConfig({ ...ToastDefault, ...options }, ToastDefaultType)
 
-    const existing = options.id ? this._entries.get(options.id) : null
+    const existing = this._entries.get(options.id ?? '')
     if (existing && !existing.leaving) {
       this.update(existing.toast.id, options)
       return existing.toast.id
@@ -351,9 +355,10 @@ class Toaster extends BaseComponent {
     toast.element.setAttribute(ATTRIBUTE_ID, toast.id)
     toast.element.style.zIndex = String(++this._order)
 
-    const timeout = toast.timeout ?? this._config.timeout
-    const instance = new Toast(toast.element, { autohide: timeout > 0, delay: timeout })
-    const entry: Entry = { instance, leaving: false, stopLimit: noop, toast }
+    const instance = new Toast(toast.element, { delay: toast.timeout ?? this._config.timeout })
+    const entry: Entry = {
+      instance, leaving: false, stopAnnouncement: noop, stopLimit: noop, toast
+    }
     this._entries.set(toast.id, entry)
 
     EventHandler.one(toast.element, EVENT_HIDE_TOAST, () => {
@@ -381,10 +386,9 @@ class Toaster extends BaseComponent {
     instance.show()
     this._settle(layout)
     this._applyLimit()
-    this._announce(toast)
+    this._announce(entry)
 
     this._resizeObserver?.observe(toast.element)
-    this._layoutStack()
     EventHandler.trigger(this._element, EVENT_ADD, { id: toast.id })
 
     return toast.id
@@ -398,10 +402,11 @@ class Toaster extends BaseComponent {
     }
 
     const previous = entry.toast
+    const { element } = previous
     const next: ToastObject = {
       ...previous,
       ...execute(options, [undefined, previous]),
-      element: previous.element,
+      element,
       id: previous.id,
       limited: previous.limited,
       updateKey: previous.updateKey + 1
@@ -409,38 +414,39 @@ class Toaster extends BaseComponent {
 
     this._typeCheckConfig(next, ToastDefaultType)
 
-    const focused = containsFocus(previous.element) && (rootActiveElement(previous.element)!.closest(SELECTOR_ACTION) ? SELECTOR_ACTION : SELECTOR_CLOSE)
+    const active = containsFocus(element) ? rootActiveElement(element) as HTMLElement : null
+    const origin = this._focusOrigin
+    active?.blur()
     const rendered = this._render(next)
-    const shown = previous.element.classList.contains(CLASS_NAME_SHOW)
-    previous.element.className = rendered.className
-    previous.element.classList.toggle(CLASS_NAME_SHOW, shown)
-    previous.element.replaceChildren(...rendered.children)
+    rendered.classList.toggle(CLASS_NAME_SHOW, element.classList.contains(CLASS_NAME_SHOW))
+    element.className = rendered.className
+    element.replaceChildren(...rendered.children)
 
-    if (focused && !focusFirstUsable([previous.element.querySelector<HTMLElement>(focused), previous.element.querySelector<HTMLElement>(SELECTOR_CLOSE)])) {
-      handFocusBack(this._element, this._focusOrigin)
+    if (active) {
+      if (focusFirstUsable([active.closest(SELECTOR_ACTION) && element.querySelector<HTMLElement>(SELECTOR_ACTION), element.querySelector<HTMLElement>(SELECTOR_CLOSE)])) {
+        this._focusOrigin = origin
+      } else {
+        handFocusBack(this._element, origin)
+      }
     }
 
-    previous.element.setAttribute(ATTRIBUTE_UPDATE_KEY, rendered.getAttribute(ATTRIBUTE_UPDATE_KEY)!)
+    element.setAttribute(ATTRIBUTE_UPDATE_KEY, String(next.updateKey))
 
     if (next.timeout !== previous.timeout) {
-      const timeout = next.timeout ?? this._config.timeout
       const config = (entry.instance as unknown as { _config: ToastConfig })._config
-      config.autohide = timeout > 0
-      config.delay = timeout
+      config.autohide = false
+      config.delay = next.timeout ?? this._config.timeout
       entry.instance._clearTimeout()
-      entry.instance._maybeScheduleHide()
     }
 
     entry.toast = next
     this._layoutStack()
-    this._announce(next)
+    this._announce(entry)
   }
 
   close(id?: string): void {
-    const entries = id ? [this._entries.get(id)].filter(Boolean) as Entry[] : [...this._entries.values()]
-
-    for (const entry of entries) {
-      entry.instance.hide()
+    for (const key of id ? [id] : [...this._entries.keys()]) {
+      this._entries.get(key)?.instance.hide()
     }
   }
 
@@ -456,22 +462,13 @@ class Toaster extends BaseComponent {
   }
 
   pause(): void {
-    for (const entry of this._entries.values()) {
-      entry.instance._clearTimeout()
-    }
+    this._paused = true
+    this._syncTimers()
   }
 
   resume(): void {
-    if (this._config.stack) {
-      this._layoutStack()
-      return
-    }
-
-    for (const entry of this._entries.values()) {
-      if (!entry.toast.limited && entry.instance.isShown()) {
-        entry.instance._maybeScheduleHide()
-      }
-    }
+    this._paused = false
+    this._syncTimers()
   }
 
   getToasts(): ToastObject[] {
@@ -490,7 +487,9 @@ class Toaster extends BaseComponent {
     }
 
     this._resizeObserver?.disconnect()
-    this._stopFollowing?.()
+    for (const stop of this._listeners) {
+      stop()
+    }
 
     if (this._ownsContainer) {
       this._element.remove()
@@ -527,22 +526,13 @@ class Toaster extends BaseComponent {
 
     body.classList.toggle(CLASS_NAME_ROW, body.querySelector(`${SELECTOR_ACTION}, ${SELECTOR_CLOSE}`) !== null)
 
-    if (toast.theme) {
-      element.classList.add(`theme-${toast.theme}`)
-    }
-
-    if (toast.instant) {
-      element.classList.add(CLASS_NAME_INSTANT)
-    }
-
-    if (toast.translucent) {
-      element.classList.add(CLASS_NAME_TRANSLUCENT)
-    }
-
-    if (toast.class) {
-      element.classList.add(...toast.class.split(/\s+/).filter(Boolean))
-    }
-
+    element.className = [
+      element.className,
+      toast.theme && `theme-${toast.theme}`,
+      toast.instant && CLASS_NAME_INSTANT,
+      toast.translucent && CLASS_NAME_TRANSLUCENT,
+      toast.class
+    ].filter(Boolean).join(' ')
     element.setAttribute(ATTRIBUTE_UPDATE_KEY, String(toast.updateKey))
 
     return element
@@ -571,62 +561,61 @@ class Toaster extends BaseComponent {
   }
 
   _remove(entry: Entry, release = true): void {
-    if (this._entries?.get(entry.toast.id) !== entry) {
+    const { toast } = entry
+    const { element } = toast
+
+    if (this._entries?.get(toast.id) !== entry) {
       return
     }
 
-    this._entries.delete(entry.toast.id)
+    this._entries.delete(toast.id)
     entry.stopLimit()
-    EventHandler.off(entry.toast.element, EVENT_KEY)
-    this._announcements.get(entry.toast.element)?.()
-    this._announcements.delete(entry.toast.element)
+    EventHandler.off(element, EVENT_KEY)
+    entry.stopAnnouncement()
     // A toast replaced from its own onClose is still inside Toast#hide()
     queueMicrotask(() => entry.instance.dispose())
-    this._resizeObserver?.unobserve(entry.toast.element)
+    this._resizeObserver?.unobserve(element)
     const layout = this._layout()
-    entry.toast.element.remove()
+    this._handFocusBack(element)
+    element.remove()
     this._settle(layout)
-    this._layoutStack()
-    execute(entry.toast.onRemove, [undefined, entry.toast])
+    execute(toast.onRemove, [undefined, toast])
     if (release) {
       this._applyLimit()
     }
 
-    EventHandler.trigger(this._element, EVENT_REMOVE, { id: entry.toast.id })
+    EventHandler.trigger(this._element, EVENT_REMOVE, { id: toast.id })
   }
 
   _applyLimit(): void {
     const entries = [...this._entries.values()]
-    const overflow = this._config.limit > 0 ? Math.max(0, entries.length - this._config.limit) : 0
+    const { limit } = this._config
     const layout = this._layout()
     let unlimited = false
 
     for (const [index, entry] of entries.entries()) {
-      const limited = index < overflow
+      const { element } = entry.toast
+      const limited = limit > 0 && index < entries.length - limit
 
       if (entry.leaving || limited === entry.toast.limited) {
         continue
       }
 
       entry.toast.limited = limited
-      if (limited) {
-        this._handFocusBack(entry.toast.element)
-      }
-
-      entry.toast.element.inert = limited
       entry.stopLimit()
 
       if (limited) {
-        entry.instance._clearTimeout()
-        this._collapse(entry.toast.element)
-        entry.toast.element.toggleAttribute(ATTRIBUTE_LIMITED, true)
+        this._handFocusBack(element)
+        this._collapse(element)
+        element.toggleAttribute(ATTRIBUTE_LIMITED, true)
+        element.removeAttribute(ATTRIBUTE_STACK_INDEX)
+        element.removeAttribute(ATTRIBUTE_STACK_HIDDEN)
         entry.stopLimit = executeAfterTransition(() => {
           const layout = this._layout()
-          entry.toast.element.style.display = 'none'
+          element.style.display = 'none'
           this._settle(layout)
-        }, entry.toast.element)
+        }, element)
       } else {
-        const { element } = entry.toast
         element.style.translate = getComputedStyle(element).translate
         element.style.display = ''
         element.toggleAttribute(ATTRIBUTE_LIMITED, false)
@@ -634,9 +623,10 @@ class Toaster extends BaseComponent {
         requestAnimationFrame(() => {
           element.style.translate = ''
         })
-        entry.instance._maybeScheduleHide()
         unlimited = true
       }
+
+      element.inert = limited
     }
 
     if (unlimited) {
@@ -646,75 +636,72 @@ class Toaster extends BaseComponent {
     this._layoutStack()
   }
 
+  _shown(): Entry[] {
+    return [...this._entries.values()].filter(entry => !entry.toast.limited && !entry.leaving)
+  }
+
+  _syncTimers(): void {
+    const running = this._paused ? [] : this._shown().slice(this._config.stack ? -1 : 0)
+
+    for (const entry of this._entries.values()) {
+      const { _config: config } = entry.instance as unknown as { _config: ToastConfig }
+      const autohide = config.delay > 0 && running.includes(entry)
+
+      if (config.autohide !== autohide) {
+        config.autohide = autohide
+        entry.instance._maybeScheduleHide()
+      }
+    }
+  }
+
   _layoutStack(): void {
-    if (!this._config.stack || !this._element) {
+    if (!this._element) {
       return
     }
 
-    const entries = [...this._entries.values()]
-    const shown = entries.filter(entry => !entry.toast.limited && !entry.leaving).map(entry => entry.toast.element)
-    const ordered = shown.toReversed()
-    let before = 0
+    this._syncTimers()
 
-    for (const entry of entries.filter(entry => entry.toast.limited)) {
-      entry.toast.element.removeAttribute(ATTRIBUTE_STACK_INDEX)
-      entry.toast.element.removeAttribute(ATTRIBUTE_STACK_HIDDEN)
+    if (!this._config.stack) {
+      return
     }
 
-    for (const [index, element] of ordered.entries()) {
-      const height = this._naturalHeight(element)
-      const instance = Toast.getInstance(element)! as unknown as Toast & { _config: ToastConfig, _timeout: number | null }
-      instance._config.autohide = index === 0 && instance._config.delay > 0
+    const elements = this._shown().map(entry => entry.toast.element).toReversed()
+    const heights = elements.map(element => this._naturalHeight(element))
+    let before = 0
 
-      if (instance._config.autohide) {
-        if (instance._timeout === null) {
-          instance._maybeScheduleHide()
-        }
-      } else {
-        instance._clearTimeout()
-      }
-
+    for (const [index, element] of elements.entries()) {
       element.setAttribute(ATTRIBUTE_STACK_INDEX, String(index))
       element.toggleAttribute(ATTRIBUTE_STACK_HIDDEN, index >= STACK_VISIBLE)
       element.style.setProperty(PROPERTY_STACK_INDEX, String(index))
       element.style.setProperty(PROPERTY_STACK_BEFORE, `${before}px`)
-      element.style.setProperty(PROPERTY_TOAST_HEIGHT, `${height}px`)
-      before += height
+      element.style.setProperty(PROPERTY_TOAST_HEIGHT, `${heights[index]}px`)
+      before += heights[index]
     }
 
-    this._element.style.setProperty(PROPERTY_STACK_COUNT, String(ordered.length))
-    this._element.style.setProperty(PROPERTY_STACK_FRONT_HEIGHT, `${ordered.length > 0 ? this._naturalHeight(ordered[0]) : 0}px`)
+    this._element.style.setProperty(PROPERTY_STACK_COUNT, String(elements.length))
+    this._element.style.setProperty(PROPERTY_STACK_FRONT_HEIGHT, `${heights[0] ?? 0}px`)
     this._element.style.setProperty(PROPERTY_STACK_HEIGHTS, `${before}px`)
   }
 
   _handFocusBack(element: HTMLElement): void {
     if (containsFocus(element)) {
-      handFocusBack(this._element, this._focusOrigin)
+      const active = rootActiveElement(element) as HTMLElement
+      const origin = this._focusOrigin
+      active.blur()
+      handFocusBack(this._element, origin)
     }
   }
 
-  _announce(toast: ToastObject): void {
-    const text = [toast.title, toast.description]
+  _announce(entry: Entry): void {
+    const { description, priority, title } = entry.toast
+    const text = [title, description]
       .map(part => execute(part, [undefined, this]) as string | Element | null | undefined)
       .map(part => (isElement(part) ? part.textContent : part))
       .filter(Boolean)
       .join('. ')
 
-    this._announcements.get(toast.element)?.()
-    this._announcements.delete(toast.element)
-
-    if (text) {
-      this._announcements.set(toast.element, announce(text, { context: this._element, priority: toast.priority }))
-    }
-  }
-
-  _onLeave(event: any): void {
-    const next = event.relatedTarget
-    if (next && this._element.contains(next)) {
-      return
-    }
-
-    this.resume()
+    entry.stopAnnouncement()
+    entry.stopAnnouncement = announce(text, { context: this._element, priority })
   }
 
   _cancelGlide(element: Element): void {
@@ -725,8 +712,8 @@ class Toaster extends BaseComponent {
     }
   }
 
-  _isSettled(element: Element): boolean {
-    return element.classList.contains(CLASS_NAME_SHOW) && !element.hasAttribute(ATTRIBUTE_LIMITED) && element.getClientRects().length > 0
+  _rendered(): Element[] {
+    return [...this._element.querySelectorAll(':scope > .toast')].filter(child => child.getClientRects().length > 0)
   }
 
   _naturalHeight(element: HTMLElement): number {
@@ -734,29 +721,22 @@ class Toaster extends BaseComponent {
     return content + element.offsetHeight - element.clientHeight
   }
 
-  _layout(): Map<Element, number> | null {
-    if (!this._element || this._config.stack || this._prefersReducedMotion()) {
-      return null
-    }
+  _canGlide(): boolean {
+    return this._element && !this._config.stack && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
 
-    const layout = new Map<Element, number>()
-    for (const child of this._element.querySelectorAll(':scope > .toast')) {
-      if (child.getClientRects().length > 0) {
-        layout.set(child, child.getBoundingClientRect().top)
-      }
-    }
-
-    return layout
+  _layout(): Map<Element, number> {
+    return new Map(this._canGlide() ? this._rendered().map(child => [child, child.getBoundingClientRect().top]) : [])
   }
 
   _collapse(element: HTMLElement): void {
     element.style.display = 'block'
 
-    if (!this._element || this._config.stack || this._prefersReducedMotion()) {
+    if (!this._canGlide()) {
       return
     }
 
-    const siblings = [...this._element.querySelectorAll(':scope > .toast')].filter(child => child !== element && this._isSettled(child))
+    const siblings = this._rendered().filter(child => child !== element && child.matches(`.${CLASS_NAME_SHOW}:not([${ATTRIBUTE_LIMITED}])`))
     const visual = siblings.map(child => child.getBoundingClientRect().top)
     for (const child of siblings) {
       this._cancelGlide(child)
@@ -772,51 +752,27 @@ class Toaster extends BaseComponent {
     element.style.transition = transition
 
     const duration = getTransitionDurationFromElement(element)
-    if (duration === 0) {
-      return
-    }
-
     for (const [index, child] of siblings.entries()) {
-      const from = visual[index] - layout[index]
-      const to = target[index] - layout[index]
-
-      if (from !== to) {
-        child.animate(
-          [{ transform: `translateY(${from}px)` }, { transform: `translateY(${to}px)` }],
-          {
-            duration, easing: 'ease-out', fill: 'forwards', id: GLIDE_ID
-          }
-        )
-      }
+      this._glide(child, visual[index] - layout[index], target[index] - layout[index], duration, 'forwards')
     }
   }
 
-  _settle(layout: Map<Element, number> | null): void {
-    if (!layout || !this._element) {
-      return
+  _glide(element: Element, from: number, to: number, duration: number, fill?: FillMode): void {
+    if (from !== to && duration > 0) {
+      element.animate(
+        [{ transform: `translateY(${from}px)` }, { transform: `translateY(${to}px)` }],
+        {
+          duration, easing: 'ease-out', fill, id: GLIDE_ID
+        }
+      )
     }
+  }
 
-    for (const child of this._element.querySelectorAll(':scope > .toast')) {
-      const previous = layout.get(child)
-      if (previous === undefined) {
-        continue
-      }
-
+  _settle(layout: Map<Element, number>): void {
+    for (const [child, previous] of layout) {
       this._cancelGlide(child)
-
-      const delta = previous - child.getBoundingClientRect().top
-      const duration = getTransitionDurationFromElement(child)
-      if (delta !== 0 && duration > 0) {
-        child.animate(
-          [{ transform: `translateY(${delta}px)` }, { transform: 'none' }],
-          { duration, easing: 'ease-out', id: GLIDE_ID }
-        )
-      }
+      this._glide(child, previous - child.getBoundingClientRect().top, 0, getTransitionDurationFromElement(child))
     }
-  }
-
-  _prefersReducedMotion(): boolean {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 
   _settlePromise<Value>(id: string, theme: string, state: PromiseState<Value>, value: Value): void {

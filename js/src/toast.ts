@@ -145,6 +145,8 @@ class Toast extends BaseComponent {
   }
 
   _maybeScheduleHide(): void {
+    this._clearTimeout()
+
     if (!this._config.autohide) {
       return
     }
