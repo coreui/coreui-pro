@@ -4995,6 +4995,26 @@ describe('Autocomplete', () => {
       expect(autocomplete._inputElement.value).toBe('zzz')
     })
 
+    it('should close the panel and leave the focus alone when leaving the field empties the typed text', () => {
+      fixtureEl.innerHTML = '<div class="autocomplete"></div><button type="button">Next</button>'
+      const autocomplete = new Autocomplete(fixtureEl.querySelector('.autocomplete'), {
+        allowOnlyDefinedOptions: true,
+        options: [{ label: 'Angular', value: 'angular' }],
+        searchNoResultsLabel: 'No results'
+      })
+      const button = fixtureEl.querySelector(':scope > button')
+
+      autocomplete._inputElement.focus()
+      autocomplete._inputElement.value = 'zzz'
+      autocomplete._inputElement.dispatchEvent(createEvent('input'))
+      expect(autocomplete._isShown()).toBeTrue()
+      button.focus()
+
+      expect(autocomplete._isShown()).toBeFalse()
+      expect(autocomplete._inputElement.value).toBe('')
+      expect(document.activeElement).toBe(button)
+    })
+
     it('should select the clicked option after filtering with allowOnlyDefinedOptions', () => {
       return new Promise(resolve => {
         fixtureEl.innerHTML = '<div class="autocomplete"></div>'
