@@ -877,6 +877,17 @@ describe('Toaster', () => {
   })
 
   describe('timers', () => {
+    it('should keep the running timer when the stack is laid out again', () => {
+      toaster = new Toaster(null, { container: fixtureEl, stack: true })
+      const { instance } = toaster._entries.get(toaster.add({ description: 'first', instant: true }))
+      const timer = instance._timeout
+      expect(timer).not.toBeNull()
+
+      toaster._layoutStack()
+
+      expect(instance._timeout).toBe(timer)
+    })
+
     it('should pause every toast while the pointer is over the container and resume on leave', () => {
       toaster = new Toaster(null, { container: fixtureEl })
       const first = toaster.add({ description: 'first', instant: true })
@@ -901,6 +912,43 @@ describe('Toaster', () => {
       toaster._element.querySelector('.toast').dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: [...toaster._element.querySelectorAll('.toast')].at(-1) }))
 
       expect(entry.instance._timeout).toBeNull()
+    })
+
+    for (const [name, enter, leave] of [['pointer', 'mouseover', 'mouseout'], ['focus', 'focusin', 'focusout']]) {
+      it(`should stay open when the ${name} leaves the toast and comes back`, async () => {
+        toaster = new Toaster(null, { container: fixtureEl, timeout: 200 })
+        toaster.add({ description: 'Saved', instant: true })
+        const close = fixtureEl.querySelector('.btn-close')
+        const send = (type, relatedTarget) => close.dispatchEvent(new FocusEvent(type, { bubbles: true, relatedTarget }))
+
+        send(enter, document.body)
+        send(leave, document.body)
+        send(enter, document.body)
+        await new Promise(resolve => {
+          setTimeout(resolve, 400)
+        })
+
+        expect(toaster.getToasts()).toHaveSize(1)
+      })
+    }
+
+    it('should hide a toast whose focused action an update removes from the keyboard', async () => {
+      toaster = new Toaster(null, { container: fixtureEl, timeout: 200 })
+      toaster.add({
+        description: 'Archived',
+        dismissible: false,
+        instant: true,
+        action: { label: 'Undo', onClick: (_event, toast) => toaster.update(toast.id, { action: null, description: 'Restored' }) }
+      })
+      fixtureEl.querySelector('.toast-action').focus()
+
+      await userEvent.keyboard('{Enter}')
+      expect(fixtureEl.querySelector('.toast-action')).toBeNull()
+      await new Promise(resolve => {
+        setTimeout(resolve, 500)
+      })
+
+      expect(toaster.getToasts()).toHaveSize(0)
     })
   })
 
@@ -1183,6 +1231,7 @@ describe('Toaster', () => {
     it('should resume the toasts when the modal holding the focused one closes', async () => {
       const modal = await openModal()
       toaster = new Toaster(null, { timeout: 300 })
+      toaster._element.style.pointerEvents = 'none'
       toaster.add({ description: 'Saved', instant: true })
       closeButton().focus()
 
@@ -1331,9 +1380,88 @@ describe('Toaster', () => {
       expect(document.activeElement).toBe(fixtureEl.querySelector('.btn-close'))
     })
 
+    it('should take the focus off an action before an update removes it', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({
+        description: 'Archived', timeout: 0, instant: true, action: { label: 'Undo' }
+      })
+      fixtureEl.querySelector('.toast-action').focus()
+      const toastEl = fixtureEl.querySelector('.toast')
+      const replaceChildren = toastEl.replaceChildren.bind(toastEl)
+      let active
+      vi.spyOn(toastEl, 'replaceChildren').mockImplementation((...children) => {
+        active = document.activeElement
+        replaceChildren(...children)
+      })
+
+      toaster.update(id, { action: null })
+
+      expect(active).toBe(document.body)
+    })
+
+    it('should take the focus off a content element before an update moves it', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const link = document.createElement('a')
+      link.href = '#'
+      link.textContent = 'View'
+      const id = toaster.add({ description: link, dismissible: false, timeout: 0, instant: true })
+      link.focus()
+      const left = vi.fn()
+      fixtureEl.querySelector('.toast').addEventListener('focusout', left)
+      const render = vi.spyOn(toaster, '_render')
+
+      toaster.update(id, { theme: 'success' })
+
+      expect(left.mock.invocationCallOrder[0]).toBeLessThan(render.mock.invocationCallOrder[0])
+    })
+
+    it('should take the focus off a closing toast when there is nowhere to give it back', () => {
+      toaster = new Toaster(null, { container: fixtureEl })
+      const id = toaster.add({ description: 'Saved', timeout: 0 })
+      fixtureEl.querySelector('.btn-close').focus()
+
+      toaster.close(id)
+
+      expect(fixtureEl.querySelector('.toast')).not.toBeNull()
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('should give the focus back to where it came from when an update leaves nothing to focus', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      const id = toaster.add({
+        description: 'Archived', dismissible: false, timeout: 0, instant: true, action: { label: 'Undo' }
+      })
+      const save = modal._element.querySelector('#save')
+      save.focus()
+      toaster._element.querySelector('.toast-action').focus()
+
+      toaster.update(id, { action: null })
+
+      expect(document.activeElement).toBe(save)
+    })
+
+    it('should give the focus back to where it came from after an update replaced the focused action', async () => {
+      const modal = await openModal()
+      toaster = new Toaster()
+      const id = toaster.add({
+        description: 'Archived', timeout: 0, instant: true, action: { label: 'Undo' }
+      })
+      const save = modal._element.querySelector('#save')
+      save.focus()
+      toaster._element.querySelector('.toast-action').focus()
+      toaster.update(id, { action: null })
+
+      toaster.close(id)
+
+      expect(document.activeElement).toBe(save)
+    })
+
     it('should keep the focus on the close button of a toast updated in place', () => {
       toaster = new Toaster(null, { container: fixtureEl })
-      const id = toaster.add({ description: 'Loading', timeout: 0, instant: true })
+      const id = toaster.add({
+        description: 'Loading', timeout: 0, instant: true, action: { label: 'Cancel' }
+      })
       fixtureEl.querySelector('.btn-close').focus()
 
       toaster.update(id, { description: 'Done' })

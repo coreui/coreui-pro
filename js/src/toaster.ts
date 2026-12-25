@@ -384,7 +384,6 @@ class Toaster extends BaseComponent {
     this._announce(toast)
 
     this._resizeObserver?.observe(toast.element)
-    this._layoutStack()
     EventHandler.trigger(this._element, EVENT_ADD, { id: toast.id })
 
     return toast.id
@@ -398,10 +397,11 @@ class Toaster extends BaseComponent {
     }
 
     const previous = entry.toast
+    const { element } = previous
     const next: ToastObject = {
       ...previous,
       ...execute(options, [undefined, previous]),
-      element: previous.element,
+      element,
       id: previous.id,
       limited: previous.limited,
       updateKey: previous.updateKey + 1
@@ -409,25 +409,30 @@ class Toaster extends BaseComponent {
 
     this._typeCheckConfig(next, ToastDefaultType)
 
-    const focused = containsFocus(previous.element) && (rootActiveElement(previous.element)!.closest(SELECTOR_ACTION) ? SELECTOR_ACTION : SELECTOR_CLOSE)
+    const active = containsFocus(element) ? rootActiveElement(element) as HTMLElement : null
+    const origin = this._focusOrigin
+    active?.blur()
     const rendered = this._render(next)
-    const shown = previous.element.classList.contains(CLASS_NAME_SHOW)
-    previous.element.className = rendered.className
-    previous.element.classList.toggle(CLASS_NAME_SHOW, shown)
-    previous.element.replaceChildren(...rendered.children)
+    const shown = element.classList.contains(CLASS_NAME_SHOW)
+    element.className = rendered.className
+    element.classList.toggle(CLASS_NAME_SHOW, shown)
+    element.replaceChildren(...rendered.children)
 
-    if (focused && !focusFirstUsable([previous.element.querySelector<HTMLElement>(focused), previous.element.querySelector<HTMLElement>(SELECTOR_CLOSE)])) {
-      handFocusBack(this._element, this._focusOrigin)
+    if (active) {
+      if (focusFirstUsable([active.closest(SELECTOR_ACTION) && element.querySelector<HTMLElement>(SELECTOR_ACTION), element.querySelector<HTMLElement>(SELECTOR_CLOSE)])) {
+        this._focusOrigin = origin
+      } else {
+        handFocusBack(this._element, origin)
+      }
     }
 
-    previous.element.setAttribute(ATTRIBUTE_UPDATE_KEY, rendered.getAttribute(ATTRIBUTE_UPDATE_KEY)!)
+    element.setAttribute(ATTRIBUTE_UPDATE_KEY, rendered.getAttribute(ATTRIBUTE_UPDATE_KEY)!)
 
     if (next.timeout !== previous.timeout) {
       const timeout = next.timeout ?? this._config.timeout
       const config = (entry.instance as unknown as { _config: ToastConfig })._config
       config.autohide = timeout > 0
       config.delay = timeout
-      entry.instance._clearTimeout()
       entry.instance._maybeScheduleHide()
     }
 
@@ -462,11 +467,6 @@ class Toaster extends BaseComponent {
   }
 
   resume(): void {
-    if (this._config.stack) {
-      this._layoutStack()
-      return
-    }
-
     for (const entry of this._entries.values()) {
       if (!entry.toast.limited && entry.instance.isShown()) {
         entry.instance._maybeScheduleHide()
@@ -652,8 +652,8 @@ class Toaster extends BaseComponent {
     }
 
     const entries = [...this._entries.values()]
-    const shown = entries.filter(entry => !entry.toast.limited && !entry.leaving).map(entry => entry.toast.element)
-    const ordered = shown.toReversed()
+    const ordered = entries.filter(entry => !entry.toast.limited && !entry.leaving).toReversed()
+    const heights = ordered.map(entry => this._naturalHeight(entry.toast.element))
     let before = 0
 
     for (const entry of entries.filter(entry => entry.toast.limited)) {
@@ -661,35 +661,33 @@ class Toaster extends BaseComponent {
       entry.toast.element.removeAttribute(ATTRIBUTE_STACK_HIDDEN)
     }
 
-    for (const [index, element] of ordered.entries()) {
-      const height = this._naturalHeight(element)
-      const instance = Toast.getInstance(element)! as unknown as Toast & { _config: ToastConfig, _timeout: number | null }
-      instance._config.autohide = index === 0 && instance._config.delay > 0
+    for (const [index, { instance, toast: { element } }] of ordered.entries()) {
+      const { _config: config, _timeout: timer } = instance as unknown as { _config: ToastConfig, _timeout: number | null }
+      config.autohide = index === 0 && config.delay > 0
 
-      if (instance._config.autohide) {
-        if (instance._timeout === null) {
-          instance._maybeScheduleHide()
-        }
-      } else {
-        instance._clearTimeout()
+      if (!config.autohide || timer === null) {
+        instance._maybeScheduleHide()
       }
 
       element.setAttribute(ATTRIBUTE_STACK_INDEX, String(index))
       element.toggleAttribute(ATTRIBUTE_STACK_HIDDEN, index >= STACK_VISIBLE)
       element.style.setProperty(PROPERTY_STACK_INDEX, String(index))
       element.style.setProperty(PROPERTY_STACK_BEFORE, `${before}px`)
-      element.style.setProperty(PROPERTY_TOAST_HEIGHT, `${height}px`)
-      before += height
+      element.style.setProperty(PROPERTY_TOAST_HEIGHT, `${heights[index]}px`)
+      before += heights[index]
     }
 
     this._element.style.setProperty(PROPERTY_STACK_COUNT, String(ordered.length))
-    this._element.style.setProperty(PROPERTY_STACK_FRONT_HEIGHT, `${ordered.length > 0 ? this._naturalHeight(ordered[0]) : 0}px`)
+    this._element.style.setProperty(PROPERTY_STACK_FRONT_HEIGHT, `${heights[0] ?? 0}px`)
     this._element.style.setProperty(PROPERTY_STACK_HEIGHTS, `${before}px`)
   }
 
   _handFocusBack(element: HTMLElement): void {
     if (containsFocus(element)) {
-      handFocusBack(this._element, this._focusOrigin)
+      const active = rootActiveElement(element) as HTMLElement
+      const origin = this._focusOrigin
+      active.blur()
+      handFocusBack(this._element, origin)
     }
   }
 
