@@ -3,7 +3,7 @@
 /*!
  * Script to check that the packed tarball carries, next to every plugin file
  * in js/dist, the ES module and both declarations the exports map points at,
- * every js/ and dist/js/ file the exports map names directly, that the
+ * every a11y/, js/ and dist/js/ file the exports map names directly, that the
  * package root resolves to the same js/dist modules as the plugin entries,
  * and every agent skill in skills/.
  * Copyright 2026 The CoreUI Team (https://github.com/orgs/coreui/people)
@@ -42,7 +42,7 @@ const targets = entry => typeof entry === 'string' ? [entry] : Object.values(ent
 for (const target of Object.values(exports).flatMap(targets)) {
   const file = target.replace(/^\.\//, '')
 
-  if (!file.includes('*') && /^(js|dist\/js)\//.test(file) && !shipped.has(file)) {
+  if (!file.includes('*') && /^(a11y|js|dist\/js)\//.test(file) && !shipped.has(file)) {
     problems.push(`the exports map names ${file}, which the package does not ship`)
   }
 }

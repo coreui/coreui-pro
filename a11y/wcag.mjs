@@ -2,8 +2,8 @@
  * Central WCAG criterion catalog.
  *
  * Adapted from Bootstrap's WCAG conformance suite (twbs/bootstrap#42502,
- * site/src/data/wcag.ts) — kept as plain .mjs because the test runner imports
- * it under the CI Node version, and the docs can consume .mjs just as well.
+ * site/src/data/wcag.ts), kept as plain .mjs because the test runner imports
+ * it under the CI Node version, and the docs of every edition consume it too.
  *
  * The canonical metadata for each criterion (title, level, version, and the
  * "Understanding" URL) is derived from the W3C WCAG 2.2 specification. The
@@ -173,6 +173,14 @@ export const a11yStatusDescriptions = {
   'built-in': 'Handled by the component out of the box.',
   partial: 'The component helps, but you must finish the job.',
   author: 'Your app must satisfy this — the component can’t enforce it.'
+}
+
+/** Outcome of a criterion in a run of the suite. A failed one stops the run, so it is never published. */
+export const a11yResultLabels = {
+  pass: 'Passed',
+  manual: 'Reviewed by hand',
+  na: 'Not covered by the examples',
+  author: '—'
 }
 
 // Maps a WCAG criterion to the axe-core rule ids that can *automatically* verify

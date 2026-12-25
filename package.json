@@ -130,6 +130,8 @@
         "default": "./js/dist/*.js"
       }
     },
+    "./a11y/components.mjs": "./a11y/components.mjs",
+    "./a11y/wcag.mjs": "./a11y/wcag.mjs",
     "./dist/js/*": "./dist/js/*",
     "./dist/css/*": "./dist/css/*",
     "./css/base.css": "./dist/css/base.css",
@@ -450,6 +452,7 @@
     }
   },
   "files": [
+    "a11y/*.mjs",
     "dist/{css,js}/**/*.{css,js,map}",
     "dist/css/components/classes.json",
     "dist/css/components/manifest.json",
