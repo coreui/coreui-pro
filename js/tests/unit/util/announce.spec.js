@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { announce, holdAnnouncements } from '../../../src/util/announce.js'
+import { announce, announceLater, holdAnnouncements } from '../../../src/util/announce.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
 
 describe('announce', () => {
@@ -647,5 +647,42 @@ describe('announce', () => {
 
     expect(messages(document.body)).toEqual(['Saved'])
     expect(dialog.querySelector('[data-coreui-live-announcer]')).toBeNull()
+  })
+
+  it('should announce later only what still holds after 500 ms', () => {
+    announceLater('No results')
+    const cancelWaiting = announceLater('Not found')
+
+    vi.advanceTimersByTime(499)
+    cancelWaiting()
+
+    expect(announcers()).toHaveSize(0)
+
+    vi.advanceTimersByTime(101)
+
+    expect(messages(document.body)).toEqual(['No results'])
+  })
+
+  it('should announce later in the modal dialog around context', () => {
+    fixtureEl.innerHTML = '<div role="dialog" aria-modal="true"><button type="button">Pick</button></div><div role="dialog" aria-modal="true"><button type="button">Save</button></div>'
+    const [first, second] = fixtureEl.querySelectorAll('[aria-modal]')
+
+    announceLater('No results', { context: first.querySelector('button') })
+    vi.advanceTimersByTime(600)
+
+    expect(messages(first)).toEqual(['No results'])
+    expect(region(second)).toBeNull()
+  })
+
+  it('should remove a message announced later when it is cancelled after it went out', () => {
+    const cancel = announceLater('No results')
+
+    vi.advanceTimersByTime(600)
+
+    expect(messages(document.body)).toEqual(['No results'])
+
+    cancel()
+
+    expect(messages(document.body)).toEqual([])
   })
 })

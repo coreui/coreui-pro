@@ -1713,6 +1713,27 @@ describe('ListBox', () => {
       expect(listBox.getActive()).toBeNull()
     })
 
+    it('should leave the empty state of a list on the page to its status row', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+
+      for (const announcer of document.querySelectorAll('[data-coreui-live-announcer]')) {
+        announcer.remove()
+      }
+
+      try {
+        const el = setMarkup('', [])
+        const listBox = new ListBox(el)
+
+        listBox.update()
+        vi.advanceTimersByTime(1000)
+
+        expect(el.querySelector('.list-box-empty').textContent).toEqual('No results found')
+        expect(document.querySelector('[data-coreui-live-announcer]')).toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('should show the empty state when nothing is left to navigate', () => {
       const el = setMarkup('', [
         '<div class="list-box-option" data-coreui-value="lettuce">Lettuce</div>'

@@ -1067,11 +1067,9 @@ class Calendar extends BaseComponent {
 
       const date = this._getPickedDate(stop)
 
-      if (label && (restarts || (anchor && (this._anchorDate || date >= anchor) && !this._isCellDisabled(date) && this._completesRange(anchor, date)))) {
-        stop.setAttribute('aria-describedby', prompt.id)
-      } else {
-        stop.removeAttribute('aria-describedby')
-      }
+      const describes = label && (restarts || (anchor && (this._anchorDate || date >= anchor) && !this._isCellDisabled(date) && this._completesRange(anchor, date)))
+
+      writeAttribute(stop, 'aria-describedby', describes ? prompt.id : null)
     }
   }
 

@@ -22,6 +22,7 @@ const ATTRIBUTE = 'data-coreui-live-announcer'
 const CLASS_NAME_HIDING = 'hiding'
 const CLOSE_DELAY = 500
 const FIRST_MESSAGE_DELAY = 100
+const SETTLE_DELAY = 500
 
 const VISUALLY_HIDDEN: Partial<CSSStyleDeclaration> = {
   border: '0',
@@ -280,5 +281,26 @@ export const announce = (message: string, { context = null, priority = 'normal',
     }
 
     node.remove()
+  }
+}
+
+/**
+ * Reads a message once it has held true for 500 ms, for a state that often lasts only a moment,
+ * such as a list that is empty until its options arrive. Waiting also keeps the message clear of the
+ * key press or the focus change that brought the state about.
+ *
+ * @param message - The text to read
+ * @param options - The options of `announce()`
+ * @returns A function that removes the message, or cancels it while it waits
+ */
+export const announceLater = (message: string, options?: AnnounceOptions): (() => void) => {
+  let cancel: (() => void) | undefined
+  const timer = setTimeout(() => {
+    cancel = announce(message, options)
+  }, SETTLE_DELAY)
+
+  return () => {
+    clearTimeout(timer)
+    cancel?.()
   }
 }

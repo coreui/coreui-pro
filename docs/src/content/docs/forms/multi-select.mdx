@@ -609,7 +609,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `sanitize` | boolean | `true` | Enables HTML sanitization for custom templates to prevent XSS attacks. |
 | `sanitizeFn` | function, null | `null` | Custom sanitization function. If provided, it will be used instead of the built-in sanitizer. |
 | `search` | boolean, string | `false` | Renders a search box in the control. `true` filters the options as the user types; `'external'` filters nothing and fires `search.coreui.multi-select`, which you answer with `setOptions()`. Any other string throws a `TypeError`. The box takes the focus when the panel opens, and typing anywhere in the component reaches it unless `globalSearch` is off. |
-| `searchNoResultsLabel` | string | `'No results found'` | Sets the label for no results when filtering.	|
+| `searchNoResultsLabel` | string | `'No results found'` | Text of the row shown when no option is left to pick, announced to screen readers once the open list has been empty for half a second. |
 | `selectAll` | boolean | `true` | Enables select all button.|
 | `selectAllLabel` | string | `'Select all'` | Sets the select all button label shown until everything is selected. The button is a toggle: it shows `selectAllLabel` (and selects all) until everything is selected, then shows `deselectAllLabel` (and deselects all). |
 | `selectAllMode` | string | `'all'` | Scope of the built-in select all button: `'all'` toggles every option (ignoring the search filter), `'filtered'` toggles only the search-filtered options. With no active filter both behave the same. |

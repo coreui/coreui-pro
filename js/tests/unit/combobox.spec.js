@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import Combobox from '../../src/combobox.js'
 import Dropdown from '../../src/dropdown.js'
 import EventHandler from '../../src/dom/event-handler.js'
@@ -1606,6 +1607,29 @@ describe('Combobox', () => {
       type(searchField(combobox), 'zzz')
       expect(empty.textContent).not.toEqual('')
       expect(empty.textContent).toEqual('No results found')
+    })
+
+    it('should announce the empty state of a list that opens without options', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+
+      for (const announcer of document.querySelectorAll('[data-coreui-live-announcer]')) {
+        announcer.remove()
+      }
+
+      try {
+        const combobox = new Combobox(setMarkup(), { options: [], search: true })
+
+        vi.advanceTimersByTime(1000)
+        expect(document.querySelector('[data-coreui-live-announcer]')).toBeNull()
+
+        combobox.show()
+        vi.advanceTimersByTime(600)
+
+        expect([...document.querySelectorAll('[data-coreui-live-announcer] [aria-live="polite"] > *')].map(node => node.textContent)).toEqual(['No results found'])
+        expect(menu(combobox).querySelector('.list-box-empty').hasAttribute('role')).toBeFalse()
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('should write its emptyLabel into the empty state of the list box', () => {

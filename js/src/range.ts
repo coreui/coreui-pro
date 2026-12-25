@@ -14,7 +14,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import type { ComponentConfig } from './util/config.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin, jQueryDispatch, writeAttribute } from './util/index.js'
 import {
   createTicks,
   createTooltip,
@@ -280,11 +280,7 @@ class Range extends BaseComponent {
     const input = this._input
 
     if (input?.getAttribute('aria-valuetext') === this._writtenValueText) {
-      if (this._valueText === null) {
-        input.removeAttribute('aria-valuetext')
-      } else {
-        input.setAttribute('aria-valuetext', this._valueText)
-      }
+      writeAttribute(input, 'aria-valuetext', this._valueText)
     }
 
     this._valueText = null

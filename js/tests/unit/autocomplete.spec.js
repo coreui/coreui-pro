@@ -1,4 +1,5 @@
 import { userEvent } from 'vitest/browser'
+import { vi } from 'vitest'
 import Autocomplete from '../../src/autocomplete.js'
 import Dialog from '../../src/dialog.js'
 import EventHandler from '../../src/dom/event-handler.js'
@@ -1715,20 +1716,127 @@ describe('Autocomplete', () => {
       expect(autocomplete._isShown()).toBe(true)
     })
 
-    it('should expose the no-results placeholder as a role="status" live region', () => {
-      fixtureEl.innerHTML = '<div class="autocomplete"></div>'
-      const autocompleteEl = fixtureEl.querySelector('.autocomplete')
-      const autocomplete = new Autocomplete(autocompleteEl, {
-        searchNoResultsLabel: 'No results',
-        options: [{ label: 'Option 1', value: '1' }]
+    describe('no-results announcement', () => {
+      const announced = () => [...document.querySelectorAll('[data-coreui-live-announcer] [aria-live="polite"] > *')].map(node => node.textContent)
+
+      const mountEmpty = config => {
+        fixtureEl.innerHTML = '<div class="autocomplete"></div>'
+        const autocomplete = new Autocomplete(fixtureEl.querySelector('.autocomplete'), {
+          options: [{ label: 'Angular', value: '1' }],
+          searchNoResultsLabel: 'No results',
+          ...config
+        })
+        const input = autocomplete._inputElement
+
+        return {
+          autocomplete,
+          type(text) {
+            input.value = text
+            input.dispatchEvent(new Event('input', { bubbles: true }))
+          }
+        }
+      }
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+
+        for (const announcer of document.querySelectorAll('[data-coreui-live-announcer]')) {
+          announcer.remove()
+        }
       })
 
-      autocomplete.show()
-      autocomplete._search = 'nonexistent'
-      autocomplete._filterOptionsList()
+      afterEach(() => {
+        vi.useRealTimers()
+      })
 
-      const placeholder = autocomplete._menu.querySelector('.list-box-empty')
-      expect(placeholder.getAttribute('role')).toBe('status')
+      it('should announce the text of a list that opens with it, on every opening', () => {
+        const { autocomplete, type } = mountEmpty()
+
+        type('zzz')
+        expect(autocomplete._menu.querySelector('.list-box-empty').hasAttribute('role')).toBeFalse()
+        expect(announced()).toEqual([])
+
+        vi.advanceTimersByTime(600)
+        expect(announced()).toEqual(['No results'])
+
+        autocomplete.hide()
+        vi.advanceTimersByTime(1000)
+        expect(announced()).toEqual([])
+
+        autocomplete.show()
+        vi.advanceTimersByTime(600)
+        expect(announced()).toEqual(['No results'])
+      })
+
+      it('should announce the text once when it comes up in an open list', () => {
+        const { autocomplete, type } = mountEmpty()
+
+        autocomplete.show()
+        vi.advanceTimersByTime(600)
+        expect(announced()).toEqual([])
+
+        type('z')
+        vi.advanceTimersByTime(600)
+        const message = document.querySelector('[data-coreui-live-announcer] [aria-live="polite"] > *')
+        type('zz')
+        vi.advanceTimersByTime(600)
+        expect(announced()).toEqual(['No results'])
+        expect(message.isConnected).toBeTrue()
+      })
+
+      it('should stay quiet when the options come or the list closes before the text is read', () => {
+        const { autocomplete, type } = mountEmpty({ options: [], search: 'external' })
+
+        type('ang')
+        vi.advanceTimersByTime(400)
+        autocomplete.setOptions([{ label: 'Angular', value: '1' }])
+        vi.advanceTimersByTime(1000)
+        expect(announced()).toEqual([])
+
+        autocomplete.setOptions([])
+        vi.advanceTimersByTime(100)
+        autocomplete.hide()
+        vi.advanceTimersByTime(1000)
+        expect(announced()).toEqual([])
+      })
+
+      it('should drop the text of a panel that is closing and announce it when the panel opens again', () => {
+        const { autocomplete, type } = mountEmpty()
+
+        type('zzz')
+        autocomplete._menu.style.transition = 'opacity 1s'
+        vi.advanceTimersByTime(400)
+        autocomplete.hide()
+        vi.advanceTimersByTime(600)
+        expect(autocomplete._menu.isConnected).toBeTrue()
+        expect(announced()).toEqual([])
+
+        autocomplete.show()
+        vi.advanceTimersByTime(600)
+        expect(announced()).toEqual(['No results'])
+      })
+
+      it('should announce the loading text instead while the options load', () => {
+        const { autocomplete, type } = mountEmpty({ options: [], search: 'external' })
+
+        type('ang')
+        autocomplete.setLoading(true)
+        vi.advanceTimersByTime(1000)
+        expect(announced()).toEqual(['Loading…'])
+
+        autocomplete.setLoading(false)
+        vi.advanceTimersByTime(600)
+        expect(announced()).toEqual(['No results'])
+      })
+
+      it('should drop a waiting text on dispose', () => {
+        const { autocomplete, type } = mountEmpty()
+
+        type('zzz')
+        autocomplete.dispose()
+        vi.advanceTimersByTime(1000)
+        expect(announced()).toEqual([])
+      })
     })
 
     it('should render searchNoResultsLabel as text, not markup', () => {

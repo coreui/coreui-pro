@@ -271,11 +271,8 @@ class Chip extends BaseComponent {
     // aria-disabled is not allowed on a generic element — only stamp it when
     // the chip carries a role; a role-less chip conveys the state through the
     // disabled class and the removed interactivity.
-    if (this._disabled && this._element.hasAttribute('role') && this._element.getAttribute('role') !== 'listitem') {
-      this._element.setAttribute('aria-disabled', 'true')
-    } else {
-      this._element.removeAttribute('aria-disabled')
-    }
+    const role = this._element.getAttribute('role')
+    writeAttribute(this._element, 'aria-disabled', this._disabled && role !== null && role !== 'listitem' ? 'true' : null)
 
     const selected = this._config.selectable && this._selected
     const option = this._element.getAttribute('role') === 'option'

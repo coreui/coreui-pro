@@ -222,7 +222,7 @@ Nothing marks the selection on its own — `aria-selected` and the `.selected` b
 
 ## Search
 
-`search` puts the List box's own search field at the top of the panel and hides what does not match. Because a hidden option leaves the navigation, everything downstream follows: the arrows skip it and the list box writes `emptyLabel` (`'No results found'` by default) into its status row when nothing is left, so screen readers hear it. The focus moves into the field when the panel opens, and `aria-activedescendant` moves there with it, so typing and choosing happen in one place.
+`search` puts the List box's own search field at the top of the panel and hides what does not match. Because a hidden option leaves the navigation, everything downstream follows: the arrows skip it and the list box shows `emptyLabel` (`'No results found'` by default) when nothing is left. The text is announced to screen readers once the open list has been empty for half a second. The focus moves into the field when the panel opens, and `aria-activedescendant` moves there with it, so typing and choosing happen in one place.
 
 The field is a `.form-control.list-box-search` carrying `data-coreui-list-box-search`; put one in the panel yourself and it is used as it is, wherever you placed it. `searchPlaceholder` fills its placeholder and `ariaSearchLabel` its accessible name.
 
@@ -272,7 +272,7 @@ The panel is as tall as its content — cap it where you want a scroll container
 
 ### External search
 
-`search: "external"` builds the same field and filters nothing. Every keystroke fires `search.coreui.combobox` with the `query`, and you answer with `setOptions()` — the list shows what you hand it, so the query is yours to interpret. The value the user picked stays while the results change, and the toggle keeps its label when the next answer does not carry it.
+`search: "external"` builds the same field and filters nothing. Every keystroke fires `search.coreui.combobox` with the `query`, and you answer with `setOptions()` — the list shows what you hand it, so the query is yours to interpret. When the answer takes a request, put `setLoading()` around it: an empty list then shows and announces the loading text instead of "No results found". The value the user picked stays while the results change, and the toggle keeps its label when the next answer does not carry it.
 
 ## Loading options
 
@@ -544,7 +544,7 @@ A combobox whose list depends on another field, such as the cities of the chosen
 | `caretIcon` | string | `'<svg …>'` | The caret drawn at the end of the toggle, as inline SVG, sanitized against the SVG allow list whatever `allowList` holds; its last element becomes the caret. Empty string, or a `.combobox-caret` already in the markup, and the plugin draws none. |
 | `container` | string, element, boolean | `false` | Where the panel is mounted while open. `true` means `<body>`; leave it alone and the panel goes next to the toggle unless an ancestor would clip it. Inside a modal dialog it goes into the dialog instead, because the rest of the page is inert. |
 | `disabled` | boolean | `false` | Turns the control off: the panel never opens and the list box is disabled. The combobox sets the `.disabled` class and, on a button toggle, the `disabled` attribute from it. |
-| `emptyLabel` | string | `'No results found'` | Text of the row the list box shows when nothing is left to pick. An empty string leaves the row out. |
+| `emptyLabel` | string | `'No results found'` | Text of the row the list box shows when nothing is left to pick, announced once the open list has been empty for half a second. An empty string leaves the row out. |
 | `html` | boolean | `false` | Parses the labels rendered from `options` as HTML instead of inserting them as text. |
 | `indicator` | string | `'none'` | `'checkbox'` puts a decorative checkbox in front of every option. |
 | `loading` | boolean | `false` | Marks the list busy while you fetch the options: a row with `loadingLabel` shows below them and is announced, and the options it shows can still be picked. The panel opens on the selected option once it is listed. See [Loading options](#loading-options). |
