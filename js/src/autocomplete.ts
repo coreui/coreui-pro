@@ -505,6 +505,7 @@ class Autocomplete extends ComboboxBase {
       }
 
       if (this._config.allowOnlyDefinedOptions) {
+        this._hide(false)
         this._emptyField()
       }
     })
