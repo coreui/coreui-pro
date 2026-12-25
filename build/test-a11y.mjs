@@ -4,15 +4,16 @@
  *
  * Adapted from Bootstrap's WCAG conformance suite (twbs/bootstrap#42502,
  * build/test-a11y.mjs). Deviations: the criterion catalog lives in
- * build/wcag.mjs (plain .mjs, importable under the CI Node version), the docs
+ * a11y/wcag.mjs (plain .mjs, importable under the CI Node version), the docs
  * root is docs/src/content/docs, and the dist bundle is UMD so it loads via a
  * plain file:// <script src> with no inlining workaround.
  *
- * Driven by the unified config in build/a11y.config.mjs (which WCAG criteria
- * each component is tested against). For every configured component it renders
- * that component's documented `<Example>` snippets in headless Chromium (with
- * the compiled CSS + JS bundle) and runs axe-core, scoped to the axe rules
- * mapped to each declared criterion (see `wcagAxeRules` in build/wcag.mjs).
+ * Driven by a11y/components.mjs (which WCAG criteria each component is tested
+ * against) and build/a11y.config.mjs (the markup and steps some of them need).
+ * For every listed component it renders that component's documented `<Example>`
+ * snippets in headless Chromium (with the compiled CSS + JS bundle) and runs
+ * axe-core, scoped to the axe rules mapped to each declared criterion (see
+ * `wcagAxeRules` in a11y/wcag.mjs).
  *
  * It reports the criterion id, title, WCAG level, our coverage status, and an
  * automated verdict:
@@ -24,6 +25,10 @@
  * The process exits non-zero only when a component-owned, machine-checkable
  * criterion regresses (a FAIL), so author/manual items never break CI.
  *
+ * The verdicts are kept in docs/src/data/a11y-results.json, which the Compliance
+ * page shows next to the statuses. The run fails when they differ from the file;
+ * `--write` updates it.
+ *
  * Run: npm run js-test-a11y
  */
 
@@ -34,14 +39,16 @@ import process from 'node:process'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { a11yComponents } from './a11y.config.mjs'
+import { a11yComponents } from '../a11y/components.mjs'
 import {
   wcagCriteria, a11yStatuses, a11yStatusLabels, wcagAxeRules
-} from './wcag.mjs'
+} from '../a11y/wcag.mjs'
+import { a11yScenarios } from './a11y.config.mjs'
 
 const require = createRequire(import.meta.url)
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const docsDir = path.join(rootDir, 'docs/src/content/docs')
+const resultsFile = path.join(rootDir, 'docs/src/data/a11y-results.json')
 const axePath = require.resolve('axe-core')
 const cssHref = pathToFileURL(path.join(rootDir, 'dist/css/coreui.css')).href
 const jsHref = pathToFileURL(path.join(rootDir, 'dist/js/coreui.bundle.js')).href
@@ -52,6 +59,12 @@ const jsHref = pathToFileURL(path.join(rootDir, 'dist/js/coreui.bundle.js')).hre
 
 function validateConfig(entries) {
   const errors = []
+  for (const component of Object.keys(a11yScenarios)) {
+    if (!a11yComponents.some(entry => entry.component === component)) {
+      errors.push(`${component}: has a scenario, but a11y/components.mjs does not list it`)
+    }
+  }
+
   for (const [index, entry] of entries.entries()) {
     const where = entry.component ?? `entry #${index}`
     if (!entry.component) {
@@ -65,12 +78,11 @@ function validateConfig(entries) {
 
     for (const item of entry.criteria) {
       if (!wcagCriteria[item.criterion]) {
-        errors.push(`${where}: unknown criterion "${item.criterion}" (not in wcag.mjs catalog)`)
+        errors.push(`${where}: unknown criterion "${item.criterion}" (not in the a11y/wcag.mjs catalog)`)
       }
 
-      const status = item.status ?? 'author'
-      if (!a11yStatuses.includes(status)) {
-        errors.push(`${where}: invalid status "${status}" for ${item.criterion}`)
+      if (!a11yStatuses.includes(item.status)) {
+        errors.push(`${where}: invalid status "${item.status}" for ${item.criterion}`)
       }
     }
 
@@ -177,9 +189,10 @@ function resolveExamples(entry) {
   return { examples: [], scripts: [] }
 }
 
-const configErrors = validateConfig(a11yComponents)
+const entries = a11yComponents.map(entry => ({ ...entry, ...a11yScenarios[entry.component] }))
+const configErrors = validateConfig(entries)
 if (configErrors.length > 0) {
-  console.error('Invalid a11y config (build/a11y.config.mjs):')
+  console.error('Invalid a11y config (a11y/components.mjs, build/a11y.config.mjs):')
   for (const error of configErrors) {
     console.error(`  - ${error}`)
   }
@@ -187,7 +200,7 @@ if (configErrors.length > 0) {
   process.exit(1)
 }
 
-const components = a11yComponents
+const components = entries
   .map(entry => ({
     id: entry.component,
     criteria: entry.criteria,
@@ -339,9 +352,7 @@ const VERDICTS = {
 }
 
 function classify(item, axeResults, assertionResults) {
-  const status = item.status ?? 'author'
-
-  if (status === 'author') {
+  if (item.status === 'author') {
     return { verdict: 'author' }
   }
 
@@ -370,6 +381,7 @@ function classify(item, axeResults, assertionResults) {
 const totals = {
   pass: 0, fail: 0, manual: 0, author: 0, na: 0
 }
+const results = {}
 let failed = false
 
 const browser = await chromium.launch()
@@ -382,7 +394,7 @@ for (const component of components) {
   const ruleIds = [
     ...new Set(
       component.criteria
-        .filter(item => (item.status ?? 'author') !== 'author')
+        .filter(item => item.status !== 'author')
         .flatMap(item => wcagAxeRules[item.criterion] ?? [])
     )
   ]
@@ -407,11 +419,13 @@ for (const component of components) {
   }
 
   console.log(c.bold(component.id))
+  results[component.id] = {}
 
   for (const item of component.criteria) {
     const meta = wcagCriteria[item.criterion]
     const { verdict, violations, failedAssertions } = classify(item, axeResults, assertionResults)
     totals[verdict]++
+    results[component.id][item.criterion] = verdict
     if (verdict === 'fail') {
       failed = true
     }
@@ -420,7 +434,7 @@ for (const component of components) {
     const badge = color(label.padEnd(6))
     const level = c.dim(`[${meta.level}]`.padEnd(5))
     const id = item.criterion.padEnd(6)
-    const statusLabel = c.dim(a11yStatusLabels[item.status ?? 'author'])
+    const statusLabel = c.dim(a11yStatusLabels[item.status])
 
     console.log(`  ${badge} ${id} ${level} ${meta.title} ${c.dim('·')} ${statusLabel}`)
 
@@ -466,3 +480,12 @@ if (failed) {
 }
 
 console.log(c.pass('All automated accessibility checks passed.'))
+
+const output = `${JSON.stringify(results, null, 2)}\n`
+
+if (process.argv.includes('--write')) {
+  fs.writeFileSync(resultsFile, output)
+} else if (!fs.existsSync(resultsFile) || fs.readFileSync(resultsFile, 'utf8') !== output) {
+  console.error(c.fail('\nThe results differ from docs/src/data/a11y-results.json. Run `npm run js-test-a11y -- --write` and commit the file.'))
+  process.exit(1)
+}

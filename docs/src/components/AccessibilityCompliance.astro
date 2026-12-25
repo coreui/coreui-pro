@@ -1,6 +1,7 @@
 ---
-import { a11yComponents } from '../../../build/a11y.config.mjs'
-import { a11yStatusDescriptions, a11yStatusLabels, a11yStatuses, wcagCriteria } from '../../../build/wcag.mjs'
+import { a11yComponents } from '../../../a11y/components.mjs'
+import { a11yResultLabels, a11yStatusDescriptions, a11yStatusLabels, a11yStatuses, wcagCriteria } from '../../../a11y/wcag.mjs'
+import results from '../data/a11y-results.json'
 
 const pages = import.meta.glob(['../content/docs/components/*.mdx', '../content/docs/forms/*.mdx'], { query: '?raw', import: 'default', eager: true })
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -8,7 +9,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const nameOf = (path) => {
   const source = pages[`../content/docs/${path}.mdx`]
   if (source === undefined) {
-    throw new Error(`build/a11y.config.mjs: no docs page at ${path}`)
+    throw new Error(`a11y/components.mjs: no docs page at ${path}`)
   }
 
   return source.match(/^name:\s*"?([^"\n]+)"?$/m)?.[1] ?? source.match(/^title:\s*"?([^"\n]+)"?$/m)?.[1]
@@ -19,7 +20,7 @@ const components = a11yComponents
     ...component,
     name: nameOf(component.component),
     slug: component.component.split('/').at(-1),
-    criteria: component.criteria.map((item) => ({ ...item, status: item.status ?? 'author' }))
+    criteria: component.criteria.map((item) => ({ ...item, result: results[component.component]?.[item.criterion] }))
   }))
   .sort((first, second) => first.name.localeCompare(second.name))
 
@@ -68,7 +69,7 @@ const { part } = Astro.props
     <div class="table-responsive table-docs border">
       <table class="table table-docs">
         <thead>
-          <tr><th>Criterion</th><th>Level</th><th>Status</th><th>Notes</th></tr>
+          <tr><th>Criterion</th><th>Level</th><th>Status</th><th>Result</th><th>Notes</th></tr>
         </thead>
         <tbody>
           {component.criteria.map((item) => (
@@ -76,6 +77,7 @@ const { part } = Astro.props
               <td><a href={wcagCriteria[item.criterion].url}>{item.criterion} {wcagCriteria[item.criterion].title}</a></td>
               <td>{wcagCriteria[item.criterion].level}</td>
               <td>{a11yStatusLabels[item.status]}</td>
+              <td>{a11yResultLabels[item.result]}</td>
               <td>{item.note?.replaceAll('GAP:', 'Known gap:')}</td>
             </tr>
           ))}
