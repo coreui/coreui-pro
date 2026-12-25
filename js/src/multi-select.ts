@@ -1706,11 +1706,7 @@ class MultiSelect extends ComboboxBase {
       return
     }
 
-    if (this._config.hideSelectAllOnSearchNoResults && visibleOptions === 0) {
-      this._dropdownHeaderElement.style.display = 'none'
-    } else {
-      this._dropdownHeaderElement.style.removeProperty('display')
-    }
+    this._dropdownHeaderElement.style.display = this._config.hideSelectAllOnSearchNoResults && visibleOptions === 0 ? 'none' : ''
   }
 
   override _configAfterMerge(config: any): any {

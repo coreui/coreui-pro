@@ -12,7 +12,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { focusFirstUsable, rootActiveElement } from './util/focus.js'
 import {
-  defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, jQueryDispatch, reflow
+  defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, jQueryDispatch, reflow, writeAttribute
 } from './util/index.js'
 import { activeOrClickedElement, trackPress } from './util/press.js'
 
@@ -551,11 +551,7 @@ class Stepper extends BaseComponent {
   }
 
   _setCurrent(element: HTMLElement, isCurrent: boolean): void {
-    if (isCurrent) {
-      element.setAttribute('aria-current', 'step')
-    } else {
-      element.removeAttribute('aria-current')
-    }
+    writeAttribute(element, 'aria-current', isCurrent ? 'step' : null)
   }
 
   _setCurrentSuffix(label: HTMLElement, isCurrent: boolean): void {
@@ -577,10 +573,8 @@ class Stepper extends BaseComponent {
       part.id = `${label.id}-content`
     }
 
-    if (part) {
-      button?.setAttribute('aria-controls', part.id)
-    } else {
-      button?.removeAttribute('aria-controls')
+    if (button) {
+      writeAttribute(button, 'aria-controls', part ? part.id : null)
     }
 
     if (this._tabPattern) {

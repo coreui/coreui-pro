@@ -14,7 +14,7 @@ import { watchFieldset } from './util/fieldset.js'
 import { containsFocus } from './util/focus.js'
 import { type ValidationState } from './util/form-validation.js'
 import {
-  defineJQueryPlugin, getUID, isRTL, joinIds, jQueryDispatch
+  defineJQueryPlugin, getUID, isRTL, joinIds, jQueryDispatch, writeAttribute
 } from './util/index.js'
 import {
   createTicks,
@@ -601,13 +601,8 @@ class RangeSlider extends BaseComponent {
       }
 
       const label = getTickLabel(this._tickPoints, value, stepSize)
-      const text = getValueText(value, label, typeof tooltipsFormat === 'function' ? html : null)
 
-      if (text === null) {
-        input.removeAttribute('aria-valuetext')
-      } else {
-        input.setAttribute('aria-valuetext', text)
-      }
+      writeAttribute(input, 'aria-valuetext', getValueText(value, label, typeof tooltipsFormat === 'function' ? html : null))
 
       if (this._inputs.length > 1) {
         thumb.style.zIndex = `${getStackOrder(ratios[index], index, this._inputs.length)}`

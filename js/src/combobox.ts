@@ -24,7 +24,9 @@ import {
 import {
   type CountLabel, createSelectionStore, getSelectionLimit, resolveCountLabel, toSelectionValues
 } from './util/selection-state.js'
-import { defineJQueryPlugin, getUID, jQueryDispatch } from './util/index.js'
+import {
+  defineJQueryPlugin, getUID, jQueryDispatch, writeAttribute
+} from './util/index.js'
 
 /**
  * Constants
@@ -334,11 +336,7 @@ class Combobox extends ComboboxBase {
     this._element.setAttribute('aria-haspopup', 'listbox')
     this._element.setAttribute('aria-expanded', 'false')
 
-    if (this._config.required) {
-      this._element.setAttribute('aria-required', 'true')
-    } else {
-      this._element.removeAttribute('aria-required')
-    }
+    writeAttribute(this._element, 'aria-required', this._config.required ? 'true' : null)
 
     if (this._element instanceof HTMLButtonElement) {
       this._element.type = 'button'

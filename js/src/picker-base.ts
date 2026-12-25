@@ -490,11 +490,7 @@ abstract class PickerBase extends BaseComponent {
     } else {
       element.classList.toggle(CLASS_NAME_DISABLED, !editable)
 
-      if (editable || !element.hasAttribute('role')) {
-        element.removeAttribute('aria-disabled')
-      } else {
-        element.setAttribute('aria-disabled', 'true')
-      }
+      writeAttribute(element, 'aria-disabled', !editable && element.hasAttribute('role') ? 'true' : null)
     }
 
     return element
