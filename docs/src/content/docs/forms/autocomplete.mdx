@@ -145,7 +145,7 @@ myAutoCompleteExternalDataExample.addEventListener('input.coreui.autocomplete', 
 ```
 
 <Callout color="info">
-When `search: 'external'` is used, the component no longer filters options internally — you must handle all data fetching and filtering logic manually. It opens the panel for whatever options you set, whether or not they contain the typed text. Options that answer the typed text open the panel only while the field has the focus; an answer that arrives after the user moved on shows the next time they open the panel. An answer gets one chance to open the panel: if you prevent `show.coreui.autocomplete` while the options load, call `show()` once they are in and the field still has the focus. An answer with no options leaves an open panel open; set `searchNoResultsLabel` to say that the search found nothing.
+When `search: 'external'` is used, the component no longer filters options internally — you must handle all data fetching and filtering logic manually. It opens the panel for whatever options you set, whether or not they contain the typed text. Options that answer the typed text open the panel only while the field has the focus; an answer that arrives after the user moved on shows the next time they open the panel. An answer gets one chance to open the panel: if you prevent `show.coreui.autocomplete` while the options load, call `show()` once they are in and the field still has the focus. An answer with no options leaves an open panel open; set `searchNoResultsLabel` to say that the search found nothing. With that label the panel opens on the typed text, before the answer comes, so call `setLoading(true)` as soon as `input.coreui.autocomplete` fires, not only when a debounced request starts: the message waits until it is off.
 </Callout>
 
 `setOptions()` keeps the selection. Options that depend on another field, such as the cities of the chosen country, are swapped by the page in the listener of that field: `setOptions()` brings the new cities and `setValue(null)` empties the selection and the text without an event, so the city of the previous country never travels on with the next one. To start on a city, pass its value to `setValue()` in place of `null`.
@@ -367,7 +367,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `sanitize` | boolean | `true` | Enables HTML sanitization for custom templates to prevent XSS attacks. |
 | `sanitizeFn` | function, null | `null` | Custom sanitization function. If provided, it will be used instead of the built-in sanitizer. |
 | `search` | string, null | `null` | `'external'` hands the filtering to your code: the component shows the options you set and reports what the user types through `input.coreui.autocomplete`. |
-| `searchNoResultsLabel` | boolean, string | `false` | Text displayed when no search results are found; `true` shows "No results found". |
+| `searchNoResultsLabel` | boolean, string | `false` | Text displayed when no search results are found; `true` shows "No results found". It is announced to screen readers once the open list has been empty for half a second. |
 | `showHints` | boolean | `false` | Shows completion hints as users type. |
 | `valid` | boolean | `false` | Deprecated alias of `validationState: 'valid'`, ignored once `validationState` is set. |
 | `validationState` | string, null | `null` | The state the autocomplete shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |

@@ -3901,7 +3901,33 @@ describe('MultiSelect', () => {
       const emptyMessage = multiSelect._menu.querySelector('.list-box-empty')
       expect(emptyMessage).not.toBeNull()
       expect(emptyMessage.textContent).toBe('No results found')
-      expect(emptyMessage.getAttribute('role')).toBe('status')
+      expect(emptyMessage.hasAttribute('role')).toBeFalse()
+    })
+
+    it('should announce the "no results" message for text typed into the closed field', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+
+      for (const announcer of document.querySelectorAll('[data-coreui-live-announcer]')) {
+        announcer.remove()
+      }
+
+      try {
+        fixtureEl.innerHTML = '<select></select>'
+        const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
+          options: [{ value: '1', text: 'Apple' }],
+          search: true
+        })
+        const search = multiSelect._searchElement
+
+        search.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true }))
+        search.value = 'z'
+        search.dispatchEvent(new Event('input', { bubbles: true }))
+        vi.advanceTimersByTime(600)
+
+        expect([...document.querySelectorAll('[data-coreui-live-announcer] [aria-live="polite"] > *')].map(node => node.textContent)).toEqual(['No results found'])
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('should remove "no results" message when results are found again', () => {

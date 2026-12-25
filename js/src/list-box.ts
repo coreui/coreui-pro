@@ -8,7 +8,7 @@
 import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
-import { announce } from './util/announce.js'
+import { announce, announceLater } from './util/announce.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { containsFocus } from './util/focus.js'
 import { isComposingKey } from './util/layers.js'
@@ -34,7 +34,7 @@ import {
   toSelectionValues
 } from './util/selection-state.js'
 import {
-  defineJQueryPlugin, getElement, getNextActiveElement, getUID, jQueryDispatch
+  defineJQueryPlugin, getElement, getNextActiveElement, getUID, jQueryDispatch, writeAttribute
 } from './util/index.js'
 
 /**
@@ -218,6 +218,7 @@ const DefaultType: Record<string, string> = {
 class ListBox extends BaseComponent {
   protected declare _active: string | null
   protected declare _anchor: string | null
+  protected declare _cancelMessage: (() => void) | null
   protected declare _counter: HTMLElement | null
   protected declare _createdNodes: HTMLElement[]
   protected declare _disabledSections: WeakSet<HTMLElement>
@@ -228,11 +229,12 @@ class ListBox extends BaseComponent {
   protected declare _field: HTMLElement | null
   protected declare _entries: ListBoxEntry[] | null
   protected declare _focused: boolean
+  protected declare _inPanel: boolean
   protected declare _limited: string | null
   protected declare _hostListNodes: ChildNode[] | null
   protected declare _list: HTMLElement
-  protected declare _loadingAnnouncement: (() => void) | null
   protected declare _loadingRegion: HTMLElement
+  protected declare _message: string
   protected declare _query: string | null
   protected declare _searchField: HTMLInputElement | null
   protected declare _selectAll: HTMLButtonElement | null
@@ -244,6 +246,7 @@ class ListBox extends BaseComponent {
 
     this._active = null
     this._anchor = null
+    this._cancelMessage = null
     this._createdNodes = []
     this._disabledSections = new WeakSet()
     this._entry = null
@@ -252,10 +255,11 @@ class ListBox extends BaseComponent {
     this._field = getElement(this._config.activeDescendant)
     this._entries = this._config.options === null ? null : this._normalizeOptions(this._config.options)
     this._focused = false
+    this._inPanel = Boolean(store)
     this._limited = null
     this._hostListNodes = null
     this._list = this._resolveList()
-    this._loadingAnnouncement = null
+    this._message = ''
     this._counter = this._resolveCounter()
     this._loadingRegion = this._createLoadingRegion()
     this._empty = this._createEmpty()
@@ -462,6 +466,7 @@ class ListBox extends BaseComponent {
     }
 
     this._updateOptions()
+    this._syncAnnouncement()
     this._updateSections()
     this._updateSelectAll()
     this._updateCounter()
@@ -487,7 +492,7 @@ class ListBox extends BaseComponent {
 
     this._element.removeAttribute(ATTRIBUTE_INDICATOR)
     this._element.classList.remove(CLASS_NAME_LOADING)
-    this._loadingAnnouncement?.()
+    this._cancelMessage?.()
 
     if (this._hostListNodes) {
       this._list.replaceChildren(...this._hostListNodes)
@@ -520,17 +525,9 @@ class ListBox extends BaseComponent {
       this._element.setAttribute(ATTRIBUTE_INDICATOR, INDICATOR_CHECKBOX)
     }
 
-    if (this._config.selectionMode === SELECTION_MODE_MULTIPLE) {
-      this._list.setAttribute('aria-multiselectable', 'true')
-    } else {
-      this._list.removeAttribute('aria-multiselectable')
-    }
-
-    if (this._config.disabled) {
-      this._list.setAttribute('aria-disabled', 'true')
-    } else {
-      this._list.removeAttribute('aria-disabled')
-    }
+    writeAttribute(this._list, 'aria-multiselectable', this._config.selectionMode === SELECTION_MODE_MULTIPLE ? 'true' : null)
+    writeAttribute(this._list, 'aria-disabled', this._config.disabled ? 'true' : null)
+    writeAttribute(this._list, 'aria-busy', this._config.loading ? 'true' : null)
 
     if (this._field && this._field !== this._list) {
       this._list.tabIndex = -1
@@ -538,25 +535,26 @@ class ListBox extends BaseComponent {
 
     this._element.classList.toggle(CLASS_NAME_LOADING, this._config.loading)
 
-    if (this._config.loading) {
-      this._list.setAttribute('aria-busy', 'true')
-    } else {
-      this._list.removeAttribute('aria-busy')
-    }
-
     this._loadingRegion.hidden = !this._config.loading
-    this._syncLoadingAnnouncement()
   }
 
-  _syncLoadingAnnouncement(): void {
-    const loading = this._config.loading && this._element.isConnected
+  _syncAnnouncement(): void {
+    const { loading, loadingLabel } = this._config
+    const announces = this._element.isConnected && (loading || (this._inPanel && !this._element.closest('[inert]')))
+    const text = loading ? loadingLabel : this._emptyText()
+    const message = announces ? text : ''
 
-    if (loading === Boolean(this._loadingAnnouncement)) {
+    if (message === this._message) {
       return
     }
 
-    this._loadingAnnouncement?.()
-    this._loadingAnnouncement = loading ? announce(this._config.loadingLabel, { context: this._element }) : null
+    this._cancelMessage?.()
+    this._message = message
+    this._cancelMessage = message ? (loading ? announce : announceLater)(message, { context: this._element }) : null
+  }
+
+  _emptyText(): string {
+    return this._config.loading || this._navigableOptions().length > 0 ? '' : this._config.emptyLabel
   }
 
   _createEmpty(): HTMLElement | null {
@@ -566,7 +564,11 @@ class ListBox extends BaseComponent {
 
     const empty = document.createElement('div')
     empty.className = CLASS_NAME_EMPTY
-    empty.setAttribute('role', 'status')
+
+    if (!this._inPanel) {
+      empty.setAttribute('role', 'status')
+    }
+
     this._loadingRegion.after(empty)
     this._createdNodes.push(empty)
 
@@ -605,17 +607,13 @@ class ListBox extends BaseComponent {
 
       this._decorateOption(option)
 
-      if (this._config.selectionMode === SELECTION_MODE_NONE) {
-        option.removeAttribute('aria-selected')
-      } else {
-        option.setAttribute('aria-selected', String(selected))
-      }
+      writeAttribute(option, 'aria-selected', this._config.selectionMode === SELECTION_MODE_NONE ? null : String(selected))
 
       option.classList.toggle(CLASS_NAME_SELECTED, selected)
       this._markPosition(option, roving)
     }
 
-    const emptyText = this._config.loading || this._navigableOptions().length > 0 ? '' : this._config.emptyLabel
+    const emptyText = this._emptyText()
 
     if (this._empty && this._empty.textContent !== emptyText) {
       this._empty.textContent = emptyText
@@ -1281,22 +1279,10 @@ class ListBox extends BaseComponent {
       this._list.id = getUID(`${NAME}-options-`)
     }
 
-    if (!this._list.isConnected) {
-      this._field.removeAttribute('aria-controls')
-      this._field.removeAttribute('aria-activedescendant')
-      return
-    }
+    const listed = this._list.isConnected
 
-    this._field.setAttribute('aria-controls', this._list.id)
-
-    const option = this._activeOption()
-
-    if (option) {
-      this._field.setAttribute('aria-activedescendant', option.id)
-      return
-    }
-
-    this._field.removeAttribute('aria-activedescendant')
+    writeAttribute(this._field, 'aria-controls', listed ? this._list.id : null)
+    writeAttribute(this._field, 'aria-activedescendant', (listed && this._activeOption()?.id) || null)
   }
 
   _move(forward: boolean): void {
