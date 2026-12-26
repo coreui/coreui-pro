@@ -178,7 +178,7 @@ The field is a `.form-control.list-box-search` carrying `data-coreui-list-box-se
 
 ## Filtering from your own field
 
-The built-in search field is not the only way in. `filter(query)` runs the same text filter from wherever you like — a field elsewhere on the page, a chip bar, a URL parameter — and everything downstream follows it: the arrows skip what is hidden, a section left without a match is hidden with its label, the select-all button takes only what is on screen, and the empty state appears when nothing is left. `filter(null)` clears it and shows every option again. The selection is untouched throughout: filter a selected value out and it stays selected, it just leaves the list.
+The built-in search field is not the only way in. `filter(query)` runs the same text filter from wherever you like — a field elsewhere on the page, a chip bar, a URL parameter — and everything downstream follows it: the arrows skip what is hidden, a section left without a match is hidden with its label, the select-all button takes only what is on screen, and the empty state appears when nothing is left. `filter(null)` clears it and shows every option again. The selection is untouched throughout: filter a selected value out and it stays selected, it just leaves the list. A new query shows the results from the first one, however far the list was scrolled. The option the keyboard is on, focused or highlighted from the `activeDescendant` field, stays in view while it still matches.
 
 <Example code={`<label for="listBoxOwnField" class="form-label">Fruit</label>
   <input type="search" class="form-control mb-3" id="listBoxOwnField" autocomplete="off" style="max-width: 20rem">

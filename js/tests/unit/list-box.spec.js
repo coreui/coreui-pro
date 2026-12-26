@@ -2686,6 +2686,59 @@ describe('ListBox', () => {
 
       expect(listBox.getActive()).toEqual('tomato')
     })
+
+    it('should show the results from the top when the query changes, and only then', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el)
+
+      list(el).style.cssText = 'max-height: 10px; overflow-anchor: none; overflow-y: auto'
+      listBox.setActive('onion')
+      list(el).scrollTop = 6
+      listBox.filter(' ')
+      expect(list(el).scrollTop).toBe(6)
+
+      listBox.filter('o')
+      expect(list(el).scrollTop).toBe(0)
+
+      list(el).scrollTop = 6
+      listBox.filter('O')
+      expect(list(el).scrollTop).toBe(6)
+
+      listBox.filter(null)
+      expect(list(el).scrollTop).toBe(0)
+    })
+
+    it('should keep the focused option in view when a query arrives after the focus entered the list', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el)
+
+      list(el).style.cssText = 'max-height: 10px; overflow-anchor: none; overflow-y: auto'
+      item(el, 'onion').focus()
+      listBox.filter('o')
+
+      expect(document.activeElement).toBe(item(el, 'onion'))
+      expect(item(el, 'onion').getBoundingClientRect().top).toBeLessThan(list(el).getBoundingClientRect().bottom)
+    })
+
+    it('should keep the option highlighted from a field in view while the query matches it', () => {
+      const el = setMarkup()
+      const field = document.createElement('input')
+      el.before(field)
+      const listBox = new ListBox(el, { activeDescendant: field })
+
+      list(el).style.cssText = 'max-height: 10px; overflow-anchor: none; overflow-y: auto'
+      listBox.setActive('onion')
+      listBox.filter('on')
+      listBox.filter('o')
+
+      expect(listBox.getActive()).toBe('onion')
+      expect(item(el, 'onion').getBoundingClientRect().top).toBeLessThan(list(el).getBoundingClientRect().bottom)
+
+      listBox.filter('t')
+
+      expect(listBox.getActive()).toBeNull()
+      expect(list(el).scrollTop).toBe(0)
+    })
   })
 
   describe('sectionsSelectable', () => {
