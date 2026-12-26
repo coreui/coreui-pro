@@ -290,6 +290,7 @@ class MultiSelect extends ComboboxBase {
   protected declare _givenValues: Set<string> | null
   protected declare _sourceOptions: any[] | false
   protected declare _total: number | null | undefined
+  protected declare _typedOver: any[] | false
   protected declare _validation: FieldValidation
   protected declare _indicatorElement: any
   protected declare _selectAllElement: any
@@ -456,7 +457,7 @@ class MultiSelect extends ComboboxBase {
       this._searchElement.value = ''
     }
 
-    this._onSearchChange(this._searchElement)
+    this._onSearchChange()
   }
 
   override dispose(): void {
@@ -778,7 +779,10 @@ class MultiSelect extends ComboboxBase {
 
         if (stop) {
           event.preventDefault()
-          this._listBox?._activate(stop)
+
+          if (this._typedOver !== this._sourceOptions) {
+            this._listBox?._activate(stop)
+          }
         }
 
         return
@@ -801,8 +805,9 @@ class MultiSelect extends ComboboxBase {
     })
 
     EventHandler.on(this._searchElement, EVENT_INPUT, () => {
-      this._listBox?._requestEntry(null)
-      this._onSearchChange(this._searchElement)
+      this._listBox?._restart()
+      this._typedOver = this._config.search === 'external' && this._sourceOptions
+      this._onSearchChange()
     })
 
     EventHandler.on(this._searchElement, EVENT_KEYDOWN, (event: any) => {
@@ -1423,7 +1428,7 @@ class MultiSelect extends ComboboxBase {
   }
 
   _restoreSelection(): void {
-    this._onSearchChange(this._searchElement)
+    this._onSearchChange()
 
     for (const { value, ...option } of this._initialSelection) {
       this._known.set(value, option)
@@ -1547,13 +1552,13 @@ class MultiSelect extends ComboboxBase {
     }
   }
 
-  _updateSearchSize(size: number = Math.max(2, (this._searchElement?.value.length ?? 0) + 1)): void {
-    if (!this._searchElement || !this._config.multiple || !['chips', 'tags', 'text'].includes(this._config.selectionType)) {
+  _updateSearchSize(): void {
+    if (!this._searchElement || !this._config.multiple || this._config.selectionType === 'counter') {
       return
     }
 
     if (this._store.size() > 0) {
-      this._searchElement.size = size
+      this._searchElement.size = Math.max(2, this._searchElement.value.length + 1)
     } else {
       this._searchElement.removeAttribute('size')
     }
@@ -1677,11 +1682,10 @@ class MultiSelect extends ComboboxBase {
     return this._config.search === 'external' ? null : super._filterQuery()
   }
 
-  _onSearchChange(element: any): void {
-    if (element) {
-      this.search(element.value)
-
-      this._updateSearchSize(element.value.length + 1)
+  _onSearchChange(): void {
+    if (this._searchElement) {
+      this.search(this._searchElement.value)
+      this._updateSearchSize()
     }
   }
 

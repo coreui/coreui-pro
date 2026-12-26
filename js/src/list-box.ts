@@ -849,6 +849,12 @@ class ListBox extends BaseComponent {
     this._enterWhenListed()
   }
 
+  _restart(active: string | null = null): void {
+    this._requestEntry(null)
+    this._setActive(active, false)
+    this._list.scrollTop = 0
+  }
+
   _isEntryPending(): boolean {
     return this._entry !== null
   }
@@ -1329,16 +1335,14 @@ class ListBox extends BaseComponent {
       }
     })
     EventHandler.on(this._element, this.constructor.eventName(EVENT_INPUT), SELECTOR_SEARCH, (event: any) => {
-      this._requestEntry(null)
+      this._restart(this._field ? null : this._active)
+      this.update()
 
       if (this._config.search === SEARCH_EXTERNAL) {
         EventHandler.trigger(this._element, this.constructor.eventName(EVENT_SEARCH), {
           query: (event.target as HTMLInputElement).value
         })
-        return
       }
-
-      this.update()
     })
     EventHandler.on(this._element, this.constructor.eventName(EVENT_CLICK), SELECTOR_SECTION_TOGGLE, (event: any) => {
       const label = (event.target as HTMLElement).closest(SELECTOR_SECTION_TOGGLE) as HTMLElement | null

@@ -5655,6 +5655,50 @@ describe('Autocomplete', () => {
       expect(autocomplete._inputHintElement.value).toBe('Bern')
     })
 
+    it.each([
+      ['edits the text', () => userEvent.keyboard('{End}{Backspace}')],
+      ['empties the field with the cleaner', autocomplete => autocomplete._cleanerElement.click()]
+    ])('should show the list from the top when the user %s', async (_, act) => {
+      fixtureEl.innerHTML = '<div></div>'
+      const autocomplete = new Autocomplete(fixtureEl.firstElementChild, {
+        cleaner: true,
+        options: Array.from({ length: 20 }, (_, index) => ({ label: `Item ${index + 1}`, value: index + 1 })),
+        optionsMaxHeight: 60,
+        value: 19
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('{ArrowDown}')
+      autocomplete._optionsElement.scrollTop = 40
+      expect(autocomplete._optionsElement.scrollTop).toBe(40)
+
+      await act(autocomplete)
+
+      expect(autocomplete._isShown()).toBeTrue()
+      expect(autocomplete._optionsElement.scrollTop).toBe(0)
+      expect(autocomplete._listBox.getActive()).toBeNull()
+    })
+
+    it('should forget the arrow that opened an empty list when the cleaner brings the options back', async () => {
+      fixtureEl.innerHTML = '<div></div>'
+      const autocomplete = new Autocomplete(fixtureEl.firstElementChild, {
+        cleaner: true,
+        options: ['Berlin', 'Bern', 'Bonn'],
+        searchNoResultsLabel: 'Nothing'
+      })
+
+      autocomplete._inputElement.focus()
+      await userEvent.keyboard('zzz{Escape}{ArrowUp}')
+      expect(autocomplete._isShown()).toBeTrue()
+
+      autocomplete._cleanerElement.click()
+      expect(autocomplete._listBox._navigableOptions()).toHaveLength(3)
+
+      await userEvent.keyboard('{Tab}')
+
+      expect(autocomplete._inputElement.value).toBe('')
+    })
+
     it('should drop the highlight when the same character is typed over the selected one', async () => {
       const { autocomplete } = tabFixture()
 
