@@ -87,6 +87,46 @@ describe('DateRangeInput', () => {
       expect(fields()[0].getAttribute('aria-label')).toEqual('Check-in')
     })
 
+    it('should give each end its own placeholder and name', () => {
+      build({ placeholder: ['Check-in', 'Check-out'] })
+
+      expect(fields().map(field => field.dataset.placeholder)).toEqual(['Check-in', 'Check-out'])
+      expect(fields().map(field => field.getAttribute('aria-label'))).toEqual(['Check-in', 'Check-out'])
+      expect(Object.hasOwn(root().dataset, 'placeholder')).toBeFalse()
+    })
+
+    it('should split a comma-separated placeholder attribute between the ends', () => {
+      build({}, '<div id="range" data-coreui-placeholder="Od,Do"></div>')
+
+      expect(fields().map(field => field.dataset.placeholder)).toEqual(['Od', 'Do'])
+    })
+
+    it('should keep a comma inside a placeholder passed in an array', () => {
+      build({ placeholder: ['Check-in, from 3 pm', 'Check-out'] })
+
+      expect(fields().map(field => field.dataset.placeholder)).toEqual(['Check-in, from 3 pm', 'Check-out'])
+    })
+
+    it('should leave an end without a placeholder of its own as it was', () => {
+      build({ placeholder: ['Check-in'] })
+
+      expect(fields().map(field => field.dataset.placeholder)).toEqual(['Check-in', undefined])
+      expect(fields().map(field => field.getAttribute('aria-label'))).toEqual(['Check-in', 'End date'])
+    })
+
+    it('should keep the labels over the placeholder', () => {
+      build({ ariaEndLabel: 'Departure', placeholder: ['Check-in', 'Check-out'], startFloatingLabel: 'Arrival' })
+
+      expect(fields().map(field => field.getAttribute('aria-label'))).toEqual(['Arrival', 'Departure'])
+    })
+
+    it('should keep a label equal to the default over the placeholder', () => {
+      build({ ariaEndLabel: 'End date', ariaStartLabel: 'Start date', placeholder: ['Check-in', 'Check-out'] })
+
+      expect(fields().map(field => field.getAttribute('aria-label'))).toEqual(['Start date', 'End date'])
+      expect(fields().map(field => field.dataset.placeholder)).toEqual(['Check-in', 'Check-out'])
+    })
+
     it('should name an end by its default label when its floating label is empty', () => {
       build({ startFloatingLabel: '', endFloatingLabel: '' })
 
@@ -112,6 +152,19 @@ describe('DateRangeInput', () => {
       } finally {
         DateRangeInput.Default.ariaStartLabel = ariaStartLabel
         DateRangeInput.Default.ariaEndLabel = ariaEndLabel
+      }
+    })
+
+    it('should take the placeholder over the end label the page set when the option is null', () => {
+      const { ariaStartLabel } = DateRangeInput.Default
+      DateRangeInput.Default.ariaStartLabel = 'Od'
+
+      try {
+        build({ ariaStartLabel: null, placeholder: ['Check-in', 'Check-out'] })
+
+        expect(fields().map(field => field.getAttribute('aria-label'))).toEqual(['Check-in', 'Check-out'])
+      } finally {
+        DateRangeInput.Default.ariaStartLabel = ariaStartLabel
       }
     })
 

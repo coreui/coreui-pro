@@ -36,8 +36,6 @@ const DATA_KEY = 'coreui.date-range-input'
 const EVENT_KEY = `.${DATA_KEY}`
 const DATA_API_KEY = '.data-api'
 
-const EVENT_END_DATE_CHANGE = `endDateChange${EVENT_KEY}`
-const EVENT_START_DATE_CHANGE = `startDateChange${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
 
@@ -58,8 +56,8 @@ const SELECTOR_SECTION = '.form-date-time-section'
 
 type DateRangeInputConfig = DateFieldConfig & {
   allowList: SanitizerAllowList
-  ariaEndLabel: string
-  ariaStartLabel: string
+  ariaEndLabel: string | null
+  ariaStartLabel: string | null
   endDate: Date | string | null
   endFloatingLabel: string | null
   endName: string | null
@@ -67,6 +65,7 @@ type DateRangeInputConfig = DateFieldConfig & {
   locale: string
   maxDate: Date | string | null
   minDate: Date | string | null
+  placeholder: string[] | string | null
   sanitize: boolean
   sanitizeFn: ((unsafeHtml: string) => string) | null
   separatorIcon: string
@@ -81,8 +80,8 @@ type DateRangeInputConfig = DateFieldConfig & {
 const Default: DateRangeInputConfig = {
   ...DateField.Default,
   allowList: SVGAllowlist,
-  ariaEndLabel: 'End date',
-  ariaStartLabel: 'Start date',
+  ariaEndLabel: null,
+  ariaStartLabel: null,
   endDate: null,
   endFloatingLabel: null,
   endName: null,
@@ -90,6 +89,7 @@ const Default: DateRangeInputConfig = {
   locale: navigator.language,
   maxDate: null,
   minDate: null,
+  placeholder: null,
   sanitize: true,
   sanitizeFn: null,
   separatorIcon: SEPARATOR_ICON,
@@ -106,8 +106,8 @@ const ORIGINAL_DEFAULT: DateRangeInputConfig = { ...Default }
 const DefaultType: Record<string, string> = {
   ...DateField.DefaultType,
   allowList: 'object',
-  ariaEndLabel: 'string',
-  ariaStartLabel: 'string',
+  ariaEndLabel: '(string|null)',
+  ariaStartLabel: '(string|null)',
   endDate: '(date|string|null)',
   endFloatingLabel: '(string|null)',
   endName: '(string|null)',
@@ -115,6 +115,7 @@ const DefaultType: Record<string, string> = {
   locale: 'string',
   maxDate: '(date|string|null)',
   minDate: '(date|string|null)',
+  placeholder: '(array|string|null)',
   sanitize: 'boolean',
   sanitizeFn: '(function|null)',
   separatorIcon: 'string',
@@ -250,12 +251,10 @@ class DateRangeInput extends BaseComponent {
       return
     }
 
-    for (const element of [this._startElement, this._endElement]) {
-      EventHandler.off(element, EVENT_KEY)
+    for (const input of [this._startInput, this._endInput]) {
+      EventHandler.off(input._element, EVENT_KEY)
+      input.dispose()
     }
-
-    this._startInput.dispose()
-    this._endInput.dispose()
 
     for (const element of this._createdElements) {
       element.remove()
@@ -292,27 +291,29 @@ class DateRangeInput extends BaseComponent {
     this._placeCreatedParts()
     this._moveDescriptionToFields()
 
-    this._startInput = this._createInput(this._startElement, {
-      ariaLabel: this._config.startFloatingLabel || this._config.ariaStartLabel || this.constructor.Default.ariaStartLabel,
-      date: this._config.startDate,
-      name: this._config.startName
-    })
+    const { placeholder } = this._config
+    const [start, end] = (typeof placeholder === 'string' ? placeholder.split(',') : placeholder) ?? []
 
-    this._endInput = this._createInput(this._endElement, {
-      ariaLabel: this._config.endFloatingLabel || this._config.ariaEndLabel || this.constructor.Default.ariaEndLabel,
-      date: this._config.endDate,
-      name: this._config.endName
-    })
+    this._startInput = this._createInput('start', 'ariaStartLabel', 'Start date', start)
+    this._endInput = this._createInput('end', 'ariaEndLabel', 'End date', end)
 
     if (this._config.autofocus) {
       SelectorEngine.find(SELECTOR_SECTION, this._startElement).find(section => section.tabIndex === 0)?.focus()
     }
   }
 
-  _createInput(element: HTMLElement, overrides: Record<string, any>): any {
-    const forwarded = getForwardedOptions(Object.keys(DateInput.Default), this._config, ORIGINAL_DEFAULT)
-    const input = new DateInput(element, {
-      ...forwarded, ...overrides, autofocus: false, disabled: this._config.disabled, ...this._config.inputOptions, validationState: null
+  _createInput(field: 'start' | 'end', labelOption: 'ariaStartLabel' | 'ariaEndLabel', defaultLabel: string, placeholder: string | null = null): any {
+    const config = this._config
+    const input = new DateInput(this[`_${field}Element`], {
+      ...getForwardedOptions(Object.keys(DateInput.Default), config, ORIGINAL_DEFAULT),
+      ariaLabel: config[`${field}FloatingLabel`] || config[labelOption] || placeholder || this.constructor.Default[labelOption] || defaultLabel,
+      date: config[`${field}Date`],
+      name: config[`${field}Name`],
+      placeholder,
+      autofocus: false,
+      disabled: config.disabled,
+      ...config.inputOptions,
+      validationState: null
     })
 
     this._validation.adopt(input._validation)
@@ -468,27 +469,26 @@ class DateRangeInput extends BaseComponent {
   }
 
   _reportDate(end: 'end' | 'start'): void {
-    const date = end === 'start' ? this.getStartDate() : this.getEndDate()
+    const input = this[`_${end}Input`]
+    const date = input?.getDate() ?? null
 
     if (!this._reported || isSameInstantAs(date, this._reported[end])) {
       return
     }
 
     this._reported[end] = date
-    EventHandler.trigger(this._element, end === 'start' ? EVENT_START_DATE_CHANGE : EVENT_END_DATE_CHANGE, {
+    EventHandler.trigger(this._element, this.constructor.eventName(`${end}DateChange`), {
       date,
-      error: (end === 'start' ? this._startInput : this._endInput)._getOwnError()
+      error: input._getOwnError()
     })
   }
 
   _addEventListeners(): void {
-    EventHandler.on(this._startElement, DateInput.eventName(DateInput.CHANGE_EVENT_NAME), () => {
-      this._onFieldChange('start')
-    })
-
-    EventHandler.on(this._endElement, DateInput.eventName(DateInput.CHANGE_EVENT_NAME), () => {
-      this._onFieldChange('end')
-    })
+    for (const end of ['start', 'end'] as const) {
+      EventHandler.on(this[`_${end}Element`], DateInput.eventName(DateInput.CHANGE_EVENT_NAME), () => {
+        this._onFieldChange(end)
+      })
+    }
 
     EventHandler.on(this._element, EVENT_KEYDOWN, (event: any) => {
       if ((event.key !== ARROW_LEFT_KEY && event.key !== ARROW_RIGHT_KEY) || hasShortcutModifier(event)) {

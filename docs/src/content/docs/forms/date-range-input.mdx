@@ -187,13 +187,22 @@ element.closest('form').addEventListener('submit', event => {
 })
 ```
 
+## Placeholder
+
+Set `data-coreui-placeholder` to a pair of texts, one for each end. Each stands in for the mask of its field until that field gets focus; from then on the mask is there to type into, and it stays once any section has a value. With placeholders the two fields share the frame equally, so a text longer than the mask fits. In JavaScript pass an array, `placeholder: ['Check-in', 'Check-out']`, which also takes texts with a comma in them.
+
+<Example pro code={`<label class="form-label" id="dateRangeInputPlaceholderLabel">Stay</label>
+  <div data-coreui-date-range-input data-coreui-locale="en-US" data-coreui-placeholder="Check-in,Check-out" aria-labelledby="dateRangeInputPlaceholderLabel"></div>`} />
+
+Keep a visible label next to the range: a text is gone as soon as the user enters its field, so it cannot replace the label or carry anything the user needs while typing. A field with neither a floating label nor an `ariaStartLabel` or `ariaEndLabel` of its own takes its accessible name from its placeholder, so give the two ends different texts. Under [floating labels](#floating-labels) the texts show only when the labels are [always floating](/forms/floating-labels/#always-floating), because a resting label takes their place.
+
 ## Floating labels
 
 Each end can carry its own [floating label](/forms/floating-labels/); the text is also that end's accessible name, so the visible and the spoken label stay one thing.
 
 <Example pro code={`<div data-coreui-date-range-input data-coreui-locale="en-US" data-coreui-start-floating-label="Check-in" data-coreui-end-floating-label="Check-out"></div>`} />
 
-Add `.form-floating-always` to the component element to keep both labels [always floating](/forms/floating-labels/#always-floating) with the masks showing.
+Add `.form-floating-always` to the component element to keep both labels [always floating](/forms/floating-labels/#always-floating) with the masks, or the [placeholders](#placeholder), showing.
 
 ## Sizing
 
@@ -249,7 +258,7 @@ Each end is a [date input](/forms/date-input/#accessibility) with the spinbutton
 
 - **Role attributes**: the element itself is a `role="group"`, each end has `role="group"`, every section is a `role="spinbutton"` with its value attributes.
 - **Label click**: clicking a label that names the field, through `aria-labelledby` or a `<label for>` pointing at the element, moves focus to the first empty section of the start date, as clicking the label of an input focuses it.
-- **Names**: the start and end are named separately — `ariaStartLabel` and `ariaEndLabel` by default, or the floating label text when one is set. An end you wrote with an `aria-label` of its own keeps it. An `aria-labelledby` on the element, pointing at the visible label as the examples on this page do, names the pair, and an `aria-describedby` on it moves to both fields, after any description a field you wrote carries of its own.
+- **Names**: the start and end are named separately — the floating label text when one is set, then `ariaStartLabel` and `ariaEndLabel`, then the `placeholder` of that end, then "Start date" and "End date". An end you wrote with an `aria-label` of its own keeps it. An `aria-labelledby` on the element, pointing at the visible label as the examples on this page do, names the pair, and an `aria-describedby` on it moves to both fields, after any description a field you wrote carries of its own.
 - **Separator**: hidden from assistive technology, as is any `<svg>` inside it.
 - **Roving tabindex**: each end is a single tab stop; <kbd>Tab</kbd> moves from the start to the end.
 
@@ -298,14 +307,14 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | --- | --- | --- | --- |
 | `allowList` | object | SVG allow list | Allowed tags and attributes for the generated separator icon |
 | `ariaDayLabel` | string | `'Day'` | The `aria-label` of the day section. |
-| `ariaEndLabel` | string | `'End date'` | Accessible name of the end field when it has no floating label and no `aria-label` of its own |
+| `ariaEndLabel` | string, null | `null` | Accessible name of the end field when it has no floating label and no `aria-label` of its own. `null` takes the `placeholder` of that field, or `'End date'` without one. |
 | `ariaHourLabel` | string | `'Hour'` | The `aria-label` of the hour section. |
 | `ariaMeridiemLabel` | string | `'AM/PM'` | The `aria-label` of the meridiem section. |
 | `ariaMinuteLabel` | string | `'Minute'` | The `aria-label` of the minute section. |
 | `ariaMonthLabel` | string | `'Month'` | The `aria-label` of the month section. |
 | `ariaQuarterLabel` | string | `'Quarter'` | The `aria-label` of the quarter section. |
 | `ariaSecondLabel` | string | `'Second'` | The `aria-label` of the second section. |
-| `ariaStartLabel` | string | `'Start date'` | Accessible name of the start field when it has no floating label and no `aria-label` of its own |
+| `ariaStartLabel` | string, null | `null` | Accessible name of the start field when it has no floating label and no `aria-label` of its own. `null` takes the `placeholder` of that field, or `'Start date'` without one. |
 | `ariaWeekLabel` | string | `'Week'` | The `aria-label` of the week section. |
 | `ariaYearLabel` | string | `'Year'` | The `aria-label` of the year section. |
 | `autofocus` | boolean | `false` | Focus the first section of the start date right after initialization |
@@ -328,6 +337,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `minutePlaceholder` | string, null | `null` | Replaces the `mm` the minute section shows while it is empty. |
 | `monthNames` | array, null | `null` | Twelve custom month names for text month sections (`MMM`/`MMMM`) |
 | `monthPlaceholder` | string, null | `null` | Replaces the `MM` the month section shows while it is empty. |
+| `placeholder` | array, string, null | `null` | Texts the empty start and end fields show instead of their masks until they get focus, as an array or a comma-separated string. Each names its field when nothing else does. |
 | `quarterPlaceholder` | string, null | `null` | Replaces the `Q` the quarter section shows while it is empty. |
 | `readonly` | boolean | `false` | Make both ends focusable but non-editable |
 | `referenceYear` | number, null | `null` | The year an empty field works in when its `format` has no year; `null` takes the current year. A field with a value keeps the year of the value, see [Formats without a year](/forms/date-input/#formats-without-a-year) |

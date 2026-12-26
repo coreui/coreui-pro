@@ -47,10 +47,10 @@ const SELECTOR_TEMPLATE_RANGES = 'template[data-coreui-template="ranges"]'
 
 type DateRangePickerConfig = PickerConfig & {
   ariaCleanerLabel: string,
-  ariaEndLabel: string,
+  ariaEndLabel: string | null,
   ariaPickerLabel: string,
   ariaPopupLabel: string,
-  ariaStartLabel: string,
+  ariaStartLabel: string | null,
   calendarOptions: Partial<CalendarConfig>,
   calendars: number,
   endDate: Date | string | null,
@@ -76,10 +76,10 @@ type DateRangePickerOptions = Partial<DateRangePickerConfig>
 const Default: DateRangePickerConfig = {
   ...PickerOptions.Default,
   ariaCleanerLabel: 'Clear date range',
-  ariaEndLabel: 'End date',
+  ariaEndLabel: null,
   ariaPickerLabel: 'Toggle calendar',
   ariaPopupLabel: 'Calendar',
-  ariaStartLabel: 'Start date',
+  ariaStartLabel: null,
   calendarOptions: {},
   calendars: 2,
   endDate: null,
@@ -103,10 +103,10 @@ const ORIGINAL_DEFAULT: DateRangePickerConfig = { ...Default }
 const DefaultType: Record<string, string> = {
   ...PickerOptions.DefaultType,
   ariaCleanerLabel: 'string',
-  ariaEndLabel: 'string',
+  ariaEndLabel: '(string|null)',
   ariaPickerLabel: 'string',
   ariaPopupLabel: 'string',
-  ariaStartLabel: 'string',
+  ariaStartLabel: '(string|null)',
   calendarOptions: 'object',
   calendars: 'number',
   endDate: '(date|string|null)',

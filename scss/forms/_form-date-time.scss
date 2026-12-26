@@ -67,14 +67,11 @@ $form-date-time-tokens: defaults(
     }
   }
 
-  .form-date-time-section-empty {
-    color: var(--#{$prefix}form-date-time-placeholder-color);
-  }
-
   .form-date-time-separator {
     white-space: pre;
   }
 
+  .form-date-time-section-empty,
   .form-date-time:not(.form-date-time-filled) .form-date-time-separator {
     color: var(--#{$prefix}form-date-time-placeholder-color);
   }
@@ -90,6 +87,28 @@ $form-date-time-tokens: defaults(
     }
   }
 
+  .form-date-time[data-placeholder]:not(:focus-within, .form-date-time-filled)::before {
+    position: absolute;
+    inset-inline: 0;
+    padding-inline: inherit;
+    overflow: hidden;
+    color: var(--#{$prefix}form-date-time-placeholder-color);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    content: attr(data-placeholder) / "";
+  }
+
+  .form-date-time[data-placeholder],
+  .form-floating:not(.form-floating-always, .form-floating-always *) .form-date-time {
+    &:not(:focus-within, .form-date-time-filled) > :is(.form-date-time-section, .form-date-time-separator) {
+      opacity: 0;
+    }
+  }
+
+  .form-floating:not(.form-floating-always, .form-floating-always *) .form-date-time::before {
+    content: none;
+  }
+
   .form-floating > .form-date-time {
     height: var(--#{$prefix}form-floating-height);
     min-height: var(--#{$prefix}form-floating-height);
@@ -100,11 +119,6 @@ $form-date-time-tokens: defaults(
       padding-top: var(--#{$prefix}form-floating-input-padding-t);
       padding-bottom: var(--#{$prefix}form-floating-input-padding-b);
     }
-
-    &:focus-within ~ label,
-    &.form-date-time-filled ~ label {
-      transform: var(--#{$prefix}form-floating-label-transform);
-    }
   }
 
   // stylelint-disable-next-line selector-max-class
@@ -112,19 +126,9 @@ $form-date-time-tokens: defaults(
     padding-top: var(--#{$prefix}form-floating-padding-y);
     padding-bottom: var(--#{$prefix}form-floating-padding-y);
 
-    .form-date-time-section,
-    .form-date-time-separator {
-      opacity: 0;
-    }
-
     ~ label {
       transform: none;
     }
-  }
-
-  .form-floating > label:has(~ .form-date-time:focus-within),
-  .form-floating > label:has(~ .form-date-time.form-date-time-filled) {
-    transform: var(--#{$prefix}form-floating-label-transform);
   }
 
   .form-control-group:has(> .form-floating) {
@@ -151,7 +155,7 @@ $form-date-time-tokens: defaults(
   // Two fields in one frame read as one value, so the arrow stays next to the
   // dates instead of drifting to the middle. The spare width goes to the end
   // field alone, which keeps the cleaner and the toggle on the frame's edge.
-  .form-date-range {
+  .form-date-range:not(:has([data-placeholder])) {
     > .form-date-time.form-control,
     &.form-control-group:has(> .form-floating) > .form-floating {
       flex: 0 1 auto;
@@ -166,26 +170,14 @@ $form-date-time-tokens: defaults(
   // The frame is a direct child of the floating wrapper for a plain field, and
   // one level deeper for a picker, which composes a field component — so the
   // frame is matched by descent rather than by one fixed depth.
-  .form-floating .form-control-group:has(> .form-date-time) {
-    &:focus-within > .form-date-time,
-    &:has(.form-date-time-filled) > .form-date-time {
-      padding-top: var(--#{$prefix}form-floating-input-padding-t);
-      padding-bottom: var(--#{$prefix}form-floating-input-padding-b);
-    }
+  .form-floating .form-control-group:is(:focus-within, :has(.form-date-time-filled)) > .form-date-time {
+    padding-top: var(--#{$prefix}form-floating-input-padding-t);
+    padding-bottom: var(--#{$prefix}form-floating-input-padding-b);
   }
 
-  // stylelint-disable-next-line selector-max-class
-  .form-floating:not(.form-floating-always, .form-floating-always *) .form-control-group:has(> .form-date-time) {
-    > .form-date-time:not(:focus-within, .form-date-time-filled) {
-      .form-date-time-section,
-      .form-date-time-separator {
-        opacity: 0;
-      }
-    }
-
-    &:not(:focus-within) > .form-control-icon:has(+ .form-date-time:not(.form-date-time-filled)) {
-      opacity: 0;
-    }
+  // stylelint-disable-next-line selector-max-class, selector-max-compound-selectors
+  .form-floating:not(.form-floating-always, .form-floating-always *) .form-control-group:not(:focus-within) > .form-control-icon:has(+ .form-date-time:not(.form-date-time-filled)) {
+    opacity: 0;
   }
 
   // The label is a sibling of whatever the wrapper holds — the frame itself,
@@ -195,16 +187,10 @@ $form-date-time-tokens: defaults(
     transform: none;
   }
 
-  .form-floating > .form-control-group:has(> .form-date-time),
-  .form-floating > .picker:has(> .form-control-group > .form-date-time) {
-    &:focus-within ~ label,
-    &:has(.form-date-time-filled) ~ label {
+  .form-floating {
+    > :is(.form-date-time:focus-within, .form-date-time-filled, :has(.form-date-time-filled)) ~ label,
+    > label:has(~ :is(.form-date-time:focus-within, .form-date-time-filled), ~ * .form-date-time-filled) {
       transform: var(--#{$prefix}form-floating-label-transform);
     }
-  }
-
-  .form-floating > label:has(~ .form-control-group .form-date-time-filled),
-  .form-floating > label:has(~ .picker .form-date-time-filled) {
-    transform: var(--#{$prefix}form-floating-label-transform);
   }
 }

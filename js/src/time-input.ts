@@ -27,7 +27,7 @@ type TimeInputConfig = Omit<DateInputConfig, 'type'>
 
 const Default: DateInputConfig = {
   ...DateInput.Default,
-  ariaLabel: 'Time input',
+  ariaLabel: null,
   type: 'time'
 }
 
@@ -52,10 +52,6 @@ class TimeInput extends DateInput<TimeInputConfig> {
   // Private
   override _configAfterMerge(config: DateInputConfig): DateInputConfig {
     return { ...config, type: 'time' }
-  }
-
-  override _getAriaLabel(): string {
-    return this._config.ariaLabel || this.constructor.Default.ariaLabel
   }
 
   // Static

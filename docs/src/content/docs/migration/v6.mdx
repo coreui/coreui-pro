@@ -1876,10 +1876,13 @@ behaviour, v5 is the reference. Mapping:
   actions with arguments (range presets) go through `picker.getContext()`
   (`setDate`, `setRange`, `clear`, `reset`, `close` + read-only state).
 - **Removed — obsolete with section fields.** `inputDateFormat`,
-  `inputOnChangeDelay`, `inputReadOnly`, `placeholder` — the masked field is
-  always a valid partial date; there is no free-text parsing to debounce.
-  Section placeholders come from the section fields' own per-section options —
-  `dayPlaceholder`, `monthPlaceholder`, `yearPlaceholder` and the rest.
+  `inputOnChangeDelay`, `inputReadOnly` — the masked field is always a valid
+  partial date; there is no free-text parsing to debounce.
+- **`placeholder` has no default and gives way to the mask on focus.** An empty
+  field shows its mask (`MM/DD/YYYY`) unless you set `placeholder`, on the date
+  range picker still a pair (`data-coreui-placeholder="Check-in,Check-out"`).
+  The text of a single section comes from `dayPlaceholder`,
+  `monthPlaceholder`, `yearPlaceholder` and the rest.
 - **Removed — `previewDateOnHover` and `separator` on the date range picker.**
   The fields no longer preview the hovered day in a second, read-only input;
   the calendar still highlights the range up to the hovered day. The separator
@@ -2218,8 +2221,9 @@ validation and the arrow between them. Two consequences:
 - Same removals as the date pickers: `footer`/`cancelButton`/`confirmButton` and
   their class options give way to a projected
   `<template data-coreui-template="footer">` with
-  `data-coreui-picker-action="now|clear|reset|close"`; `inputReadOnly`,
-  `inputOnChangeDelay` and `placeholder` are obsolete with a section field.
+  `data-coreui-picker-action="now|clear|reset|close"`; `inputReadOnly` and
+  `inputOnChangeDelay` are obsolete with a section field. `placeholder` stays,
+  without a default: an empty field shows its mask unless you set it.
 - **`reset()` restores the value the picker was constructed with.** In v2 the
   shell remembers it: setting a value goes through the field's `update()`, which
   rewrites the field's own configuration, so the field can no longer restore the

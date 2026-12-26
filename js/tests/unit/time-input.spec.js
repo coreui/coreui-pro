@@ -150,6 +150,14 @@ describe('TimeInput', () => {
       expect(timeInput._element.getAttribute('aria-label')).toEqual('Time input')
     })
 
+    it('should name the field by its placeholder', () => {
+      fixtureEl.innerHTML = '<div></div>'
+      const timeInput = new TimeInput(fixtureEl.querySelector('div'), { placeholder: 'Select time' })
+
+      expect(timeInput._element.dataset.placeholder).toEqual('Select time')
+      expect(timeInput._element.getAttribute('aria-label')).toEqual('Select time')
+    })
+
     it('should keep the default section names when their options are empty', () => {
       fixtureEl.innerHTML = '<div></div>'
       const timeInput = new TimeInput(fixtureEl.querySelector('div'), {
