@@ -463,7 +463,7 @@ date, or in `referenceYear` while it is empty, see
 
 The field is a [date input](/forms/date-input/#accessibility) — a group of spinbutton sections — so its own arrow keys belong to the value, and the popup opens on the native control's dropdown keys. Focus enters the calendar on the selected date, else on today or on the `minDate` / `maxDate` today falls outside of, also when that date cannot be picked: it is announced as unavailable and the arrows move on from it. In week selection it enters on the row of that week. Every opening starts the calendar over, in the view `selectionType` picks from (days, months, quarters or years) and on the month of the selected date, or of `calendarDate` while nothing is selected, wherever the previous opening was left.
 
-Clicking a label that names the field, through `aria-labelledby` or a `<label for>` pointing at the element, moves focus to the first empty section of the field.
+Clicking the label `aria-labelledby` points at moves focus to the first empty section of the field. A `<label for>` pointing at the element moves focus too, but does not name the field.
 
 An `aria-label`, `aria-labelledby` or `aria-describedby` on the picker element moves to the field, so a screen reader announces the name and the description when focus enters it, and the picker element gets them back on dispose. Point `aria-labelledby` at the visible label, as the examples on this page do; it names the field over `floatingLabel` and an `ariaLabel` in `inputOptions`, the way the browser ranks names. A `data-coreui-picker-field` you wrote that already has an `aria-label` or `aria-labelledby` keeps its own name, and its own `aria-describedby` comes first, followed by the one that moves.
 
