@@ -27,6 +27,19 @@ export const containsFocus = (element: Element | null | undefined): boolean =>
   Boolean(element?.contains(rootActiveElement(element)))
 
 /**
+ * Scrolls the page and every scroller in between just enough to show the element that holds the
+ * focus inside a panel. Call it once the panel has its position; nothing moves when the element is
+ * already visible or the focus is outside the panel.
+ *
+ * @param panel - The panel, already placed
+ */
+export const revealFocus = (panel: Element | null | undefined): void => {
+  if (containsFocus(panel)) {
+    rootActiveElement(panel!)!.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+}
+
+/**
  * Returns the element holding the focus of a document or shadow root, followed into the open shadow
  * roots it hosts, so a focused button inside a web component is returned instead of its host.
  *

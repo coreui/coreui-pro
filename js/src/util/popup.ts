@@ -12,7 +12,7 @@ import EventHandler from '../dom/event-handler.js'
 import SelectorEngine from '../dom/selector-engine.js'
 import Config from './config.js'
 import { matchAvailableHeight } from './floating-ui.js'
-import { containsFocus, focusIfUsable, rootActiveElement } from './focus.js'
+import { containsFocus, focusIfUsable, revealFocus, rootActiveElement } from './focus.js'
 import FocusTrap from './focustrap.js'
 import {
   handleEscape, registerLayer, unregisterLayer, type LayerEntry, type LayerReason
@@ -472,11 +472,7 @@ class Popup extends Config {
     }
 
     this._revealPending = false
-    const active = this._content && rootActiveElement(this._content)
-
-    if (active instanceof HTMLElement && this._content?.contains(active)) {
-      active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    }
+    revealFocus(this._content)
   }
 
   _addDismissListeners(): void {

@@ -593,7 +593,7 @@ class Combobox extends ComboboxBase {
   }
 
   override _afterShow(): void {
-    this._searchElement?.focus()
+    this._searchElement?.focus({ preventScroll: true })
   }
 
   override _afterHideDispose(): void {

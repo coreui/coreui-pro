@@ -254,7 +254,8 @@ export const getVisibleCenter = (element: Element): { x: number, y: number } | n
  * ancestors, the field's width as `--cui-anchor-width` (`matchAnchorWidth`),
  * which `autoUpdate` keeps current while the field resizes, and a `max-height`
  * capped at the space left on the chosen side (`matchAvailableHeight`), measured
- * from the panel's full height when positioning starts.
+ * from the panel's full height when positioning starts. The panel has no `top` until its first
+ * position, also when it was shown before.
  *
  * @param anchor - The field the panel belongs to.
  * @param content - The panel.
@@ -265,6 +266,7 @@ export const getVisibleCenter = (element: Element): { x: number, y: number } | n
 export const createAnchoredPosition = (anchor: Element, content: HTMLElement): { destroy: () => void, ready: Promise<void>, update: () => Promise<void> } => {
   let disposed = false
   content.style.maxHeight = ''
+  content.style.top = ''
 
   const update = async (): Promise<void> => {
     if (disposed || !content || !content.isConnected) {

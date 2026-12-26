@@ -1,6 +1,6 @@
 import {
   containsFocus, deepActiveElement, focusableChildren, focusDialog, focusFirstUsable, focusIfUsable, focusWithTemporaryTabindex,
-  handFocusBack, holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, rootActiveElement
+  handFocusBack, holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, revealFocus, rootActiveElement
 } from '../../../src/util/focus.js'
 import * as Util from '../../../src/util/index.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
@@ -79,6 +79,30 @@ describe('Focus utilities', () => {
       shadow.querySelector('button').focus()
 
       expect(containsFocus(shadow.querySelector('#outer'))).toBeTrue()
+    })
+  })
+
+  describe('revealFocus', () => {
+    it('should scroll to the element that holds the focus inside the panel, and only then', () => {
+      fixtureEl.innerHTML = [
+        '<div id="scroller" style="height: 50px; overflow: auto">',
+        '<div style="height: 500px"></div><div id="panel"><button id="inside"></button></div>',
+        '<button id="outside"></button>',
+        '</div>'
+      ].join('')
+
+      const panel = fixtureEl.querySelector('#panel')
+      const scroller = fixtureEl.querySelector('#scroller')
+
+      fixtureEl.querySelector('#outside').focus({ preventScroll: true })
+      revealFocus(panel)
+      revealFocus(null)
+      expect(scroller.scrollTop).toEqual(0)
+
+      fixtureEl.querySelector('#inside').focus({ preventScroll: true })
+      expect(scroller.scrollTop).toEqual(0)
+      revealFocus(panel)
+      expect(scroller.scrollTop).toBeGreaterThan(400)
     })
   })
 
