@@ -32,6 +32,7 @@ describe('announce', () => {
   const announcers = () => document.querySelectorAll('[data-coreui-live-announcer]')
   const region = (host, priority = 'polite') => host.querySelector(`:scope > [data-coreui-live-announcer] > [aria-live="${priority}"]`)
   const messages = (host, priority) => [...region(host, priority).children].map(message => message.textContent)
+  const spaced = text => text.replaceAll('_', '\u00A0')
 
   it('should create no region before the first message', () => {
     expect(announcers()).toHaveSize(0)
@@ -196,12 +197,95 @@ describe('announce', () => {
     expect(messages(document.body)).toEqual(['Before', 'Saved'])
   })
 
-  it('should add the same text again as a new message', () => {
+  it('should make every repeat of a text differ by one more no-break space', () => {
+    for (let count = 0; count < 4; count++) {
+      announce('Saved')
+      vi.advanceTimersByTime(100)
+    }
+
+    expect(messages(document.body)).toEqual(['Saved', 'Saved_', 'Saved__', 'Saved___'].map(spaced))
+  })
+
+  it('should tell apart a text repeated after other ones', () => {
+    for (const text of ['Added', 'Removed', 'Added', 'Removed']) {
+      announce(text)
+      vi.advanceTimersByTime(100)
+    }
+
+    expect(messages(document.body)).toEqual(['Added', 'Removed', 'Added_', 'Removed_'].map(spaced))
+  })
+
+  it('should tell apart the texts of a group repeated after another one', () => {
+    const pages = ['January', 'February', 'March', 'April', 'May', 'June', 'July']
+
+    for (const first of [0, 1, 0]) {
+      for (const text of pages.slice(first, first + 6)) {
+        announce(text)
+      }
+
+      vi.advanceTimersByTime(100)
+    }
+
+    expect(messages(document.body).slice(12)).toEqual(['January_', 'February__', 'March__', 'April__', 'May__', 'June__'].map(spaced))
+  })
+
+  it('should send a text as it is again once twelve other ones came after it', () => {
     announce('Saved')
+
+    for (let count = 1; count <= 12; count++) {
+      announce(`Step ${count}`)
+    }
+
     announce('Saved')
     vi.advanceTimersByTime(100)
 
-    expect(messages(document.body)).toEqual(['Saved', 'Saved'])
+    expect(messages(document.body).at(-1)).toEqual('Saved')
+  })
+
+  it('should tell apart a text that repeats one removed since', () => {
+    const remove = announce('Saved')
+    vi.advanceTimersByTime(100)
+    remove()
+    announce('Saved')
+    vi.advanceTimersByTime(0)
+
+    expect(messages(document.body)).toEqual([spaced('Saved_')])
+  })
+
+  it('should compare a text with those sent to its own region', () => {
+    announce('Saved')
+    vi.advanceTimersByTime(100)
+
+    for (let count = 0; count < 12; count++) {
+      announce('Failed', { priority: 'high' })
+      vi.advanceTimersByTime(0)
+    }
+
+    announce('Failed')
+    announce('Saved')
+    vi.advanceTimersByTime(0)
+
+    expect(messages(document.body)).toEqual(['Saved', 'Failed', spaced('Saved_')])
+  })
+
+  it('should send a text of the page as it is to the new region of a modal dialog', () => {
+    fixtureEl.innerHTML = '<dialog><button type="button">Close</button></dialog>'
+    const dialog = fixtureEl.querySelector('dialog')
+    announce('Saved')
+    vi.advanceTimersByTime(100)
+    dialog.showModal()
+    announce('Saved')
+    vi.advanceTimersByTime(100)
+
+    expect(messages(dialog)).toEqual(['Saved'])
+  })
+
+  it('should not count a message cancelled before it was added', () => {
+    announce('Saved')()
+    announce('Saved')
+    vi.advanceTimersByTime(100)
+
+    expect(messages(document.body)).toEqual(['Saved'])
   })
 
   it('should drop a message seven seconds after it was added, or after its timeout', () => {

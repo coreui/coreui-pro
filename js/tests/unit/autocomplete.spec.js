@@ -1765,7 +1765,7 @@ describe('Autocomplete', () => {
 
         autocomplete.show()
         vi.advanceTimersByTime(600)
-        expect(announced()).toEqual(['No results'])
+        expect(announced()).toEqual(['No results\u00A0'])
       })
 
       it('should announce the text once when it comes up in an open list', () => {

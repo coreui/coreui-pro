@@ -246,7 +246,7 @@ describe('Toaster', () => {
       toaster.update(id, { description: 'Uploading' })
       await announced()
 
-      expect(messages('polite')).toEqual(['Uploading'])
+      expect(messages('polite')).toEqual(['Uploading\u00A0'])
       expect(region().firstElementChild).not.toBe(first)
     })
 

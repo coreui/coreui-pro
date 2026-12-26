@@ -1209,7 +1209,7 @@ describe('Transfer', () => {
       transfer.moveToTarget(['two'])
       vi.advanceTimersByTime(100)
 
-      expect(messages()).toEqual(['1 moved to Chosen', '1 moved to Chosen'])
+      expect(messages()).toEqual(['1 moved to Chosen', '1 moved to Chosen\u00A0'])
     })
 
     it('should announce in the modal dialog around it, which the page cannot see into', () => {

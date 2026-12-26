@@ -22,11 +22,11 @@ const ATTRIBUTE = 'data-coreui-live-announcer'
 const CLASS_NAME_HIDING = 'hiding'
 const CLOSE_DELAY = 500
 const FIRST_MESSAGE_DELAY = 100
+const RECENT_TEXTS = 12
 const SETTLE_DELAY = 500
 
 const VISUALLY_HIDDEN: Partial<CSSStyleDeclaration> = {
   border: '0',
-  clip: 'rect(0 0 0 0)',
   clipPath: 'inset(50%)',
   height: '1px',
   margin: '-1px',
@@ -38,8 +38,9 @@ const VISUALLY_HIDDEN: Partial<CSSStyleDeclaration> = {
 }
 
 const readyAt = new WeakMap<Element, Moment>()
-const pending: Message[] = []
-let heldUntil: Moment | undefined
+const recentTexts = new WeakMap<Element, string[]>()
+const pending = new Set<Message>()
+let heldUntil: Moment = [0, performance.now]
 
 /**
  * Tells whether an element is an open modal dialog: a native dialog opened with `showModal()`, or
@@ -69,15 +70,11 @@ const isModal = (element: Element): boolean => {
 const closestAcross = (element: Element | null, test: (node: Element) => boolean): HTMLElement | null => {
   let node = element
 
-  while (node) {
-    if (test(node)) {
-      return node as HTMLElement
-    }
-
-    node = node.assignedSlot ?? node.parentElement ?? ((node.getRootNode() as ShadowRoot).host ?? null)
+  while (node && !test(node)) {
+    node = node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host
   }
 
-  return null
+  return node as HTMLElement | null
 }
 
 /**
@@ -85,13 +82,13 @@ const closestAcross = (element: Element | null, test: (node: Element) => boolean
  * one around `context`, then the last one open in the document.
  *
  * @param context - The element the message comes from, if any
- * @returns The modal dialog to announce in, or `null` when none is open
+ * @returns The modal dialog to announce in, or `undefined` when none is open
  */
-const getModal = (context: Element | null): HTMLElement | null => {
+const getModal = (context: Element | null): HTMLElement | undefined => {
   const focused = deepActiveElement(document)
   const modals = [...document.querySelectorAll<HTMLElement>('dialog[open], [aria-modal="true"]')].filter(isModal)
 
-  return closestAcross(focused, isModal) ?? closestAcross(context, isModal) ?? modals.at(-1) ?? null
+  return closestAcross(focused, isModal) ?? closestAcross(context, isModal) ?? modals.at(-1)
 }
 
 /**
@@ -99,13 +96,9 @@ const getModal = (context: Element | null): HTMLElement | null => {
  * as a test's fake timers, counts as long past.
  *
  * @param moment - The ready time of a region or the end of the hold
- * @returns The time on the `performance.now()` clock, `0` when there is none
+ * @returns The time on the `performance.now()` clock, `0` when it was taken on another one
  */
-const readTime = (moment: Moment | undefined): number => {
-  const [time, clock] = moment ?? [0, null]
-
-  return clock === performance.now ? time : 0
-}
+const readTime = ([time, clock]: Moment): number => (clock === performance.now ? time : 0)
 
 /**
  * Tells when a moment some milliseconds from now comes, on the clock in use now.
@@ -116,23 +109,13 @@ const readTime = (moment: Moment | undefined): number => {
 const getMoment = (delay: number): Moment => [performance.now() + delay, performance.now]
 
 /**
- * Returns the live regions a host carries, creating them when it has none. Regions this copy of
- * the util has not seen yet count as new, and regions in a dialog leave with it when it closes.
+ * Adds the assertive and the polite live region to a host. Regions in a dialog leave with it when
+ * it closes.
  *
  * @param host - `document.body` or an open modal dialog
- * @returns The element holding the assertive and the polite region
+ * @returns The element holding both regions
  */
-const getAnnouncer = (host: HTMLElement): HTMLElement => {
-  const existing = host.querySelector<HTMLElement>(`:scope > [${ATTRIBUTE}]`)
-
-  if (existing) {
-    if (!readyAt.has(existing)) {
-      readyAt.set(existing, getMoment(FIRST_MESSAGE_DELAY))
-    }
-
-    return existing
-  }
-
+const createAnnouncer = (host: HTMLElement): HTMLElement => {
   const announcer = document.createElement('div')
   announcer.setAttribute(ATTRIBUTE, '')
   Object.assign(announcer.style, VISUALLY_HIDDEN)
@@ -159,7 +142,22 @@ const getAnnouncer = (host: HTMLElement): HTMLElement => {
     host.addEventListener('close', onClose)
   }
 
-  readyAt.set(announcer, getMoment(FIRST_MESSAGE_DELAY))
+  return announcer
+}
+
+/**
+ * Returns the live regions a host carries, creating them when it has none. Regions this copy of
+ * the util has not seen yet count as new.
+ *
+ * @param host - `document.body` or an open modal dialog
+ * @returns The element holding the assertive and the polite region
+ */
+const getAnnouncer = (host: HTMLElement): HTMLElement => {
+  const announcer = host.querySelector<HTMLElement>(`:scope > [${ATTRIBUTE}]`) ?? createAnnouncer(host)
+
+  if (!readyAt.has(announcer)) {
+    readyAt.set(announcer, getMoment(FIRST_MESSAGE_DELAY))
+  }
 
   return announcer
 }
@@ -176,10 +174,6 @@ const getAnnouncer = (host: HTMLElement): HTMLElement => {
  * @param delay - How long (ms) to hold, 500 by default
  */
 export const holdAnnouncements = (delay: number = CLOSE_DELAY): void => {
-  if (typeof document === 'undefined') {
-    return
-  }
-
   heldUntil = getMoment(Math.max(delay, readTime(heldUntil) - performance.now()))
 }
 
@@ -195,17 +189,17 @@ export const holdAnnouncements = (delay: number = CLOSE_DELAY): void => {
  */
 const flush = (): void => {
   if (typeof document === 'undefined') {
-    pending.length = 0
+    pending.clear()
     return
   }
 
   const sent: [Message, HTMLElement][] = []
 
-  while (pending.length > 0) {
-    const [{ context, page }] = pending
+  for (const message of pending) {
+    const { context, page } = message
 
     if (page && !page.isConnected) {
-      pending.shift()
+      pending.delete(message)
       continue
     }
 
@@ -218,21 +212,30 @@ const flush = (): void => {
 
     const host = modal ?? document.body
     const announcer = getAnnouncer(host)
-    const wait = Math.max(readTime(heldUntil), readTime(readyAt.get(announcer))) - performance.now()
+    const wait = Math.max(readTime(heldUntil), readTime(readyAt.get(announcer)!)) - performance.now()
 
     if (wait > 0) {
       setTimeout(flush, wait)
       break
     }
 
-    sent.push([pending.shift()!, announcer])
+    pending.delete(message)
+    sent.push([message, announcer])
   }
 
-  const loud = new Set(sent.filter(([{ priority }]) => priority === 'high').map(([, announcer]) => announcer))
-  sent.sort(([first], [second]) => Number(second.priority === 'high') - Number(first.priority === 'high'))
+  const high = sent.filter(([{ priority }]) => priority === 'high')
+  const loud = new Set(high.map(([, announcer]) => announcer))
 
-  for (const [{ node, timeout }, announcer] of sent) {
-    announcer.querySelector(`[aria-live="${loud.has(announcer) ? 'assertive' : 'polite'}"]`)!.append(node)
+  for (const [{ node, timeout }, announcer] of new Set([...high, ...sent])) {
+    const region = announcer.querySelector(`[aria-live="${loud.has(announcer) ? 'assertive' : 'polite'}"]`)!
+    const recent = recentTexts.get(region) ?? []
+
+    while (recent.includes(node.textContent!)) {
+      node.textContent += '\u00A0'
+    }
+
+    recentTexts.set(region, [node.textContent!, ...recent].slice(0, RECENT_TEXTS))
+    region.append(node)
 
     if (timeout > 0 && Number.isFinite(timeout)) {
       setTimeout(() => node.remove(), timeout)
@@ -248,7 +251,9 @@ const flush = (): void => {
  * component has opened a modal dialog or closed its dialog, and 100 ms after a LoadingButton has
  * started loading. Messages are added in the order of the calls, those with
  * priority `'high'` first among the ones the queue adds together, which then all go to the
- * assertive region, and each call adds a new one, so the same text is read again.
+ * assertive region. Each call adds a new one. A text among the last twelve sent to that region gets
+ * no-break spaces at its end until it differs from them, since VoiceOver in Chrome skips a text it
+ * has read there in one of the last two messages, each of them a group of texts added together.
  *
  * @param message - The text to read
  * @param options - `priority` is `'normal'` (default, the polite region) or `'high'` (the
@@ -268,18 +273,15 @@ export const announce = (message: string, { context = null, priority = 'normal',
   const host = modal && !modal.classList.contains(CLASS_NAME_HIDING) ? modal : document.body
   const announcer = getAnnouncer(host)
 
-  pending.push({
+  const entry: Message = {
     context, node, page: host === document.body ? announcer : null, priority, timeout
-  })
-  setTimeout(flush, Math.max(0, readTime(readyAt.get(announcer)) - performance.now()))
+  }
+
+  pending.add(entry)
+  setTimeout(flush, Math.max(0, readTime(readyAt.get(announcer)!) - performance.now()))
 
   return () => {
-    const index = pending.findIndex(message => message.node === node)
-
-    if (index !== -1) {
-      pending.splice(index, 1)
-    }
-
+    pending.delete(entry)
     node.remove()
   }
 }
