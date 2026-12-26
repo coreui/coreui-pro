@@ -4917,6 +4917,26 @@ describe('MultiSelect', () => {
       expect(document.activeElement.dataset.coreuiValue).toBe('3')
     })
 
+    it('should leave the list where it is when closing clears the search', async () => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
+        multiple: true,
+        options: Array.from({ length: 20 }, (_, index) => ({ value: String(index + 1), text: `Item ${index + 1}` })),
+        optionsMaxHeight: 60,
+        search: true
+      })
+
+      multiSelect.show()
+      multiSelect._searchElement.focus()
+      await userEvent.keyboard('1')
+      multiSelect._optionsElement.style.overflowAnchor = 'none'
+      multiSelect._optionsElement.scrollTop = 40
+      multiSelect.hide()
+
+      expect(multiSelect._search).toBe('')
+      expect(multiSelect._optionsElement.scrollTop).toBe(40)
+    })
+
     it('should start the list over when the user types past the highlighted option', async () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')

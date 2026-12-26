@@ -378,6 +378,8 @@ class ListBox extends BaseComponent {
   }
 
   filter(query: string | null): void {
+    const previous = this._query ?? ''
+
     this._query = query === null ? null : normalizeSearchText(query, this._config.searchNormalize)
 
     if (this._query === null) {
@@ -387,6 +389,14 @@ class ListBox extends BaseComponent {
     }
 
     this.update()
+
+    if (!this._inPanel && (this._query ?? '') !== previous) {
+      this._list.scrollTop = 0
+
+      if (this._field || this._focused) {
+        this._revealActive()
+      }
+    }
   }
 
   setActive(value: string | null): void {
@@ -1024,10 +1034,6 @@ class ListBox extends BaseComponent {
     return this._allOptions().find(option => this._optionValue(option) === value)
   }
 
-  _findNavigable(value: string): HTMLElement | undefined {
-    return this._navigable().find(element => this._optionValue(element) === value)
-  }
-
   _revealActive(): void {
     scrollIntoContainer(this._list, this._activeOption())
   }
@@ -1037,7 +1043,7 @@ class ListBox extends BaseComponent {
   }
 
   _activeOption(): HTMLElement | null {
-    return this._active === null ? null : (this._findNavigable(this._active) ?? null)
+    return this._active === null ? null : (this._navigable().find(element => this._optionValue(element) === this._active) ?? null)
   }
 
   _decorateOption(option: HTMLElement): void {
@@ -1053,10 +1059,6 @@ class ListBox extends BaseComponent {
     indicator.classList.add(CLASS_NAME_CHECK, CLASS_NAME_OPTION_INDICATOR)
     indicator.setAttribute('aria-hidden', 'true')
     option.prepend(indicator)
-  }
-
-  _atLimit(): boolean {
-    return isSelectionLimitReached(this._store.size(), this._selectionLimit())
   }
 
   _reportLimit(): void {
@@ -1079,10 +1081,6 @@ class ListBox extends BaseComponent {
 
   _selectionLimit(): number | null {
     return getSelectionLimit(this._config.selectionMode === SELECTION_MODE_MULTIPLE, this._config.selectionLimit)
-  }
-
-  _selectionState(): SelectionState {
-    return this._scopeState(this._navigableOptions())
   }
 
   _scopeState(options: HTMLElement[]): SelectionState {
@@ -1110,7 +1108,7 @@ class ListBox extends BaseComponent {
     this._selectAll.disabled = this._config.disabled || this._config.selectionMode !== SELECTION_MODE_MULTIPLE
 
     this._decorateOption(this._selectAll)
-    this._showSelectionState(this._selectAll, this._selectionState())
+    this._showSelectionState(this._selectAll, this._scopeState(this._navigableOptions()))
   }
 
   _toggleScope(options: HTMLElement[]): void {
@@ -1140,7 +1138,7 @@ class ListBox extends BaseComponent {
       return false
     }
 
-    if (this._atLimit()) {
+    if (isSelectionLimitReached(this._store.size(), this._selectionLimit())) {
       this._limited ??= value
       return false
     }
