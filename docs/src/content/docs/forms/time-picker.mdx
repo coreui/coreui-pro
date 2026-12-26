@@ -57,13 +57,22 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
     <div class="form-text">Local time, in your own time zone.</div>
   </div>`} />
 
+## Placeholder
+
+Set `data-coreui-placeholder` to show a text of your own in an empty field. It stands in for the mask until the field gets focus; from then on the mask is there to type into, and it stays once any section has a value. A field cleared and left shows the text again.
+
+<Example pro code={`<label class="form-label" id="timePickerPlaceholderLabel">Meeting time</label>
+  <div data-coreui-time-picker data-coreui-locale="en-US" data-coreui-placeholder="Select time" aria-labelledby="timePickerPlaceholderLabel"></div>`} />
+
+Keep a visible label next to it: the text is gone as soon as the user enters the field, so it cannot replace the label or carry anything the user needs while typing. A field nothing else names takes its accessible name from the placeholder. Under a [floating label](#floating-labels) the text shows only when the label is [always floating](/forms/floating-labels/#always-floating), because a resting label takes its place.
+
 ## Floating labels
 
 The time picker supports [floating labels](/forms/floating-labels/): set `floatingLabel` and the component renders the label itself — no wrapper markup needed — and the text also becomes the field's accessible name. The mask placeholders stay hidden while the label rests inside the field; focusing any part of the field — the sections or the picker button — floats the label and reveals the mask.
 
 <Example pro code={`<div data-coreui-locale="en-US" data-coreui-floating-label="Meeting time" data-coreui-time-picker></div>`} />
 
-Add `.form-floating-always` to the component element to keep the label [always floating](/forms/floating-labels/#always-floating) with the mask showing.
+Add `.form-floating-always` to the component element to keep the label [always floating](/forms/floating-labels/#always-floating) with the mask, or the [placeholder](#placeholder), showing.
 
 ## Sizing
 
@@ -254,7 +263,7 @@ by the picker itself.
 | --- | --- | --- | --- |
 | `allowList` | object | `SVGAllowlist` | Allowlist used when sanitizing the icon markup. |
 | `ariaCleanerLabel` | string | `'Clear time'` | Accessible label of the cleaner button. |
-| `ariaLabel` | string | `'Time input'` | Accessible name of the field. It lands on the `role="group"` container the sections sit in, so it names the whole control rather than one part of it. |
+| `ariaLabel` | string, null | `null` | Accessible name of the field. It lands on the `role="group"` container the sections sit in, so it names the whole control rather than one part of it. `null` takes the `placeholder`, or `'Time input'` without one. |
 | `ariaPickerLabel` | string | `'Toggle time selection'` | Accessible label of the picker button. |
 | `ariaPopupLabel` | string | `'Time selection'` | Accessible name of the time selection panel, which opens as a `role="dialog"`. |
 | `ariaSelectHoursLabel` | string | `'Select hours'` | Accessible name of the hours column of the roll. |
@@ -275,6 +284,7 @@ by the picker itself.
 | `minutes` | array, boolean, function | `true` | Allowed minutes, or `false` to drop the column. |
 | `name` | string, null | `null` | Name of the generated value input. Without it the field is not submitted with the form. |
 | `pickerIcon` | string, boolean | `true` | The button that opens the time selection: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. Without it the popup has no pointer opener and nothing reports the expanded state, though the field keeps the keyboard openers below. |
+| `placeholder` | string, null | `null` | Text an empty field shows instead of its mask until it gets focus. It names the field when nothing else does. |
 | `readonly` | boolean | `false` | Makes the field read-only and keeps the time selection closed: the value can be read, not changed. |
 | `sanitize` | boolean | `true` | Sanitize the icon markup. |
 | `sanitizeFn` | function, null | `null` | Custom sanitizer. |

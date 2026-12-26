@@ -33,8 +33,6 @@ const DATA_KEY = 'coreui.date-range-picker'
 const EVENT_KEY = `.${DATA_KEY}`
 const DATA_API_KEY = '.data-api'
 
-const EVENT_END_DATE_CHANGE = `endDateChange${EVENT_KEY}`
-const EVENT_START_DATE_CHANGE = `startDateChange${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
 
 const CLASS_NAME_CALENDAR = 'date-picker-calendar'
@@ -49,10 +47,10 @@ const SELECTOR_TEMPLATE_RANGES = 'template[data-coreui-template="ranges"]'
 
 type DateRangePickerConfig = PickerConfig & {
   ariaCleanerLabel: string,
-  ariaEndLabel: string,
+  ariaEndLabel: string | null,
   ariaPickerLabel: string,
   ariaPopupLabel: string,
-  ariaStartLabel: string,
+  ariaStartLabel: string | null,
   calendarOptions: Partial<CalendarConfig>,
   calendars: number,
   endDate: Date | string | null,
@@ -78,10 +76,10 @@ type DateRangePickerOptions = Partial<DateRangePickerConfig>
 const Default: DateRangePickerConfig = {
   ...PickerOptions.Default,
   ariaCleanerLabel: 'Clear date range',
-  ariaEndLabel: 'End date',
+  ariaEndLabel: null,
   ariaPickerLabel: 'Toggle calendar',
   ariaPopupLabel: 'Calendar',
-  ariaStartLabel: 'Start date',
+  ariaStartLabel: null,
   calendarOptions: {},
   calendars: 2,
   endDate: null,
@@ -105,10 +103,10 @@ const ORIGINAL_DEFAULT: DateRangePickerConfig = { ...Default }
 const DefaultType: Record<string, string> = {
   ...PickerOptions.DefaultType,
   ariaCleanerLabel: 'string',
-  ariaEndLabel: 'string',
+  ariaEndLabel: '(string|null)',
   ariaPickerLabel: 'string',
   ariaPopupLabel: 'string',
-  ariaStartLabel: 'string',
+  ariaStartLabel: '(string|null)',
   calendarOptions: 'object',
   calendars: 'number',
   endDate: '(date|string|null)',
@@ -300,11 +298,11 @@ class DateRangePicker extends PickerBase {
     inputGroup.setAttribute('role', 'none')
     this._validation.adopt(this._input._validation)
 
-    for (const [name, eventName] of [['startDateChange', EVENT_START_DATE_CHANGE], ['endDateChange', EVENT_END_DATE_CHANGE]]) {
-      EventHandler.on(inputGroup, DateRangeInput.eventName(name), (event: any) => {
+    for (const name of ['startDateChange', 'endDateChange']) {
+      EventHandler.on(inputGroup, DateRangeInput.eventName(name), ({ date, error }: any) => {
         this._nameToggle()
         this._syncParts()
-        this._triggerDateChange(eventName, event.date, event.error)
+        EventHandler.trigger(this._element, this.constructor.eventName(name), { date, error, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
       })
     }
 
@@ -377,11 +375,7 @@ class DateRangePicker extends PickerBase {
     const end = this.getEndDate()
     const name = start && end && formatSelectionRangeName(start, end, this._forwardConfig(Calendar, { locale: this._config.locale }, this._config.calendarOptions))
 
-    this._toggleElement.setAttribute('aria-label', name ? `${this._config.ariaPickerLabel}, ${name}` : this._config.ariaPickerLabel)
-  }
-
-  _triggerDateChange(eventName: string, date: Date | null, error: string | null): void {
-    EventHandler.trigger(this._element, eventName, { date, error, formattedDate: getDateBySelectionType(date, this._config.selectionType) })
+    this._writeToggleAttribute('aria-label', [this._config.ariaPickerLabel, name].filter(Boolean).join(', '))
   }
 
   override _addEventListeners(): void {

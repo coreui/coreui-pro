@@ -308,11 +308,10 @@ abstract class PickerBase extends BaseComponent {
   _createMenu(prefix: string, parts: Node[], nowAction?: string): HTMLElement {
     const body = this._createDiv(`${prefix}-body`, ...parts)
 
-    this._menu = document.createElement('div')
+    this._menu = this._createDiv(CLASS_NAME_POPUP, body)
     this._menu.id = getUID(`${this.constructor.NAME}-popup-`)
-    this._menu.classList.add(CLASS_NAME_POPUP, `${prefix}-popup`)
+    this._menu.classList.add(`${prefix}-popup`)
     this._menu.setAttribute('aria-label', this._popupLabel())
-    this._menu.append(body)
     this._writeToggleAttribute('aria-expanded', 'false')
     this._writeToggleAttribute('aria-haspopup', 'dialog')
 

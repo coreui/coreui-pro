@@ -1274,6 +1274,15 @@ describe('TimePicker', () => {
       expect(field.getAttribute('aria-label')).toEqual('Pick a time')
     })
 
+    it('should pass the placeholder to its field', () => {
+      const picker = buildPicker({ placeholder: 'Select time' })
+      const field = picker._element.querySelector('.form-date-time')
+
+      expect(field.dataset.placeholder).toEqual('Select time')
+      expect(field.getAttribute('aria-label')).toEqual('Select time')
+      expect(Object.hasOwn(picker._element.dataset, 'placeholder')).toBeFalse()
+    })
+
     it('should give its field the aria-label of inputOptions over floatingLabel', () => {
       buildPicker({ floatingLabel: 'Pick a time', inputOptions: { ariaLabel: 'Opening time' } })
 

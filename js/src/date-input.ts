@@ -78,6 +78,8 @@ const INPUT_TYPE_KEYS: Record<string, string> = {
 const END_KEY = 'End'
 const HOME_KEY = 'Home'
 
+const ATTRIBUTE_PLACEHOLDER = 'data-placeholder'
+
 const CLASS_NAME_SECTION_INPUT = 'form-date-time'
 const CLASS_NAME_ALL_SELECTED = 'form-date-time-all-selected'
 const CLASS_NAME_DISABLED = 'disabled'
@@ -97,34 +99,37 @@ const ARIA_LABELS: Record<SectionInputType, string> = {
 }
 
 type DateInputConfig = DateFieldConfig & {
-  ariaLabel: string
+  ariaLabel: string | null
   date: Date | number | string | null
   locale: string
   maxDate: Date | number | string | null
   minDate: Date | number | string | null
   name: string | null
+  placeholder: string | null
   type: SectionInputType
 }
 
 const Default: DateInputConfig = {
   ...DateField.Default,
-  ariaLabel: ARIA_LABELS.date,
+  ariaLabel: null,
   date: null,
   locale: 'default',
   maxDate: null,
   minDate: null,
   name: null,
+  placeholder: null,
   type: 'date'
 }
 
 const DefaultType: Record<string, string> = {
   ...DateField.DefaultType,
-  ariaLabel: 'string',
+  ariaLabel: '(string|null)',
   date: '(date|number|string|null)',
   locale: 'string',
   maxDate: '(date|number|string|null)',
   minDate: '(date|number|string|null)',
   name: '(string|null)',
+  placeholder: '(string|null)',
   type: 'string'
 }
 
@@ -295,6 +300,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       writeAttribute(this._element, 'aria-label', this._hostAriaLabel)
     }
 
+    this._element.removeAttribute(ATTRIBUTE_PLACEHOLDER)
     this._element.classList.remove(CLASS_NAME_ALL_SELECTED)
     this._element.replaceChildren(...this._hostNodes)
     super.dispose()
@@ -349,10 +355,9 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _getAriaLabel(): string {
-    const { type } = this._config
-    const ariaLabel = this._config.ariaLabel || this.constructor.Default.ariaLabel
+    const { ariaLabel, placeholder, type } = this._config
 
-    return ariaLabel === ARIA_LABELS.date && Object.hasOwn(ARIA_LABELS, type) ? ARIA_LABELS[type as SectionInputType] : ariaLabel
+    return ariaLabel || placeholder || this.constructor.Default.ariaLabel || ARIA_LABELS[Object.hasOwn(ARIA_LABELS, type) ? type as SectionInputType : 'date']
   }
 
   _convertDate(value: any): Date | null {
@@ -795,7 +800,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _createSectionInput(): void {
-    const { name, readonly, required } = this._config
+    const { name, placeholder, readonly, required } = this._config
     const disabled = this._disabled
 
     this._element.classList.add(CLASS_NAME_FORM_CONTROL, CLASS_NAME_SECTION_INPUT)
@@ -805,6 +810,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._element.setAttribute('aria-label', this._getAriaLabel())
     }
 
+    writeAttribute(this._element, ATTRIBUTE_PLACEHOLDER, placeholder || null)
     this._element.replaceChildren()
 
     for (const section of this._sections) {

@@ -262,13 +262,22 @@ A decorative `<svg>` inside an adopted button is marked `aria-hidden` for you. S
 
 The `cleanerIcon` and `pickerIcon` options only feed the generated buttons; with your own markup the icon is whatever you put in the HTML, and nothing is sanitized because nothing is rendered from a string.
 
+## Placeholder
+
+Set `data-coreui-placeholder` to show a text of your own in an empty field. It stands in for the mask until the field gets focus; from then on the mask is there to type into, and it stays once any section has a value. A field cleared and left shows the text again.
+
+<Example pro code={`<label class="form-label" id="datePickerPlaceholderLabel">Delivery date</label>
+  <div data-coreui-date-picker data-coreui-locale="en-US" data-coreui-placeholder="Pick a date" aria-labelledby="datePickerPlaceholderLabel"></div>`} />
+
+Keep a visible label next to it: the text is gone as soon as the user enters the field, so it cannot replace the label or carry anything the user needs while typing. A field nothing else names takes its accessible name from the placeholder. Under a [floating label](#floating-labels) the text shows only when the label is [always floating](/forms/floating-labels/#always-floating), because a resting label takes its place.
+
 ## Floating labels
 
 The date picker supports [floating labels](/forms/floating-labels/): set `floatingLabel` and the component renders the label itself — no wrapper markup needed — and the text also becomes the field's accessible name. The mask placeholders stay hidden while the label rests inside the field; focusing any part of the field — the sections or the picker button — floats the label and reveals the mask.
 
 <Example pro code={`<div data-coreui-locale="en-US" data-coreui-floating-label="Delivery date" data-coreui-date-picker></div>`} />
 
-Add `.form-floating-always` to the component element to keep the label [always floating](/forms/floating-labels/#always-floating) with the mask showing.
+Add `.form-floating-always` to the component element to keep the label [always floating](/forms/floating-labels/#always-floating) with the mask, or the [placeholder](#placeholder), showing.
 
 ## Sizing
 
@@ -522,7 +531,7 @@ by the picker itself.
 | --- | --- | --- | --- |
 | `allowList` | object | `SVGAllowlist` | Allowlist used when sanitizing the icon markup. |
 | `ariaCleanerLabel` | string | `'Clear date'` | Accessible label of the cleaner button. `'Clear date and time'` with `timepicker` while the default is kept. |
-| `ariaLabel` | string | `'Date input'` | Accessible name of the field. It lands on the `role="group"` container the sections sit in, so it names the whole control rather than one part of it. |
+| `ariaLabel` | string, null | `null` | Accessible name of the field. It lands on the `role="group"` container the sections sit in, so it names the whole control rather than one part of it. `null` takes the `placeholder`, or `'Date input'` without one. |
 | `ariaPickerLabel` | string | `'Toggle calendar'` | Accessible label of the picker button, followed by the date the picker holds. `'Toggle calendar and time selection'` with `timepicker` while the default is kept. |
 | `ariaPopupLabel` | string | `'Calendar'` | Accessible name of the calendar panel, which opens as a `role="dialog"`. `'Calendar and time selection'` with `timepicker` while the default is kept. |
 | `calendarOptions` | object | `{}` | Programmatic escape hatch for calendar options. |
@@ -541,6 +550,7 @@ by the picker itself.
 | `monthNames` | array, null | `null` | Twelve custom month names for text month sections (`MMM`/`MMMM`). |
 | `name` | string, null | `null` | Name of the generated value input. Without it the field is not submitted with the form. |
 | `pickerIcon` | string, boolean | `true` | The button that opens the calendar: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. Not used for a `data-coreui-picker-toggle` you wrote. Without either the popup has no pointer opener and nothing reports the expanded state, though the field keeps the keyboard openers below. |
+| `placeholder` | string, null | `null` | Text an empty field shows instead of its mask until it gets focus. It names the field when nothing else does. |
 | `readonly` | boolean | `false` | Makes the field read-only and keeps the calendar closed: the value can be read, not changed. |
 | `referenceYear` | number, null | `null` | The year an empty field works in when its `format` has no year; `null` takes the current year. A field with a value keeps the year of the value, see [Formats without a year](/forms/date-input/#formats-without-a-year). The calendar of an empty picker opens in that year. |
 | `sanitize` | boolean | `true` | Sanitize the icon markup. |

@@ -42,6 +42,22 @@ describe('DateRangePicker', () => {
       expect(picker._calendar._config.allowDisabledDatesInRange).toBeTrue()
     })
 
+    it('should pass the placeholder to both fields', () => {
+      const picker = buildPicker({ placeholder: ['Check-in', 'Check-out'] })
+      const fields = [...picker._element.querySelectorAll('.form-date-time')]
+
+      expect(fields.map(field => field.dataset.placeholder)).toEqual(['Check-in', 'Check-out'])
+      expect(fields.map(field => field.getAttribute('aria-label'))).toEqual(['Check-in', 'Check-out'])
+      expect(Object.hasOwn(picker._element.dataset, 'placeholder')).toBeFalse()
+    })
+
+    it('should keep a label equal to the default over the placeholder', () => {
+      const picker = buildPicker({ ariaEndLabel: 'End date', ariaStartLabel: 'Start date', placeholder: ['Check-in', 'Check-out'] })
+      const fields = [...picker._element.querySelectorAll('.form-date-time')]
+
+      expect(fields.map(field => field.getAttribute('aria-label'))).toEqual(['Start date', 'End date'])
+    })
+
     it('should pass the years-view arrow labels to the calendar', () => {
       const picker = buildPicker({
         ariaNavNextYearsLabel: 'Następne 12 lat', ariaNavPrevYearsLabel: 'Poprzednie 12 lat', locale: 'en-US', selectionType: 'year'
@@ -705,6 +721,19 @@ describe('DateRangePicker', () => {
       picker.getContext().setRange(new Date(2026, 6, 5), new Date(2026, 6, 20))
 
       expect(selected).toEqual([['5', '20'], ['5', '20']])
+    })
+
+    it('should report both ends in the format of the selection type', () => {
+      const picker = buildPicker({ locale: 'en-US', selectionType: 'month' })
+      const formatted = []
+
+      for (const name of ['startDateChange', 'endDateChange']) {
+        fixtureEl.querySelector('#picker').addEventListener(`${name}.coreui.date-range-picker`, event => formatted.push([name, event.formattedDate]))
+      }
+
+      picker.getContext().setRange(new Date(2026, 6, 5), new Date(2026, 8, 20))
+
+      expect(formatted).toEqual([['startDateChange', '2026-07'], ['endDateChange', '2026-09']])
     })
 
     it('should report the start date before the field error', () => {

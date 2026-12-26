@@ -161,13 +161,22 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
     <div class="form-text">Both dates are included in the report.</div>
   </div>`} />
 
+## Placeholder
+
+Set `data-coreui-placeholder` to a pair of texts, one for each end. Each stands in for the mask of its field until that field gets focus; from then on the mask is there to type into, and it stays once any section has a value. With placeholders the two fields share the frame equally, so a text longer than the mask fits. In JavaScript pass an array, `placeholder: ['Check-in', 'Check-out']`, which also takes texts with a comma in them.
+
+<Example pro code={`<label class="form-label" id="dateRangePickerPlaceholderLabel">Stay</label>
+  <div data-coreui-date-range-picker data-coreui-locale="en-US" data-coreui-placeholder="Check-in,Check-out" aria-labelledby="dateRangePickerPlaceholderLabel"></div>`} />
+
+Keep a visible label next to the range: a text is gone as soon as the user enters its field, so it cannot replace the label or carry anything the user needs while typing. A field with neither a floating label nor an `ariaStartLabel` or `ariaEndLabel` of its own takes its accessible name from its placeholder, so give the two ends different texts. Under [floating labels](#floating-labels) the texts show only when the labels are [always floating](/forms/floating-labels/#always-floating), because a resting label takes their place.
+
 ## Floating labels
 
 Each field carries its own [floating label](/forms/floating-labels/): set `startFloatingLabel` and `endFloatingLabel` and the picker renders a label over each date, floating independently — fill in the check-in date and only its label rises. The label text also becomes the field's accessible name, so the visible and spoken labels stay one thing. No wrapper markup is needed.
 
 <Example pro code={`<div data-coreui-locale="en-US" data-coreui-start-floating-label="Check-in" data-coreui-end-floating-label="Check-out" data-coreui-date-range-picker></div>`} />
 
-Add `.form-floating-always` to the component element to keep both labels [always floating](/forms/floating-labels/#always-floating) with the masks showing.
+Add `.form-floating-always` to the component element to keep both labels [always floating](/forms/floating-labels/#always-floating) with the masks, or the [placeholders](#placeholder), showing.
 
 ## Sizing
 
@@ -393,10 +402,10 @@ and `selectEndDate` are set by the picker itself.
 | `allowDisabledDatesInRange` | boolean | `false` | Lets a range run across disabled dates and wholly disabled periods, which otherwise clear it. |
 | `allowList` | object | `SVGAllowlist` | Allowlist used when sanitizing icon markup. |
 | `ariaCleanerLabel` | string | `'Clear date range'` | Accessible label of the cleaner button. |
-| `ariaEndLabel` | string | `'End date'` | Accessible name of the end field when it has no floating label. Both halves are the same control, so naming them apart is what tells a screen reader which end of the range it is on. |
+| `ariaEndLabel` | string, null | `null` | Accessible name of the end field when it has no floating label. Both halves are the same control, so naming them apart is what tells a screen reader which end of the range it is on. `null` takes the `placeholder` of that field, or `'End date'` without one. |
 | `ariaPickerLabel` | string | `'Toggle calendar'` | Accessible label of the picker button, followed by the range the picker holds. |
 | `ariaPopupLabel` | string | `'Calendar'` | Accessible name of the calendar panel, which opens as a `role="dialog"`. |
-| `ariaStartLabel` | string | `'Start date'` | Accessible name of the start field when it has no floating label. |
+| `ariaStartLabel` | string, null | `null` | Accessible name of the start field when it has no floating label. `null` takes the `placeholder` of that field, or `'Start date'` without one. |
 | `calendarOptions` | object | `{}` | Programmatic escape hatch for calendar options. |
 | `calendars` | number | `2` | Months shown side by side. |
 | `cleaner` | boolean | `true` | Renders a button that clears the value. It appears only once the field holds one. |
@@ -413,6 +422,7 @@ and `selectEndDate` are set by the picker itself.
 | `maxDate` | date, string, null | `null` | Upper bound, enforced by both layers. An end typed after it blocks the submit, see [Validation](#validation). |
 | `minDate` | date, string, null | `null` | Lower bound, enforced by both layers. An end typed before it blocks the submit, see [Validation](#validation). |
 | `pickerIcon` | string, boolean | `true` | The button that opens the calendar: `true` for the built-in icon, an inline SVG string for your own (sanitized), `false` for no button. Without it the popup has no pointer opener and nothing reports the expanded state, though the field keeps the keyboard openers below. |
+| `placeholder` | array, string, null | `null` | Texts the empty start and end fields show instead of their masks until they get focus, as an array or a comma-separated string. Each names its field when nothing else does. |
 | `readonly` | boolean | `false` | Makes both fields read-only and keeps the calendar closed: the range can be read, not changed. |
 | `referenceYear` | number, null | `null` | The year an empty field works in when its `format` has no year; `null` takes the current year. A field with a value keeps the year of the value, see [Formats without a year](/forms/date-input/#formats-without-a-year). The calendar of an empty picker opens in that year. |
 | `sanitize` | boolean | `true` | Sanitize the icon markup. |

@@ -1242,6 +1242,47 @@ describe('DateInput', () => {
       expect(element.getAttribute('aria-label')).toEqual('')
     })
 
+    it('should hand the placeholder to the stylesheet and name the field by it', () => {
+      const dateInput = createDateInput({ placeholder: 'Pick a date' })
+      const element = dateInput._element
+
+      expect(element.dataset.placeholder).toEqual('Pick a date')
+      expect(element.getAttribute('aria-label')).toEqual('Pick a date')
+      expect([...getSections(element)].map(section => section.textContent)).toEqual(['DD', 'MM', 'YYYY'])
+
+      dateInput.dispose()
+
+      expect(Object.hasOwn(element.dataset, 'placeholder')).toBeFalse()
+      expect(element.hasAttribute('aria-label')).toBeFalse()
+    })
+
+    it('should take the placeholder from a data attribute', () => {
+      fixtureEl.innerHTML = '<div data-coreui-placeholder="Pick a date"></div>'
+      const dateInput = new DateInput(fixtureEl.querySelector('div'))
+
+      expect(dateInput._element.dataset.placeholder).toEqual('Pick a date')
+    })
+
+    it('should keep the ariaLabel option over the placeholder', () => {
+      const dateInput = createDateInput({ ariaLabel: 'Appointment', placeholder: 'Pick a date' })
+
+      expect(dateInput._element.getAttribute('aria-label')).toEqual('Appointment')
+      expect(dateInput._element.dataset.placeholder).toEqual('Pick a date')
+    })
+
+    it('should keep a label equal to the default over the placeholder', () => {
+      const dateInput = createDateInput({ ariaLabel: 'Date input', placeholder: 'Pick a date' })
+
+      expect(dateInput._element.getAttribute('aria-label')).toEqual('Date input')
+    })
+
+    it('should treat an empty placeholder as none', () => {
+      const dateInput = createDateInput({ placeholder: '' })
+
+      expect(Object.hasOwn(dateInput._element.dataset, 'placeholder')).toBeFalse()
+      expect(dateInput._element.getAttribute('aria-label')).toEqual('Date input')
+    })
+
     it('should keep the default name when the ariaLabel option is empty', () => {
       fixtureEl.innerHTML = '<div></div><div></div>'
       const [dateElement, dateTimeElement] = fixtureEl.querySelectorAll('div')
@@ -1264,6 +1305,34 @@ describe('DateInput', () => {
         const dateInput = new DateInput(fixtureEl.querySelector('div'), { ariaLabel: '', format: 'dd.MM.yyyy' })
 
         expect(dateInput._element.getAttribute('aria-label')).toEqual('Datum')
+      } finally {
+        DateInput.Default.ariaLabel = ariaLabel
+      }
+    })
+
+    it('should keep its default name out of a time field loaded later', async () => {
+      const { ariaLabel } = DateInput.Default
+      DateInput.Default.ariaLabel = 'Datum'
+
+      try {
+        const { default: LateTimeInput } = await import('../../src/time-input.js?late')
+        fixtureEl.innerHTML = '<div></div>'
+        const timeInput = new LateTimeInput(fixtureEl.querySelector('div'))
+
+        expect(timeInput._element.getAttribute('aria-label')).toEqual('Time input')
+      } finally {
+        DateInput.Default.ariaLabel = ariaLabel
+      }
+    })
+
+    it('should take the placeholder over the default name the page set when ariaLabel is null', () => {
+      const { ariaLabel } = DateInput.Default
+      DateInput.Default.ariaLabel = 'Datum'
+
+      try {
+        const dateInput = createDateInput({ ariaLabel: null, placeholder: 'Pick a date' })
+
+        expect(dateInput._element.getAttribute('aria-label')).toEqual('Pick a date')
       } finally {
         DateInput.Default.ariaLabel = ariaLabel
       }

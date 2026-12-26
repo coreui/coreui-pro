@@ -862,6 +862,21 @@ describe('DatePicker', () => {
       expect(fixtureEl.querySelector('[data-coreui-picker-field]').getAttribute('aria-label')).toEqual('Arrival date')
     })
 
+    it('should pass the placeholder to its field', () => {
+      const picker = buildPicker({ placeholder: 'Pick a date' })
+      const field = picker._element.querySelector('.form-date-time')
+
+      expect(field.dataset.placeholder).toEqual('Pick a date')
+      expect(field.getAttribute('aria-label')).toEqual('Pick a date')
+      expect(Object.hasOwn(picker._element.dataset, 'placeholder')).toBeFalse()
+    })
+
+    it('should keep a label equal to the default over the placeholder', () => {
+      const picker = buildPicker({ ariaLabel: 'Date input', placeholder: 'Pick a date' })
+
+      expect(picker._element.querySelector('.form-date-time').getAttribute('aria-label')).toEqual('Date input')
+    })
+
     it('should give its field the aria-label of inputOptions over floatingLabel', () => {
       buildPicker({ floatingLabel: 'When', inputOptions: { ariaLabel: 'Arrival date' } })
 

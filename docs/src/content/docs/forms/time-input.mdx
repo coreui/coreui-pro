@@ -128,6 +128,15 @@ The field takes its validation state [the same way as the date input](/forms/dat
     <div class="invalid-feedback">The room is taken at this time.</div>
   </div>`} />
 
+## Placeholder
+
+Set `data-coreui-placeholder` to show a text of your own in an empty field. It stands in for the mask until the field gets focus; from then on the mask is there to type into, and it stays once any section has a value. A field cleared and left shows the text again.
+
+<Example pro code={`<label class="form-label" id="timeInputPlaceholderLabel">Meeting time</label>
+  <div class="form-control form-date-time" data-coreui-time-input data-coreui-locale="en-US" data-coreui-placeholder="Select time" aria-labelledby="timeInputPlaceholderLabel"></div>`} />
+
+Keep a visible label next to it: the text is gone as soon as the user enters the field, so it cannot replace the label or carry anything the user needs while typing. A field nothing else names takes its accessible name from the placeholder. Under a [floating label](#floating-labels) the text shows only when the label is [always floating](/forms/floating-labels/#always-floating), because a resting label takes its place.
+
 ## Floating labels
 
 The time input supports [floating labels](/forms/floating-labels/). When the field is empty and not focused, the mask placeholders are hidden so the label can rest inside the field; focusing the field floats the label and reveals the mask.
@@ -137,7 +146,7 @@ The time input supports [floating labels](/forms/floating-labels/). When the fie
     <div class="form-control form-date-time" data-coreui-time-input data-coreui-format="HH:mm" id="floatingTimeInput"></div>
   </div>`} />
 
-Add `.form-floating-always` to the wrapper, or to any ancestor, to keep the label [always floating](/forms/floating-labels/#always-floating) with the mask showing.
+Add `.form-floating-always` to the wrapper, or to any ancestor, to keep the label [always floating](/forms/floating-labels/#always-floating) with the mask, or the [placeholder](#placeholder), showing.
 
 ## Sizing
 
@@ -207,7 +216,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `ariaHourLabel` | string | `'Hour'` | The `aria-label` of the hour section. |
-| `ariaLabel` | string | `'Time input'` | The `aria-label` of the `role="group"` container when the element carries no `aria-label` of its own. |
+| `ariaLabel` | string, null | `null` | The `aria-label` of the `role="group"` container when the element carries no `aria-label` of its own. `null` takes the `placeholder`, or `'Time input'` without one. |
 | `ariaMeridiemLabel` | string | `'AM/PM'` | The `aria-label` of the meridiem section. |
 | `ariaMinuteLabel` | string | `'Minute'` | The `aria-label` of the minute section. |
 | `ariaSecondLabel` | string | `'Second'` | The `aria-label` of the second section. |
@@ -225,6 +234,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `minDate` | date, number, string, null | `null` | Earliest selectable time. A completed time before it blocks the submit, see [Validation](#validation). |
 | `minutePlaceholder` | string, null | `null` | Replaces the `mm` the minute section shows while it is empty. |
 | `name` | string, null | `null` | Name of the value input the value is submitted under. Without it the field is not submitted with the form. |
+| `placeholder` | string, null | `null` | Text an empty field shows instead of its mask until it gets focus. It names the field when nothing else does. |
 | `readonly` | boolean | `false` | Make the field focusable but non-editable |
 | `required` | boolean | `false` | Required attribute of the value input |
 | `secondPlaceholder` | string, null | `null` | Replaces the `ss` the second section shows while it is empty. |
