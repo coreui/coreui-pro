@@ -946,7 +946,7 @@ describe('MultiSelect', () => {
       })
 
       multiSelect._searchElement.value = 'ang'
-      multiSelect._onSearchChange(multiSelect._searchElement)
+      multiSelect._onSearchChange()
 
       expect(multiSelect._getDisplayedOptions().length).toBe(1)
 
@@ -3981,22 +3981,22 @@ describe('MultiSelect', () => {
       })
 
       multiSelect._searchElement.value = 'ban'
-      multiSelect._onSearchChange(multiSelect._searchElement)
+      multiSelect._onSearchChange()
 
       expect(multiSelect._search).toBe('ban')
     })
 
-    it('should handle null element in _onSearchChange', () => {
+    it('should leave the query alone in _onSearchChange without a search field', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, {
-        options: [{ value: '1', text: 'Apple' }],
-        search: true
+        options: [{ value: '1', text: 'Apple' }]
       })
 
-      // Should not throw
-      multiSelect._onSearchChange(null)
-      expect(multiSelect._search).toBe('')
+      multiSelect.search('app')
+      multiSelect._onSearchChange()
+
+      expect(multiSelect._search).toBe('app')
     })
 
     it('should filter options within groups', () => {
@@ -4910,11 +4910,39 @@ describe('MultiSelect', () => {
 
       multiSelect.show()
       multiSelect._searchElement.value = 'third'
-      multiSelect._onSearchChange(multiSelect._searchElement)
+      multiSelect._onSearchChange()
       multiSelect._searchElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
 
       expect(multiSelect._listBox.getActive()).toBe('3')
       expect(document.activeElement.dataset.coreuiValue).toBe('3')
+    })
+
+    it('should start the list over when the user types past the highlighted option', async () => {
+      fixtureEl.innerHTML = '<select></select>'
+      const selectEl = fixtureEl.querySelector('select')
+      const multiSelect = new MultiSelect(selectEl, {
+        multiple: true,
+        options: Array.from({ length: 20 }, (_, index) => ({ value: String(index + 1), text: `Item ${index + 1}`, selected: index === 18 })),
+        optionsMaxHeight: 60,
+        search: true
+      })
+
+      multiSelect._searchElement.focus()
+      await userEvent.keyboard('{ArrowDown}')
+      expect(multiSelect._listBox.getActive()).toBe('19')
+      multiSelect._optionsElement.scrollTop = 40
+      expect(multiSelect._optionsElement.scrollTop).toBe(40)
+
+      await userEvent.keyboard('1')
+
+      expect(multiSelect._searchElement.value).toBe('1')
+      expect(multiSelect._optionsElement.scrollHeight).toBeGreaterThan(100)
+      expect(multiSelect._optionsElement.scrollTop).toBe(0)
+      expect(multiSelect._listBox.getActive()).toBeNull()
+
+      await userEvent.keyboard('{Enter}')
+
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['19', '1'])
     })
 
     it('should take the option the list points at on Enter in the search input', () => {
@@ -4930,7 +4958,7 @@ describe('MultiSelect', () => {
 
       multiSelect.show()
       multiSelect._searchElement.value = 'rea'
-      multiSelect._onSearchChange(multiSelect._searchElement)
+      multiSelect._onSearchChange()
 
       const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
       multiSelect._searchElement.dispatchEvent(event)
@@ -4999,7 +5027,7 @@ describe('MultiSelect', () => {
 
       multiSelect.show()
       multiSelect._searchElement.value = 'b'
-      multiSelect._onSearchChange(multiSelect._searchElement)
+      multiSelect._onSearchChange()
       multiSelect._searchElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
 
       expect(multiSelect._listBox.getActive()).toBe('1')
@@ -7591,6 +7619,27 @@ describe('MultiSelect', () => {
       expect(new FormData(fixtureEl.querySelector('form')).getAll('tech')).toEqual([])
     })
 
+    it('should take nothing on Enter until the query is answered', async () => {
+      const multiSelect = mountExternal('<select multiple name="tech"><option value="a" selected>Angular</option><option value="r">React</option></select>')
+      const values = () => multiSelect.getValue().map(option => option.value)
+      const submit = jasmine.createSpy('submit').and.callFake(event => event.preventDefault())
+      fixtureEl.querySelector('form').addEventListener('submit', submit)
+
+      multiSelect.show()
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+      expect(document.activeElement.textContent.trim()).toBe('React')
+
+      await userEvent.keyboard('re{Enter}')
+      expect(multiSelect._searchElement.value).toBe('re')
+      expect(values()).toEqual(['a'])
+      expect(submit).not.toHaveBeenCalled()
+
+      multiSelect.setOptions([{ value: 'r', text: 'React' }])
+      await userEvent.keyboard('{Enter}')
+
+      expect(values()).toEqual(['a', 'r'])
+    })
+
     it('should give the focus to the search field when the option holding it goes', async () => {
       const multiSelect = mountExternal()
 
@@ -9143,7 +9192,7 @@ describe('MultiSelect', () => {
       expect(multiSelect._searchElement.getAttribute('size')).toBeNull()
     })
 
-    it('should accept custom size parameter', () => {
+    it('should size the search field to the typed text', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')
       const multiSelect = new MultiSelect(selectEl, {
@@ -9155,8 +9204,11 @@ describe('MultiSelect', () => {
         selectionType: 'chips'
       })
 
-      multiSelect._updateSearchSize(10)
-      expect(multiSelect._searchElement.size).toBe(10)
+      for (const [text, size] of [['Opt 1 and', 10], ['', 2]]) {
+        multiSelect._searchElement.value = text
+        multiSelect._searchElement.dispatchEvent(new Event('input', { bubbles: true }))
+        expect(multiSelect._searchElement.size).toBe(size)
+      }
     })
   })
 

@@ -630,6 +630,10 @@ class Combobox extends ComboboxBase {
 
     if (this._searchElement) {
       EventHandler.on(this._searchElement, EVENT_KEYDOWN, (event: any) => {
+        if (event.key === ENTER_KEY) {
+          event.preventDefault()
+        }
+
         if (event.key !== TAB_KEY) {
           return
         }

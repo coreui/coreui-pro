@@ -535,8 +535,7 @@ class Autocomplete extends ComboboxBase {
     EventHandler.on(this._inputElement, EVENT_INPUT, () => {
       const { value } = this._inputElement
 
-      this._listBox?._requestEntry(null)
-      this._listBox?.setActive(null)
+      this._listBox?._restart()
       this._shownText = value
       this._typedSinceHide = true
       this._valueApplied = true
@@ -560,6 +559,7 @@ class Autocomplete extends ComboboxBase {
         event.preventDefault()
         settleClick(event)
         event.stopPropagation()
+        this._listBox?._restart()
         this.clear()
         this._inputElement.focus()
       }

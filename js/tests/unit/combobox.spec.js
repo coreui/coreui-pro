@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import Combobox from '../../src/combobox.js'
 import Dropdown from '../../src/dropdown.js'
 import EventHandler from '../../src/dom/event-handler.js'
@@ -1669,6 +1670,54 @@ describe('Combobox', () => {
 
       expect(searchField(combobox).value).toEqual('')
       expect(option(combobox, 'ca').hasAttribute('hidden')).toBeFalse()
+    })
+
+    it('should start the list over when the user types', () => {
+      const toggle = setMarkup()
+      const combobox = new Combobox(toggle, { search: true, value: 'uk' })
+
+      combobox.show()
+      combobox._optionsElement.style.cssText = 'max-height: 20px; overflow-y: auto'
+      combobox._optionsElement.scrollTop = 20
+      expect(combobox._optionsElement.scrollTop).toBe(20)
+      expect(searchField(combobox).getAttribute('aria-activedescendant')).toBe(option(combobox, 'uk').id)
+
+      type(searchField(combobox), 'united')
+
+      expect(combobox._optionsElement.scrollTop).toBe(0)
+      expect(searchField(combobox).hasAttribute('aria-activedescendant')).toBeFalse()
+
+      keydown(searchField(combobox), 'Enter')
+
+      expect(combobox.getValue()).toBe('uk')
+
+      keydown(searchField(combobox), 'ArrowDown')
+
+      expect(searchField(combobox).getAttribute('aria-activedescendant')).toBe(option(combobox, 'us').id)
+    })
+
+    it('should keep Enter in the search field from submitting the form', async () => {
+      const toggle = setMarkupInForm('', null, '<button type="submit">Send</button>')
+      const combobox = new Combobox(toggle, { search: true })
+      const spy = jasmine.createSpy('submit')
+
+      toggle.form.addEventListener('submit', event => {
+        event.preventDefault()
+        spy()
+      })
+      combobox.show()
+      searchField(combobox).focus()
+
+      await userEvent.keyboard('uni{Enter}')
+
+      expect(searchField(combobox).value).toBe('uni')
+      expect(spy).not.toHaveBeenCalled()
+      expect(combobox.getValue()).toBeNull()
+
+      await userEvent.keyboard('{ArrowDown}{Enter}')
+
+      expect(spy).not.toHaveBeenCalled()
+      expect(combobox.getValue()).toBe('us')
     })
 
     it('should match past the accents with searchNormalize', () => {

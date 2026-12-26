@@ -2520,6 +2520,34 @@ describe('ListBox', () => {
       expect(listBox.getSelectedValues()).toEqual(['onion'])
     })
 
+    it.each([true, 'external'])('should show the list from the top when the user types, with search: %s', search => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { search })
+      const list = el.querySelector('[role="listbox"]')
+
+      list.style.cssText = 'max-height: 30px; overflow-y: auto'
+      listBox.setActive('onion')
+      list.scrollTop = 40
+      expect(list.scrollTop).toBe(40)
+
+      type(searchField(el), 'o')
+
+      expect(list.scrollTop).toBe(0)
+      expect(listBox.getActive()).toBe('onion')
+    })
+
+    it('should keep the start of a shift-click range when the user types', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { search: true, selectionMode: 'multiple' })
+
+      click(item(el, 'lettuce'))
+      type(searchField(el), 't')
+      type(searchField(el), '')
+      click(item(el, 'onion'), { shiftKey: true })
+
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion'])
+    })
+
     it('should not filter in external search mode and report the query', () => {
       const el = setMarkup()
       // eslint-disable-next-line no-new
