@@ -12,7 +12,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { createAnchoredPosition } from './util/floating-ui.js'
 import { CLEANER_ICON, PICKER_ICON } from './util/icons.js'
 import { isOptionGroup } from './util/option-tree.js'
-import { focusIfUsable } from './util/focus.js'
+import { focusIfUsable, revealFocus } from './util/focus.js'
 import {
   handleEscape, isComposingKey, isInDescendantParts, registerLayer, unregisterLayer, type LayerEntry, type LayerReason
 } from './util/layers.js'
@@ -123,6 +123,7 @@ class ComboboxBase extends BaseComponent {
     this._createFloating().then(() => {
       if (this._anchoredPosition) {
         this._listBox?._revealActive()
+        revealFocus(this._menu)
       }
     })
     this._afterShow()

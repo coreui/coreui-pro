@@ -286,6 +286,18 @@ describe('FloatingUI Util', () => {
       anchored.destroy()
     })
 
+    it('should leave the panel without a top until its first position, also when it was placed before', async () => {
+      const [field, panel] = mount('300px')
+      panel.style.top = '900px'
+      const anchored = createAnchoredPosition(field, panel)
+
+      expect(panel.style.top).toBe('')
+
+      await anchored.ready
+      expect(panel.style.top).not.toBe('')
+      anchored.destroy()
+    })
+
     it('should follow the field width while it resizes', async () => {
       const [field, panel] = mount('300px')
       const anchored = createAnchoredPosition(field, panel)

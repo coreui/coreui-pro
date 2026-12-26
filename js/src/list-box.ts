@@ -99,6 +99,7 @@ const SELECTOR_OPTION = '.list-box-option'
 const SELECTOR_OPTION_INDICATOR = '.list-box-option-indicator'
 const SELECTOR_OPTION_LABEL = '.list-box-option-label'
 const SELECTOR_OPTIONS = '.list-box-options'
+const SELECTOR_POPUP = '.popup'
 const SELECTOR_SEARCH = '[data-coreui-list-box-search]'
 const SELECTOR_SECTION = '.list-box-section'
 const SELECTOR_SECTION_LABEL = '.list-box-section-label'
@@ -322,33 +323,11 @@ class ListBox extends BaseComponent {
       return
     }
 
-    const scope = values ?? this._navigableOptions().map(option => this._optionValue(option))
-    let changed = false
-
-    this._limited = null
-
-    for (const value of scope) {
-      changed = this._selectValue(value) || changed
-    }
-
-    if (changed) {
-      this._triggerChange()
-    }
-
-    this._reportLimit()
+    this._changeValues(values ?? this._optionValues(this._navigableOptions()), true)
   }
 
   clear(): void {
-    const values = this.getSelectedValues()
-    let changed = false
-
-    for (const value of values) {
-      changed = this._deselectValue(value) || changed
-    }
-
-    if (changed) {
-      this._triggerChange()
-    }
+    this._changeValues(this.getSelectedValues(), false)
   }
 
   getSelectedValues(): string[] {
@@ -444,7 +423,7 @@ class ListBox extends BaseComponent {
 
     if (option) {
       this._setActive(this._optionValue(option), false)
-      option.focus()
+      option.focus({ preventScroll: !this._isPlaced() })
     }
   }
 
@@ -996,22 +975,7 @@ class ListBox extends BaseComponent {
       return
     }
 
-    const options = this._navigableOptions(section)
-    const values = options.map(option => this._optionValue(option))
-    const all = this._scopeState(options) === 'all'
-    let changed = false
-
-    this._limited = null
-
-    for (const value of values) {
-      changed = (all ? this._deselectValue(value) : this._selectValue(value)) || changed
-    }
-
-    if (changed) {
-      this._triggerChange()
-    }
-
-    this._reportLimit()
+    this._toggleScope(this._navigableOptions(section))
   }
 
   _isHidden(option: HTMLElement): boolean {
@@ -1041,6 +1005,10 @@ class ListBox extends BaseComponent {
     return option.dataset.coreuiValue ?? option.textContent?.trim() ?? ''
   }
 
+  _optionValues(options: HTMLElement[]): string[] {
+    return options.map(option => this._optionValue(option))
+  }
+
   _optionText(option: HTMLElement): string {
     const label = SelectorEngine.findOne(SELECTOR_OPTION_LABEL, option)
     return (label ?? option).textContent?.trim().toLowerCase() ?? ''
@@ -1056,6 +1024,10 @@ class ListBox extends BaseComponent {
 
   _revealActive(): void {
     scrollIntoContainer(this._list, this._activeOption())
+  }
+
+  _isPlaced(): boolean {
+    return this._list.closest<HTMLElement>(SELECTOR_POPUP)?.style.top !== ''
   }
 
   _activeOption(): HTMLElement | null {
@@ -1135,25 +1107,20 @@ class ListBox extends BaseComponent {
     this._showSelectionState(this._selectAll, this._selectionState())
   }
 
-  _toggleSelectAll(): void {
-    if (this._selectionState() === 'all') {
-      this._deselectAll()
-      return
-    }
-
-    this.selectAll()
+  _toggleScope(options: HTMLElement[]): void {
+    this._changeValues(this._optionValues(options), this._scopeState(options) !== 'all')
   }
 
-  _deselectAll(): void {
-    let changed = false
+  _changeValues(values: string[], selected: boolean): void {
+    this._limited = null
 
-    for (const option of this._navigableOptions()) {
-      changed = this._deselectValue(this._optionValue(option)) || changed
-    }
+    const changed = values.filter(value => selected ? this._selectValue(value) : this._deselectValue(value))
 
-    if (changed) {
+    if (changed.length > 0) {
       this._triggerChange()
     }
+
+    this._reportLimit()
   }
 
   _selectValue(value: string): boolean {
@@ -1225,23 +1192,7 @@ class ListBox extends BaseComponent {
       options.findIndex(option => this._optionValue(option) === to)
     )
 
-    if (range.length === 0) {
-      return
-    }
-
-    let changed = false
-
-    this._limited = null
-
-    for (const option of range) {
-      changed = this._selectValue(this._optionValue(option)) || changed
-    }
-
-    if (changed) {
-      this._triggerChange()
-    }
-
-    this._reportLimit()
+    this._changeValues(this._optionValues(range), true)
   }
 
   _triggerChange(): void {
@@ -1260,10 +1211,12 @@ class ListBox extends BaseComponent {
     const option = this._activeOption()
 
     if (option) {
-      option.scrollIntoView({ block: 'nearest' })
+      if (this._isPlaced()) {
+        option.scrollIntoView({ block: 'nearest' })
+      }
 
       if (focus && !this._field) {
-        option.focus()
+        option.focus({ preventScroll: true })
       }
 
       EventHandler.trigger(this._element, this.constructor.eventName(EVENT_ACTIVATE), { value })
@@ -1352,7 +1305,7 @@ class ListBox extends BaseComponent {
     EventHandler.on(this._element, this.constructor.eventName(EVENT_CLICK), SELECTOR_OPTION, (event: any) => this._handleClick(event))
     EventHandler.on(this._element, this.constructor.eventName(EVENT_CLICK), SELECTOR_SELECT_ALL, () => {
       if (!this._config.disabled) {
-        this._toggleSelectAll()
+        this._toggleScope(this._navigableOptions())
       }
     })
     EventHandler.on(this._element, this.constructor.eventName(EVENT_MOUSEDOWN), (event: any) => {

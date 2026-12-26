@@ -438,7 +438,7 @@ class MultiSelect extends ComboboxBase {
     }
 
     if (!containsFocus(this._menu)) {
-      this._menu.focus()
+      this._menu.focus({ preventScroll: true })
     }
   }
 

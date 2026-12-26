@@ -350,6 +350,21 @@ describe('ListBox', () => {
       expect(listBox.getSelectedValues()).toEqual([])
     })
 
+    it('should fire one change for selectAll() and clear(), and none when nothing changes', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+      const changes = []
+      el.addEventListener('change.coreui.list-box', event => changes.push(event.value))
+
+      listBox.clear()
+      listBox.selectAll()
+      listBox.selectAll()
+      listBox.clear()
+      listBox.clear()
+
+      expect(changes).toEqual([['lettuce', 'tomato', 'onion', 'cheese'], []])
+    })
+
     it('should not select all outside of multiple mode', () => {
       const listBox = new ListBox(setMarkup())
 
