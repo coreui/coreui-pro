@@ -3392,7 +3392,7 @@ describe('Calendar', () => {
         vi.advanceTimersByTime(110)
 
         expect(activeDate()).toEqual(new Date(2026, 9, 12))
-        expect(messages()).toEqual(['Nothing on this page can be picked'])
+        expect(messages()).toEqual(['Nothing on this page can be picked\u00A0'])
       })
 
       it('should not announce a page a key turns to from a week row, which names the month itself', () => {

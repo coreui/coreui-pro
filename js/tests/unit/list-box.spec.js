@@ -2962,7 +2962,7 @@ describe('ListBox', () => {
 
       const el = setLoadingMarkup(' data-coreui-loading-label="Fetching users"')
       const listBox = new ListBox(el)
-      const announced = text => [...document.querySelectorAll('[data-coreui-live-announcer] [aria-live="polite"] > *')].filter(node => node.textContent === text).length
+      const announced = text => [...document.querySelectorAll('[data-coreui-live-announcer] [aria-live="polite"] > *')].filter(node => node.textContent.trim() === text).length
       const settle = async () => {
         await Promise.resolve()
         vi.advanceTimersByTime(100)
