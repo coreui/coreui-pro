@@ -322,6 +322,8 @@ For less urgent messages, use the [Toaster](/components/toaster/), which reads e
 </div>
 ```
 
+In such a wrapper, VoiceOver in Chrome skips a text it has just read, such as a second “Saved” in a row; the Toaster makes it read again.
+
 Do not put `role="status"` and `aria-live="polite"` on the toast itself. A toast has `display: none` until it is shown, so its live region appears together with its text, and VoiceOver in Chrome and Safari does not read such a region unless it is an alert.
 
 As the content changes, remember to update the [`delay` timeout](#options) so users have enough time to read the toast.
