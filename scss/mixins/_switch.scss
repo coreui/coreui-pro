@@ -100,7 +100,7 @@ $switch-tokens: defaults(
 
     &::before {
       inset-inline-start: calc(100% - var(--#{$prefix}switch-thumb-size) - var(--#{$prefix}switch-padding));
-      background-color: var(--#{$prefix}switch-checked-thumb-bg);
+      background-color: var(--#{$prefix}theme-contrast, var(--#{$prefix}switch-checked-thumb-bg));
     }
   }
 

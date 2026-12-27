@@ -81,6 +81,8 @@ $form-feedback-tokens: defaults(
 ) {
   #{$selectors} {
     @include form-validation-state-selector($state) {
+      --#{$prefix}theme-bg: #{$color};
+      --#{$prefix}theme-contrast: var(--#{$prefix}#{$theme}-contrast);
       --#{$prefix}theme-focus-ring: #{$focus-ring-color};
       border-color: $border-color;
 
