@@ -173,6 +173,10 @@
       &:checked {
         background-color: var(--#{$prefix}switch-checked-bg);
         border-color: var(--#{$prefix}switch-checked-border-color);
+
+        &::before {
+          background-color: var(--#{$prefix}#{$theme}-contrast);
+        }
       }
     }
   }
