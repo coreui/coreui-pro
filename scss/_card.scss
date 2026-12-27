@@ -154,6 +154,7 @@ $card-tokens: defaults(
 
     .card-header,
     .card-footer {
+      color: var(--#{$prefix}card-cap-color);
       background-color: color-mix(in oklch, var(--#{$prefix}card-cap-bg) var(--#{$prefix}card-translucent-cap-bg-opacity), transparent);
     }
   }
