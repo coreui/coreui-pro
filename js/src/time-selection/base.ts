@@ -303,8 +303,8 @@ abstract class TimeSelection extends Config {
 
   abstract _stops(): HTMLElement[]
 
-  _entryStop(list: HTMLElement[]): HTMLElement | null {
-    return list[0] ?? null
+  _entryStop(): HTMLElement | null {
+    return null
   }
 
   abstract _markPart(part: string, value: string): void
@@ -319,7 +319,7 @@ abstract class TimeSelection extends Config {
     }
 
     const active = (preferred && list.includes(preferred) ? preferred : null) ??
-      this._entryStop(list) ??
+      this._entryStop() ??
       list[0]
 
     for (const element of list) {

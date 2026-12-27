@@ -56,10 +56,8 @@ class TimeRoll extends TimeSelection {
     return SelectorEngine.find(SELECTOR_CELL, this._element as HTMLElement)
   }
 
-  override _entryStop(list: HTMLElement[]): HTMLElement | null {
-    const [column] = SelectorEngine.find(SELECTOR_COL, this._element as HTMLElement)
-
-    return column ? this._entryCell(column) : (list[0] ?? null)
+  override _entryStop(): HTMLElement | null {
+    return this._entryCell(SelectorEngine.findOne(SELECTOR_COL, this._element as HTMLElement) as HTMLElement)
   }
 
   override _markPart(part: string, value: string): void {
@@ -131,7 +129,6 @@ class TimeRoll extends TimeSelection {
   }
 
   _addKeyboardNavigation(): void {
-    EventHandler.off(this._element, EVENT_KEYDOWN)
     EventHandler.on(this._element, EVENT_KEYDOWN, SELECTOR_CELL, (event: any) => {
       const target = event.target as HTMLElement
       const items = SelectorEngine.find(SELECTOR_CELL, target.parentElement as HTMLElement)
