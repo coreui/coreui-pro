@@ -1,7 +1,6 @@
 @use "sass:list";
 @use "sass:map";
 @use "../functions/defaults" as *;
-@use "focus-ring" as *;
 @use "../config" as *;
 
 // This mixin uses an `if()` technique to be compatible with Dart Sass
@@ -82,14 +81,11 @@ $form-feedback-tokens: defaults(
 ) {
   #{$selectors} {
     @include form-validation-state-selector($state) {
+      --#{$prefix}theme-focus-ring: #{$focus-ring-color};
       border-color: $border-color;
 
       &:checked {
         background-color: $color;
-      }
-
-      &:focus-visible {
-        @include focus-ring(true, $color: $focus-ring-color);
       }
 
       ~ label {

@@ -320,7 +320,7 @@ describe('validation feedback next to a frame', () => {
     const painted = () => [...container.querySelectorAll('*')].map(element => {
       const style = getComputedStyle(element)
 
-      return [...style].filter(property => !property.startsWith('--')).map(property => `${property}: ${style.getPropertyValue(property)}`).join(';')
+      return [...style].filter(property => !property.startsWith('--') && (property !== 'outline-color' || style.outlineStyle !== 'none')).map(property => `${property}: ${style.getPropertyValue(property)}`).join(';')
     })
 
     form.addEventListener('submit', event => event.preventDefault())
