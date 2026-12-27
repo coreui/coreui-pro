@@ -858,6 +858,11 @@ class Carousel extends BaseComponent {
       const upcoming = this._upcomingIndex()
       this.nextWhenVisible()
 
+      // A `slide` listener may have called `pause()`; respect that.
+      if (!this._interval) {
+        return
+      }
+
       // Nothing comes after the last slide when `ends: 'stop'`; stop cycling
       // instead of re-arming a timer that can never advance.
       if (upcoming === null) {
@@ -865,6 +870,7 @@ class Carousel extends BaseComponent {
         return
       }
 
+      this._clearInterval()
       this._scheduleAutoplay(upcoming)
     }, interval)
   }
