@@ -401,6 +401,9 @@ export default [
         ...globals.browser,
         Chart: 'readonly',
         coreui: 'readonly',
+        CoreUIInputMask: 'readonly',
+        CoreUIInputMaskDate: 'readonly',
+        CoreUIInputMaskNumber: 'readonly',
         dayjs: 'readonly'
       }
     },
