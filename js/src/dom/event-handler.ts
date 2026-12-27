@@ -135,49 +135,37 @@ function isMouseEventWithinTarget(event: CoreUIEvent): boolean {
   return Boolean(relatedTarget && delegateTarget.contains(relatedTarget))
 }
 
-function bootstrapHandler(element: Element, fn: EventCallable, handlerTypeEvent: string): WrappedHandler {
-  const isCustomMouseEvent = handlerTypeEvent in customEvents
+function findDelegateTarget(element: Element, selector: string, origin: Node): Element | null | undefined {
+  if (selector.includes(':scope')) {
+    return [...element.querySelectorAll(selector)].findLast(match => match.contains(origin))
+  }
 
+  // The event target can be a node without `closest()`, such as `document` or a text node.
+  const target = (origin.nodeType === Node.ELEMENT_NODE ? origin as Element : origin.parentElement)?.closest(selector)
+
+  // `closest()` can also match the listening element or its ancestors. Ignore those matches.
+  return target !== element && element.contains(target as Node) ? target : null
+}
+
+function bootstrapHandler(element: Element, selector: string | null, fn: EventCallable, handlerTypeEvent: string): WrappedHandler {
   return function handler(event: Event) {
-    const coreuiEvent = hydrateObj(event, { delegateTarget: element })
+    const target = selector === null ? element : findDelegateTarget(element, selector, event.target as Node)
 
-    if (isCustomMouseEvent && isMouseEventWithinTarget(coreuiEvent)) {
+    if (!target) {
+      return
+    }
+
+    const coreuiEvent = hydrateObj(event, { delegateTarget: target })
+
+    if (handlerTypeEvent in customEvents && isMouseEventWithinTarget(coreuiEvent)) {
       return
     }
 
     if ((handler as WrappedHandler).oneOff) {
-      EventHandler.off(element, handlerTypeEvent, fn)
+      EventHandler.off(element, handlerTypeEvent, selector as string, fn)
     }
 
-    return fn.apply(element, [coreuiEvent])
-  } as WrappedHandler
-}
-
-function bootstrapDelegationHandler(element: Element, selector: string, fn: EventCallable, handlerTypeEvent: string): WrappedHandler {
-  const isCustomMouseEvent = handlerTypeEvent in customEvents
-
-  return function handler(this: Element, event: Event) {
-    const domElements = element.querySelectorAll(selector)
-
-    for (let { target } = event; target && target !== this; target = (target as Node).parentNode) {
-      for (const domElement of domElements) {
-        if (domElement !== target) {
-          continue
-        }
-
-        const coreuiEvent = hydrateObj(event, { delegateTarget: target })
-
-        if (isCustomMouseEvent && isMouseEventWithinTarget(coreuiEvent)) {
-          return
-        }
-
-        if ((handler as WrappedHandler).oneOff) {
-          EventHandler.off(element, handlerTypeEvent, selector, fn)
-        }
-
-        return fn.apply(target, [coreuiEvent])
-      }
-    }
+    return fn.apply(target, [coreuiEvent])
   } as WrappedHandler
 }
 
@@ -216,7 +204,8 @@ function addHandler(element: Element, originalTypeEvent: string, handler?: strin
   const { isDelegated, callable, typeEvent, handlerTypeEvent } = normalizeParameters(originalTypeEvent, handler, delegationFunction)
   const events = getElementEvents(element)
   const handlers = events[typeEvent] || (events[typeEvent] = {})
-  const previousFunction = findHandler(handlers, callable, handlerTypeEvent, isDelegated ? (handler as string) : null)
+  const delegationSelector = isDelegated ? (handler as string) : null
+  const previousFunction = findHandler(handlers, callable, handlerTypeEvent, delegationSelector)
 
   if (previousFunction) {
     previousFunction.oneOff = previousFunction.oneOff && oneOff
@@ -225,11 +214,9 @@ function addHandler(element: Element, originalTypeEvent: string, handler?: strin
   }
 
   const uid = makeEventUid(callable, originalTypeEvent.replace(namespaceRegex, ''))
-  const fn = isDelegated ?
-    bootstrapDelegationHandler(element, handler as string, callable, handlerTypeEvent) :
-    bootstrapHandler(element, callable, handlerTypeEvent)
+  const fn = bootstrapHandler(element, delegationSelector, callable, handlerTypeEvent)
 
-  fn.delegationSelector = isDelegated ? (handler as string) : null
+  fn.delegationSelector = delegationSelector
   fn.callable = callable
   fn.handlerTypeEvent = handlerTypeEvent
   fn.oneOff = oneOff
