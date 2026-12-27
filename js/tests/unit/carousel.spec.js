@@ -1416,6 +1416,58 @@ describe('Carousel', () => {
       }
     })
 
+    it('should stay paused when a `slide` listener pauses cycling', () => {
+      jasmine.clock().install()
+
+      try {
+        fixtureEl.innerHTML = basicMarkup({ autoplay: true })
+
+        const carouselEl = fixtureEl.querySelector('#myCarousel')
+        const carousel = new Carousel(carouselEl, { interval: 1000 })
+        const slideSpy = jasmine.createSpy('slide').and.callFake(() => carousel.pause())
+        EventHandler.on(carouselEl, 'slide.coreui.carousel', slideSpy)
+
+        jasmine.clock().tick(1001)
+
+        expect(slideSpy).toHaveBeenCalled()
+        expect(carousel._interval).toBeNull()
+      } finally {
+        jasmine.clock().uninstall()
+      }
+    })
+
+    it('should keep one timer, for the incoming slide, when a `slide` listener restarts cycling', () => {
+      jasmine.clock().install()
+
+      try {
+        fixtureEl.innerHTML = basicMarkup({ autoplay: true })
+
+        const carouselEl = fixtureEl.querySelector('#myCarousel')
+        carouselEl.querySelectorAll('.carousel-item')[1].setAttribute('data-coreui-interval', '400')
+        const carousel = new Carousel(carouselEl, { interval: 1000 })
+        const slideSpy = jasmine.createSpy('slide').and.callFake(() => carousel.cycle())
+        EventHandler.on(carouselEl, 'slide.coreui.carousel', slideSpy)
+        const nextSpy = spyOn(carousel, 'nextWhenVisible').and.callThrough()
+
+        jasmine.clock().tick(1001)
+
+        expect(slideSpy).toHaveBeenCalledTimes(1)
+        expect(carouselEl.style.getPropertyValue('--cui-carousel-interval')).toEqual('400ms')
+
+        nextSpy.and.callFake(() => {})
+        jasmine.clock().tick(400)
+
+        expect(nextSpy).toHaveBeenCalledTimes(2)
+
+        carousel.pause()
+        jasmine.clock().tick(5000)
+
+        expect(nextSpy).toHaveBeenCalledTimes(2)
+      } finally {
+        jasmine.clock().uninstall()
+      }
+    })
+
     describe('focus', () => {
       const focusMarkup = [
         '<div id="myCarousel" class="carousel slide" data-coreui-autoplay="true">',
