@@ -16,7 +16,6 @@ $card-tokens: defaults(
     --#{$prefix}card-spacer-y: var(--#{$prefix}spacer-6),
     --#{$prefix}card-spacer-x: var(--#{$prefix}spacer-6),
     --#{$prefix}card-body-gap: calc(var(--#{$prefix}card-spacer-y) * .5),
-    --#{$prefix}card-title-color: inherit,
     --#{$prefix}card-subtitle-color: inherit,
     --#{$prefix}card-border-width: var(--#{$prefix}border-width),
     --#{$prefix}card-border-color: var(--#{$prefix}border-color),
@@ -94,14 +93,9 @@ $card-tokens: defaults(
     }
   }
 
-  .card-title,
-  .card-subtitle,
-  .card-text {
+  // stylelint-disable-next-line selector-max-type
+  .card-body:where(:not([class*="align-items-"], [class*="hstack"])) > :where(h1, h2, h3, h4, h5, h6, p, .card-subtitle) {
     align-self: stretch;
-  }
-
-  .card-title {
-    color: var(--#{$prefix}card-title-color);
   }
 
   .card-subtitle {
