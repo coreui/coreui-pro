@@ -406,7 +406,7 @@
   },
   "devDependencies": {
     "@astrojs/mdx": "^8.1.6",
-    "@coreui/astro-docs": "^0.1.23",
+    "@coreui/astro-docs": "^0.1.24",
     "@eslint/markdown": "^9.0.0",
     "@floating-ui/dom": "^1.8.0",
     "@stylistic/stylelint-config": "^6.1.0",
@@ -456,7 +456,7 @@
     "vnu-jar": "25.11.25"
   },
   "overrides": {
-    "@coreui/internal-links": "6.0.0-alpha.1",
+    "@coreui/internal-links": "6.0.0-alpha.5",
     "stylelint-config-recess-order": {
       "stylelint-order": "$stylelint-order"
     }
