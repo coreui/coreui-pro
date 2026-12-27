@@ -290,6 +290,10 @@ $table-variants: map.keys($theme-colors) !default;
           @include visually-hidden();
         }
 
+        > thead + .table-group-divider {
+          border-block-start-width: 0;
+        }
+
         > tbody > tr {
           display: block;
           padding-block: var(--#{$prefix}table-cell-padding-y);
