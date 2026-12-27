@@ -456,7 +456,7 @@
     "vnu-jar": "25.11.25"
   },
   "overrides": {
-    "@coreui/internal-links": "6.0.0-alpha.1",
+    "@coreui/internal-links": "6.0.0-alpha.5",
     "stylelint-config-recess-order": {
       "stylelint-order": "$stylelint-order"
     }
