@@ -45,7 +45,8 @@ for (const inputPath of cssFiles) {
   try {
     const result = transform({
       filename: path.basename(inputPath),
-      code: fs.readFileSync(inputPath),
+      // lightningcss drops the `/*!` banner when `@charset` comes before it
+      code: Buffer.from(fs.readFileSync(inputPath, 'utf8').replace(/^@charset "UTF-8";/, '')),
       minify: true,
       sourceMap: true,
       inputSourceMap: fs.existsSync(inputMapPath) ? fs.readFileSync(inputMapPath, 'utf8') : undefined,
