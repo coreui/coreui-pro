@@ -585,9 +585,8 @@ export const convertToShownDate = (date: Date | string | null | undefined, selec
   }
 
   const rowStart = getWeekRowStart(value, firstDayOfWeek)
-  const rowEnd = addDays(rowStart, 6)
-  const monday = getMonday(value)
-  return [rowStart, rowEnd].some(day => day.getFullYear() === value.getFullYear() && day.getMonth() === value.getMonth()) ? value : addDays(monday, 3)
+
+  return [rowStart, addDays(rowStart, 6)].some(day => getPageIndex(day, 'days') === getPageIndex(value, 'days')) ? value : addDays(getMonday(value), 3)
 }
 
 /**
@@ -605,12 +604,7 @@ export const convertToShownDate = (date: Date | string | null | undefined, selec
 export const convertToLimitDate = (date: Date | string | null | undefined, selectionType: SelectionTypes | undefined, locale?: string) : Date | null => {
   const value = convertToDateObject(date, selectionType, locale)
 
-  if (!value || selectionType !== 'week') {
-    return value
-  }
-
-  const monday = getMonday(value)
-  return addDays(monday, 3)
+  return value && selectionType === 'week' ? addDays(getMonday(value), 3) : value
 }
 
 /**
@@ -679,28 +673,30 @@ export const getDateBySelectionType = (date: Date | null, selectionType: Selecti
     return null
   }
 
-  if (selectionType === "week") {
-    const { year, weekNumber } = getISOWeekNumberAndYear(date)
-    return `${String(year).padStart(4, "0")}W${weekNumber.toString().padStart(2, "0")}`
+  const pad = (value: number, length = 2) : string => String(value).padStart(length, '0')
+
+  switch (selectionType) {
+    case 'week': {
+      const { year, weekNumber } = getISOWeekNumberAndYear(date)
+      return `${pad(year, 4)}W${pad(weekNumber)}`
+    }
+
+    case 'month': {
+      return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}`
+    }
+
+    case 'quarter': {
+      return `${pad(date.getFullYear(), 4)}Q${Math.floor(date.getMonth() / 3) + 1}`
+    }
+
+    case 'year': {
+      return pad(date.getFullYear(), 4)
+    }
+
+    default: {
+      return date
+    }
   }
-
-  const year = String(date.getFullYear()).padStart(4, "0")
-
-  if (selectionType === "month") {
-    const monthNumber = `0${date.getMonth() + 1}`.slice(-2)
-    return `${year}-${monthNumber}`
-  }
-
-  if (selectionType === "quarter") {
-    const quarter = Math.floor(date.getMonth() / 3) + 1
-    return `${year}Q${quarter}`
-  }
-
-  if (selectionType === "year") {
-    return year
-  }
-
-  return date
 }
 
 /**
@@ -1096,19 +1092,10 @@ export const setRovingTabIndex = (element: HTMLElement, selector: string, anchor
  * @returns A new date at midnight on the first day of that period
  */
 export const getStartOfView = (date: Date, view: ViewTypes) : Date => {
-  const value = new Date(date)
-  value.setHours(0, 0, 0, 0)
+  const value = removeTimeFromDate(date)
 
-  if (view === 'months') {
-    value.setDate(1)
-  }
-
-  if (view === 'quarters') {
-    value.setMonth(Math.floor(value.getMonth() / 3) * 3, 1)
-  }
-
-  if (view === 'years') {
-    value.setMonth(0, 1)
+  if (view !== 'days') {
+    value.setMonth(Math.floor(value.getMonth() / MONTHS_IN_PERIOD[view]) * MONTHS_IN_PERIOD[view], 1)
   }
 
   return value
@@ -1221,10 +1208,7 @@ export const getWeekRowDate = (rowStart: Date) : Date =>
  * @param date - A day of the week
  * @returns The Monday that starts the week
  */
-const getMonday = (date: Date) : Date => {
-  const monday = getStartOfWeek(date, 1)
-  return createDate(monday.getFullYear(), monday.getMonth(), monday.getDate())
-}
+const getMonday = (date: Date) : Date => removeTimeFromDate(getStartOfWeek(date, 1))
 
 /**
  * Finds the first day of the week row that stands for the ISO week of a date:
@@ -1738,11 +1722,9 @@ export const isDateDisabled = (date: Date, min?: Date | null, max?: Date | null,
  * @returns `true` for a day in the range, and `false` while either end is missing
  */
 export const isDateInRange = (date: Date, start: Date | null, end: Date | null) : boolean => {
-  const _date = removeTimeFromDate(date)
-  const _start = start ? removeTimeFromDate(start) : null
-  const _end = end ? removeTimeFromDate(end) : null
+  const day = removeTimeFromDate(date)
 
-  return Boolean(_start && _end && _start <= _date && _date <= _end)
+  return Boolean(start && end) && removeTimeFromDate(start!) <= day && day <= removeTimeFromDate(end!)
 }
 
 /**
@@ -1956,10 +1938,7 @@ export const isSameDateAs = (date: Date | null, date2: Date | null) : boolean =>
  * @param date - The date to check
  * @returns `true` for today
  */
-export const isToday = (date: Date) : boolean => {
-  const today = new Date()
-  return isSameDateAs(date, today)
-}
+export const isToday = (date: Date) : boolean => isSameDateAs(date, new Date())
 
 /**
  * Copies a date at the start of its day.
