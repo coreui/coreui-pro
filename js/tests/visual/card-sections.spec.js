@@ -77,6 +77,27 @@ describe('card sections', () => {
     })
   }
 
+  it('should wrap the other sections of a horizontal card before the body breaks a short number', () => {
+    for (const section of [
+      '<div class="card-header">Monthly active users</div>',
+      '<div class="card-footer">Monthly active users</div>',
+      '<div class="card-body">A long sentence that wraps over a few lines in a narrow card.</div>',
+      '<ul class="list-group list-group-flush"><li class="list-group-item">A long item that wraps over a few lines</li></ul>'
+    ]) {
+      const card = mount(`<div style="width: 300px"><div class="card card-row"><div class="card-body"><h5 class="card-title"><span>1,284,930</span></h5></div>${section}</div></div>`)
+
+      expect(card.querySelector('span').getClientRects().length).withContext(section).toBe(1)
+      card.remove()
+    }
+  })
+
+  it('should wrap a long word in the body of a horizontal card inside the card', () => {
+    const card = mount(`<div class="card card-row"><div class="card-img-start" style="width: 80px"></div><div class="card-body"><p class="card-text">${'word'.repeat(40)}</p></div></div>`)
+    const text = card.querySelector('.card-text').getBoundingClientRect()
+
+    expect(text.right).toBeLessThanOrEqual(card.getBoundingClientRect().right)
+  })
+
   it('should not count a hidden section', () => {
     const card = mount(`<div class="card">
         <div class="card-img-top d-none" style="height: 20px"></div>
