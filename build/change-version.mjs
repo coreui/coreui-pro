@@ -26,7 +26,9 @@ const FILES = [
   'skills/coreui-component-js/SKILL.md',
   'skills/coreui-from-bootstrap/SKILL.md',
   'skills/coreui-theme-colors/SKILL.md',
-  'skills/coreui-utility-api/SKILL.md'
+  'skills/coreui-utility-api/SKILL.md',
+  'skills/coreui-v5-v6-migration/SKILL.md',
+  'skills/coreui-v6-install/SKILL.md'
 ]
 
 // Blame TC39... https://github.com/benjamingr/RegExp.escape/issues/37

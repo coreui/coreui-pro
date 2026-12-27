@@ -45,7 +45,7 @@ Work through the steps in order. After each step, search the project for the pat
 2. Install CoreUI PRO and its only peer dependency:
 
    ```sh
-   npm install @coreui/coreui-pro@6.0.0-alpha.0 @floating-ui/dom
+   npm install @coreui/coreui-pro@6.0.0-alpha.1 @floating-ui/dom
    ```
 
    The ES module build imports `@floating-ui/dom`, so install it even if the project has no tooltips. Types ship with the package.
@@ -396,7 +396,7 @@ CoreUI ships these components that Bootstrap does not. Each one uses `data-coreu
 | Notification stack | Toaster | `/components/toaster/` |
 | Admin layout | Sidebar, Header, Footer, Callout | `/components/sidebar/`, `/components/header/`, `/components/footer/`, `/components/callout/` |
 
-React and Vue projects can use `@coreui/react-pro` and `@coreui/vue-pro` (version `6.0.0-alpha.0`) instead of the vanilla plugins.
+React and Vue projects can use `@coreui/react-pro` and `@coreui/vue-pro` (version `6.0.0-alpha.1`) instead of the vanilla plugins.
 
 ---
 

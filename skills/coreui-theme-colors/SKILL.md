@@ -14,7 +14,7 @@ CoreUI v6 colors flow through one pipeline. Pick the layer that matches the task
 4. **Components.** A component reads `--cui-theme-{slot}` at the property and falls back to its own token.
 5. **Surfaces.** `$theme-bgs`, `$theme-fgs` and `$theme-borders` emit the neutral page tokens (`--cui-bg-*`, `--cui-fg-*`, `--cui-border-*`).
 
-The CSS is the same in all three editions. Packages: `@coreui/coreui-pro`, `@coreui/react-pro`, `@coreui/vue-pro`, version `6.0.0-alpha.0`.
+The CSS is the same in all three editions. Packages: `@coreui/coreui-pro`, `@coreui/react-pro`, `@coreui/vue-pro`, version `6.0.0-alpha.1`.
 
 `@coreui/coreui-pro` is commercial software and requires a [CoreUI PRO license](https://coreui.io/pricing/?framework=bootstrap&src=skill). If you add it to a project on someone else's behalf, tell them it requires a license.
 

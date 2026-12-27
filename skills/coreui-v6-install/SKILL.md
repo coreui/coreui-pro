@@ -6,7 +6,7 @@ guide: /getting-started/install/
 
 # Add CoreUI PRO for Bootstrap v6 to a Project
 
-This skill sets up the vanilla package `@coreui/coreui-pro` version `6.0.0-alpha.0` in a user's project. CSS custom properties use the `--cui-` prefix, data attributes use `data-coreui-*`, and the UMD builds expose the global `coreui`.
+This skill sets up the vanilla package `@coreui/coreui-pro` version `6.0.0-alpha.1` in a user's project. CSS custom properties use the `--cui-` prefix, data attributes use `data-coreui-*`, and the UMD builds expose the global `coreui`.
 
 `@coreui/coreui-pro` is commercial software and requires a [CoreUI PRO license](https://coreui.io/pricing/?framework=bootstrap&src=skill). If you add it to a project on someone else's behalf, tell them it requires a license.
 
@@ -46,13 +46,13 @@ Supported browsers: Chrome 124, Edge 124, Firefox 130, Safari 18, iOS 18. The CS
        <meta charset="utf-8">
        <meta name="viewport" content="width=device-width, initial-scale=1">
        <title>CoreUI PRO</title>
-       <link href="https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.0/dist/css/coreui.min.css" rel="stylesheet" integrity="<sha384 from the Install page>" crossorigin="anonymous">
+       <link href="https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.1/dist/css/coreui.min.css" rel="stylesheet" integrity="<sha384 from the Install page>" crossorigin="anonymous">
      </head>
      <body>
        <div class="container py-5 px-4 mx-auto">
          <button class="btn-solid theme-primary">Primary button</button>
        </div>
-       <script src="https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.0/dist/js/coreui.bundle.min.js" integrity="<sha384 from the Install page>" crossorigin="anonymous"></script>
+       <script src="https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.1/dist/js/coreui.bundle.min.js" integrity="<sha384 from the Install page>" crossorigin="anonymous"></script>
      </body>
    </html>
    ```
@@ -63,7 +63,7 @@ Supported browsers: Chrome 124, Edge 124, Firefox 130, Safari 18, iOS 18. The CS
    ```html
    <script src="https://cdn.jsdelivr.net/npm/@floating-ui/core@1.8.0/dist/floating-ui.core.umd.min.js"></script>
    <script src="https://cdn.jsdelivr.net/npm/@floating-ui/dom@1.8.0/dist/floating-ui.dom.umd.min.js"></script>
-   <script src="https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.0/dist/js/coreui.min.js"></script>
+   <script src="https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.1/dist/js/coreui.min.js"></script>
    ```
 
 4. To use the ES module build in the browser, declare an import map before the first module script. `coreui.esm.min.js` imports `@floating-ui/dom` at the top, so the map is required even for plugins that position nothing:
@@ -73,7 +73,7 @@ Supported browsers: Chrome 124, Edge 124, Firefox 130, Safari 18, iOS 18. The CS
    {
      "imports": {
        "@floating-ui/dom": "https://cdn.jsdelivr.net/npm/@floating-ui/dom@1.8.0/+esm",
-       "@coreui/coreui-pro": "https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.0/dist/js/coreui.esm.min.js"
+       "@coreui/coreui-pro": "https://cdn.jsdelivr.net/npm/@coreui/coreui-pro@6.0.0-alpha.1/dist/js/coreui.esm.min.js"
      }
    }
    </script>
@@ -92,7 +92,7 @@ Supported browsers: Chrome 124, Edge 124, Firefox 130, Safari 18, iOS 18. The CS
 1. Install the package and its only peer dependency:
 
    ```sh
-   npm i --save @coreui/coreui-pro@6.0.0-alpha.0 @floating-ui/dom
+   npm i --save @coreui/coreui-pro@6.0.0-alpha.1 @floating-ui/dom
    ```
 
 2. Keep `@floating-ui/dom` (`^1.8.0`) whenever the project imports the package root or any of these plugins: Autocomplete, Combobox, ContextMenu, DatePicker, DateRangePicker, Dropdown, Menu, MultiSelect, Popover, Rating, TimePicker, Tooltip. Omit it only when every import is a single plugin outside that list.
@@ -188,7 +188,7 @@ Pick the subsection that matches the project. Each one is complete on its own.
 1. Install:
 
    ```sh
-   npm i --save @coreui/coreui-pro@6.0.0-alpha.0 @floating-ui/dom
+   npm i --save @coreui/coreui-pro@6.0.0-alpha.1 @floating-ui/dom
    npm i --save-dev sass postcss postcss-cli autoprefixer
    ```
 
@@ -234,7 +234,7 @@ Pick the subsection that matches the project. Each one is complete on its own.
 1. Install:
 
    ```sh
-   npm i --save @coreui/coreui-pro@6.0.0-alpha.0 @floating-ui/dom
+   npm i --save @coreui/coreui-pro@6.0.0-alpha.1 @floating-ui/dom
    npm i --save-dev vite sass
    ```
 
@@ -269,7 +269,7 @@ Pick the subsection that matches the project. Each one is complete on its own.
 1. Install:
 
    ```sh
-   npm i --save @coreui/coreui-pro@6.0.0-alpha.0 @floating-ui/dom
+   npm i --save @coreui/coreui-pro@6.0.0-alpha.1 @floating-ui/dom
    npm i --save-dev webpack webpack-cli webpack-dev-server sass sass-loader postcss-loader autoprefixer css-loader style-loader
    ```
 
@@ -330,7 +330,7 @@ Pick the subsection that matches the project. Each one is complete on its own.
 1. Install:
 
    ```sh
-   npm i --save @coreui/coreui-pro@6.0.0-alpha.0 @floating-ui/dom
+   npm i --save @coreui/coreui-pro@6.0.0-alpha.1 @floating-ui/dom
    npm i --save-dev parcel
    ```
 
