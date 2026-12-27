@@ -19,19 +19,13 @@
   --#{$prefix}control-focus-border-color: #{$border-color};
   --#{$prefix}control-group-icon-color: #{$color};
   --#{$prefix}control-group-action-color: #{$color};
-
-  &:focus-within {
-    @include focus-ring(true, $color: $focus-ring-color);
-  }
+  outline-color: $focus-ring-color;
 }
 
 @mixin otp-validation-state($border-color, $focus-ring-color) {
   .otp-slot {
     --#{$prefix}otp-slot-border-color: #{$border-color};
-  }
-
-  .otp-slot-active {
-    @include focus-ring(true, $color: $focus-ring-color);
+    --#{$prefix}theme-focus-ring: #{$focus-ring-color};
   }
 }
 
@@ -120,34 +114,14 @@
   }
 
   // Form control
-  .form-control {
-    @include form-validation-state-selector($state) {
-      --#{$prefix}control-border-color: #{$border-color};
-      --#{$prefix}control-focus-border-color: #{$border-color};
-
-      &:focus,
-      &.form-date-time:focus-within {
-        &:not(.form-control-group .form-control) {
-          @include focus-ring(true, $color: $focus-ring-color);
-        }
-      }
-    }
-  }
-
-  // stylelint-disable selector-no-qualifying-type
-  select.form-control,
-  .form-control-caret,
+  .form-control,
   .form-select {
     @include form-validation-state-selector($state) {
       --#{$prefix}control-border-color: #{$border-color};
       --#{$prefix}control-focus-border-color: #{$border-color};
-
-      &:focus:not(.form-control-group .form-control) {
-        @include focus-ring(true, $color: $focus-ring-color);
-      }
+      outline-color: $focus-ring-color;
     }
   }
-  // stylelint-enable selector-no-qualifying-type
 
   // Checkbox — control-level styling (border, checked bg, focus ring).
   .check {
@@ -155,6 +129,7 @@
       --#{$prefix}check-border: var(--#{$prefix}border-width) solid #{$border-color};
       --#{$prefix}check-checked-bg: var(--#{$prefix}#{$theme}-bg);
       --#{$prefix}check-checked-border-color: var(--#{$prefix}#{$theme}-bg);
+      outline-color: $focus-ring-color;
 
       &:checked,
       &:indeterminate {
@@ -165,10 +140,6 @@
           background-color: var(--#{$prefix}#{$theme}-contrast);
         }
       }
-
-      &:focus-visible {
-        @include focus-ring(true, $color: $focus-ring-color);
-      }
     }
   }
 
@@ -178,6 +149,7 @@
       --#{$prefix}radio-border: var(--#{$prefix}border-width) solid #{$border-color};
       --#{$prefix}radio-checked-bg: var(--#{$prefix}#{$theme}-bg);
       --#{$prefix}radio-checked-border-color: var(--#{$prefix}#{$theme}-bg);
+      outline-color: $focus-ring-color;
 
       &:checked {
         background-color: var(--#{$prefix}radio-checked-bg);
@@ -186,10 +158,6 @@
         &::before {
           background-color: var(--#{$prefix}#{$theme}-contrast);
         }
-      }
-
-      &:focus-visible {
-        @include focus-ring(true, $color: $focus-ring-color);
       }
     }
   }
@@ -200,14 +168,11 @@
       --#{$prefix}switch-border-color: #{$border-color};
       --#{$prefix}switch-checked-bg: var(--#{$prefix}#{$theme}-bg);
       --#{$prefix}switch-checked-border-color: var(--#{$prefix}#{$theme}-bg);
+      outline-color: $focus-ring-color;
 
       &:checked {
         background-color: var(--#{$prefix}switch-checked-bg);
         border-color: var(--#{$prefix}switch-checked-border-color);
-      }
-
-      &:focus-visible {
-        @include focus-ring(true, $color: $focus-ring-color);
       }
     }
   }
