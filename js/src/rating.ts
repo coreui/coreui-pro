@@ -301,8 +301,6 @@ class Rating extends BaseComponent {
     for (const item of this._items) {
       item.remove()
     }
-
-    this._items = []
   }
 
   _addEventListeners(): void {
@@ -396,7 +394,6 @@ class Rating extends BaseComponent {
 
   _createRating(): void {
     this._element.classList.add(CLASS_NAME_RATING)
-    this._element.classList.toggle(CLASS_NAME_DISABLED, this._disabled)
     this._element.classList.toggle(CLASS_NAME_READONLY, Boolean(this._config.readonly))
 
     this._element.classList.remove(...SIZE_CLASS_NAMES)
@@ -449,86 +446,72 @@ class Rating extends BaseComponent {
     const ratingItemElement = document.createElement('div')
     ratingItemElement.classList.add(CLASS_NAME_RATING_ITEM)
 
-    const numberOfRadios = 1 / this._config.precision
+    const { activeIcon, icon, name, precision, readonly } = this._config
+    const numberOfRadios = 1 / precision
 
-    // eslint-disable-next-line array-callback-return
-    Array.from({ length: numberOfRadios }, (_, _index) => {
+    const appendIcon = (label: HTMLElement, className: string, markup: RatingConfig['icon']) => {
+      const element = document.createElement('div')
+      element.classList.add(className)
+
+      if (markup) {
+        element.innerHTML = sanitizeByConfig(typeof markup === 'object' ? markup[index + 1] : markup, this._config)
+      }
+
+      label.append(element)
+    }
+
+    for (const radioIndex of Array.from({ length: numberOfRadios }).keys()) {
       const ratingItemId = getUID(`${this.constructor.NAME}${index}`).toString()
-      const isNotLastItem = _index + 1 < numberOfRadios
-      const value = Number((index + ((_index + 1) * this._config.precision)).toFixed(10))
+      const value = Number((index + ((radioIndex + 1) * precision)).toFixed(10))
 
       // Create label
-      const ratingItemLabelElement = document.createElement('label')
-      ratingItemLabelElement.classList.add(CLASS_NAME_RATING_ITEM_LABEL)
-      ratingItemLabelElement.setAttribute('for', ratingItemId)
+      const label = document.createElement('label')
+      label.classList.add(CLASS_NAME_RATING_ITEM_LABEL)
+      label.setAttribute('for', ratingItemId)
 
-      if (isNotLastItem) {
-        ratingItemLabelElement.style.zIndex = ((1 / this._config.precision) - _index) as any
-        ratingItemLabelElement.style.position = 'absolute'
-        ratingItemLabelElement.style.width = `${this._config.precision * (_index + 1) * 100}%`
-        ratingItemLabelElement.style.overflow = 'hidden'
-        ratingItemLabelElement.style.opacity = 0 as any
+      if (radioIndex + 1 < numberOfRadios) {
+        label.style.zIndex = String(numberOfRadios - radioIndex)
+        label.style.position = 'absolute'
+        label.style.width = `${precision * (radioIndex + 1) * 100}%`
+        label.style.overflow = 'hidden'
+        label.style.opacity = '0'
       }
 
-      if (this._config.icon) {
-        const ratingItemIconElement = document.createElement('div')
-        ratingItemIconElement.classList.add(CLASS_NAME_RATING_ITEM_CUSTOM_ICON)
-        ratingItemIconElement.innerHTML = sanitizeByConfig(typeof this._config.icon === 'object' ? this._config.icon[index + 1] : this._config.icon, this._config)
+      appendIcon(label, icon ? CLASS_NAME_RATING_ITEM_CUSTOM_ICON : CLASS_NAME_RATING_ITEM_ICON, icon)
 
-        ratingItemLabelElement.append(ratingItemIconElement)
-      } else {
-        const ratingItemIconElement = document.createElement('div')
-        ratingItemIconElement.classList.add(CLASS_NAME_RATING_ITEM_ICON)
-
-        ratingItemLabelElement.append(ratingItemIconElement)
-      }
-
-      if (this._config.icon && this._config.activeIcon) {
-        const ratingItemIconActiveElement = document.createElement('div')
-        ratingItemIconActiveElement.classList.add(CLASS_NAME_RATING_ITEM_CUSTOM_ICON_ACTIVE)
-        ratingItemIconActiveElement.innerHTML = sanitizeByConfig(typeof this._config.activeIcon === 'object' ? this._config.activeIcon[index + 1] : this._config.activeIcon, this._config)
-
-        ratingItemLabelElement.append(ratingItemIconActiveElement)
+      if (icon && activeIcon) {
+        appendIcon(label, CLASS_NAME_RATING_ITEM_CUSTOM_ICON_ACTIVE, activeIcon)
       }
 
       // Create input
-      const ratingItemInputElement = document.createElement('input')
-      ratingItemInputElement.classList.add(CLASS_NAME_RATING_ITEM_INPUT)
-      ratingItemInputElement.id = ratingItemId
-      ratingItemInputElement.type = 'radio'
-      ratingItemInputElement.value = value as any
+      const input = document.createElement('input')
+      input.classList.add(CLASS_NAME_RATING_ITEM_INPUT)
+      input.id = ratingItemId
+      input.type = 'radio'
+      input.value = String(value)
 
-      if (!this._config.readonly) {
-        ratingItemInputElement.name = this._name
-      } else if (this._config.name) {
-        ratingItemInputElement.name = this._config.name
+      if (!readonly) {
+        input.name = this._name
+      } else if (name) {
+        input.name = name
       }
 
-      if (typeof this._config.ariaItemLabel === 'function') {
-        ratingItemInputElement.setAttribute('aria-label', this._config.ariaItemLabel(value, this._config.itemCount))
-      }
-
-      if (this._disabled) {
-        ratingItemInputElement.disabled = true
-      }
-
-      ratingItemInputElement.required = this._isRequired()
-
-      ratingItemInputElement.defaultChecked = this._startValue === value
-      ratingItemInputElement.checked = this._currentValue === value
+      input.setAttribute('aria-label', this._config.ariaItemLabel(value, this._config.itemCount))
+      input.disabled = this._disabled
+      input.required = this._isRequired()
+      input.defaultChecked = this._startValue === value
+      input.checked = this._currentValue === value
 
       // Append elements
+      let parent = ratingItemElement
 
-      if (this._config.precision === 1) {
-        ratingItemElement.append(ratingItemLabelElement)
-        ratingItemElement.append(ratingItemInputElement)
-      } else {
-        const wrapper = document.createElement('div')
-        wrapper.append(ratingItemLabelElement)
-        wrapper.append(ratingItemInputElement)
-        ratingItemElement.append(wrapper)
+      if (numberOfRadios > 1) {
+        parent = document.createElement('div')
+        ratingItemElement.append(parent)
       }
-    })
+
+      parent.append(label, input)
+    }
 
     return ratingItemElement
   }
