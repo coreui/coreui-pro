@@ -344,8 +344,7 @@
 
   .input-group {
     // stylelint-disable-next-line selector-max-class
-    > :is(.autocomplete, .date-picker, .time-picker, .multi-select, .form-floating):not(:focus-within),
-    > :is(.form-control, .form-select):not(:focus) {
+    > :is(.autocomplete, .date-picker, .time-picker, .multi-select, .form-control, .form-floating, .form-select):not(:focus-within) {
       @include form-validation-state-selector($state) {
         @if $state == "invalid" {
           z-index: 4;
