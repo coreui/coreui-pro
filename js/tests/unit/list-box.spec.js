@@ -365,6 +365,159 @@ describe('ListBox', () => {
       expect(changes).toEqual([['lettuce', 'tomato', 'onion', 'cheese'], []])
     })
 
+    it('should update the list once for selectAll(), clear() and a list of values, before change', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { counter: true, selectionMode: 'multiple' })
+      const update = vi.spyOn(listBox, 'update')
+      const shown = []
+
+      el.addEventListener('change.coreui.list-box', event => {
+        const marked = [...el.querySelectorAll('[role="option"][aria-selected="true"]')].map(option => option.dataset.coreuiValue)
+
+        shown.push([update.mock.calls.length, el.querySelector('[data-coreui-list-box-counter]').textContent])
+        expect(marked).toEqual(event.value)
+        update.mockClear()
+      })
+
+      listBox.selectAll()
+      listBox.clear()
+      listBox.selectAll(['lettuce', 'onion'])
+
+      expect(shown).toEqual([[1, '4/4 selected'], [1, '0/4 selected'], [1, '2/4 selected']])
+    })
+
+    it('should not update the list when selectAll() and clear() change nothing', () => {
+      const listBox = new ListBox(setMarkup(), { selectionMode: 'multiple' })
+      listBox.selectAll()
+      const update = vi.spyOn(listBox, 'update')
+
+      listBox.selectAll()
+      expect(update).not.toHaveBeenCalled()
+
+      listBox.clear()
+      update.mockClear()
+      listBox.clear()
+      expect(update).not.toHaveBeenCalled()
+    })
+
+    it('should report each value in turn and hold the values taken so far when several change', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+      const calls = []
+
+      for (const type of ['select', 'selected', 'deselect', 'deselected', 'change']) {
+        el.addEventListener(`${type}.coreui.list-box`, event => {
+          if (type === 'select' && event.value === 'tomato') {
+            event.preventDefault()
+          }
+
+          calls.push(`${type} ${event.value}: ${listBox.getSelectedValues()}`)
+        })
+      }
+
+      listBox.selectAll(['lettuce', 'tomato', 'onion'])
+      listBox.clear()
+
+      expect(calls).toEqual([
+        'select lettuce: ',
+        'selected lettuce: lettuce',
+        'select tomato: lettuce',
+        'select onion: lettuce',
+        'selected onion: lettuce,onion',
+        'change lettuce,onion: lettuce,onion',
+        'deselect lettuce: lettuce,onion',
+        'deselected lettuce: onion',
+        'deselect onion: onion',
+        'deselected onion: ',
+        'change : '
+      ])
+    })
+
+    it('should let a listener of any selection event dispose of the list', () => {
+      const gestures = {
+        'click in single mode': [{ selected: 'tomato' }, (listBox, el) => item(el, 'lettuce').click()],
+        'click in multiple mode': [{ selected: ['tomato'], selectionMode: 'multiple' }, (listBox, el) => item(el, 'tomato').click()],
+        'selectAll()': [{ selectionMode: 'multiple' }, listBox => listBox.selectAll()],
+        'clear()': [{ selected: ['lettuce', 'tomato'], selectionMode: 'multiple' }, listBox => listBox.clear()],
+        'select()': [{ selected: 'tomato' }, listBox => listBox.select('lettuce')],
+        'deselect()': [{ selected: ['lettuce', 'tomato'], selectionMode: 'multiple' }, listBox => listBox.deselect('tomato')]
+      }
+      const errors = []
+      const onError = event => {
+        errors.push(event.message)
+        event.preventDefault()
+      }
+
+      window.addEventListener('error', onError)
+
+      for (const [gesture, [config, run]] of Object.entries(gestures)) {
+        for (const type of ['action', 'select', 'selected', 'deselect', 'deselected', 'change']) {
+          const el = setMarkup()
+          const listBox = new ListBox(el, config)
+
+          el.addEventListener(`${type}.coreui.list-box`, () => listBox.dispose(), { once: true })
+
+          try {
+            run(listBox, el)
+          } catch (error) {
+            errors.push(`${gesture}, ${type}: ${error.message}`)
+          }
+        }
+      }
+
+      window.removeEventListener('error', onError)
+
+      expect(errors).toEqual([])
+    })
+
+    it('should show a single select() and deselect() before selected and deselected', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+      const shown = []
+
+      for (const type of ['selected', 'deselected']) {
+        el.addEventListener(`${type}.coreui.list-box`, () => shown.push(item(el, 'tomato').getAttribute('aria-selected')))
+      }
+
+      listBox.select('tomato')
+      listBox.deselect('tomato')
+
+      expect(shown).toEqual(['true', 'false'])
+    })
+
+    it('should show the replaced option as deselected before deselected in single mode', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selected: 'tomato' })
+      const shown = []
+
+      el.addEventListener('deselected.coreui.list-box', event => shown.push([event.value, item(el, 'tomato').getAttribute('aria-selected')]))
+      listBox.select('lettuce')
+
+      expect(shown).toEqual([['tomato', 'false']])
+    })
+
+    it('should take the option or section around the element a click lands on', () => {
+      const el = setMarkup('', [])
+      const listBox = new ListBox(el, {
+        html: true,
+        indicator: 'checkbox',
+        options: [
+          { value: 'a', label: 'A', description: 'First' },
+          { value: 'b', label: 'B', description: 'Second' },
+          { label: '<b>Rest</b>', options: [{ value: 'c', label: 'C' }] }
+        ],
+        sectionsSelectable: true,
+        selectionMode: 'multiple'
+      })
+
+      item(el, 'a').querySelector('.list-box-option-indicator').click()
+      item(el, 'b').querySelector('.list-box-option-description').click()
+      el.querySelector('.list-box-section-label b').click()
+
+      expect(listBox.getSelectedValues()).toEqual(['a', 'b', 'c'])
+      expect(listBox.getActive()).toEqual(el.querySelector('.list-box-section-label').id)
+    })
+
     it('should not select all outside of multiple mode', () => {
       const listBox = new ListBox(setMarkup())
 
