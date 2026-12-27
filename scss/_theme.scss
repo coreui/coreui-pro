@@ -85,7 +85,7 @@
     @if $override {
       --#{$prefix}theme-#{$token}: #{$override};
     } @else {
-      --#{$prefix}theme-#{$token}: oklch(from var(--#{$prefix}#{$state}-bg) calc(l * var(--#{$prefix}theme-#{$token}-lightness)) calc(c * var(--#{$prefix}theme-#{$token}-chroma)) h);
+      --#{$prefix}theme-#{$token}: oklch(from var(--#{$prefix}theme-bg) calc(l * var(--#{$prefix}theme-#{$token}-lightness)) calc(c * var(--#{$prefix}theme-#{$token}-chroma)) h);
     }
   }
 }
