@@ -214,6 +214,11 @@ $card-tokens: defaults(
   .card-row {
     flex-direction: row;
 
+    // stylelint-disable-next-line selector-max-compound-selectors
+    &:not(:has(> :nth-child(2 of :not([class*="card-img"])))) > .card-body {
+      min-width: 0;
+    }
+
     // The header and footer divide the card along the block axis; along the
     // inline one every section is divided by the same single rule.
     > :not(:first-child) {
