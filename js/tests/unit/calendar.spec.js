@@ -4403,6 +4403,27 @@ describe('Calendar', () => {
       expect(document.activeElement.getAttribute('data-coreui-date')).toBe(new Date(2027, 0, 1).toDateString())
     })
 
+    it('should keep a year picked in a later panel in that panel', () => {
+      fixtureEl.innerHTML = '<div></div>'
+
+      const div = fixtureEl.querySelector('div')
+      const calendar = new Calendar(div, { calendarDate: new Date(2026, 5, 1), calendars: 2, locale: 'en-US' })
+
+      div.querySelectorAll('.btn-year')[1].click()
+
+      const cell = [...div.querySelectorAll('.calendar')[1].querySelectorAll('.calendar-cell')]
+        .find(element => element.dataset.coreuiDate === new Date(2035, 0, 1).toDateString())
+
+      cell.focus()
+      cell.click()
+
+      const panels = [...div.querySelectorAll('.calendar')]
+
+      expect(calendar._view).toBe('months')
+      expect(panels.map(panel => panel.querySelector('.btn-year').textContent.trim())).toEqual(['2034', '2035'])
+      expect(panels[1].contains(document.activeElement)).toBeTrue()
+    })
+
     it('should move focus into the years grid from the months view', () => {
       fixtureEl.innerHTML = '<div></div>'
 

@@ -452,6 +452,18 @@ describe('Calendar Utilities', () => {
     })
 
     it.each([
+      ['26-07', 2026, 6],
+      ['7.26', 2026, 6],
+      ['07-08', 2008, 6]
+    ])('should read the year of the month %s written in two digits', (value, year, month) => {
+      expect(convertToDateObject(value, 'month')).toEqual(new Date(year, month, 1))
+    })
+
+    it.each(['13/2026', '2026-13', '13-14', '00/2026'])('should refuse the month %s', value => {
+      expect(convertToDateObject(value, 'month')).toBeNull()
+    })
+
+    it.each([
       ['12/31/0099', 'day', [99, 11, 31]],
       ['0026-W05', 'week', [26, 0, 26]],
       ['0026W05', 'week', [26, 0, 26]],
