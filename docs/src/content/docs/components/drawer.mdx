@@ -224,6 +224,19 @@ When the backdrop is set to `static`, the drawer will remain open when clicking 
     </div>
   </dialog>`} />
 
+## Swipe to close
+
+On a touch screen, a swipe of the header closes the drawer the way its close button does: the `hide` and `hidden` events fire, and the focus goes back to where it was. The swipe goes toward the edge the drawer came from, over at least 40 pixels:
+
+| Placement | Swipe |
+| --- | --- |
+| `.drawer-start` | left, or right in RTL |
+| `.drawer-end` | right, or left in RTL |
+| `.drawer-top` | up |
+| `.drawer-bottom`, `.drawer-fullscreen` | down |
+
+The body scrolls as usual and a swipe there closes nothing. A mouse, a pen, a pinch, a drag on a zoomed page and a swipe that starts on a form field in the header do not count. A static backdrop and `keyboard: false` do not turn the swipe off. To keep the drawer open, call `preventDefault()` on `hide.coreui.drawer`.
+
 ## Responsive
 
 Responsive drawer classes hide content in a drawer below a specified breakpoint and render it inline above it. For example, `.drawer-lg` acts as a drawer below the `lg` breakpoint and displays the content inline above it.
@@ -253,7 +266,7 @@ Responsive drawer classes are available for each breakpoint.
 
 ## Accessibility
 
-Since the drawer is conceptually a modal dialog, be sure to add `aria-labelledby="..."` — referencing the drawer title — to `.drawer`. The native `<dialog>` element already provides the dialog role and focus management — don't add `role`, `aria-modal`, `aria-hidden`, or `tabindex` yourself.
+Since the drawer is conceptually a modal dialog, be sure to add `aria-labelledby="..."` — referencing the drawer title — to `.drawer`. The native `<dialog>` element already provides the dialog role and focus management — don't add `role`, `aria-modal`, `aria-hidden`, or `tabindex` yourself. Keep a close button in the drawer header: the swipe is a shortcut for touch, and people who use a keyboard, a switch or a screen reader, or who cannot make the gesture, need the button.
 
 ## Usage
 

@@ -15,6 +15,7 @@ import { enableDismissTrigger, onDocumentReady } from './util/component-function
 import {
   defineJQueryPlugin, isDisabled, jQueryDispatch
 } from './util/index.js'
+import { watchDismissSwipe } from './util/swipe.js'
 
 /**
  * Constants
@@ -45,9 +46,15 @@ const DefaultType = {
  */
 
 class Drawer extends DialogBase<DrawerConfig> {
+  protected declare _stopSwipe: () => void
+
   constructor(element?: string | Element | null, config?: Partial<DrawerConfig> | null) {
     super(element, config)
     this._initResizeObserver()
+
+    if (this._element) {
+      this._stopSwipe = watchDismissSwipe(this._element, this.constructor.NAME, () => this.hide())
+    }
   }
 
   // Getters
@@ -61,6 +68,12 @@ class Drawer extends DialogBase<DrawerConfig> {
 
   static override get NAME(): string {
     return NAME
+  }
+
+  // Public
+  override dispose(): void {
+    this._stopSwipe()
+    super.dispose()
   }
 
   // Protected — hook overrides
