@@ -453,7 +453,7 @@ A `.row` spaces its columns with `gap`, not with column padding and negative row
 
 - **Alert.** An alert is a flex row. Wrap several block children (heading, paragraphs, `<hr>`) in `<div class="vstack">`. Keep the `.btn-close` a direct child of `.alert`. Every alert fades out on close; add `.alert-instant` where v5 omitted `.fade`.
 - **Badge.** A bare `.badge` is neutral. Replace `.badge.bg-{color}` and `.badge.text-bg-{color}` with `.badge.theme-{color}`.
-- **Card.** `.card-body` is a flex column. Add `.w-100` to a block child that must stretch, and replace `text-align` on buttons or links with `.mx-auto` or `.ms-auto`. Replace `.card-link` with a wrapper `<div class="hstack gap-4">`. Delete `.card-header-pills` and keep `.nav.nav-pills`.
+- **Card.** `.card-body` is a flex column. Headings and paragraphs fill it; add `.w-100` to another block child that must stretch, and replace `text-align` on buttons or links with `.mx-auto` or `.ms-auto`. Replace `.card-link` with a wrapper `<div class="hstack gap-4">`. Delete `.card-header-pills` and keep `.nav.nav-pills`. Delete `.card-title` and `.card-text`: they need no class. On another element add `.align-self-stretch` when it must fill the body.
 - **Card group, list group.** `.card-group` and `.list-group-horizontal-{breakpoint}` read the width of the nearest query container. Add `.contains-inline` to an ancestor, or the cards stay stacked and the list stays vertical.
 - **Navbar.** Wrap the content of every `.navbar-expand-*` navbar in `.container`, `.container-fluid` or `.container-{breakpoint}`.
 - **Carousel.** Replace `.carousel-dark` with `data-coreui-theme="dark"` on the `.carousel`. Remove CSS that targets `.carousel-item-next`, `.carousel-item-prev`, `.carousel-item-start`, `.carousel-item-end` or `.pointer-event`; listen to the `slide` and `slid` events instead.
@@ -724,6 +724,7 @@ All library CSS is in cascade layers and utilities no longer carry `!important`.
 | `.progress-thin` | `style="height: 4px"` or `--cui-progress-height` on `.progress` |
 | `.card-link` | `<div class="hstack gap-4">` around the links |
 | `.card-header-pills` | none; delete it |
+| `.card-title`, `.card-text` | none on a heading or `<p>`; delete it. `.align-self-stretch` on another element that must fill the card |
 | `.btn-close-white` | none; delete it |
 | `.sidebar-body`, `.sidebar-form` | none; delete the class |
 | `.form-check-reverse` | `.d-flex.flex-row-reverse.flex-wrap` on the field, `.col` on the label or its `.form-field-content` |
@@ -759,7 +760,7 @@ All library CSS is in cascade layers and utilities no longer carry `!important`.
    grep -rnE 'modal-dialog|modal-content|modal-backdrop|offcanvas-backdrop|z-sidebar-backdrop|sidebar-backdrop|accordion-button|accordion-collapse|was-validated|needs-validation|has-validation|form-check|form-switch|form-password|btn-close-white' .
    grep -rnE '\b(btn|btn-outline|btn-ghost|alert|callout|chip|list-group-item)-(primary|secondary|success|danger|warning|info|light|dark)\b' .
    grep -rnE '\b[a-z-]+-(xxl)\b|\b[a-z-]+-xxl-[a-z0-9-]+' .
-   grep -rnE '\b(mw|mh)-100\b|link-(offset|underline|primary|secondary|success|danger|warning|info|light|dark|body-emphasis)|text-(muted|black-50|white-50|high-emphasis|medium-emphasis|disabled)\b|display-[1-6]|\blead\b|elevation-|-gradient\b|spinner-(border|grow)-sm|progress-(group|thin)|card-link|card-header-pills|(header|footer)-sticky|\bfooter\b|carousel-dark|\bcollapsed\b|chip-dismiss|form-select|form-multi-select' .
+   grep -rnE '\b(mw|mh)-100\b|link-(offset|underline|primary|secondary|success|danger|warning|info|light|dark|body-emphasis)|text-(muted|black-50|white-50|high-emphasis|medium-emphasis|disabled)\b|display-[1-6]|\blead\b|elevation-|-gradient\b|spinner-(border|grow)-sm|progress-(group|thin)|card-link|card-title|card-text|card-header-pills|(header|footer)-sticky|\bfooter\b|carousel-dark|\bcollapsed\b|chip-dismiss|form-select|form-multi-select' .
    grep -rnE '\b(bg|text|border|text-bg|table|focus-ring|shadow)-(light|dark)\b' .
    grep -rnE '\btext-bg-' .
    grep -rnE '\.update\(\{|changed\.coreui\.(autocomplete|multi-select)|getSelected\(\)|cellHover|selectAdjacement|showAdjacement|optionsStyle|selectAllStyle|optionsGroupsStyle|selectionTypeCounterText|ariaIndicatorLabel|ariaTagDeleteLabel|inputDateFormat|todayButton|cancelButton|confirmButton|previewDateOnHover|clickableLabels|ariaLabels|readOnly|dateObject' --include=*.js --include=*.ts --include=*.html .

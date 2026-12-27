@@ -21,8 +21,8 @@ Below is an example of a basic card with mixed content and a fixed width. Cards 
 <Example code={`<div class="card" style="width: 18rem;">
     <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <h5>Card title</h5>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
   </div>`} />
@@ -45,17 +45,16 @@ The main block of a card is the `.card-body`. Use it whenever you need a padded 
 
 The card body is a flex column and spaces its children with `--cui-card-body-gap`, so titles, text and links need no margins of their own.
 
-- For a title, use `.card-title` on a `<h*>` tag.
+- For a title, use a heading (`<h1>`–`<h6>`) and for text a `<p>`. They need no class and fill the width of the body, so a [text alignment utility](/utilities/text-alignment/) moves their text.
 - For a subtitle, use `.card-subtitle`. It pulls itself up by half the body gap to sit closer to the title.
-- For text, use `.card-text`. It clears the element's block margins.
 
-Anything else in the body is a flex item too, so a link or a button takes its natural width instead of filling the card. Put several links in a flex wrapper to keep them on one line.
+Anything else in the body is a flex item too, so a link, a button or a `<div>` takes its natural width instead of filling the card. Add `.align-self-stretch` to a `<div>` that should fill it. With an [`.align-items-*` utility](/utilities/align-items/), also a responsive one, or `.hstack` on the body, headings and paragraphs take their natural width too and follow that alignment. Put several links in a flex wrapper to keep them on one line.
 
 <Example code={`<div class="card" style="width: 18rem;">
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
+      <h5>Card title</h5>
       <h6 class="card-subtitle fg-2">Card subtitle</h6>
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
       <div class="hstack gap-4">
         <a href="#">Card link</a>
         <a href="#">Another link</a>
@@ -65,12 +64,12 @@ Anything else in the body is a flex item too, so a link or a button takes its na
 
 ### Images
 
-`.card-img-top` and `.card-img-bottom` respectively set the top and bottom corners rounded to match the card's borders. Text within `.card-text` can additionally be styled with the regular HTML tags.
+`.card-img-top` and `.card-img-bottom` respectively set the top and bottom corners rounded to match the card's borders. Text can additionally be styled with the regular HTML tags.
 
 <Example code={`<div class="card" style="width: 18rem;">
     <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
     <div class="card-body">
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
     </div>
   </div>`} />
 
@@ -115,8 +114,8 @@ Combine and match many content types to build the card you need, or throw everyt
 <Example code={`<div class="card" style="width: 18rem;">
     <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <h5>Card title</h5>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
     </div>
     <ul class="list-group list-group-flush">
       <li class="list-group-item">An item</li>
@@ -140,8 +139,8 @@ Add an optional header and/or footer within a card.
       Featured
     </div>
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
   </div>`} />
@@ -151,8 +150,8 @@ Card headers can be styled by adding `.card-header` to `<h*>` elements.
 <Example code={`<div class="card">
     <h5 class="card-header">Featured</h5>
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
   </div>`} />
@@ -174,8 +173,8 @@ Card headers can be styled by adding `.card-header` to `<h*>` elements.
       Featured
     </div>
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
     <div class="card-footer fg-2">
@@ -195,8 +194,8 @@ Using the grid, wrap cards in columns and rows as needed.
     <div class="col-sm-6 mb-4 mb-sm-0">
       <div class="card">
         <div class="card-body">
-          <h5 class="card-title">Special title treatment</h5>
-          <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+          <h5>Special title treatment</h5>
+          <p>With supporting text below as a natural lead-in to additional content.</p>
           <a href="#" class="btn-solid theme-primary">Go somewhere</a>
         </div>
       </div>
@@ -204,8 +203,8 @@ Using the grid, wrap cards in columns and rows as needed.
     <div class="col-sm-6">
       <div class="card">
         <div class="card-body">
-          <h5 class="card-title">Special title treatment</h5>
-          <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+          <h5>Special title treatment</h5>
+          <p>With supporting text below as a natural lead-in to additional content.</p>
           <a href="#" class="btn-solid theme-primary">Go somewhere</a>
         </div>
       </div>
@@ -218,16 +217,16 @@ Use some of [available sizing utilities](/utilities/width/) to rapidly set a car
 
 <Example code={`<div class="card w-75 mb-4">
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Card title</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Button</a>
     </div>
   </div>
 
   <div class="card w-50">
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Card title</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Button</a>
     </div>
   </div>`} />
@@ -238,8 +237,8 @@ Use custom CSS in your stylesheets or as inline styles to set a width.
 
 <Example code={`<div class="card" style="width: 18rem;">
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
   </div>`} />
@@ -252,24 +251,24 @@ You can instantly change the text arrangement of any card—in its whole or spec
 
 <Example code={`<div class="card mb-4" style="width: 18rem;">
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
   </div>
 
   <div class="card text-center mb-4" style="width: 18rem;">
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary mx-auto">Go somewhere</a>
     </div>
   </div>
 
   <div class="card text-end" style="width: 18rem;">
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary ms-auto">Go somewhere</a>
     </div>
   </div>`} />
@@ -293,8 +292,8 @@ Add some navigation to a card's header (or block) with CoreUI for Bootstrap's [n
       </ul>
     </div>
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
   </div>`} />
@@ -316,8 +315,8 @@ This works with `.nav-pills` as well.
       </ul>
     </div>
     <div class="card-body">
-      <h5 class="card-title">Special title treatment</h5>
-      <p class="card-text">With supporting text below as a natural lead-in to additional content.</p>
+      <h5>Special title treatment</h5>
+      <p>With supporting text below as a natural lead-in to additional content.</p>
       <a href="#" class="btn-solid theme-primary">Go somewhere</a>
     </div>
   </div>`} />
@@ -333,16 +332,16 @@ Similar to headers and footers, cards can include top and bottom "image caps"—
 <Example code={`<div class="card mb-4">
     <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-      <p class="card-text"><small class="fg-2">Last updated 3 mins ago</small></p>
+      <h5>Card title</h5>
+      <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+      <p><small class="fg-2">Last updated 3 mins ago</small></p>
     </div>
   </div>
   <div class="card">
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-      <p class="card-text"><small class="fg-2">Last updated 3 mins ago</small></p>
+      <h5>Card title</h5>
+      <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+      <p><small class="fg-2">Last updated 3 mins ago</small></p>
     </div>
     <svg class="docs-placeholder-img card-img-bottom" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
   </div>`} />
@@ -354,9 +353,9 @@ Adapt an image into a background and overlay your text. Depending on the image, 
 <Example code={`<div class="card bg-inverse fg-contrast-inverse">
     <svg class="docs-placeholder-img docs-placeholder-img-lg card-img" width="100%" height="270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Card image" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Card image</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Card image</text></svg>
     <div class="card-img-overlay">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-      <p class="card-text">Last updated 3 mins ago</p>
+      <h5>Card title</h5>
+      <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+      <p>Last updated 3 mins ago</p>
     </div>
   </div>`} />
 
@@ -371,17 +370,17 @@ Add `.card-row` to lay a card out along the inline axis. The sections sit side b
 <Example code={`<div class="card card-row mb-4" style="max-width: 540px;">
     <svg class="docs-placeholder-img card-img-start" width="40%" height="200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image</text></svg>
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-      <p class="card-text"><small class="fg-2">Last updated 3 mins ago</small></p>
+      <h5>Card title</h5>
+      <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+      <p><small class="fg-2">Last updated 3 mins ago</small></p>
     </div>
   </div>
 
   <div class="card card-row" style="max-width: 540px;">
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-      <p class="card-text"><small class="fg-2">Last updated 3 mins ago</small></p>
+      <h5>Card title</h5>
+      <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+      <p><small class="fg-2">Last updated 3 mins ago</small></p>
     </div>
     <svg class="docs-placeholder-img card-img-end" width="40%" height="200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image</text></svg>
   </div>`} />
@@ -403,8 +402,8 @@ Fill a card with a theme color and the text color that reads on it by pairing `.
 <Example code={getData('theme-colors').map((c) => `<div class="card theme-${c.name} theme-contrast mb-4" style="max-width: 18rem;">
     <div class="card-header">Header</div>
     <div class="card-body">
-      <h5 class="card-title">${c.title} card title</h5>
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <h5>${c.title} card title</h5>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
     </div>
   </div>`)} />
 
@@ -421,8 +420,8 @@ Use [border utilities](/utilities/border/) to change just the `border-color` of 
 <Example code={getData('theme-colors').map((c) => `<div class="card border-${c.name} mb-4" style="max-width: 18rem;">
     <div class="card-header">Header</div>
     <div class="card-body fg-${c.name}">
-      <h5 class="card-title">${c.title} card title</h5>
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <h5>${c.title} card title</h5>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
     </div>
   </div>`)} />
 
@@ -433,8 +432,8 @@ Use [border utilities](/utilities/border/) to change just the `border-top-color`
 <Example code={getData('theme-colors').map((c) => `<div class="card border-top-${c.name} border-top-3 mb-4" style="max-width: 18rem;">
     <div class="card-header">Header</div>
     <div class="card-body fg-${c.name}">
-      <h5 class="card-title">${c.title} card title</h5>
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <h5>${c.title} card title</h5>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
     </div>
   </div>`)} />
 
@@ -445,8 +444,8 @@ You are able to adjust the borders on the card elements as needed, and even excl
 <Example code={`<div class="card border-success mb-4" style="max-width: 18rem;">
     <div class="card-header bg-transparent border-success">Header</div>
     <div class="card-body fg-success">
-      <h5 class="card-title">Success card title</h5>
-      <p class="card-text">Some quick example text to build on the card title and make up the bulk of the card's content.</p>
+      <h5>Success card title</h5>
+      <p>Some quick example text to build on the card title and make up the bulk of the card's content.</p>
     </div>
     <div class="card-footer bg-transparent border-success">Footer</div>
   </div>`} />
@@ -458,7 +457,7 @@ A [theme class](/customize/components/#theme-variants) paints the card's frame a
 <Example class="d-flex flex-wrap gap-4" code={getData('theme-colors').map((c) => `<div class="card theme-${c.name}" style="width: 15rem;">
     <div class="card-header">Header</div>
     <div class="card-body">
-      <p class="card-text">Some quick example text to build on the card title.</p>
+      <p>Some quick example text to build on the card title.</p>
     </div>
     <div class="card-footer">Footer</div>
   </div>`)} />
@@ -468,7 +467,7 @@ Put the theme class on a single section instead and only that section follows it
 <Example code={`<div class="card" style="max-width: 18rem;">
     <div class="card-header">Header</div>
     <div class="card-body">
-      <p class="card-text">Some quick example text to build on the card title.</p>
+      <p>Some quick example text to build on the card title.</p>
     </div>
     <div class="card-footer theme-danger">Something went wrong</div>
   </div>`} />
@@ -478,7 +477,7 @@ Add `.card-subtle` to swap the solid fill for the theme's subtle background and 
 <Example class="d-flex flex-wrap gap-4" code={getData('theme-colors').map((c) => `<div class="card card-subtle theme-${c.name}" style="width: 15rem;">
     <div class="card-header">Header</div>
     <div class="card-body">
-      <p class="card-text">Some quick example text to build on the card title.</p>
+      <p>Some quick example text to build on the card title.</p>
     </div>
     <div class="card-footer">Footer</div>
   </div>`)} />
@@ -490,8 +489,8 @@ Add `.card-translucent` to let the background through the card and blur it. The 
 <Example class="bg-black p-5" code={`<div class="card card-translucent" style="width: 18rem;">
     <div class="card-header">Header</div>
     <div class="card-body">
-      <h5 class="card-title">Card title</h5>
-      <p class="card-text">Some quick example text to build on the card title.</p>
+      <h5>Card title</h5>
+      <p>Some quick example text to build on the card title.</p>
     </div>
     <div class="card-footer">Footer</div>
   </div>`} />
@@ -510,25 +509,25 @@ That breakpoint is measured on the nearest [query container](/utilities/containe
     <div class="card">
       <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
       <div class="card-body">
-        <h5 class="card-title">Card title</h5>
-        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-        <p class="card-text"><small class="fg-2">Last updated 3 mins ago</small></p>
+        <h5>Card title</h5>
+        <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+        <p><small class="fg-2">Last updated 3 mins ago</small></p>
       </div>
     </div>
     <div class="card">
       <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
       <div class="card-body">
-        <h5 class="card-title">Card title</h5>
-        <p class="card-text">This card has supporting text below as a natural lead-in to additional content.</p>
-        <p class="card-text"><small class="fg-2">Last updated 3 mins ago</small></p>
+        <h5>Card title</h5>
+        <p>This card has supporting text below as a natural lead-in to additional content.</p>
+        <p><small class="fg-2">Last updated 3 mins ago</small></p>
       </div>
     </div>
     <div class="card">
       <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
       <div class="card-body">
-        <h5 class="card-title">Card title</h5>
-        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This card has even longer content than the first to show that equal height action.</p>
-        <p class="card-text"><small class="fg-2">Last updated 3 mins ago</small></p>
+        <h5>Card title</h5>
+        <p>This is a wider card with supporting text below as a natural lead-in to additional content. This card has even longer content than the first to show that equal height action.</p>
+        <p><small class="fg-2">Last updated 3 mins ago</small></p>
       </div>
     </div>
   </div>`} />
@@ -539,8 +538,8 @@ When using card groups with footers, their content will automatically line up.
     <div class="card">
       <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
       <div class="card-body">
-        <h5 class="card-title">Card title</h5>
-        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+        <h5>Card title</h5>
+        <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
       </div>
       <div class="card-footer">
         <small class="fg-2">Last updated 3 mins ago</small>
@@ -549,8 +548,8 @@ When using card groups with footers, their content will automatically line up.
     <div class="card">
       <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
       <div class="card-body">
-        <h5 class="card-title">Card title</h5>
-        <p class="card-text">This card has supporting text below as a natural lead-in to additional content.</p>
+        <h5>Card title</h5>
+        <p>This card has supporting text below as a natural lead-in to additional content.</p>
       </div>
       <div class="card-footer">
         <small class="fg-2">Last updated 3 mins ago</small>
@@ -559,8 +558,8 @@ When using card groups with footers, their content will automatically line up.
     <div class="card">
       <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
       <div class="card-body">
-        <h5 class="card-title">Card title</h5>
-        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This card has even longer content than the first to show that equal height action.</p>
+        <h5>Card title</h5>
+        <p>This is a wider card with supporting text below as a natural lead-in to additional content. This card has even longer content than the first to show that equal height action.</p>
       </div>
       <div class="card-footer">
         <small class="fg-2">Last updated 3 mins ago</small>
@@ -577,8 +576,8 @@ Use the Bootstrap grid system and its [`.row-cols` classes](/layout/grid/#row-co
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -586,8 +585,8 @@ Use the Bootstrap grid system and its [`.row-cols` classes](/layout/grid/#row-co
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -595,8 +594,8 @@ Use the Bootstrap grid system and its [`.row-cols` classes](/layout/grid/#row-co
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content.</p>
         </div>
       </div>
     </div>
@@ -604,8 +603,8 @@ Use the Bootstrap grid system and its [`.row-cols` classes](/layout/grid/#row-co
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -618,8 +617,8 @@ Change it to `.row-cols-3` and you'll see the fourth card wrap.
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -627,8 +626,8 @@ Change it to `.row-cols-3` and you'll see the fourth card wrap.
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -636,8 +635,8 @@ Change it to `.row-cols-3` and you'll see the fourth card wrap.
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content.</p>
         </div>
       </div>
     </div>
@@ -645,8 +644,8 @@ Change it to `.row-cols-3` and you'll see the fourth card wrap.
       <div class="card">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -659,8 +658,8 @@ When you need equal height, add `.h-100` to the cards. If you want equal heights
       <div class="card h-100">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -668,8 +667,8 @@ When you need equal height, add `.h-100` to the cards. If you want equal heights
       <div class="card h-100">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a short card.</p>
+          <h5>Card title</h5>
+          <p>This is a short card.</p>
         </div>
       </div>
     </div>
@@ -677,8 +676,8 @@ When you need equal height, add `.h-100` to the cards. If you want equal heights
       <div class="card h-100">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content.</p>
         </div>
       </div>
     </div>
@@ -686,8 +685,8 @@ When you need equal height, add `.h-100` to the cards. If you want equal heights
       <div class="card h-100">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a longer card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
       </div>
     </div>
@@ -700,8 +699,8 @@ Just like with card groups, card footers will automatically line up.
       <div class="card h-100">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
+          <h5>Card title</h5>
+          <p>This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
         </div>
         <div class="card-footer">
           <small class="fg-2">Last updated 3 mins ago</small>
@@ -712,8 +711,8 @@ Just like with card groups, card footers will automatically line up.
       <div class="card h-100">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This card has supporting text below as a natural lead-in to additional content.</p>
+          <h5>Card title</h5>
+          <p>This card has supporting text below as a natural lead-in to additional content.</p>
         </div>
         <div class="card-footer">
           <small class="fg-2">Last updated 3 mins ago</small>
@@ -724,8 +723,8 @@ Just like with card groups, card footers will automatically line up.
       <div class="card h-100">
         <svg class="docs-placeholder-img card-img-top" width="100%" height="180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Image cap" preserveAspectRatio="xMidYMid slice" focusable="false"><title>Image cap</title><rect width="100%" height="100%" fill="#868e96"></rect><text x="50%" y="50%" fill="#dee2e6" dy=".3em">Image cap</text></svg>
         <div class="card-body">
-          <h5 class="card-title">Card title</h5>
-          <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This card has even longer content than the first to show that equal height action.</p>
+          <h5>Card title</h5>
+          <p>This is a wider card with supporting text below as a natural lead-in to additional content. This card has even longer content than the first to show that equal height action.</p>
         </div>
         <div class="card-footer">
           <small class="fg-2">Last updated 3 mins ago</small>

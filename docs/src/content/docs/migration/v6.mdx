@@ -4163,10 +4163,10 @@ Multi Select's option indicators moved with it — they render as a decorative
   while leaving its text at the body color, so the label sank into the fill.
   The footer now reads `--cui-theme-contrast` with `--cui-card-cap-color` as the
   fallback, the same expression the header already used.
-- **Every card token now carries a real value.** `--cui-card-title-color`,
-  `--cui-card-subtitle-color`, `--cui-card-cap-color`, `--cui-card-color`,
-  `--cui-card-height` and `--cui-card-box-shadow` shipped as empty declarations
-  (`--cui-card-title-color: ;`), because their Sass variables were `null` and
+- **Every card token now carries a real value.** `--cui-card-subtitle-color`,
+  `--cui-card-cap-color`, `--cui-card-color`, `--cui-card-height` and
+  `--cui-card-box-shadow` shipped as empty declarations
+  (`--cui-card-subtitle-color: ;`), because their Sass variables were `null` and
   interpolating `null` yields an empty string rather than dropping the entry.
   An empty custom property makes every `var()` that reads it invalid at
   computed-value time, so the rendered result happened to be right, but the
@@ -4187,8 +4187,8 @@ Multi Select's option indicators moved with it — they render as a decorative
   **`.card-body` is a flex column.** It spaces its children with
   `--cui-card-body-gap` and zeroes their block margins, so nothing in a card
   needs `.mb-*` to sit correctly any more. Two consequences for existing markup:
-  a direct child takes its natural width rather than filling the card (add
-  `.w-100` where a block child has to stretch), and `text-align` no longer moves
+  a direct child other than a heading or a paragraph takes its natural width
+  rather than filling the card (add `.w-100` where it has to stretch), and `text-align` no longer moves
   a button or a link, because they are flex items — use `.mx-auto` or `.ms-auto`
   instead.
 - **Stacked sections are divided by a single rule.** A body, a list group or a
@@ -4207,6 +4207,16 @@ Multi Select's option indicators moved with it — they render as a decorative
   to space children the gap now handles; the class's inline margin only ever
   worked because the links were inline. Wrap them yourself:
   `<div class="hstack gap-4">…</div>`.
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **`.card-title` and `.card-text` are gone**, along with
+  `--cui-card-title-color`. The body spaces its children and clears their
+  margins, so a heading and a paragraph need no class. Delete both classes; on
+  an element that is neither, such as `<div class="card-title">`, put
+  `.align-self-stretch` when it has to fill the body. For the color of a title
+  use a `.fg-*` utility on it. Two things the classes did are gone with them: a
+  title takes `--cui-heading-color` like any other heading instead of the color
+  of the card, and with `.align-items-*` on the body a title and a text follow it
+  instead of filling the body. `.card-subtitle` stays.
 - **New: `.card-row`** lays a card out along the inline axis, with
   `.card-img-start` and `.card-img-end` for an image cap on either side. It
   replaces the `.row.g-0` + `.col-md-*` recipe, which needed a wrapper per
@@ -5517,7 +5527,7 @@ tintable and lets dark mode deepen every shadow at once.
   uncompressed) off the build.
 
   The one case it did cover is your own **unlayered** CSS: since unlayered styles
-  beat every layer, a plain `.card-title { text-align: left }` in a stylesheet
+  beat every layer, a plain `.card-body { text-align: left }` in a stylesheet
   loaded after ours now wins over `.text-center`. Two ways out, and the choice is
   yours per rule rather than ours for all of them — move that CSS into
   `@layer custom` so utilities win.
