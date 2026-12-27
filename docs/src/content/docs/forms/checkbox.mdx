@@ -119,19 +119,19 @@ A checkbox with no label text is the input on its own. Give it an accessible nam
 Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label and description, and to get validation feedback in the right place.
 
 <Example code={`<div class="form-field">
-    <input class="check" type="checkbox" value="" id="fieldCheck">
+    <input class="check" type="checkbox" value="" id="fieldCheck" aria-describedby="fieldCheckHelp">
     <label for="fieldCheck">Subscribe to the newsletter</label>
-    <div class="form-text">We send one email a month, and never share your address.</div>
+    <div class="form-text" id="fieldCheckHelp">We send one email a month, and never share your address.</div>
   </div>`} />
 ## Description
 
 Add a description after the label and wrap both in a `.form-field-content`, so the description sits under the label rather than beside the checkbox.
 
 <Example code={`<div class="form-field">
-    <input type="checkbox" id="checkDescription" class="check" checked />
+    <input type="checkbox" id="checkDescription" class="check" checked aria-describedby="checkDescriptionHelp" />
     <div class="form-field-content">
       <label for="checkDescription">Example checkbox</label>
-      <small class="form-text">Supporting description for the label above.</small>
+      <small class="form-text" id="checkDescriptionHelp">Supporting description for the label above.</small>
     </div>
   </div>`} />
 

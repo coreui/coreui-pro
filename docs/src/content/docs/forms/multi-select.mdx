@@ -49,13 +49,13 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 <Example pro code={`<div class="form-field">
     <label for="multiSelectField" class="form-label">Technologies</label>
-    <select id="multiSelectField" name="stack" data-coreui-multi-select multiple>
+    <select id="multiSelectField" name="stack" data-coreui-multi-select multiple aria-describedby="multiSelectFieldHelp">
       <option value="0">Angular</option>
       <option value="1">Bootstrap</option>
       <option value="2">React.js</option>
       <option value="3">Vue.js</option>
     </select>
-    <div class="form-text">Pick every technology you work with.</div>
+    <div class="form-text" id="multiSelectFieldHelp">Pick every technology you work with.</div>
   </div>`} />
 
 ## Data source

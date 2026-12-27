@@ -24,8 +24,8 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 <Example pro code={`<div class="form-field">
     <span class="form-label" id="ratingFieldLabel">Overall rating</span>
-    <div data-coreui-rating data-coreui-name="score" data-coreui-value="3" aria-labelledby="ratingFieldLabel"></div>
-    <div class="form-text">Tell us how the delivery went.</div>
+    <div data-coreui-rating data-coreui-name="score" data-coreui-value="3" aria-labelledby="ratingFieldLabel" aria-describedby="ratingFieldHelp"></div>
+    <div class="form-text" id="ratingFieldHelp">Tell us how the delivery went.</div>
   </div>`} />
 
 Inside a `<form>`, the rating follows a form reset: it goes back to the `value` it was created with, or to no rating when it had none, whatever `setValue()` set later, and fires `change.coreui.rating` when that differs from the current value. A reset that a listener cancels changes nothing. The rating hears the reset through the document, or the shadow root, it sits in when it is created, so create it once its form is in the page, not inside a cloned `<template>` that is inserted later.

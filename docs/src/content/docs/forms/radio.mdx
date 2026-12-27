@@ -109,30 +109,30 @@ A radio with no label text is the input on its own. Give it an accessible name s
 
 ## With form field
 
-Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label and description, and to get validation feedback in the right place. Nest one `.form-field` per radio inside an outer one to give the whole group a shared label.
+Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label and description, and to get validation feedback in the right place. Nest one `.form-field` per radio inside a `<fieldset class="form-group">` and name the group with a `<legend>`.
 
-<Example code={`<div class="form-field">
-    <span class="form-label">Delivery</span>
+<Example code={`<fieldset class="form-group">
+    <legend class="form-label">Delivery</legend>
     <div class="form-field">
-      <input class="radio" type="radio" name="fieldRadio" id="fieldRadio1" checked>
+      <input class="radio" type="radio" name="fieldRadio" id="fieldRadio1" checked aria-describedby="fieldRadio1Help">
       <label for="fieldRadio1">Standard</label>
-      <div class="form-text">Three to five working days.</div>
+      <div class="form-text" id="fieldRadio1Help">Three to five working days.</div>
     </div>
     <div class="form-field">
-      <input class="radio" type="radio" name="fieldRadio" id="fieldRadio2">
+      <input class="radio" type="radio" name="fieldRadio" id="fieldRadio2" aria-describedby="fieldRadio2Help">
       <label for="fieldRadio2">Express</label>
-      <div class="form-text">Next working day, where available.</div>
+      <div class="form-text" id="fieldRadio2Help">Next working day, where available.</div>
     </div>
-  </div>`} />
+  </fieldset>`} />
 ## Description
 
 Add a description after the label and wrap both in a `.form-field-content`, so the description sits under the label rather than beside the radio.
 
 <Example code={`<div class="form-field">
-    <input type="radio" id="radioDescription" class="radio" name="radioDescription" checked />
+    <input type="radio" id="radioDescription" class="radio" name="radioDescription" checked aria-describedby="radioDescriptionHelp" />
     <div class="form-field-content">
       <label for="radioDescription">Example radio</label>
-      <small class="form-text">Supporting description for the label above.</small>
+      <small class="form-text" id="radioDescriptionHelp">Supporting description for the label above.</small>
     </div>
   </div>`} />
 

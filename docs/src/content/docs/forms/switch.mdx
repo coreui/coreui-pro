@@ -88,9 +88,9 @@ A switch with no label text is the input on its own. Give it an accessible name 
 Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label and description, and to get validation feedback in the right place.
 
 <Example code={`<div class="form-field">
-    <input class="switch" type="checkbox" role="switch" id="fieldSwitch">
+    <input class="switch" type="checkbox" role="switch" id="fieldSwitch" aria-describedby="fieldSwitchHelp">
     <label for="fieldSwitch">Email notifications</label>
-    <div class="form-text">Turn this off and we will only contact you about your account.</div>
+    <div class="form-text" id="fieldSwitchHelp">Turn this off and we will only contact you about your account.</div>
   </div>`} />
 
 ## Deprecated markup

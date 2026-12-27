@@ -94,7 +94,8 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
     <button class="form-control combobox-toggle" type="button" id="exampleCombobox"
         data-coreui-toggle="combobox"
         data-coreui-name="country"
-        data-coreui-placeholder="Pick a country…">
+        data-coreui-placeholder="Pick a country…"
+        aria-describedby="exampleComboboxHelp">
     </button>
     <div class="popup combobox-popup">
       <div class="list-box">
@@ -105,7 +106,7 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
         </div>
       </div>
     </div>
-    <div class="form-text">We ship to these three for now.</div>
+    <div class="form-text" id="exampleComboboxHelp">We ship to these three for now.</div>
   </div>`} />
 
 ## Custom content

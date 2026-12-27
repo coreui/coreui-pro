@@ -73,9 +73,9 @@ A [theme class](/customize/components/#theme-variants) colors one step, or the w
 
 ### Overflow
 
-Wrap a horizontal stepper in `.stepper-overflow` to keep the steps in one row and scroll it sideways when it is wider than its parent.
+Wrap a horizontal stepper in `.stepper-overflow` to keep the steps in one row and scroll it sideways when it is wider than its parent. Nothing inside takes focus, so add `tabindex="0"` to let keyboard users scroll it with the arrow keys, and `role="region"` with an `aria-label` to give the focused container a name.
 
-<Example code={`<div class="stepper-overflow">
+<Example code={`<div class="stepper-overflow" tabindex="0" role="region" aria-label="Account setup steps">
     <ol class="stepper">
       <li class="stepper-item active">Create account</li>
       <li class="stepper-item active" aria-current="step">Verify email address</li>

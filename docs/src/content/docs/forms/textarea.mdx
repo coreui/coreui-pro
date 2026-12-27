@@ -47,8 +47,8 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 <Example code={`<div class="form-field">
     <label for="textareaField" class="form-label">Message</label>
-    <textarea class="form-control" id="textareaField" rows="3"></textarea>
-    <small class="form-text">Tell us what happened, in as much detail as you can.</small>
+    <textarea class="form-control" id="textareaField" rows="3" aria-describedby="textareaFieldHelp"></textarea>
+    <small class="form-text" id="textareaFieldHelp">Tell us what happened, in as much detail as you can.</small>
   </div>`} />
 
 ## Customizing

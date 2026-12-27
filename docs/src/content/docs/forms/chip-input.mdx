@@ -108,12 +108,12 @@ Start with just the input and let users add chips as they type.
 Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label and description, and to get validation feedback in the right place. The label goes inside the container as `.chip-input-label` — that is the one the component points at the text input it builds.
 
 <Example code={`<div class="form-field">
-    <div class="chip-input" data-coreui-chip-input data-coreui-name="techStack" data-coreui-placeholder="Add package...">
+    <div class="chip-input" data-coreui-chip-input data-coreui-name="techStack" data-coreui-placeholder="Add package..." aria-describedby="techStackHelp">
       <label class="chip-input-label" for="techStackInput">Tech stack</label>
       <span class="chip">Vue</span>
       <span class="chip">Vite</span>
     </div>
-    <div class="form-text">Press Enter or comma to add a value.</div>
+    <div class="form-text" id="techStackHelp">Press Enter or comma to add a value.</div>
   </div>`} />
 
 ## Validation
