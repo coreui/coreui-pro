@@ -254,6 +254,25 @@ describe('ChipSet', () => {
       expect(document.activeElement).toEqual(chips[2])
     })
 
+    it('should match the typed characters with the label, not the value', () => {
+      fixtureEl.innerHTML = `
+        <div class="chip-set">
+          <span class="chip" data-coreui-chip-value="pl">Poland</span>
+          <span class="chip" data-coreui-chip-value="x1"><span aria-hidden="true">ES</span> Spain</span>
+        </div>`
+      const el = fixtureEl.querySelector('.chip-set')
+      // eslint-disable-next-line no-new
+      new ChipSet(el, { removable: true })
+
+      const chips = el.querySelectorAll('.chip')
+      chips[0].focus()
+      keydown(chips[0], 'x')
+      expect(document.activeElement).toEqual(chips[0])
+
+      keydown(chips[0], 's')
+      expect(document.activeElement).toEqual(chips[1])
+    })
+
     it('should move focus to the chip matching the typed characters inside a shadow root', () => {
       const el = setMarkup(['Apple', 'Banana', 'Apricot'])
       const host = document.createElement('div')
@@ -1615,6 +1634,33 @@ describe('ChipSet', () => {
       await settle()
 
       expect(messages()).toEqual(['Dodano: Alfa i Beta', 'Usuni\u0119to 2'])
+    })
+
+    it('should name the chips by their labels as they read at the change', async () => {
+      const removed = vi.fn(labels => `${labels.join(' + ')} gone`)
+      fixtureEl.innerHTML = `
+        <div class="chip-set">
+          <span class="chip" data-coreui-chip-value="pl">Poland</span>
+          <span class="chip" data-coreui-chip-value="de">Germany</span>
+          <span class="chip" data-coreui-chip-value="es">Spain</span>
+        </div>`
+      const el = fixtureEl.querySelector('.chip-set')
+      const chipSet = new ChipSet(el, { removable: true, ariaRemovedAnnouncement: removed })
+      await settle()
+
+      el.querySelector('.chip').firstChild.data = 'Polska'
+      const chip = document.createElement('span')
+      chip.className = 'chip'
+      chip.dataset.coreuiChipValue = 'fr'
+      chip.textContent = 'France'
+      chipSet.add(chip)
+      await settle()
+      chipSet.remove('pl')
+      chipSet.remove('es')
+      await settle()
+
+      expect(removed.mock.calls).toEqual([[['Polska', 'Spain']]])
+      expect(messages()).toEqual(['France added', 'Polska + Spain gone'])
     })
 
     it('should not announce chips added while it is set up', async () => {

@@ -3509,7 +3509,11 @@ field behind that kept submitting.
   The cancelable `remove` still fires for every chip.
 - **Adding and removing chips is announced.** Chip set and Chip input announce
   each change through `announce()`; the wording is configurable via
-  `ariaAddedAnnouncement`/`ariaRemovedAnnouncement`.
+  `ariaAddedAnnouncement`/`ariaRemovedAnnouncement`. The message names the
+  chips by their labels, so a chip with `data-coreui-chip-value="pl"` and the
+  text Poland reads `Poland removed`, and a function given as the wording
+  receives the labels; in 6.0.0-alpha.0 both used the values. `typeahead`
+  matches the label too.
 - **Every remove button names its chip.** Chip and Chip set named each remove
   button `Remove`, so a set read the same name for every chip; the button is
   `Remove <text>` now, as Multi Select already did; Chip input names it after the

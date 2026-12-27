@@ -118,7 +118,7 @@ Options can be passed using data attributes or JavaScript. To do this, append an
 | `required` | boolean | `false` | Makes the hidden field required and marks the listbox `aria-required`. |
 | `selectedIcon` | string | SVG | HTML string used as the check icon on selected chips. |
 | `selectionMode` | string | `'multiple'` | Selection behavior: `'multiple'` allows several selected chips, `'single'` keeps at most one. |
-| `typeahead` | boolean | `true` | Moves focus to the chip whose value starts with the typed characters. |
+| `typeahead` | boolean | `true` | Moves focus to the chip whose label starts with the typed characters. |
 | `unique` | boolean | `false` | Prevents adding a chip whose value already exists. |
 | `validationState` | string, null | `null` | The state the filter shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. |
 
@@ -167,7 +167,7 @@ Options can be passed using data attributes or JavaScript. To do this, append an
 | `Shift` + `←` / `→` | Move focus and select every chip from where the range started to the one it lands on |
 | `Shift` + `Home` / `End` | Select every chip from where the range started to the first or last chip |
 | `Ctrl` / `Cmd` + `A` | Select every chip |
-| a printable character | Move focus to the next chip whose value starts with what you typed (`typeahead`) |
+| a printable character | Move focus to the next chip whose label starts with what you typed (`typeahead`) |
 
 `Shift` + click selects every chip between the last one you interacted with and the one you clicked. The selection keys apply when `selectionMode` is `multiple`. They add to the selection and never clear it. Disabled chips are skipped while navigating.
 

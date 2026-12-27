@@ -1,4 +1,4 @@
-export type ChipAnnouncement = string | ((values: string[]) => string)
+export type ChipAnnouncement = string | ((labels: string[]) => string)
 export type ChipRemoveLabel = string | ((label: string) => string)
 
 export type ChipClassName = string | ((value: string) => unknown) | null | undefined
@@ -143,23 +143,44 @@ export const resolveChipClassName = (chipClassName: ChipClassName, value: string
 }
 
 /**
- * Words the change between two lists of chip values for a live region. The values the list did not
- * hold before are the ones named, each once, or, when there is none, the values it no longer holds;
- * empty values are left out. A string label follows the values, joined with commas; a function label
- * receives them and returns the whole message.
+ * Reads the label of a chip: the text it shows, without its remove button and `aria-hidden` parts
+ * and with whitespace collapsed.
  *
- * @param before - The chip values before the change
- * @param after - The chip values after it
- * @param addedLabel - The word that follows added values, or a function that words them
- * @param removedLabel - The word that follows removed values, or a function that words them
- * @returns The message, or `null` when no value was added or removed or the label gave no text
+ * @param chip - The chip element
+ * @returns The label, or the chip's `data-coreui-chip-value` when it shows no text
  */
-export const getChipAnnouncement = (before: readonly string[], after: readonly string[], addedLabel: ChipAnnouncement, removedLabel: ChipAnnouncement): string | null => {
-  let changed = [...new Set(after.filter(value => value && !before.includes(value)))]
+export const getChipLabel = (chip: HTMLElement): string => {
+  const read = (node: Element): string => [...node.childNodes].map(child => {
+    if (child instanceof Element) {
+      return child.matches('.chip-remove, [aria-hidden="true"]') ? '' : read(child)
+    }
+
+    return child instanceof Text ? child.data : ''
+  }).join('')
+
+  return read(chip).replaceAll(/\s+/g, ' ').trim() || (chip.dataset.coreuiChipValue ?? '')
+}
+
+/**
+ * Words the change between two sets of chips for a live region. Chips are compared by value and
+ * named by label: the ones the set did not hold before, or, when there is none, the ones it no
+ * longer holds; a chip without a label is left out. A string label follows the names, joined with
+ * commas; a function label receives them and returns the whole message.
+ *
+ * @param before - The labels of the chips before the change, by value
+ * @param after - The labels of the chips after it, by value
+ * @param addedLabel - The word that follows the added chips, or a function that words them
+ * @param removedLabel - The word that follows the removed chips, or a function that words them
+ * @returns The message, or `null` when no chip was added or removed or the label gave no text
+ */
+export const getChipAnnouncement = (before: ReadonlyMap<unknown, string>, after: ReadonlyMap<unknown, string>, addedLabel: ChipAnnouncement, removedLabel: ChipAnnouncement): string | null => {
+  const getMissing = (from: ReadonlyMap<unknown, string>, other: ReadonlyMap<unknown, string>) =>
+    [...from].filter(([value, name]) => name && !other.has(value)).map(([, name]) => name)
+  let changed = getMissing(after, before)
   let label = addedLabel
 
   if (changed.length === 0) {
-    changed = [...new Set(before.filter(value => value && !after.includes(value)))]
+    changed = getMissing(before, after)
     label = removedLabel
   }
 
