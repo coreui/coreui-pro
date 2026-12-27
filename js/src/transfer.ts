@@ -187,7 +187,7 @@ class Transfer extends BaseComponent {
       [SIDE_SOURCE]: this._createSide(SIDE_SOURCE),
       [SIDE_TARGET]: this._createSide(SIDE_TARGET)
     }
-    this._onListBoxChange = () => this._refresh()
+    this._onListBoxChange = () => this._refreshMoveButtons()
     this._onListBoxSearch = (event: Event) => this._reportSearch(event)
     this._order = new WeakMap()
     this._ranks = 0
@@ -287,7 +287,7 @@ class Transfer extends BaseComponent {
     }
 
     this._decorateMoveButtons()
-    this._refresh()
+    this._refreshMoveButtons()
   }
 
   override dispose(): void {
@@ -366,9 +366,7 @@ class Transfer extends BaseComponent {
   }
 
   _decorateSide(side: TransferSide): void {
-    if (!side.options.id) {
-      side.options.id = getUID(`${NAME}-options-`)
-    }
+    side.options.id ||= getUID(`${NAME}-options-`)
 
     if (!side.options.hasAttribute('aria-label') && !side.options.hasAttribute('aria-labelledby')) {
       side.options.setAttribute('aria-label', side.title)
@@ -574,10 +572,6 @@ class Transfer extends BaseComponent {
     })
   }
 
-  _refresh(): void {
-    this._refreshMoveButtons()
-  }
-
   _refreshMoveButtons(): void {
     for (const button of this._moveButtons()) {
       const kind = this._moveKind(button)
@@ -623,7 +617,7 @@ class Transfer extends BaseComponent {
       this._settleSelection(to)
     }
 
-    this._refresh()
+    this._refreshMoveButtons()
     this._restoreFocus(trigger, to, moved)
 
     this._announce(moved.length, to.title)
@@ -658,14 +652,10 @@ class Transfer extends BaseComponent {
 
   _addEventListeners(): void {
     EventHandler.on(this._element, this.constructor.eventName(EVENT_CLICK), SELECTOR_MOVE, (event: any) => {
-      const button = (event.target as HTMLElement).closest(SELECTOR_MOVE) as HTMLElement | null
+      const kind = this._moveKind(event.delegateTarget)
+      const from = this._sides[this._moveSide(kind) === SIDE_TARGET ? SIDE_SOURCE : SIDE_TARGET]
 
-      if (button) {
-        const kind = this._moveKind(button)
-        const from = this._sides[this._moveSide(kind) === SIDE_TARGET ? SIDE_SOURCE : SIDE_TARGET]
-
-        this._moveValues(this._moveSide(kind), this._movesAll(kind) ? this._movableValues(from) : undefined)
-      }
+      this._moveValues(this._moveSide(kind), this._movesAll(kind) ? this._movableValues(from) : undefined)
     })
 
     EventHandler.on(this._element, this.constructor.eventName(EVENT_INPUT), SELECTOR_SEARCH, (event: any) => {
@@ -673,7 +663,7 @@ class Transfer extends BaseComponent {
 
       if (side) {
         side.listBox.update()
-        this._refresh()
+        this._refreshMoveButtons()
       }
     })
 

@@ -482,10 +482,10 @@ Events fire on the `.list-box` element.
 | `activate.coreui.list-box` | Fired when the highlight moves; `event.value` is the newly highlighted value. |
 | `change.coreui.list-box` | Fired once per operation after the selection settled; `event.value` is the array of selected values. |
 | `deselect.coreui.list-box` | Fires before a value is removed from the selection. Cancelable. |
-| `deselected.coreui.list-box` | Fired after the value was removed from the selection. |
+| `deselected.coreui.list-box` | Fired after the value was removed from the selection. `clear()`, the select-all button and a section label fire it for each value and update the options, the counter and the select-all button once, just before `change.coreui.list-box`; `getSelectedValues()` is current in every one of them. |
 | `search.coreui.list-box` | Fired on every keystroke in the search field with `search: 'external'`; `event.query` is what was typed. Nothing is filtered — answer with `setOptions()`. |
 | `select.coreui.list-box` | Fires before a value is selected; `event.value` is the value. Cancelable — calling `preventDefault()` keeps the selection as it was. |
-| `selected.coreui.list-box` | Fired after the value was selected. |
+| `selected.coreui.list-box` | Fired after the value was selected. `selectAll()`, <kbd>Ctrl</kbd> + <kbd>A</kbd>, a range, the select-all button and a section label fire it for each value and update the options, the counter and the select-all button once, just before `change.coreui.list-box`; `getSelectedValues()` is current in every one of them. |
 | `selectionLimit.coreui.list-box` | Fired once per interaction when `selectionLimit` refused a selection; `event.limit` is the cap and `event.value` the first refused value. |
 
 ```js

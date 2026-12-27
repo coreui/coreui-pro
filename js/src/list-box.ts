@@ -304,7 +304,7 @@ class ListBox extends BaseComponent {
   }
 
   deselect(value: string): void {
-    if (this._deselectValue(value)) {
+    if (this._deselectValue(value) && this._element) {
       this._triggerChange()
     }
   }
@@ -319,7 +319,7 @@ class ListBox extends BaseComponent {
   }
 
   selectAll(values?: string[]): void {
-    if (this._config.selectionMode !== SELECTION_MODE_MULTIPLE) {
+    if (!this._isMultiple()) {
       return
     }
 
@@ -514,7 +514,7 @@ class ListBox extends BaseComponent {
       this._element.setAttribute(ATTRIBUTE_INDICATOR, INDICATOR_CHECKBOX)
     }
 
-    writeAttribute(this._list, 'aria-multiselectable', this._config.selectionMode === SELECTION_MODE_MULTIPLE ? 'true' : null)
+    writeAttribute(this._list, 'aria-multiselectable', this._isMultiple() ? 'true' : null)
     writeAttribute(this._list, 'aria-disabled', this._config.disabled ? 'true' : null)
     writeAttribute(this._list, 'aria-busy', this._config.loading ? 'true' : null)
 
@@ -676,9 +676,7 @@ class ListBox extends BaseComponent {
       return
     }
 
-    if (!this._list.id) {
-      this._list.id = getUID(`${NAME}-options-`)
-    }
+    this._list.id ||= getUID(`${NAME}-options-`)
 
     if (!this._searchField.placeholder) {
       this._searchField.placeholder = this._config.searchPlaceholder
@@ -918,8 +916,12 @@ class ListBox extends BaseComponent {
       .filter(element => !this._isHidden(element) && !this._isDisabled(element))
   }
 
+  _isMultiple(): boolean {
+    return this._config.selectionMode === SELECTION_MODE_MULTIPLE
+  }
+
   _sectionsSelectable(): boolean {
-    return this._config.sectionsSelectable && this._config.selectionMode === SELECTION_MODE_MULTIPLE
+    return this._config.sectionsSelectable && this._isMultiple()
   }
 
   _isSectionToggle(element: HTMLElement): boolean {
@@ -933,9 +935,7 @@ class ListBox extends BaseComponent {
       return
     }
 
-    if (!label.id) {
-      label.id = getUID(`${NAME}-section-`)
-    }
+    label.id ||= getUID(`${NAME}-section-`)
 
     label.setAttribute(ATTRIBUTE_SECTION_TOGGLE, '')
     label.setAttribute('role', 'button')
@@ -986,12 +986,10 @@ class ListBox extends BaseComponent {
     item.setAttribute('tabindex', !paired && (active || item === roving) ? '0' : '-1')
   }
 
-  _toggleSection(section: HTMLElement | null): void {
-    if (!section || !this._sectionsSelectable()) {
-      return
+  _toggleSection(label: HTMLElement): void {
+    if (this._sectionsSelectable()) {
+      this._toggleScope(this._navigableOptions(label.closest(SELECTOR_SECTION) as HTMLElement))
     }
-
-    this._toggleScope(this._navigableOptions(section))
   }
 
   _isHidden(option: HTMLElement): boolean {
@@ -1080,7 +1078,7 @@ class ListBox extends BaseComponent {
   }
 
   _selectionLimit(): number | null {
-    return getSelectionLimit(this._config.selectionMode === SELECTION_MODE_MULTIPLE, this._config.selectionLimit)
+    return getSelectionLimit(this._isMultiple(), this._config.selectionLimit)
   }
 
   _scopeState(options: HTMLElement[]): SelectionState {
@@ -1100,12 +1098,10 @@ class ListBox extends BaseComponent {
       return
     }
 
-    if (!this._list.id) {
-      this._list.id = getUID(`${NAME}-options-`)
-    }
+    this._list.id ||= getUID(`${NAME}-options-`)
 
     this._selectAll.setAttribute('aria-controls', this._list.id)
-    this._selectAll.disabled = this._config.disabled || this._config.selectionMode !== SELECTION_MODE_MULTIPLE
+    this._selectAll.disabled = this._config.disabled || !this._isMultiple()
 
     this._decorateOption(this._selectAll)
     this._showSelectionState(this._selectAll, this._scopeState(this._navigableOptions()))
@@ -1118,16 +1114,17 @@ class ListBox extends BaseComponent {
   _changeValues(values: string[], selected: boolean): void {
     this._limited = null
 
-    const changed = values.filter(value => selected ? this._selectValue(value) : this._deselectValue(value))
+    const changed = values.filter(value => this._element && (selected ? this._selectValue(value, false) : this._deselectValue(value, false)))
 
-    if (changed.length > 0) {
+    if (this._element && changed.length > 0) {
+      this.update()
       this._triggerChange()
     }
 
     this._reportLimit()
   }
 
-  _selectValue(value: string): boolean {
+  _selectValue(value: string, update = true): boolean {
     if (this._config.disabled || this._config.selectionMode === SELECTION_MODE_NONE) {
       return false
     }
@@ -1143,7 +1140,7 @@ class ListBox extends BaseComponent {
       return false
     }
 
-    if (EventHandler.trigger(this._element, this.constructor.eventName(EVENT_SELECT), { value }).defaultPrevented) {
+    if (EventHandler.trigger(this._element, this.constructor.eventName(EVENT_SELECT), { value }).defaultPrevented || !this._element) {
       return false
     }
 
@@ -1153,10 +1150,13 @@ class ListBox extends BaseComponent {
       for (const selected of previous) {
         this._removeSelection(selected)
       }
+
+      if (!this._element) {
+        return false
+      }
     }
 
-    this._store.commit([...this._store.values(), value])
-    this.update()
+    this._commitSelection([...this._store.values(), value], update)
 
     if (!this._store.has(value)) {
       return false
@@ -1167,24 +1167,22 @@ class ListBox extends BaseComponent {
     return true
   }
 
-  _deselectValue(value: string): boolean {
+  _deselectValue(value: string, update = true): boolean {
     if (this._config.disabled || !this._store.has(value)) {
       return false
     }
 
-    if (EventHandler.trigger(this._element, this.constructor.eventName(EVENT_DESELECT), { value }).defaultPrevented) {
+    if (EventHandler.trigger(this._element, this.constructor.eventName(EVENT_DESELECT), { value }).defaultPrevented || !this._element) {
       return false
     }
 
-    this._removeSelection(value)
+    this._removeSelection(value, update)
 
     return true
   }
 
-  _removeSelection(value: string): void {
-    this._store.commit(this._store.values().filter(selected => selected !== value))
-    this.update()
-
+  _removeSelection(value: string, update = true): void {
+    this._commitSelection(this._store.values().filter(selected => selected !== value), update)
     EventHandler.trigger(this._element, this.constructor.eventName(EVENT_DESELECTED), { value })
   }
 
@@ -1232,9 +1230,7 @@ class ListBox extends BaseComponent {
       return
     }
 
-    if (!this._list.id) {
-      this._list.id = getUID(`${NAME}-options-`)
-    }
+    this._list.id ||= getUID(`${NAME}-options-`)
 
     const listed = this._list.isConnected
 
@@ -1267,22 +1263,29 @@ class ListBox extends BaseComponent {
     const value = this._optionValue(option)
 
     if (this._isSectionToggle(option)) {
-      this._toggleSection(option.closest(SELECTOR_SECTION) as HTMLElement)
+      this._toggleSection(option)
       return
     }
 
     EventHandler.trigger(this._element, this.constructor.eventName(EVENT_ACTION), { value, relatedTarget: option })
 
-    if (this._config.selectionMode === SELECTION_MODE_MULTIPLE) {
+    if (!this._element) {
+      return
+    }
+
+    if (this._isMultiple()) {
       this.toggle(value)
     } else if (this._config.selectionMode === SELECTION_MODE_SINGLE) {
       this.select(value)
     }
   }
 
-  _commitSelection(values: string[]): void {
+  _commitSelection(values: string[], update = true): void {
     this._store.commit(values)
-    this.update()
+
+    if (update) {
+      this.update()
+    }
   }
 
   _seedTypeahead(key: string): void {
@@ -1343,18 +1346,14 @@ class ListBox extends BaseComponent {
       }
     })
     EventHandler.on(this._element, this.constructor.eventName(EVENT_CLICK), SELECTOR_SECTION_TOGGLE, (event: any) => {
-      const label = (event.target as HTMLElement).closest(SELECTOR_SECTION_TOGGLE) as HTMLElement | null
-
-      if (!label || this._config.disabled) {
-        return
+      if (!this._config.disabled) {
+        this._setActive(this._optionValue(event.delegateTarget), !this._field)
+        this._toggleSection(event.delegateTarget)
       }
-
-      this._setActive(this._optionValue(label), !this._field)
-      this._toggleSection(label.closest(SELECTOR_SECTION) as HTMLElement)
     })
     EventHandler.on(this._element, this.constructor.eventName(EVENT_FOCUSIN), `${SELECTOR_OPTION}, ${SELECTOR_SECTION_TOGGLE}`, (event: any) => {
       if (!this._config.disabled && !this._field) {
-        this._setActive(this._optionValue(event.target.closest(`${SELECTOR_OPTION}, ${SELECTOR_SECTION_TOGGLE}`)), false)
+        this._setActive(this._optionValue(event.delegateTarget), false)
       }
     })
 
@@ -1367,11 +1366,11 @@ class ListBox extends BaseComponent {
   }
 
   _handleClick(event: any): void {
-    const option = (event.target as HTMLElement).closest(SELECTOR_OPTION) as HTMLElement | null
+    const option = event.delegateTarget as HTMLElement
 
     this._requestEntry(null)
 
-    if (!option || this._config.disabled) {
+    if (this._config.disabled) {
       return
     }
 
@@ -1382,22 +1381,21 @@ class ListBox extends BaseComponent {
 
     const value = this._optionValue(option)
 
-    if (event.shiftKey && this._config.selectionMode === SELECTION_MODE_MULTIPLE) {
+    this._setActive(value, !this._field)
+
+    if (event.shiftKey && this._isMultiple()) {
       event.preventDefault()
-      this._setActive(value, !this._field)
       this._selectRange(this._anchor, value)
       return
     }
 
-    this._setActive(value, !this._field)
+    this._anchor = value
 
-    if ((event.ctrlKey || event.metaKey) && this._config.selectionMode === SELECTION_MODE_MULTIPLE) {
-      this._anchor = value
+    if ((event.ctrlKey || event.metaKey) && this._isMultiple()) {
       this.toggle(value)
       return
     }
 
-    this._anchor = value
     this._activate(option)
   }
 
@@ -1413,7 +1411,7 @@ class ListBox extends BaseComponent {
     const { key } = event
 
     if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === A_KEY) {
-      if (this._config.selectionMode === SELECTION_MODE_MULTIPLE) {
+      if (this._isMultiple()) {
         event.preventDefault()
         this.selectAll()
       }
@@ -1461,7 +1459,7 @@ class ListBox extends BaseComponent {
   _handleArrowKey(forward: boolean, extend: boolean): void {
     this._move(forward)
 
-    if (extend && this._config.selectionMode === SELECTION_MODE_MULTIPLE && this._active !== null) {
+    if (extend && this._isMultiple() && this._active !== null) {
       this.select(this._active)
       return
     }
@@ -1473,7 +1471,7 @@ class ListBox extends BaseComponent {
     const anchor = this._anchor ?? this._active
     this._moveToEdge(index)
 
-    if (extend && this._config.selectionMode === SELECTION_MODE_MULTIPLE && this._active !== null) {
+    if (extend && this._isMultiple() && this._active !== null) {
       this._selectRange(anchor, this._active)
       return
     }

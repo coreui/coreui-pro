@@ -249,6 +249,15 @@ describe('Transfer', () => {
   })
 
   describe('moving', () => {
+    it('should move when the click lands on the chevron inside the button', () => {
+      const el = setMarkup()
+      const transfer = new Transfer(el)
+
+      click(moveButton(el, 'target-all').querySelector('svg'))
+
+      expect(transfer.getTarget()).toContain('one')
+    })
+
     it('should move the selected options to the target list', () => {
       const el = setMarkup()
       const transfer = new Transfer(el)
