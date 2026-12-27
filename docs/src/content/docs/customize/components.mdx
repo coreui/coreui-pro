@@ -36,7 +36,7 @@ Themeable components also support a single family of composable `.theme-*` class
 | `--cui-theme-bg-subtle` | Subtle background tint for low-emphasis surfaces |
 | `--cui-theme-bg-muted` | Muted background, between subtle and solid |
 | `--cui-theme-border` | Border color |
-| `--cui-theme-hover` | The theme color shifted for a hover state: lightness times `--cui-theme-hover-lightness`, chroma times `--cui-theme-hover-chroma` |
+| `--cui-theme-hover` | `--cui-theme-bg` of the same element shifted for a hover state: lightness times `--cui-theme-hover-lightness`, chroma times `--cui-theme-hover-chroma`. `secondary` and `inverse` take a gray from `$theme-state-colors` instead |
 | `--cui-theme-active` | The same, one step further, for a pressed state, from the `--cui-theme-active-*` pair |
 | `--cui-theme-focus-ring` | Focus ring color, translucent at `--cui-focus-ring-opacity` |
 

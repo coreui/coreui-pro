@@ -124,6 +124,14 @@ describe('theme slots', () => {
     expect(style('#el').backgroundColor).toBe(PINK)
   })
 
+  it('should shift the hover and active colors from the background slot set on a themed element', () => {
+    mount('<span class="theme-danger" id="plain"></span><span class="theme-danger" id="own" style="--cui-theme-bg: var(--cui-success-bg)"></span>', '#plain, #own { background-color: var(--cui-theme-hover); color: var(--cui-theme-active); }')
+
+    expect(style('#plain').backgroundColor).toBe(slot('theme-danger', 'hover'))
+    expect(style('#own').backgroundColor).toBe(slot('theme-success', 'hover'))
+    expect(style('#own').color).toBe(slot('theme-success', 'active'))
+  })
+
   it('should paint a variant with its own slots under a theme', () => {
     mount(`<div class="alert alert-solid theme-danger" id="alert">a</div>
       <span class="badge badge-subtle theme-danger" id="badge">b</span>
