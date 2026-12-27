@@ -1,5 +1,5 @@
 /*!
- * A disabled list box can still be scrolled, and its options take no pointer.
+ * A disabled list box can still be scrolled, and its options and select all button take no pointer.
  * Copyright 2026 The Bootstrap Authors
  * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE)
  */
@@ -61,4 +61,30 @@ describe('ListBox while disabled', () => {
     await scroll(container.querySelector('.list-box-options'))
     transfer.dispose()
   })
+
+  for (const [state, selected] of [['nothing', []], ['every option', options.map(option => option.value)]]) {
+    it(`should draw the select all button as disabled and keep it out of reach of the pointer with ${state} selected`, () => {
+      container.innerHTML = [
+        '<div class="list-box">',
+        '<div class="list-box-header"><button type="button" class="list-box-select-all" data-coreui-select-all>Select all</button></div>',
+        '<div class="list-box-options" aria-label="Options"></div>',
+        '</div>'
+      ].join('')
+      const listBox = new ListBox(container.firstElementChild, {
+        disabled: true,
+        options,
+        selected,
+        selectionMode: 'multiple'
+      })
+      const button = container.querySelector('.list-box-select-all')
+      const { height, left, top } = button.getBoundingClientRect()
+
+      expect(button.disabled).toBe(true)
+      expect(button.classList.contains('selected')).toBe(selected.length > 0)
+      expect(document.elementFromPoint(left + 20, top + (height / 2))).not.toBe(button)
+      expect(getComputedStyle(button).color).toEqual(getComputedStyle(container.querySelector('.list-box-options')).color)
+      expect(getComputedStyle(button).backgroundColor).toEqual('rgba(0, 0, 0, 0)')
+      listBox.dispose()
+    })
+  }
 })
