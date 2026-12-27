@@ -27,8 +27,8 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 <Example pro code={`<div class="form-field">
     <label for="numberInputField" class="form-label">Quantity</label>
-    <input type="number" class="form-control" id="numberInputField" value="3" data-coreui-number-input>
-    <div class="form-text">Up to ten items per order.</div>
+    <input type="number" class="form-control" id="numberInputField" value="3" data-coreui-number-input aria-describedby="numberInputFieldHelp">
+    <div class="form-text" id="numberInputFieldHelp">Up to ten items per order.</div>
   </div>`} />
 
 ## Min, max and step

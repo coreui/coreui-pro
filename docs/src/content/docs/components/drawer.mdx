@@ -116,7 +116,7 @@ Add `.drawer-translucent` for a frosted-glass panel that blurs the content behin
 
 ### Sheet
 
-Combine `.drawer-bottom` with `.drawer-sheet` for a flush-to-edge bottom sheet with no inset and squared bottom corners. On large viewports the sheet is centered with a maximum width (`--cui-drawer-sheet-width`). On a device with a home indicator the sheet pads its bottom by the safe area, which the browser reports when the page's viewport meta has `viewport-fit=cover`.
+Combine `.drawer-bottom` with `.drawer-sheet` for a flush-to-edge bottom sheet with no inset and squared bottom corners. A sheet always sits at the bottom: for a side panel use `.drawer-start` or `.drawer-end` without `.drawer-sheet`. On large viewports the sheet is centered with a maximum width (`--cui-drawer-sheet-width`). On a device with a home indicator the sheet pads its bottom by the safe area, which the browser reports when the page's viewport meta has `viewport-fit=cover`.
 
 <dialog class="drawer drawer-bottom drawer-sheet" id="exampleDrawerSheet" aria-labelledby="exampleDrawerSheetLabel">
   <div class="drawer-header">

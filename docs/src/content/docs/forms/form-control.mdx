@@ -24,8 +24,8 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 <Example code={`<div class="form-field">
     <label for="formControlField" class="form-label">Email address</label>
-    <input type="email" class="form-control" id="formControlField" placeholder="name@example.com">
-    <div class="form-text">We'll never share your email with anyone else.</div>
+    <input type="email" class="form-control" id="formControlField" placeholder="name@example.com" aria-describedby="formControlFieldHelp">
+    <div class="form-text" id="formControlFieldHelp">We'll never share your email with anyone else.</div>
   </div>`} />
 
 ## Sizing

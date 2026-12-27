@@ -1570,7 +1570,9 @@ check, radio, carousel and toggler icons already work:
   Dialog is a centered floating panel over a blurred backdrop with optional
   slide entry variants; Drawer is a floating, inset, rounded panel with
   translucent/sheet/fullscreen/fit-content variants and responsive classes
-  (`.drawer-sm`…`.drawer-2xl`). Both share the DialogBase behavior with
+  (`.drawer-sm`…`.drawer-2xl`). `.drawer-sheet` is a bottom sheet and goes with
+  `.drawer-bottom`; a side panel is `.drawer-start` or `.drawer-end` without it.
+  Both share the DialogBase behavior with
   Modal/Offcanvas, which keep the classic look and the v5 vocabulary as
   **compatibility layers over it — deprecated in v6 and removed in v7**, so
   reach for Dialog and Drawer in new work. See the
@@ -4569,7 +4571,8 @@ Multi Select's option indicators moved with it — they render as a decorative
   `currentColor`, so it follows the theme unless you name one with
   `.underline-{color}`.
 
-  `.link-body-emphasis` becomes `.fg-emphasis-inverse`.
+  `.link-body-emphasis` becomes `.fg-emphasis-inverse`. v6 has no `light` or `dark` theme color, so `.link-light`
+  and `.link-dark` become `.fg-white` and `.fg-black`, which have no hover color.
 
   The removed classes also computed their `:hover` color in Sass, which froze it
   at build time — overriding `--cui-primary` at runtime never reached the hover

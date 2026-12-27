@@ -23,13 +23,13 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 <Example code={`<div class="form-field">
     <label for="selectField" class="form-label">Country</label>
-    <select class="form-control" id="selectField">
+    <select class="form-control" id="selectField" aria-describedby="selectFieldHelp">
       <option selected>Choose one…</option>
       <option value="1">United States</option>
       <option value="2">Canada</option>
       <option value="3">United Kingdom</option>
     </select>
-    <div class="form-text">We ship to these three for now.</div>
+    <div class="form-text" id="selectFieldHelp">We ship to these three for now.</div>
   </div>`} />
 
 ## Sizing

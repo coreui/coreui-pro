@@ -79,9 +79,9 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 <Example code={`<div class="form-field">
     <label for="rangeField" class="form-label">Volume</label>
     <div class="form-range" data-coreui-tooltips>
-      <input type="range" class="form-range-input" id="rangeField">
+      <input type="range" class="form-range-input" id="rangeField" aria-describedby="rangeFieldHelp">
     </div>
-    <div class="form-text">Applies to notification sounds only.</div>
+    <div class="form-text" id="rangeFieldHelp">Applies to notification sounds only.</div>
   </div>`} />
 
 ## Disabled

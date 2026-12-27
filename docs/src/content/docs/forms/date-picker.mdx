@@ -231,8 +231,8 @@ Wrap the control in [`.form-field`](/forms/field/) to lay it out with its label 
 
 <Example pro code={`<div class="form-field">
     <span class="form-label" id="datePickerDeliveryDateLabel">Delivery date</span>
-    <div data-coreui-locale="en-US" data-coreui-date-picker aria-labelledby="datePickerDeliveryDateLabel"></div>
-    <div class="form-text">We deliver on working days only.</div>
+    <div data-coreui-locale="en-US" data-coreui-date-picker aria-labelledby="datePickerDeliveryDateLabel" aria-describedby="datePickerDeliveryDateHelp"></div>
+    <div class="form-text" id="datePickerDeliveryDateHelp">We deliver on working days only.</div>
   </div>`} />
 
 ## Composing the markup
