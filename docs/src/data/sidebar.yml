@@ -159,6 +159,11 @@
         text: New
     - title: Input group
       to: /forms/input-group/
+    - title: Input mask
+      to: /forms/input-mask/
+      badge:
+        color: success
+        text: New
     - title: Multi Select
       to: /forms/multi-select/
     - title: Number Input
@@ -277,6 +282,11 @@
       to: /components/popover/
     - title: Progress
       to: /components/progress/
+    - title: Scroll Area
+      to: /components/scroll-area/
+      badge:
+        color: success
+        text: New
     - title: Scrollspy
       to: /components/scrollspy/
     - title: Search Button
