@@ -12,7 +12,7 @@ import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { announce } from './util/announce.js'
 import {
-  type ChipAnnouncement, type ChipRemoveLabel, getChipAnnouncement, resolveChipClassName
+  type ChipAnnouncement, type ChipRemoveLabel, getChipAnnouncement, getChipLabel, resolveChipClassName
 } from './util/chip-values.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { watchFieldset } from './util/fieldset.js'
@@ -113,7 +113,7 @@ class ChipSet extends BaseComponent {
   protected declare _ownedChips: Map<HTMLElement, Chip>
   protected declare _input: HTMLElement | null
   protected declare _typeaheadBuffer: TypeaheadBuffer
-  protected declare _announcedFrom: string[] | null
+  protected declare _announcedFrom: Map<string, string> | null
   protected declare _batch: { changed: boolean } | null
   protected declare _settled: boolean
 
@@ -456,23 +456,23 @@ class ChipSet extends BaseComponent {
       return
     }
 
-    this._announcedFrom = this.getValues()
+    this._announcedFrom = this._getChipLabels()
     queueMicrotask(() => this._announceChange())
   }
 
+  _getChipLabels(): Map<string, string> {
+    return new Map([...this._chips].map(([chip, value]) => [value, getChipLabel(chip)]))
+  }
+
   _announceChange(): void {
-    const before = this._announcedFrom ?? []
+    const before = this._announcedFrom ?? new Map<string, string>()
     this._announcedFrom = null
 
     if (!this._element?.isConnected || !this._element.checkVisibility()) {
       return
     }
 
-    const message = getChipAnnouncement(before, this.getValues(), this._config.ariaAddedAnnouncement, this._config.ariaRemovedAnnouncement)
-
-    if (message) {
-      announce(message, { context: this._element })
-    }
+    announce(getChipAnnouncement(before, this._getChipLabels(), this._config.ariaAddedAnnouncement, this._config.ariaRemovedAnnouncement) ?? '', { context: this._element })
   }
 
   _triggerChange(): void {
@@ -540,7 +540,7 @@ class ChipSet extends BaseComponent {
     const chip = document.createElement('span')
     chip.className = CLASS_NAME_CHIP
     chip.dataset.coreuiChipValue = value
-    chip.append(document.createTextNode(value))
+    chip.textContent = value
     this._applyChipClassName(chip, value)
     return chip
   }
@@ -633,7 +633,7 @@ class ChipSet extends BaseComponent {
     const chips = this._getFocusableChips()
     const current = chips.indexOf(rootActiveElement(this._element) as HTMLElement)
 
-    this._typeaheadBuffer.search(key, chips, current, chip => this._getChipValue(chip))?.focus()
+    this._typeaheadBuffer.search(key, chips, current, chip => getChipLabel(chip))?.focus()
   }
 
   _focusSibling(chip: HTMLElement, shouldGetNext: boolean): HTMLElement | null {

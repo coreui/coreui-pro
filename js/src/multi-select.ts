@@ -1336,12 +1336,9 @@ class MultiSelect extends ComboboxBase {
   }
 
   _announceChange(before: any[]): void {
-    const after = this._selectedOptions()
-    const without = (options: any[], others: any[]) => options
-      .filter(option => others.every(other => other.value !== option.value))
-      .map(option => option.text)
+    const getLabels = (options: any[]) => new Map(options.map(option => [option.value, option.text]))
 
-    announce(getChipAnnouncement(without(before, after), without(after, before), this._config.ariaAddedAnnouncement, this._config.ariaRemovedAnnouncement) ?? '', { context: this._wrapperElement })
+    announce(getChipAnnouncement(getLabels(before), getLabels(this._selectedOptions()), this._config.ariaAddedAnnouncement, this._config.ariaRemovedAnnouncement) ?? '', { context: this._wrapperElement })
   }
 
   _fit(values: string[]): string[] {

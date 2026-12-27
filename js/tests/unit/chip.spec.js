@@ -295,6 +295,20 @@ describe('Chip', () => {
       expect(chipEl.querySelector('.chip-remove').getAttribute('aria-label')).toEqual('Remove L Leah')
     })
 
+    it('should leave hidden text out of the name, and name a chip without text by its value', () => {
+      fixtureEl.innerHTML = [
+        '<span class="chip"><span aria-hidden="true">PL</span> Poland</span>',
+        '<span class="chip" data-coreui-chip-value="Favorites"><svg aria-hidden="true"></svg></span>'
+      ].join('')
+
+      for (const chipEl of fixtureEl.querySelectorAll('.chip')) {
+        // eslint-disable-next-line no-new
+        new Chip(chipEl, { removable: true })
+      }
+
+      expect([...fixtureEl.querySelectorAll('.chip-remove')].map(button => button.getAttribute('aria-label'))).toEqual(['Remove Poland', 'Remove Favorites'])
+    })
+
     it('should name a remove button from the markup only when it has no name', () => {
       fixtureEl.innerHTML = [
         '<span class="chip">Tag <button type="button" class="chip-remove"></button></span>',

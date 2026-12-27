@@ -1,5 +1,5 @@
 import {
-  appendChipValues, getChipAnnouncement, getChipRemoveLabel, getChipValues, getNewChipPieces, removeChipText, resolveChipClassName, takeAcceptedChipText, withoutEach, splitChipText
+  appendChipValues, getChipAnnouncement, getChipLabel, getChipRemoveLabel, getChipValues, getNewChipPieces, removeChipText, resolveChipClassName, takeAcceptedChipText, withoutEach, splitChipText
 } from '../../../src/util/chip-values.js'
 
 describe('Chip value utilities', () => {
@@ -75,44 +75,75 @@ describe('Chip value utilities', () => {
     })
   })
 
+  describe('getChipLabel', () => {
+    const labelOf = markup => {
+      const template = document.createElement('template')
+      template.innerHTML = markup
+
+      return getChipLabel(document.importNode(template.content, true).firstElementChild)
+    }
+
+    it.each([
+      ['the text, not the value', '<span data-coreui-chip-value="pl">Poland</span>', 'Poland'],
+      ['nested text with whitespace collapsed', '<span>\n  <span>L</span>\n  <b>Leah <i>Ray</i></b>\n</span>', 'L Leah Ray'],
+      ['no remove button', '<span>Poland<button class="chip-remove"><span>Remove</span></button></span>', 'Poland'],
+      ['no hidden part', '<span><span aria-hidden="true">PL</span> Poland<!-- note --></span>', 'Poland'],
+      ['the value of a chip without text', '<span data-coreui-chip-value="pl"><img alt=""><button class="chip-remove">x</button></span>', 'pl'],
+      ['an empty string when there is neither', '<span></span>', '']
+    ])('should read %s', (_, markup, expected) => {
+      expect(labelOf(markup)).toBe(expected)
+    })
+
+    it('should leave the chip as it is', () => {
+      const chip = document.createElement('span')
+      chip.innerHTML = 'Poland<button class="chip-remove">x</button>'
+
+      getChipLabel(chip)
+
+      expect(chip.innerHTML).toBe('Poland<button class="chip-remove">x</button>')
+    })
+  })
+
   describe('getChipAnnouncement', () => {
-    it('should name every added value, in the order of the list', () => {
-      expect(getChipAnnouncement(['a'], ['a', 'b'], 'added', 'removed')).toBe('b added')
-      expect(getChipAnnouncement(['a'], ['c', 'a', 'b'], 'added', 'removed')).toBe('c, b added')
+    const chips = entries => new Map(Object.entries(entries))
+
+    it('should name every added chip by its label, in the order of the set', () => {
+      expect(getChipAnnouncement(chips({ pl: 'Poland' }), chips({ pl: 'Poland', de: 'Germany' }), 'added', 'removed')).toBe('Germany added')
+      expect(getChipAnnouncement(chips({ pl: 'Poland' }), chips({ es: 'Spain', pl: 'Poland', de: 'Germany' }), 'added', 'removed')).toBe('Spain, Germany added')
     })
 
-    it('should name every removed value when none was added', () => {
-      expect(getChipAnnouncement(['a', 'b', 'c'], ['b'], 'added', 'removed')).toBe('a, c removed')
+    it('should name every removed chip when none was added', () => {
+      expect(getChipAnnouncement(chips({ pl: 'Poland', de: 'Germany', es: 'Spain' }), chips({ de: 'Germany' }), 'added', 'removed')).toBe('Poland, Spain removed')
     })
 
-    it('should name only the added values when values were also removed', () => {
-      expect(getChipAnnouncement(['a', 'b'], ['b', 'c'], 'added', 'removed')).toBe('c added')
+    it('should name only the added chips when chips were also removed', () => {
+      expect(getChipAnnouncement(chips({ pl: 'Poland', de: 'Germany' }), chips({ de: 'Germany', es: 'Spain' }), 'added', 'removed')).toBe('Spain added')
     })
 
-    it('should leave empty values out', () => {
-      expect(getChipAnnouncement(['React'], [''], 'added', 'removed')).toBe('React removed')
-      expect(getChipAnnouncement(['a'], ['a', '', 'b'], 'added', 'removed')).toBe('b added')
-      expect(getChipAnnouncement(['a'], ['a', ''], 'added', 'removed')).toBeNull()
+    it('should compare the chips by value', () => {
+      expect(getChipAnnouncement(chips({ pl: 'Poland' }), chips({ pl: 'Polska' }), 'added', 'removed')).toBeNull()
+      expect(getChipAnnouncement(chips({ fr: 'Paris', tx: 'Paris' }), chips({ tx: 'Paris' }), 'added', 'removed')).toBe('Paris removed')
+      expect(getChipAnnouncement(chips({ fr: 'Paris' }), chips({ tx: 'Paris' }), 'added', 'removed')).toBe('Paris added')
+      expect(getChipAnnouncement(new Map([[1, 'One']]), new Map([[0, 'Zero'], [1, 'One']]), 'added', 'removed')).toBe('Zero added')
     })
 
-    it('should name a value once, however many chips carry it', () => {
-      expect(getChipAnnouncement([], ['a', 'a', 'b'], 'added', 'removed')).toBe('a, b added')
-      expect(getChipAnnouncement(['a', 'a'], [], 'added', 'removed')).toBe('a removed')
-      expect(getChipAnnouncement(['a'], ['a', 'a'], 'added', 'removed')).toBeNull()
+    it('should leave out chips without a label', () => {
+      expect(getChipAnnouncement(chips({ a: 'A' }), chips({ a: 'A', b: '' }), 'added', 'removed')).toBeNull()
+      expect(getChipAnnouncement(chips({ a: 'A' }), chips({ a: 'A', b: '', c: 'C' }), 'added', 'removed')).toBe('C added')
     })
 
-    it('should hand the values to a function label and use what it returns', () => {
-      const added = values => `Dodano: ${values.join(' i ')}`
-      const removed = values => `${values.length} removed`
+    it('should hand the labels to a function and use what it returns', () => {
+      const added = labels => `Dodano: ${labels.join(' i ')}`
+      const removed = labels => `${labels.length} removed`
 
-      expect(getChipAnnouncement(['a'], ['a', 'b', 'c'], added, removed)).toBe('Dodano: b i c')
-      expect(getChipAnnouncement(['a', 'b'], [], added, removed)).toBe('2 removed')
-      expect(getChipAnnouncement([], ['a'], () => '', removed)).toBeNull()
+      expect(getChipAnnouncement(chips({ pl: 'Poland' }), chips({ pl: 'Poland', de: 'Germany', es: 'Spain' }), added, removed)).toBe('Dodano: Germany i Spain')
+      expect(getChipAnnouncement(chips({ pl: 'Poland', de: 'Germany' }), chips({}), added, removed)).toBe('2 removed')
+      expect(getChipAnnouncement(chips({}), chips({ pl: 'Poland' }), () => '', removed)).toBeNull()
     })
 
     it('should give null when nothing was added or removed', () => {
-      expect(getChipAnnouncement(['a', 'b'], ['b', 'a'], 'added', 'removed')).toBeNull()
-      expect(getChipAnnouncement([], [], 'added', 'removed')).toBeNull()
+      expect(getChipAnnouncement(chips({ a: 'A', b: 'B' }), chips({ b: 'B', a: 'A' }), 'added', 'removed')).toBeNull()
+      expect(getChipAnnouncement(chips({}), chips({}), 'added', 'removed')).toBeNull()
     })
   })
 

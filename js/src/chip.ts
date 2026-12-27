@@ -10,7 +10,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
-import { type ChipRemoveLabel, getChipRemoveLabel } from './util/chip-values.js'
+import { type ChipRemoveLabel, getChipLabel, getChipRemoveLabel } from './util/chip-values.js'
 import { rootActiveElement } from './util/focus.js'
 import { CHECK_ICON, REMOVE_ICON } from './util/icons.js'
 import { defineJQueryPlugin, jQueryDispatch, writeAttribute } from './util/index.js'
@@ -331,7 +331,7 @@ class Chip extends BaseComponent {
   }
 
   _getRemoveLabel(): string {
-    return getChipRemoveLabel(this._config.ariaRemoveLabel, this._element.textContent.replaceAll(/\s+/g, ' ').trim())
+    return getChipRemoveLabel(this._config.ariaRemoveLabel, getChipLabel(this._element))
   }
 
   _ensureRemoveControl(): void {

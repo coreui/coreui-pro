@@ -213,9 +213,9 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `ariaAddedAnnouncement` | string, function | `'added'` | Wording appended to the values of the added chips when their addition is announced. A function receives the added values and returns the whole message. |
+| `ariaAddedAnnouncement` | string, function | `'added'` | Wording appended to the labels of the added chips when their addition is announced. A function receives these labels and returns the whole message. |
 | `ariaRemoveLabel` | string, function | `'Remove'` | Names each chip's remove button with the chip's label: a string has `{label}` replaced by it, or gets it appended when there is no `{label}` (`Remove React`); a function receives the label and returns the whole name. |
-| `ariaRemovedAnnouncement` | string, function | `'removed'` | Wording appended to the values of the removed chips when their removal is announced. A function receives the removed values and returns the whole message. |
+| `ariaRemovedAnnouncement` | string, function | `'removed'` | Wording appended to the labels of the removed chips when their removal is announced. A function receives these labels and returns the whole message. |
 | `chipClassName` | string, function, null | `null` | Adds classes to chips. Use a string for all chips or a function `(value) => className` for per-chip styling. |
 | `create` | boolean | `true` | Turns typed text into chips. Set to `false` for the controlled mode: chips come only from `add()` — a host component's selection, say — typing never creates one, and no hidden field is rendered (the host owns the value). |
 | `createOnBlur` | boolean | `true` | Create chips from the input value when the input loses focus; a piece no chip comes from stays. |
@@ -229,7 +229,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `removeIcon` | string | SVG | HTML string for the remove button icon. |
 | `required` | boolean | `false` | Makes the hidden field required, so an empty chip input blocks the submit, and marks the text field `aria-required`. See [Validation](#validation). |
 | `separator` | string, null | `','` | Character that triggers chip creation when typed. Set to `null` to disable. |
-| `typeahead` | boolean | `true` | Moves focus to the chip whose value starts with the typed characters. |
+| `typeahead` | boolean | `true` | Moves focus to the chip whose label starts with the typed characters. |
 | `validationState` | string, null | `null` | The state the chip input shows: `'valid'`, `'invalid'` or a state of `$validation-states`. `'invalid'` does not block the submit. It stays until you change it. See [Validation](#validation). |
 
 ### Methods
@@ -298,7 +298,7 @@ The Bootstrap Chip Input component follows WAI-ARIA patterns to ensure the chip 
 - Associate a `<label>` with the ghost input for screen readers. The `.chip-input-label` also names the grid of chips.
 - The chips sit in a `role="grid"` wrapper (`.chip-input-grid`, `display: contents`) next to the text field: each chip is a `role="gridcell"` with focus, inside a `.chip-row` that is its `role="row"`. While no chip can take focus the wrapper has no role.
 - Each remove button the component creates is a real button named with `ariaRemoveLabel` and the chip's label, `Remove <label>` by default. It stays out of the tab order and a screen reader can reach it.
-- Adding and removing chips is announced through [`announce()`](/accessibility/screen-readers/#announcing-messages) in the live region of the page, or of the modal dialog around the set, one message per update: the values the set did not hold before, or else the values it no longer holds, joined with commas as in `Vue, Svelte added`, and nothing while the set is hidden; customize the wording with the `ariaAddedAnnouncement` and `ariaRemovedAnnouncement` options. A function in place of the word receives the values and returns the whole message, so a page can put the word first, agree it with the number of chips or give a count for a long list, as in `(values) => values.length > 3 ? values.length + ' chips added' : values.join(', ') + ' added'`.
+- Adding and removing chips is announced through [`announce()`](/accessibility/screen-readers/#announcing-messages) in the live region of the page, or of the modal dialog around the set, one message per update: the labels of the chips the set did not hold before, or else of the chips it no longer holds, joined with commas as in `Vue, Svelte added`, and nothing while the set is hidden; customize the wording with the `ariaAddedAnnouncement` and `ariaRemovedAnnouncement` options. A function in place of the word receives the labels and returns the whole message, so a page can put the word first, agree it with the number of chips or give a count for a long list, as in `(labels) => labels.length > 3 ? labels.length + ' chips added' : labels.join(', ') + ' added'`.
 - Use a descriptive `aria-label` or `aria-labelledby` on the chip input, which moves to the grid of chips and names the field the component creates, or a `.chip-input-label` to communicate its purpose (e.g., "Add skills" or "Recipients"). A text field you write yourself keeps its own name; `dispose()` puts the name back on the chip input.
 - An `aria-describedby` on the chip input element moves to the text field, after the field's own ids, and the element gets it back on dispose; while the state is `'invalid'` the error message follows it.
 
