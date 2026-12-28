@@ -1538,6 +1538,78 @@ describe('Drawer', () => {
     })
   })
 
+  describe('swipe', () => {
+    const open = async (className = 'drawer drawer-end', config = {}) => {
+      fixtureEl.innerHTML = `<dialog class="${className}"><div class="drawer-header"><h5 class="drawer-title">Title</h5></div><div class="drawer-body"></div></dialog>`
+
+      const drawerEl = fixtureEl.querySelector('.drawer')
+      const drawer = new Drawer(drawerEl, config)
+      await drawer.show()
+      return { drawer, drawerEl }
+    }
+
+    const swipe = (target, x, y = 0) => {
+      const options = { bubbles: true, isPrimary: true, pointerId: 1, pointerType: 'touch' }
+      target.dispatchEvent(new PointerEvent('pointerdown', { ...options, clientX: 100, clientY: 100 }))
+      target.dispatchEvent(new PointerEvent('pointerup', { ...options, clientX: 100 + x, clientY: 100 + y }))
+    }
+
+    it('should close when its header is swiped toward its edge', async () => {
+      const { drawerEl } = await open()
+      const hidden = eventWithin(drawerEl, 'hidden.coreui.drawer', 1000)
+
+      swipe(drawerEl.querySelector('.drawer-title'), -80)
+      expect(drawerEl.classList.contains('hiding')).toBeFalse()
+
+      swipe(drawerEl.querySelector('.drawer-title'), 80)
+      expect(await hidden).toBeTrue()
+      expect(drawerEl.open).toBeFalse()
+    })
+
+    it('should close with a static backdrop and the keyboard off', async () => {
+      const { drawerEl } = await open('drawer drawer-bottom', { backdrop: 'static', keyboard: false })
+      const hidden = eventWithin(drawerEl, 'hidden.coreui.drawer', 1000)
+
+      swipe(drawerEl.querySelector('.drawer-title'), 0, 80)
+      expect(await hidden).toBeTrue()
+    })
+
+    it('should stay open when hide is prevented', async () => {
+      const { drawerEl } = await open()
+      const hideSpy = jasmine.createSpy('hide').and.callFake(event => event.preventDefault())
+      drawerEl.addEventListener('hide.coreui.drawer', hideSpy)
+
+      swipe(drawerEl.querySelector('.drawer-title'), 80)
+      expect(hideSpy).toHaveBeenCalledTimes(1)
+      expect(drawerEl.open).toBeTrue()
+      expect(drawerEl.classList.contains('hiding')).toBeFalse()
+    })
+
+    it('should close only the drawer whose header was swiped', async () => {
+      const { drawerEl } = await open()
+      const body = drawerEl.querySelector('.drawer-body')
+      body.innerHTML = '<dialog class="drawer drawer-end" id="inner"><div class="drawer-header">Inner</div></dialog>'
+      const innerEl = body.querySelector('#inner')
+      await new Drawer(innerEl).show()
+      const hidden = eventWithin(innerEl, 'hidden.coreui.drawer', 1000)
+
+      swipe(innerEl.querySelector('.drawer-header'), 80)
+      expect(await hidden).toBeTrue()
+      expect(innerEl.open).toBeFalse()
+      expect(drawerEl.open).toBeTrue()
+      expect(drawerEl.classList.contains('hiding')).toBeFalse()
+    })
+
+    it('should not hide after dispose', async () => {
+      const { drawer, drawerEl } = await open()
+      const hideSpy = spyOn(Drawer.prototype, 'hide')
+
+      drawer.dispose()
+      swipe(drawerEl.querySelector('.drawer-title'), 80)
+      expect(hideSpy).not.toHaveBeenCalled()
+    })
+  })
+
   describe('drawer-static class', () => {
     it('should add drawer-static class when static backdrop is clicked, then remove it', () => {
       return new Promise(resolve => {

@@ -17,6 +17,7 @@ The Bootstrap Offcanvas component serves as a sidebar element that can be activa
 - Offcanvas is rendered with the browser's native `<dialog>` element and shares its base JavaScript code with modals. Conceptually, they are quite similar, but they remain separate plugins.
 - When displayed, offcanvas features the native `::backdrop` that can be clicked to hide it, and the browser traps focus inside the panel.
 - As with modals, only one offcanvas can be displayed at a time.
+- On a touch screen, a swipe of the header toward the edge the offcanvas came from closes it, also with a static backdrop. See [Swipe to close](/components/drawer/#swipe-to-close) on the Drawer page.
 - Menus, pickers and combobox panels open in the offcanvas close when it hides, and opening the offcanvas as a modal closes the ones open on the page. A click in such a panel or <kbd>Esc</kbd> pressed in it never closes the offcanvas.
 
 **Attention!** Due to CSS animation handling, `margin` or `translate` cannot be applied to an `.offcanvas` element. Instead, utilize the class as a separate wrapping element.
@@ -236,7 +237,7 @@ Feel free to experiment with the top, right, and bottom examples below.
 
 ## Accessibility
 
-Since the offcanvas panel is conceptually a modal dialog, be sure to add `aria-labelledby="..."`—referencing the offcanvas title—to `.offcanvas`. Note that the native `<dialog>` element already provides the dialog role and focus management — don't add `role`, `aria-modal`, `aria-hidden`, or `tabindex` yourself.
+Since the offcanvas panel is conceptually a modal dialog, be sure to add `aria-labelledby="..."`—referencing the offcanvas title—to `.offcanvas`. Note that the native `<dialog>` element already provides the dialog role and focus management — don't add `role`, `aria-modal`, `aria-hidden`, or `tabindex` yourself. Keep a close button in the offcanvas header: the swipe is a shortcut for touch, and people who use a keyboard, a switch or a screen reader, or who cannot make the gesture, need the button.
 
 ## Usage
 

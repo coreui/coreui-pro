@@ -349,6 +349,16 @@
         "default": "./js/dist/util/selection-state.js"
       }
     },
+    "./utils/swipe": {
+      "import": {
+        "types": "./js/dist/util/swipe.d.mts",
+        "default": "./js/dist/util/swipe.mjs"
+      },
+      "require": {
+        "types": "./js/dist/util/swipe.d.ts",
+        "default": "./js/dist/util/swipe.js"
+      }
+    },
     "./utils/time": {
       "import": {
         "types": "./js/dist/util/time.d.mts",

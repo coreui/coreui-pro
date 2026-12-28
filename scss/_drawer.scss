@@ -73,7 +73,8 @@ $drawer-tokens: defaults(
     transform: translateY(calc(-100% - var(--#{$prefix}drawer-inset)));
   }
 
-  &:where(.drawer-bottom, .drawer-fullscreen) {
+  &:where(.drawer-bottom),
+  &.drawer-fullscreen {
     transform: translateY(calc(100% + var(--#{$prefix}drawer-inset)));
   }
 }
@@ -287,11 +288,16 @@ $drawer-tokens: defaults(
 
   .drawer-header {
     @include dialog-header(var(--#{$prefix}drawer-padding-y) var(--#{$prefix}drawer-padding-x));
+    touch-action: pan-y pinch-zoom;
 
     .btn-close {
       margin-block: calc(-.5 * var(--#{$prefix}drawer-padding-y));
       margin-inline-start: auto;
     }
+  }
+
+  :where(.drawer-top, .drawer-bottom, .drawer-fullscreen) > .drawer-header {
+    touch-action: pan-x pinch-zoom;
   }
 
   .drawer-title {

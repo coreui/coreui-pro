@@ -425,6 +425,24 @@ describe('Offcanvas', () => {
     })
   })
 
+  describe('swipe', () => {
+    it('should close when its header is swiped toward its edge', async () => {
+      fixtureEl.innerHTML = '<dialog class="offcanvas offcanvas-start"><div class="offcanvas-header">Title</div></dialog>'
+
+      const offCanvasEl = fixtureEl.querySelector('.offcanvas')
+      const headerEl = fixtureEl.querySelector('.offcanvas-header')
+      await new Offcanvas(offCanvasEl).show()
+      const hidden = eventWithin(offCanvasEl, 'hidden.coreui.offcanvas', 1000)
+
+      const options = { bubbles: true, isPrimary: true, pointerId: 1, pointerType: 'touch' }
+      headerEl.dispatchEvent(new PointerEvent('pointerdown', { ...options, clientX: 100 }))
+      headerEl.dispatchEvent(new PointerEvent('pointerup', { ...options, clientX: 20 }))
+
+      expect(await hidden).toBeTrue()
+      expect(offCanvasEl.open).toBeFalse()
+    })
+  })
+
   describe('config', () => {
     it('should have default values', () => {
       fixtureEl.innerHTML = '<dialog class="offcanvas"></dialog>'

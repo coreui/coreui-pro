@@ -215,6 +215,7 @@ $offcanvas-tokens: defaults(
 
   .offcanvas-header {
     @include dialog-header(var(--#{$prefix}offcanvas-padding-y) var(--#{$prefix}offcanvas-padding-x));
+    touch-action: pan-y pinch-zoom;
 
     .btn-close {
       padding: calc(var(--#{$prefix}offcanvas-padding-y) * .5) calc(var(--#{$prefix}offcanvas-padding-x) * .5);
@@ -223,6 +224,10 @@ $offcanvas-tokens: defaults(
       margin-top: calc(-.5 * var(--#{$prefix}offcanvas-padding-y));
       margin-bottom: calc(-.5 * var(--#{$prefix}offcanvas-padding-y));
     }
+  }
+
+  :where(.offcanvas-top, .offcanvas-bottom) > .offcanvas-header {
+    touch-action: pan-x pinch-zoom;
   }
 
   .offcanvas-title {
