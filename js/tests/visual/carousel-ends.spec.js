@@ -1,3 +1,4 @@
+import { cdp } from 'vitest/browser'
 // eslint-disable-next-line import/no-unassigned-import
 import '../../../scss/coreui.scss'
 import Carousel from '../../src/carousel.js'
@@ -24,7 +25,9 @@ const scrollTo = (viewport, left) => {
   viewport.scrollTo({ left, behavior: 'instant' })
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  const frame = window.frameElement.getBoundingClientRect()
+  await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: frame.right - 1, y: frame.bottom - 1 })
   container = document.createElement('div')
   container.style.width = '600px'
   document.body.append(container)
