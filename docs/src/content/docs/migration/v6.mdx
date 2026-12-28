@@ -1070,6 +1070,10 @@ check, radio, carousel and toggler icons already work:
   interacts (WCAG 2.2.2), `pause: 'hover'` also pauses it while the focus is
   inside the carousel, and while it runs the active indicator fills like a
   progress bar over the slide's interval.
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **`pause()` turns autoplay off and `cycle()` turns it on.** After `pause()`
+  the carousel no longer resumes when the pointer leaves it; call `cycle()` to
+  start it again.
 - **New layout knobs and a pause control.** `--cui-carousel-items`,
   `--cui-carousel-items-gap` and `--cui-carousel-items-peek` put several
   slides in the viewport; `.carousel-center` snaps the active slide to the

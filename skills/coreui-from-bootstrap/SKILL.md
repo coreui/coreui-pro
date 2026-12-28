@@ -186,7 +186,7 @@ These Bootstrap 6 features have no CoreUI equivalent. Keep your own CSS or JavaS
 
 ### JavaScript components that differ
 
-These plugins are the same: Alert, Button, Carousel, Collapse, Dialog, Drawer, Menu, Popover, ScrollSpy, Tab, Toast and Tooltip. Their options, events and methods match, and `show()`, `hide()`, `toggle()` and `close()` return a promise in both. Collapse adds one option, `hiddenUntilFound`.
+These plugins are the same: Alert, Button, Carousel, Collapse, Dialog, Drawer, Menu, Popover, ScrollSpy, Tab, Toast and Tooltip. Their options, events and methods match, and `show()`, `hide()`, `toggle()` and `close()` return a promise in both. Collapse adds one option, `hiddenUntilFound`. Carousel's `pause()` turns autoplay off until `cycle()` or the play control turns it on; Bootstrap's resumes when the pointer leaves.
 
 | Bootstrap 6 | CoreUI | Docs |
 | --- | --- | --- |
