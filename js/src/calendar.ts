@@ -395,9 +395,7 @@ class Calendar extends BaseComponent {
     const panel = this._panels()[index]
     const target = SelectorEngine.findOne(this._rovingSelector(), panel) ?? this._tabStop(panel) ?? this._tabStop()
 
-    if (target) {
-      target.focus()
-    }
+    target?.focus()
   }
 
   _focusOnDate(date: Date): void {
@@ -405,9 +403,7 @@ class Calendar extends BaseComponent {
     const target = getClosestSelectable(targets, getStartOfView(date, this._view), this._rowsAreTargets()) ??
       SelectorEngine.findOne('table[tabindex="0"]', this._element as ParentNode)
 
-    if (target) {
-      target.focus()
-    }
+    target?.focus()
   }
 
   _focusOnCell(date: Date, panel?: number): void {
@@ -417,14 +413,12 @@ class Calendar extends BaseComponent {
 
     const inMonth = matches.find(element => {
       const cell = this._rowsAreTargets() ? SelectorEngine.findOne(SELECTOR_CALENDAR_CELL, element) : element
-      return !cell?.classList.contains('previous') && !cell?.classList.contains('next')
+      return !cell?.matches('.next, .previous')
     })
 
     const cell = inMonth ?? matches[0]
 
-    if (cell) {
-      cell.focus()
-    }
+    cell?.focus()
   }
 
   _getEventTarget(event: any): HTMLElement | null {
@@ -466,7 +460,6 @@ class Calendar extends BaseComponent {
     }
 
     const date = this._getPickedDate(target)
-    const cloneDate = new Date(date)
     const index = Manipulator.getDataAttribute(target.closest(SELECTOR_CALENDAR) as HTMLElement, 'calendar-index') as number
 
     if (this._isCellDisabled(date)) {
@@ -474,14 +467,14 @@ class Calendar extends BaseComponent {
     }
 
     if (this._view === 'months' && this._config.selectionType !== 'month') {
-      this._setCalendarDate(index ? new Date(cloneDate.setMonth(cloneDate.getMonth() - index)) : date, 'days')
+      this._setCalendarDate(createDate(date.getFullYear(), date.getMonth() - index, 1), 'days')
       this._setCalendarView('days', 'cellClick')
       this._updateCalendar(() => this._focusOnFirstAvailableCell(index))
       return
     }
 
     if (this._view === 'years' && this._config.selectionType !== 'year') {
-      this._setCalendarDate(index ? new Date(cloneDate.setFullYear(cloneDate.getFullYear() - index)) : date, 'months')
+      this._setCalendarDate(createDate(date.getFullYear() - index), 'months')
       this._setCalendarView(this._config.selectionType === 'quarter' ? 'quarters' : 'months', 'cellClick')
       this._updateCalendar(() => this._focusOnFirstAvailableCell(index))
       return
@@ -560,9 +553,7 @@ class Calendar extends BaseComponent {
     this._modifyCalendarDate(action.years, action.months, () => {
       const stop = this._tabStop(this._panels()[context.panel]) ?? this._tabStop()
 
-      if (stop) {
-        stop.focus()
-      }
+      stop?.focus()
     })
   }
 
@@ -777,11 +768,7 @@ class Calendar extends BaseComponent {
       return false
     }
 
-    this._anchorDate = null
-
-    if (this._selectEndDate) {
-      this._setSelectEndDate(false)
-    }
+    this._setAnchor(null)
 
     const [start, end] = date < anchor ? [date, anchor] : [anchor, date]
     this._startDate = setTimeFromDate(start, this._startDate)
@@ -805,7 +792,7 @@ class Calendar extends BaseComponent {
     return this._config.allowDisabledDatesInRange || !isDisableDateInRange(start, end, this._config.disabledDates, this._cellUnit())
   }
 
-  _setAnchor(date: Date): void {
+  _setAnchor(date: Date | null): void {
     this._anchorDate = date
 
     if (this._selectEndDate) {
@@ -814,10 +801,6 @@ class Calendar extends BaseComponent {
   }
 
   _dropAnchor(): void {
-    if (!this._anchorDate) {
-      return
-    }
-
     this._anchorDate = null
     this._hoverDate = null
     this._showSelection(this._startDate, this._endDate)
@@ -1092,7 +1075,7 @@ class Calendar extends BaseComponent {
   _createCalendar(): void {
     this._setCalendarClasses()
 
-    for (const [index, _] of Array.from({ length: this._config.calendars }).entries()) {
+    for (let index = 0; index < this._config.calendars; index++) {
       this._element.append(this._createCalendarPanel(index))
     }
 
@@ -1189,9 +1172,7 @@ class Calendar extends BaseComponent {
         this._createCalendar()
       }
 
-      if (callback) {
-        callback()
-      }
+      callback?.()
     })
 
     this._announcePages(pages)

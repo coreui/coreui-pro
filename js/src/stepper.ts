@@ -173,10 +173,6 @@ class Stepper extends BaseComponent {
   }
 
   next(): void {
-    if (this._isFinished || this._inGate) {
-      return
-    }
-
     const counted = this._getCountedIndexes()
     const next = counted[counted.indexOf(this._activeIndex) + 1]
 
@@ -189,10 +185,6 @@ class Stepper extends BaseComponent {
   }
 
   prev(): void {
-    if (this._isFinished || this._inGate) {
-      return
-    }
-
     const counted = this._getCountedIndexes()
     const prev = counted[counted.indexOf(this._activeIndex) - 1]
 
@@ -500,8 +492,6 @@ class Stepper extends BaseComponent {
     for (const [index, step] of this._steps.entries()) {
       const button = this._getButton(step)
       const label = this._getLabel(step)!
-      const content = this._getStepContent(step)
-      const pane = panes[index] ?? null
       const isCurrent = !this._isFinished && index === this._activeIndex
       const reached = this._isFinished || index <= this._activeIndex
 
@@ -523,8 +513,7 @@ class Stepper extends BaseComponent {
         label.setAttribute('tabindex', '-1')
       }
 
-      const part = pane ?? content
-      this._setPartRoles(step, button, label, part, isCurrent)
+      this._setPartRoles(step, button, label, panes[index] ?? this._getStepContent(step), isCurrent)
     }
 
     this._updateActions(counted, position)

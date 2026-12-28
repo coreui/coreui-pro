@@ -108,54 +108,51 @@ export const getDayPeriodNames = (locale: string): string[] => {
  * @returns The section
  */
 const createSection = (char: string, tokenLength: number, locale = 'default', monthNames: string[] | null = null): EditableSection => {
-  const type = TOKEN_TYPES[char]
-
-  if (type === 'year') {
-    return {
-      type, length: tokenLength <= 2 ? 2 : 4, padded: true, value: null
-    }
+  const section: EditableSection = {
+    type: TOKEN_TYPES[char], length: 2, padded: tokenLength > 1, value: null
   }
 
-  if (type === 'month' && tokenLength >= 3) {
-    const names = monthNames || getFormatMonthNames(locale, tokenLength === 3 ? 'short' : 'long')
-
-    return {
-      type, length: 2, padded: true, value: null, names, placeholder: 'M'.repeat(tokenLength)
+  switch (section.type) {
+    case 'year': {
+      return { ...section, length: tokenLength <= 2 ? 2 : 4, padded: true }
     }
-  }
 
-  if (type === 'hour') {
-    return {
-      type, length: 2, cycle: char === 'H' ? 'h23' : 'h12', padded: tokenLength > 1, value: null, placeholder: char.repeat(2)
+    case 'month': {
+      return tokenLength < 3 ?
+        section :
+        {
+          ...section,
+          names: monthNames || getFormatMonthNames(locale, tokenLength === 3 ? 'short' : 'long'),
+          placeholder: 'M'.repeat(tokenLength)
+        }
     }
-  }
 
-  if (type === 'minute' || type === 'second') {
-    return {
-      type, length: 2, padded: tokenLength > 1, value: null, placeholder: char.repeat(2)
+    case 'hour': {
+      return { ...section, cycle: char === 'H' ? 'h23' : 'h12', placeholder: char.repeat(2) }
     }
-  }
 
-  if (type === 'meridiem') {
-    return {
-      type, length: 2, padded: true, value: null, names: getDayPeriodNames(locale), placeholder: char === 'a' ? 'am' : 'AM'
+    case 'minute':
+    case 'second': {
+      return { ...section, placeholder: char.repeat(2) }
     }
-  }
 
-  if (type === 'quarter') {
-    if (tokenLength >= 3) {
+    case 'meridiem': {
       return {
-        type, length: 1, padded: false, value: null, names: QUARTER_NAMES, placeholder: 'Q'.repeat(tokenLength)
+        ...section, padded: true, names: getDayPeriodNames(locale), placeholder: char === 'a' ? 'am' : 'AM'
       }
     }
 
-    return {
-      type, length: 1, padded: tokenLength > 1, value: null
+    case 'quarter': {
+      return tokenLength < 3 ?
+        { ...section, length: 1 } :
+        {
+          ...section, length: 1, padded: false, names: QUARTER_NAMES, placeholder: 'Q'.repeat(tokenLength)
+        }
     }
-  }
 
-  return {
-    type, length: 2, padded: tokenLength > 1, value: null
+    default: {
+      return section
+    }
   }
 }
 
@@ -625,6 +622,15 @@ export const getWeekSectionMax = (sections: DateSection[]): number => {
 }
 
 /**
+ * Reads the values of a field's sections by their type.
+ *
+ * @param sections - The sections and literals of a field
+ * @returns The value of each editable section, `null` for an empty one
+ */
+const getSectionValues = (sections: DateSection[]): Record<string, any> =>
+  Object.fromEntries(sections.filter(isEditableSection).map(({ type, value }) => [type, value]))
+
+/**
  * Gives the last day of the selected month, where the arrow keys of the day
  * section turn around: 31 while the month is unknown, and 29 for February while
  * the year section is empty. The section takes a typed 31 in any month.
@@ -633,7 +639,7 @@ export const getWeekSectionMax = (sections: DateSection[]): number => {
  * @returns The number of days in the selected month
  */
 export const getDaySectionMax = (sections: DateSection[]): number => {
-  const month = sections.filter(isEditableSection).find(section => section.type === 'month')?.value
+  const { month } = getSectionValues(sections)
 
   return month ? getDaysInMonth(getBoundYear(sections) ?? 2000, month) : getSectionBounds({ type: 'day' }).max
 }
@@ -749,7 +755,7 @@ export const getDateFromSections = (sections: DateSection[]): Date | null => {
     return null
   }
 
-  const values: Record<string, any> = Object.fromEntries(sections.filter(isEditableSection).map(({ type, value }) => [type, value]))
+  const values = getSectionValues(sections)
   const { day = 1, hour = 0, meridiem, minute = 0, quarter = 1, second = 0, week } = values
   const { month = ((quarter - 1) * 3) + 1 } = values
   const year = getEntryYear(sections)
@@ -792,7 +798,7 @@ export const getTimeFromSections = (sections: DateSection[], hours: PartialFilte
  */
 export const getTimeEntry = (sections: DateSection[]): TimeEntry => {
   const date = sections.filter(isDateSection)
-  const { hour, meridiem, minute, second } = Object.fromEntries(sections.filter(isEditableSection).map(({ type, value }) => [type, value]))
+  const { hour, meridiem, minute, second } = getSectionValues(sections)
 
   return {
     day: date.length > 0 ? getDateFromSections(date) : null,
@@ -1059,17 +1065,14 @@ export const convertValue = (value: Date | string | null | undefined, type: Sect
     const match = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?(?:\s*(am|pm))?$/i.exec(value.trim())
 
     if (match) {
-      const [, hour, minute, second, meridiem] = match
+      const [hour, minute, second] = match.slice(1, 4).map(part => Number(part ?? 0))
+      const meridiem = match[4]?.toLowerCase()
 
-      if (Number.parseInt(hour, 10) > (meridiem ? 12 : 23) || Number.parseInt(minute, 10) > 59 || Number.parseInt(second ?? '0', 10) > 59) {
+      if (hour > (meridiem ? 12 : 23) || minute > 59 || second > 59) {
         return null
       }
 
-      const hours = meridiem ?
-        convert12hTo24h(meridiem.toLowerCase(), Number.parseInt(hour, 10)) :
-        Number.parseInt(hour, 10)
-
-      return new Date(1970, 0, 1, hours, Number.parseInt(minute, 10), second ? Number.parseInt(second, 10) : 0)
+      return new Date(1970, 0, 1, meridiem ? convert12hTo24h(meridiem, hour) : hour, minute, second)
     }
   }
 

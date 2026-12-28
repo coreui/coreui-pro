@@ -289,71 +289,32 @@ const parseQuarterString = (dateString: string) : Date | null => {
  * @returns The first day of the month, or `null` for a string that is not a month
  */
 const parseMonthString = (dateString: string) : Date | null => {
-  const monthPatterns = [
-    /^(\d{2,4})[-/.\s](\d{1,2})$/,
-    /^(\d{1,2})[-/.\s](\d{2,4})$/
-  ]
+  const value = dateString.trim()
+  const match = /^(\d{2,4})[-/.\s](\d{1,2})$/.exec(value) ?? /^(\d{1,2})[-/.\s](\d{2,4})$/.exec(value)
 
-  for (const pattern of monthPatterns) {
-    const match = dateString.trim().match(pattern)
-    if (match) {
-      const firstGroup = match[1]
-      const secondGroup = match[2]
-
-      const parsedFirst = Number.parseInt(firstGroup, 10)
-      const parsedSecond = Number.parseInt(secondGroup, 10)
-
-      let parsedYear
-      let parsedMonth
-
-      if (firstGroup.length >= 3 || parsedFirst >= 100) {
-        parsedYear = parseYearSmart(firstGroup)
-        parsedMonth = parsedSecond - 1
-      } else if (secondGroup.length >= 3 || parsedSecond >= 100) {
-        parsedYear = parseYearSmart(secondGroup)
-        parsedMonth = parsedFirst - 1
-      } else {
-        // eslint-disable-next-line no-lonely-if
-        if (
-          parsedSecond >= 1 &&
-          parsedSecond <= 12 &&
-          (parsedFirst > 12 || parsedFirst < 1)
-        ) {
-          parsedYear = parseYearSmart(firstGroup)
-          parsedMonth = parsedSecond - 1
-        } else {
-          parsedYear = parseYearSmart(secondGroup)
-          parsedMonth = parsedFirst - 1
-        }
-      }
-
-      if (parsedMonth >= 0 && parsedMonth <= 11) {
-        return createDate(parsedYear, parsedMonth, 1)
-      }
-    }
+  if (!match) {
+    return null
   }
 
-  return null
+  const [, first, second] = match
+  const isMonth = (part: string) : boolean => Number(part) >= 1 && Number(part) <= 12
+  const isYearFirst = first.length > 2 || (second.length < 3 && isMonth(second) && !isMonth(first))
+  const [year, month] = isYearFirst ? [first, second] : [second, first]
+
+  return isMonth(month) ? createDate(parseYearSmart(year), Number(month) - 1) : null
 }
 
 /**
  * Parses a year of two to four digits to 1 January of that year, and passes
  * any other string to the native date parser, which can give any day.
  *
- * @param dateString - The year as a string or a number
+ * @param dateString - The year
  * @returns The date, or `null` for an unreadable value
  */
-const parseYearString = (dateString: string | number) : Date | null => {
-  const yearString = String(dateString)
-  const yearPattern = /^(\d{2,4})$/
-  const match = yearPattern.exec(yearString.trim())
+const parseYearString = (dateString: string) : Date | null => {
+  const year = dateString.trim()
 
-  if (match) {
-    const groups = { year: match[1] }
-    return createDateFromYear(groups)
-  }
-
-  return parseLocalDateString(yearString)
+  return /^\d{2,4}$/.test(year) ? createDate(parseYearSmart(year)) : parseLocalDateString(dateString)
 }
 
 /**
@@ -367,48 +328,22 @@ const parseYearString = (dateString: string | number) : Date | null => {
  */
 const generateDatePatterns = (locale: string, includeTime: boolean) : string[] => {
   const referenceDate = new Date(2013, 11, 31, 17, 19, 22)
-  const patterns = []
+  const format = (tag: string) : string => {
+    const options: Intl.DateTimeFormatOptions = { calendar: 'gregory', numberingSystem: 'latn' }
+    return includeTime ? referenceDate.toLocaleString(tag, options) : referenceDate.toLocaleDateString(tag, options)
+  }
+
+  let standardFormat: string
 
   try {
-    const standardFormat = includeTime ?
-      referenceDate.toLocaleString(locale, { calendar: 'gregory', numberingSystem: 'latn' }) :
-      referenceDate.toLocaleDateString(locale, { calendar: 'gregory', numberingSystem: 'latn' })
-
-    patterns.push(standardFormat)
+    standardFormat = format(locale)
   } catch {
-    const standardFormat = includeTime ?
-      referenceDate.toLocaleString("en-US") :
-      referenceDate.toLocaleDateString("en-US")
-    patterns.push(standardFormat)
+    standardFormat = format('en-US')
   }
 
-  const separators = ["/", "-", ".", " "]
-  const standardFormat = patterns[0]
+  const originalSeparator = ['/', '-', '.'].find(separator => standardFormat.includes(separator)) ?? '/'
 
-  let originalSeparator = "/"
-  if (standardFormat.includes("/")) {
-    originalSeparator = "/"
-  } else if (standardFormat.includes("-")) {
-    originalSeparator = "-"
-  } else if (standardFormat.includes(".")) {
-    originalSeparator = "."
-  }
-
-  for (const sep of separators) {
-    if (sep !== originalSeparator) {
-      const escapedSeparator = originalSeparator.replaceAll(
-        /[.*+?^${}()|[\]\\]/g,
-        String.raw`\$&`
-      )
-      const altFormat = standardFormat.replaceAll(
-        new RegExp(escapedSeparator, "g"),
-        sep
-      )
-      patterns.push(altFormat)
-    }
-  }
-
-  return patterns
+  return [standardFormat, ...['/', '-', '.', ' '].map(separator => standardFormat.replaceAll(originalSeparator, separator))]
 }
 
 /**
@@ -416,43 +351,31 @@ const generateDatePatterns = (locale: string, includeTime: boolean) : string[] =
  * with named groups for its parts.
  *
  * @param formatString - The pattern from `generateDatePatterns`
- * @param includeTime - Whether the time parts are matched
  * @returns The source of the regular expression
  */
-const buildDateRegexPattern = (formatString: string, includeTime: boolean) : string => {
-  let regexPattern = formatString.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")
-
-  regexPattern = regexPattern
-    .replace("2013", String.raw`(?<year>\d{2,4})`)
-    .replace("12", String.raw`(?<month>\d{1,2})`)
-    .replace("31", String.raw`(?<day>\d{1,2})`)
-
-  if (includeTime) {
-    regexPattern = regexPattern
-      .replaceAll(/17|5/g, String.raw`(?<hour>\d{1,2})`)
-      .replace("19", String.raw`(?<minute>\d{1,2})`)
-      .replace("22", String.raw`(?<second>\d{1,2})`)
-      .replaceAll(/AM|PM/gi, "(?<ampm>[APap][Mm])")
-  }
-
-  return regexPattern
-}
+const buildDateRegexPattern = (formatString: string) : string =>
+  formatString
+    .replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+    .replace('2013', String.raw`(?<year>\d{2,4})`)
+    .replace('12', String.raw`(?<month>\d{1,2})`)
+    .replace('31', String.raw`(?<day>\d{1,2})`)
+    .replaceAll(/17|5/g, String.raw`(?<hour>\d{1,2})`)
+    .replace('19', String.raw`(?<minute>\d{1,2})`)
+    .replace('22', String.raw`(?<second>\d{1,2})`)
+    .replaceAll(/AM|PM/gi, '(?<ampm>[APap][Mm])')
 
 /**
  * Matches a string against the patterns in order.
  *
  * @param dateString - The string to parse
  * @param patterns - The patterns from `generateDatePatterns`
- * @param includeTime - Whether the time parts are matched
  * @returns The named groups of the first match, or `null` when none matches
  */
-const tryParseWithPatterns = (dateString: string, patterns: string[], includeTime: boolean) : AnyGroups | null => {
+const tryParseWithPatterns = (dateString: string, patterns: string[]) : AnyGroups | null => {
   for (const pattern of patterns) {
-    const regexPattern = buildDateRegexPattern(pattern, includeTime)
-    const regex = new RegExp(`^${regexPattern}$`)
-    const match = dateString.trim().match(regex)
+    const match = new RegExp(`^${buildDateRegexPattern(pattern)}$`).exec(dateString)
 
-    if (match?.groups) {
+    if (match) {
       return match.groups as AnyGroups
     }
   }
@@ -471,28 +394,9 @@ const tryParseWithPatterns = (dateString: string, patterns: string[], includeTim
  */
 const matchLocaleDay = (dateString: string, locale: string) : RegExpExecArray | null => {
   const [pattern] = generateDatePatterns(locale, false)
-  const [first, second, third] = (pattern.match(/2013|12|31/g) ?? []).map(part => buildDateRegexPattern(part, false))
+  const [first, second, third] = (pattern.match(/2013|12|31/g) ?? []).map(part => buildDateRegexPattern(part))
 
   return new RegExp(String.raw`^${first}(?<separator>[-/.\s])\s?${second}\k<separator>\s?${third}(?!\d)`).exec(dateString)
-}
-
-/**
- * Tells whether an hour, a minute and a second form a valid time.
- *
- * @param hour - The hour on the 24-hour clock
- * @param minute - The minute
- * @param second - The second
- * @returns `true` for a valid time
- */
-const validateTimeComponents = (hour: number, minute: number, second: number) : boolean => {
-  return (
-    hour >= 0 &&
-    hour <= 23 &&
-    minute >= 0 &&
-    minute <= 59 &&
-    second >= 0 &&
-    second <= 59
-  )
 }
 
 /**
@@ -529,10 +433,10 @@ const createDateWithTime = (groups: DateTimeGroups) : Date | null => {
   }
 
   const hour24 = ampm ? convert12hTo24h(ampm.toLowerCase(), parsedHour) : parsedHour
-  const parsedMinute = Number.parseInt(minute ?? "0", 10) || 0
-  const parsedSecond = Number.parseInt(second ?? "0", 10) || 0
+  const parsedMinute = Number(minute ?? 0)
+  const parsedSecond = Number(second ?? 0)
 
-  if (!validateTimeComponents(hour24, parsedMinute, parsedSecond)) {
+  if (hour24 > 23 || parsedMinute > 59 || parsedSecond > 59) {
     return null
   }
 
@@ -567,7 +471,7 @@ const parseDayString = (dateString: string, locale: string, includeTime: boolean
   const trimmed = dateString.trim()
   const patterns = generateDatePatterns(locale, includeTime)
   const yearFirst = YEAR_FIRST_DAY.exec(trimmed)
-  const groups = tryParseWithPatterns(trimmed, patterns, includeTime)
+  const groups = tryParseWithPatterns(trimmed, patterns)
   const written = yearFirst ?? (groups ? null : matchLocaleDay(trimmed, locale))
 
   if (!groups && !written) {
@@ -681,9 +585,8 @@ export const convertToShownDate = (date: Date | string | null | undefined, selec
   }
 
   const rowStart = getWeekRowStart(value, firstDayOfWeek)
-  const rowEnd = addDays(rowStart, 6)
-  const monday = getMonday(value)
-  return [rowStart, rowEnd].some(day => day.getFullYear() === value.getFullYear() && day.getMonth() === value.getMonth()) ? value : addDays(monday, 3)
+
+  return [rowStart, addDays(rowStart, 6)].some(day => getPageIndex(day, 'days') === getPageIndex(value, 'days')) ? value : addDays(getMonday(value), 3)
 }
 
 /**
@@ -701,12 +604,7 @@ export const convertToShownDate = (date: Date | string | null | undefined, selec
 export const convertToLimitDate = (date: Date | string | null | undefined, selectionType: SelectionTypes | undefined, locale?: string) : Date | null => {
   const value = convertToDateObject(date, selectionType, locale)
 
-  if (!value || selectionType !== 'week') {
-    return value
-  }
-
-  const monday = getMonday(value)
-  return addDays(monday, 3)
+  return value && selectionType === 'week' ? addDays(getMonday(value), 3) : value
 }
 
 /**
@@ -734,9 +632,7 @@ export const constrainPage = (date: Date, minDate: Date | string | null | undefi
  */
 export const createGroupsInArray = <T>(arr: T[], numberOfGroups: number) : T[][] => {
   const perGroup = Math.ceil(arr.length / numberOfGroups)
-  return Array.from({ length: numberOfGroups })
-    .fill("")
-    .map((_, i) => arr.slice(i * perGroup, (i + 1) * perGroup))
+  return Array.from({ length: numberOfGroups }, (_, i) => arr.slice(i * perGroup, (i + 1) * perGroup))
 }
 
 /**
@@ -751,19 +647,16 @@ export const createGroupsInArray = <T>(arr: T[], numberOfGroups: number) : T[][]
  * @returns The first day of the month the panel is anchored to, or `calendarDate` itself for the first panel
  */
 export const getCalendarDate = (calendarDate: Date, order: number, view: ViewTypes) : Date => {
-  if (order !== 0 && view === "days") {
-    return createDate(calendarDate.getFullYear(), calendarDate.getMonth() + order, 1)
+  if (order === 0) {
+    return calendarDate
   }
 
-  if (order !== 0 && (view === "months" || view === "quarters")) {
-    return createDate(calendarDate.getFullYear() + order, calendarDate.getMonth(), 1)
-  }
+  const year = calendarDate.getFullYear()
+  const month = calendarDate.getMonth()
 
-  if (order !== 0 && view === "years") {
-    return createDate(calendarDate.getFullYear() + (YEARS_PER_PAGE * order), calendarDate.getMonth(), 1)
-  }
-
-  return calendarDate
+  return view === 'days' ?
+    createDate(year, month + order, 1) :
+    createDate(year + (view === 'years' ? YEARS_PER_PAGE * order : order), month, 1)
 }
 
 /**
@@ -780,28 +673,30 @@ export const getDateBySelectionType = (date: Date | null, selectionType: Selecti
     return null
   }
 
-  if (selectionType === "week") {
-    const { year, weekNumber } = getISOWeekNumberAndYear(date)
-    return `${String(year).padStart(4, "0")}W${weekNumber.toString().padStart(2, "0")}`
+  const pad = (value: number, length = 2) : string => String(value).padStart(length, '0')
+
+  switch (selectionType) {
+    case 'week': {
+      const { year, weekNumber } = getISOWeekNumberAndYear(date)
+      return `${pad(year, 4)}W${pad(weekNumber)}`
+    }
+
+    case 'month': {
+      return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}`
+    }
+
+    case 'quarter': {
+      return `${pad(date.getFullYear(), 4)}Q${Math.floor(date.getMonth() / 3) + 1}`
+    }
+
+    case 'year': {
+      return pad(date.getFullYear(), 4)
+    }
+
+    default: {
+      return date
+    }
   }
-
-  const year = String(date.getFullYear()).padStart(4, "0")
-
-  if (selectionType === "month") {
-    const monthNumber = `0${date.getMonth() + 1}`.slice(-2)
-    return `${year}-${monthNumber}`
-  }
-
-  if (selectionType === "quarter") {
-    const quarter = Math.floor(date.getMonth() / 3) + 1
-    return `${year}Q${quarter}`
-  }
-
-  if (selectionType === "year") {
-    return year
-  }
-
-  return date
 }
 
 /**
@@ -1197,19 +1092,10 @@ export const setRovingTabIndex = (element: HTMLElement, selector: string, anchor
  * @returns A new date at midnight on the first day of that period
  */
 export const getStartOfView = (date: Date, view: ViewTypes) : Date => {
-  const value = new Date(date)
-  value.setHours(0, 0, 0, 0)
+  const value = removeTimeFromDate(date)
 
-  if (view === 'months') {
-    value.setDate(1)
-  }
-
-  if (view === 'quarters') {
-    value.setMonth(Math.floor(value.getMonth() / 3) * 3, 1)
-  }
-
-  if (view === 'years') {
-    value.setMonth(0, 1)
+  if (view !== 'days') {
+    value.setMonth(Math.floor(value.getMonth() / MONTHS_IN_PERIOD[view]) * MONTHS_IN_PERIOD[view], 1)
   }
 
   return value
@@ -1322,10 +1208,7 @@ export const getWeekRowDate = (rowStart: Date) : Date =>
  * @param date - A day of the week
  * @returns The Monday that starts the week
  */
-const getMonday = (date: Date) : Date => {
-  const monday = getStartOfWeek(date, 1)
-  return createDate(monday.getFullYear(), monday.getMonth(), monday.getDate())
-}
+const getMonday = (date: Date) : Date => removeTimeFromDate(getStartOfWeek(date, 1))
 
 /**
  * Finds the first day of the week row that stands for the ISO week of a date:
@@ -1839,11 +1722,9 @@ export const isDateDisabled = (date: Date, min?: Date | null, max?: Date | null,
  * @returns `true` for a day in the range, and `false` while either end is missing
  */
 export const isDateInRange = (date: Date, start: Date | null, end: Date | null) : boolean => {
-  const _date = removeTimeFromDate(date)
-  const _start = start ? removeTimeFromDate(start) : null
-  const _end = end ? removeTimeFromDate(end) : null
+  const day = removeTimeFromDate(date)
 
-  return Boolean(_start && _end && _start <= _date && _date <= _end)
+  return Boolean(start && end) && removeTimeFromDate(start!) <= day && day <= removeTimeFromDate(end!)
 }
 
 /**
@@ -2057,10 +1938,7 @@ export const isSameDateAs = (date: Date | null, date2: Date | null) : boolean =>
  * @param date - The date to check
  * @returns `true` for today
  */
-export const isToday = (date: Date) : boolean => {
-  const today = new Date()
-  return isSameDateAs(date, today)
-}
+export const isToday = (date: Date) : boolean => isSameDateAs(date, new Date())
 
 /**
  * Copies a date at the start of its day.
@@ -2123,16 +2001,4 @@ export const parseYearSmart = (yearString: string) : number => {
   }
 
   return parsedYear
-}
-
-/**
- * Builds 1 January of a parsed year.
- *
- * @param groups - The parsed year
- * @returns 1 January of the year
- */
-const createDateFromYear = (groups: YearGroups) : Date => {
-  const { year } = groups
-  const parsedYear = parseYearSmart(year)
-  return createDate(parsedYear, 0, 1)
 }
