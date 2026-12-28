@@ -52,7 +52,7 @@ $btn-check-deprecated: ".btn-check:not(#{$btn-variant-selectors})" !default;
 
 // A v5 switch input is a checkbox too: without the `:not()` it would collect
 // the check mark on top of the switch thumb.
-$check-selector:  ".form-check-input[type=checkbox]:not(.form-switch *)" !default;
+$check-selector:  ".form-check-input[type=checkbox]:where(:not(.form-switch *))" !default;
 $radio-selector:  ".form-check-input[type=radio]" !default;
 $switch-selector: ".form-switch .form-check-input" !default;
 
