@@ -416,7 +416,7 @@
   },
   "devDependencies": {
     "@astrojs/mdx": "^8.1.6",
-    "@coreui/astro-docs": "^0.1.24",
+    "@coreui/astro-docs": "^0.1.25",
     "@eslint/markdown": "^9.0.0",
     "@floating-ui/dom": "^1.8.0",
     "@stylistic/stylelint-config": "^6.1.0",

@@ -95,5 +95,5 @@ export default defineConfig({
       }
     ]
   },
-  integrations: [...coreuiDocs({ libraryConfig: 'src/styles/_library-config.scss' }), mdx()],
+  integrations: [...coreuiDocs({ libraryConfig: 'src/styles/_library-config.scss', strictFragments: true }), mdx()],
 })
