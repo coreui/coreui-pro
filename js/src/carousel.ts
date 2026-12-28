@@ -192,7 +192,7 @@ class Carousel extends BaseComponent {
 
   // Public
   next(): void {
-    this.to(this._navIndex() + 1)
+    this.to(this._nextIndex())
   }
 
   nextWhenVisible(): void {
@@ -207,16 +207,21 @@ class Carousel extends BaseComponent {
   }
 
   pause(): void {
-    this._clearInterval()
-    // Freeze the indicator progress fill; it resets to empty until cycling
-    // resumes and `_scheduleAutoplay` restarts it from scratch.
-    this._element.classList.remove(CLASS_NAME_PLAYING)
+    this._playing = false
+    this._pauseCycling()
+    this._updatePlayPauseControl()
   }
 
   cycle(): void {
-    this._clearInterval()
-    this._scheduleAutoplay()
-    this._element.classList.add(CLASS_NAME_PLAYING)
+    const replay = this._scrollFrame === null && this._upcomingIndex() === null
+
+    this._playing = true
+    this._scheduleAutoplay(replay ? 0 : this._activeIndex)
+    this._updatePlayPauseControl()
+
+    if (replay) {
+      this.to(0)
+    }
   }
 
   to(index: number | string): void {
@@ -280,9 +285,7 @@ class Carousel extends BaseComponent {
     // instance is torn down and throw on the now-null `_element`.
     this._clearInterval()
 
-    if (this._observer) {
-      this._observer.disconnect()
-    }
+    this._observer?.disconnect()
 
     if (this._scrollFrame !== null) {
       cancelAnimationFrame(this._scrollFrame)
@@ -335,14 +338,14 @@ class Carousel extends BaseComponent {
     }
 
     if (this._config.pause === 'hover') {
-      EventHandler.on(this._element, EVENT_MOUSEENTER, () => this.pause())
+      EventHandler.on(this._element, EVENT_MOUSEENTER, () => this._pauseCycling())
       EventHandler.on(this._element, EVENT_MOUSELEAVE, () => this._maybeEnableCycle())
       EventHandler.on(this._element, EVENT_FOCUSIN, event => this._focusin(event))
       EventHandler.on(this._element, EVENT_FOCUSOUT, event => this._focusout(event))
     }
 
     // Dragging, swiping, or tapping the track is an explicit interaction
-    EventHandler.on(this._viewport, EVENT_POINTERDOWN, () => this._pauseFromInteraction())
+    EventHandler.on(this._viewport, EVENT_POINTERDOWN, () => this.pause())
   }
 
   protected _focusin(event: CoreUIEvent): void {
@@ -350,7 +353,7 @@ class Carousel extends BaseComponent {
       return
     }
 
-    this.pause()
+    this._pauseCycling()
     this._showFocusedItem()
   }
 
@@ -403,7 +406,7 @@ class Carousel extends BaseComponent {
     }
 
     event.preventDefault()
-    this._pauseFromInteraction()
+    this.pause()
 
     if (key === (isRTL(this._element) ? ARROW_LEFT_KEY : ARROW_RIGHT_KEY)) {
       this.next()
@@ -472,7 +475,7 @@ class Carousel extends BaseComponent {
   // so they keep using the tracked active index (also what the unit tests rely
   // on when there's no real layout).
   protected _navIndex(): number {
-    if (this._isFade() || (this._viewport.scrollWidth - this._viewport.clientWidth) <= 0) {
+    if (this._isFade() || this._viewport.scrollWidth <= this._viewport.clientWidth) {
       return this._activeIndex
     }
 
@@ -724,27 +727,7 @@ class Carousel extends BaseComponent {
       return
     }
 
-    const viewport = this._viewport
-    const maxScroll = viewport.scrollWidth - viewport.clientWidth
-
-    let atStart: boolean
-    let atEnd: boolean
-
-    if (maxScroll > 0) {
-      // Scrollable: measure the real scroll extent so this works for multi-item,
-      // peek, and variable-width layouts where the last slide can never become
-      // the left-most (active) one. `Math.abs` keeps it correct in RTL, where
-      // `scrollLeft` runs from 0 down to negative.
-      const progress = Math.abs(viewport.scrollLeft)
-      atStart = progress <= 1
-      atEnd = progress >= maxScroll - 1
-    } else {
-      // Not scrollable (or no layout yet, e.g. in unit tests): fall back to the
-      // active index for the single-slide case.
-      const last = this._getItems().length - 1
-      atStart = this._activeIndex <= 0
-      atEnd = this._activeIndex >= last
-    }
+    const [atStart, atEnd] = this._scrollEnds()
 
     // Enable before disabling, so a focused control can hand focus to the other one.
     if (atStart) {
@@ -754,6 +737,24 @@ class Carousel extends BaseComponent {
       this._setControlsDisabled(this._prevControls, atStart)
       this._setControlsDisabled(this._nextControls, atEnd)
     }
+  }
+
+  protected _scrollEnds(): [boolean, boolean] {
+    const viewport = this._viewport
+    const maxScroll = viewport.scrollWidth - viewport.clientWidth
+
+    if (maxScroll > 0) {
+      // Scrollable: measure the real scroll extent so this works for multi-item,
+      // peek, and variable-width layouts where the last slide can never become
+      // the left-most (active) one. `Math.abs` keeps it correct in RTL, where
+      // `scrollLeft` runs from 0 down to negative.
+      const progress = Math.abs(viewport.scrollLeft)
+      return [progress <= 1, progress >= maxScroll - 1]
+    }
+
+    // Not scrollable (or no layout yet, e.g. in unit tests): fall back to the
+    // active index for the single-slide case.
+    return [this._activeIndex <= 0, this._activeIndex >= this._getItems().length - 1]
   }
 
   protected _setControlsDisabled(controls: HTMLElement[], disabled: boolean): void {
@@ -846,7 +847,10 @@ class Carousel extends BaseComponent {
     return isNext ? DIRECTION_LEFT : DIRECTION_RIGHT
   }
 
-  protected _scheduleAutoplay(index: number = this._activeIndex): void {
+  protected _scheduleAutoplay(index: number): void {
+    this._clearInterval()
+    this._element.classList.add(CLASS_NAME_PLAYING)
+
     const interval = this._itemInterval(index)
     // Expose the wait so the active indicator's CSS fill matches it.
     this._element.style.setProperty(PROPERTY_INTERVAL, `${interval}ms`)
@@ -856,13 +860,6 @@ class Carousel extends BaseComponent {
       // it after `nextWhenVisible()` would schedule the next wait from the slide
       // we're leaving — making per-item `data-coreui-interval`s lag by one slide.
       const upcoming = this._upcomingIndex()
-      this.nextWhenVisible()
-
-      // A `slide` listener may have called `pause()`; respect that.
-      if (!this._interval) {
-        return
-      }
-
       // Nothing comes after the last slide when `ends: 'stop'`; stop cycling
       // instead of re-arming a timer that can never advance.
       if (upcoming === null) {
@@ -870,7 +867,13 @@ class Carousel extends BaseComponent {
         return
       }
 
-      this._clearInterval()
+      this.nextWhenVisible()
+
+      // A `slide` listener may have called `pause()`; respect that.
+      if (!this._interval) {
+        return
+      }
+
       this._scheduleAutoplay(upcoming)
     }, interval)
   }
@@ -879,12 +882,15 @@ class Carousel extends BaseComponent {
   // position (which still reflects the current slide when the timer fires).
   // Returns `null` when there's nowhere left to advance (`ends: stop` at the end).
   protected _upcomingIndex(): number | null {
-    return this._normalizeIndex(this._navIndex() + 1, this._getItems().length)
+    return this._normalizeIndex(this._nextIndex(), this._getItems().length)
   }
 
-  protected _itemInterval(index: number = this._activeIndex): number {
-    const item = this._getItems()[index]
-    const interval = item ? Number.parseInt(item.getAttribute('data-coreui-interval') as string, 10) : Number.NaN
+  protected _nextIndex(): number {
+    return this._scrollEnds()[1] ? this._getItems().length : this._navIndex() + 1
+  }
+
+  protected _itemInterval(index: number): number {
+    const interval = Number.parseInt(this._getItems()[index]?.getAttribute('data-coreui-interval') as string, 10)
     return Number.isNaN(interval) ? this._config.interval : interval
   }
 
@@ -893,25 +899,23 @@ class Carousel extends BaseComponent {
       return
     }
 
-    this.cycle()
+    this._scheduleAutoplay(this._activeIndex)
   }
 
-  // Turn autoplay off for good once the user interacts with the carousel
-  _pauseFromInteraction(): void {
-    this._playing = false
-    this.pause()
-    this._updatePlayPauseControl()
+  protected _pauseCycling(): void {
+    this._clearInterval()
+    // Freeze the indicator progress fill; it resets to empty until cycling
+    // resumes and `_scheduleAutoplay` restarts it from scratch.
+    this._element.classList.remove(CLASS_NAME_PLAYING)
   }
 
   _togglePlayPause(): void {
     if (this._playing) {
-      this._pauseFromInteraction()
+      this.pause()
       return
     }
 
-    this._playing = true
     this.cycle()
-    this._updatePlayPauseControl()
   }
 
   protected _updatePlayPauseControl(): void {
@@ -943,10 +947,8 @@ class Carousel extends BaseComponent {
   }
 
   protected _clearInterval(): void {
-    if (this._interval) {
-      clearTimeout(this._interval)
-      this._interval = null
-    }
+    clearTimeout(this._interval as number)
+    this._interval = null
   }
 }
 
@@ -970,7 +972,7 @@ EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_DATA_SLIDE, function (e
   const carousel = Carousel.getOrCreateInstance(target)
 
   // Manually cycling the carousel is an explicit interaction, so stop autoplay
-  carousel._pauseFromInteraction()
+  carousel.pause()
 
   const slideIndex = this.getAttribute('data-coreui-slide-to')
 

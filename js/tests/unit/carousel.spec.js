@@ -430,6 +430,113 @@ describe('Carousel', () => {
     })
   })
 
+  describe('several slides in view', () => {
+    // Five slides, three in view: the scroll extent is reached with the third
+    // slide at the start of the viewport.
+    const setup = (options, scrollLeft, clientWidth = 300) => {
+      fixtureEl.innerHTML = [
+        '<div id="myCarousel" class="carousel" style="--cui-carousel-items: 3">',
+        '  <div class="carousel-inner">',
+        ...Array.from({ length: 5 }, (_, index) => `<div class="carousel-item${index ? '' : ' active'}">${index + 1}</div>`),
+        '  </div>',
+        '</div>'
+      ].join('')
+
+      const carousel = new Carousel('#myCarousel', options)
+      const rect = left => ({ left, right: left + 100, width: 100 })
+      Object.defineProperties(carousel._viewport, {
+        clientWidth: { configurable: true, value: clientWidth },
+        scrollLeft: { configurable: true, value: scrollLeft },
+        scrollWidth: { configurable: true, value: 500 }
+      })
+      spyOn(carousel._viewport, 'getBoundingClientRect').and.returnValue({ left: 0, right: clientWidth, width: clientWidth })
+      for (const [index, item] of carousel._getItems().entries()) {
+        spyOn(item, 'getBoundingClientRect').and.returnValue(rect((index * 100) - scrollLeft))
+      }
+
+      return carousel
+    }
+
+    for (const ends of ['loop', 'wrap']) {
+      it(`should go back to the first slide from the end when \`ends\` is \`${ends}\``, () => {
+        const carousel = setup({ ends }, 200)
+
+        carousel.next()
+
+        expect(animateScrollSpy.calls.mostRecent().args[0]).toEqual(0)
+      })
+    }
+
+    it('should go to the next slide before the end', () => {
+      const carousel = setup({ ends: 'wrap' }, 100)
+
+      carousel.next()
+
+      expect(animateScrollSpy.calls.mostRecent().args[0]).toEqual(200)
+    })
+
+    it('should turn autoplay off at the end when `ends` is `stop`', () => {
+      jasmine.clock().install()
+
+      try {
+        const carousel = setup({ autoplay: true, ends: 'stop', interval: 1000 }, 200)
+
+        jasmine.clock().tick(1001)
+
+        expect(carousel._playing).toBeFalse()
+        expect(carousel._interval).toBeNull()
+        expect(animateScrollSpy).not.toHaveBeenCalled()
+      } finally {
+        jasmine.clock().uninstall()
+      }
+    })
+
+    it('should resume at the end when `ends` is `wrap`', () => {
+      const carousel = setup({ ends: 'wrap' }, 200)
+
+      carousel.cycle()
+
+      expect(carousel._interval).not.toBeNull()
+      expect(animateScrollSpy).not.toHaveBeenCalled()
+    })
+
+    it('should time the first slide after autoplay goes back from the end', () => {
+      jasmine.clock().install()
+
+      try {
+        const carousel = setup({ autoplay: true, ends: 'wrap', interval: 1000 }, 200)
+        carousel._getItems()[0].setAttribute('data-coreui-interval', '400')
+        spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible')
+
+        jasmine.clock().tick(1001)
+
+        expect(animateScrollSpy.calls.mostRecent().args[0]).toEqual(0)
+        expect(carousel._element.style.getPropertyValue('--cui-carousel-interval')).toEqual('400ms')
+      } finally {
+        jasmine.clock().uninstall()
+      }
+    })
+
+    it('should start again from the first slide when the last one is wider than the viewport', () => {
+      const carousel = setup({ ends: 'stop' }, 370, 100)
+      expect(carousel._navIndex()).toEqual(4)
+
+      carousel.cycle()
+
+      expect(animateScrollSpy.calls.mostRecent().args[0]).toEqual(0)
+    })
+
+    it('should not start again from the first slide while a scroll leaves the end', () => {
+      const carousel = setup({ ends: 'stop' }, 370, 100)
+      carousel._scrollFrame = requestAnimationFrame(() => {})
+
+      carousel.cycle()
+
+      expect(carousel._interval).not.toBeNull()
+      expect(animateScrollSpy).not.toHaveBeenCalled()
+    })
+  })
+
   // The real `_animateScroll` (the global spy is bypassed with `callThrough`).
   // We drive a JS-owned rAF animation instead of `scrollBy({behavior:'smooth'})`
   // because Safari mis-scales programmatic smooth scrolls under page zoom.
@@ -1267,7 +1374,7 @@ describe('Carousel', () => {
       ].join('')
 
       const carousel = new Carousel('#myCarousel', { interval: 5000 })
-      expect(carousel._itemInterval()).toEqual(2000)
+      expect(carousel._itemInterval(0)).toEqual(2000)
       expect(carousel._itemInterval(1)).toEqual(4000)
     })
 
@@ -1275,7 +1382,7 @@ describe('Carousel', () => {
       fixtureEl.innerHTML = basicMarkup()
 
       const carousel = new Carousel('#myCarousel', { interval: 4000 })
-      expect(carousel._itemInterval()).toEqual(4000)
+      expect(carousel._itemInterval(0)).toEqual(4000)
     })
 
     it('should schedule the next wait from the slide being navigated to, not the current one', () => {
@@ -1290,11 +1397,20 @@ describe('Carousel', () => {
         '</div>'
       ].join('')
 
-      const carousel = new Carousel('#myCarousel', { interval: 5000 })
-      const upcoming = carousel._upcomingIndex()
+      jasmine.clock().install()
 
-      expect(upcoming).toEqual(1)
-      expect(carousel._itemInterval(upcoming)).toEqual(2000)
+      try {
+        const carouselEl = fixtureEl.querySelector('#myCarousel')
+        const carousel = new Carousel(carouselEl, { interval: 5000 })
+        carousel.cycle()
+        expect(carouselEl.style.getPropertyValue('--cui-carousel-interval')).toEqual('10000ms')
+
+        jasmine.clock().tick(10001)
+
+        expect(carouselEl.style.getPropertyValue('--cui-carousel-interval')).toEqual('2000ms')
+      } finally {
+        jasmine.clock().uninstall()
+      }
     })
 
     it('should resume cycling on mouse leave only while playing', () => {
@@ -1302,11 +1418,14 @@ describe('Carousel', () => {
 
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const carousel = new Carousel(carouselEl)
-      const cycleSpy = spyOn(carousel, 'cycle')
+
+      carouselEl.dispatchEvent(createEvent('mouseover'))
+      expect(carousel._interval).toBeNull()
+      expect(carousel._playing).toBeTrue()
 
       // Bootstrap's EventHandler maps `mouseleave` listeners onto `mouseout`
       carouselEl.dispatchEvent(createEvent('mouseout'))
-      expect(cycleSpy).toHaveBeenCalled()
+      expect(carousel._interval).not.toBeNull()
     })
 
     it('should not resume cycling on mouse leave after the user paused', () => {
@@ -1314,11 +1433,11 @@ describe('Carousel', () => {
 
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const carousel = new Carousel(carouselEl)
-      carousel._pauseFromInteraction()
-      const cycleSpy = spyOn(carousel, 'cycle')
+      carousel.pause()
 
+      carouselEl.dispatchEvent(createEvent('mouseover'))
       carouselEl.dispatchEvent(createEvent('mouseout'))
-      expect(cycleSpy).not.toHaveBeenCalled()
+      expect(carousel._interval).toBeNull()
     })
 
     it('should pause on hover when `pause` is `hover`', () => {
@@ -1349,23 +1468,23 @@ describe('Carousel', () => {
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const item = fixtureEl.querySelector('#item1')
       const carousel = new Carousel(carouselEl)
-      const cycleSpy = spyOn(carousel, 'cycle')
 
       // The pointer enters the carousel, then moves onto one of its slides. `mouseout`
       // fires with a `relatedTarget` inside the carousel, so cycling must not resume.
+      carouselEl.dispatchEvent(createEvent('mouseover'))
       carouselEl.dispatchEvent(new MouseEvent('mouseout', {
         bubbles: true,
         relatedTarget: item
       }))
 
-      expect(cycleSpy).not.toHaveBeenCalled()
+      expect(carousel._interval).toBeNull()
 
       carouselEl.dispatchEvent(new MouseEvent('mouseout', {
         bubbles: true,
         relatedTarget: document.body
       }))
 
-      expect(cycleSpy).toHaveBeenCalled()
+      expect(carousel._interval).not.toBeNull()
     })
 
     it('should not pause again while the pointer moves between slides', () => {
@@ -1374,14 +1493,14 @@ describe('Carousel', () => {
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const item = fixtureEl.querySelector('#item1')
       const carousel = new Carousel(carouselEl)
-      const pauseSpy = spyOn(carousel, 'pause')
+      const interval = carousel._interval
 
       item.dispatchEvent(new MouseEvent('mouseover', {
         bubbles: true,
         relatedTarget: carouselEl
       }))
 
-      expect(pauseSpy).not.toHaveBeenCalled()
+      expect(carousel._interval).toEqual(interval)
     })
 
     it('should toggle the playing class and expose the interval while cycling', () => {
@@ -1546,7 +1665,7 @@ describe('Carousel', () => {
         const carousel = new Carousel('#myCarousel')
 
         focus('#link1')
-        carousel._pauseFromInteraction()
+        carousel.pause()
         focus('#outside')
         expect(carousel._interval).toBeNull()
       })
@@ -1631,7 +1750,7 @@ describe('Carousel', () => {
         const toSpy = spyOn(carousel, 'to')
 
         focus('#link2')
-        carousel._pauseFromInteraction()
+        carousel.pause()
         await nextFrame()
         expect(toSpy).not.toHaveBeenCalled()
       })
@@ -1824,6 +1943,123 @@ describe('Carousel', () => {
       expect(carousel._playing).toBeTrue()
       expect(control).not.toHaveClass('paused')
       expect(control.getAttribute('aria-label')).toEqual('Pause')
+    })
+
+    it('should follow `pause` and `cycle` called from code', () => {
+      fixtureEl.innerHTML = playPauseMarkup({ autoplay: true })
+
+      const carousel = new Carousel('#myCarousel')
+      const control = fixtureEl.querySelector('.carousel-control-play-pause')
+
+      carousel.pause()
+      expect(control).toHaveClass('paused')
+      expect(control.getAttribute('aria-label')).toEqual('Play')
+
+      carousel.cycle()
+      expect(carousel._interval).not.toBeNull()
+      expect(control).not.toHaveClass('paused')
+      expect(control.getAttribute('aria-label')).toEqual('Pause')
+    })
+
+    it('should keep the name while the pointer pauses the carousel', () => {
+      fixtureEl.innerHTML = playPauseMarkup({ autoplay: true })
+
+      const carousel = new Carousel('#myCarousel')
+      const control = fixtureEl.querySelector('.carousel-control-play-pause')
+
+      fixtureEl.querySelector('#myCarousel').dispatchEvent(createEvent('mouseover'))
+      expect(carousel._interval).toBeNull()
+      expect(control.getAttribute('aria-label')).toEqual('Pause')
+    })
+
+    describe('at the end when `ends` is `stop`', () => {
+      const names = ['slide', 'slid']
+      let events
+
+      const setup = (options = {}) => {
+        fixtureEl.innerHTML = playPauseMarkup({ autoplay: true })
+        const carouselEl = fixtureEl.querySelector('#myCarousel')
+        const [first, last] = carouselEl.querySelectorAll('.carousel-item')
+        first.setAttribute('data-coreui-interval', '400')
+        first.classList.remove('active')
+        last.classList.add('active')
+        carouselEl.classList.add('carousel-fade')
+        events = []
+        for (const name of names) {
+          EventHandler.on(carouselEl, `${name}.coreui.carousel`, event => events.push(`${name} ${event.to}`))
+        }
+
+        return {
+          carousel: new Carousel(carouselEl, { ends: 'stop', interval: 1000, ...options }),
+          carouselEl,
+          control: fixtureEl.querySelector('.carousel-control-play-pause')
+        }
+      }
+
+      beforeEach(() => {
+        jasmine.clock().install()
+      })
+
+      afterEach(() => {
+        jasmine.clock().uninstall()
+      })
+
+      it('should turn autoplay off without a `slide` event', () => {
+        const { carousel, control } = setup()
+        expect(control).not.toHaveClass('paused')
+        expect(carousel._activeIndex).toEqual(1)
+
+        jasmine.clock().tick(1001)
+
+        expect(carousel._playing).toBeFalse()
+        expect(control).toHaveClass('paused')
+        expect(control.getAttribute('aria-label')).toEqual('Play')
+        expect(events).toEqual([])
+      })
+
+      for (const source of ['the control', '`cycle`']) {
+        it(`should start again from the first slide with ${source}`, () => {
+          const { carousel, carouselEl, control } = setup()
+          jasmine.clock().tick(1001)
+
+          if (source === '`cycle`') {
+            carousel.cycle()
+          } else {
+            control.click()
+          }
+
+          expect(carousel._activeIndex).toEqual(0)
+          expect(control.getAttribute('aria-label')).toEqual('Pause')
+          expect(carouselEl.style.getPropertyValue('--cui-carousel-interval')).toEqual('400ms')
+
+          jasmine.clock().tick(401)
+
+          expect(carousel._activeIndex).toEqual(1)
+          expect(carousel._playing).toBeTrue()
+        })
+      }
+
+      it('should not leave the last slide when the pointer leaves', () => {
+        const { carousel, carouselEl } = setup()
+
+        carouselEl.dispatchEvent(createEvent('mouseover'))
+        carouselEl.dispatchEvent(createEvent('mouseout'))
+
+        expect(carousel._interval).not.toBeNull()
+        expect(carousel._activeIndex).toEqual(1)
+      })
+
+      it('should stay paused when a `slide` listener pauses the return to the first slide', () => {
+        const { carousel, carouselEl, control } = setup()
+        jasmine.clock().tick(1001)
+        EventHandler.on(carouselEl, 'slide.coreui.carousel', () => carousel.pause())
+
+        control.click()
+
+        expect(carousel._activeIndex).toEqual(0)
+        expect(carousel._interval).toBeNull()
+        expect(control.getAttribute('aria-label')).toEqual('Play')
+      })
     })
 
     it('should let the control start autoplay on an otherwise static carousel', () => {
