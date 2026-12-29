@@ -1,3 +1,4 @@
+import DatePicker from '../../src/date-picker.js'
 import EventHandler from '../../src/dom/event-handler.js'
 import Dropdown from '../../src/dropdown.js'
 import Modal from '../../src/modal.js'
@@ -917,7 +918,7 @@ describe('Popover', () => {
         popoverEl.addEventListener('shown.coreui.popover', resolve, { once: true })
       })
 
-      popoverEl.dispatchEvent(createEvent('focusin'))
+      popoverEl.dispatchEvent(createEvent(options.trigger === 'hover' ? 'mouseover' : 'focusin'))
       await shown
 
       return { popover, popoverEl, tip: document.querySelector('.popover') }
@@ -997,6 +998,129 @@ describe('Popover', () => {
       await hidden
 
       expect(document.querySelector('.popover')).toBeNull()
+    })
+
+    const showWithOpenPicker = async (options = {}) => {
+      const content = document.createElement('div')
+      content.innerHTML = '<div></div>'
+      const context = await showFocused({ content, ...options })
+      const picker = new DatePicker(content.firstElementChild, { container: 'body', date: '2026-03-10' })
+      content.querySelector('.form-control-action').focus()
+      picker.show()
+      await settle()
+      const panel = document.querySelector('.date-picker-popup')
+
+      expect(context.tip.contains(panel)).toBeFalse()
+      expect(panel.contains(document.activeElement)).toBeTrue()
+
+      return { ...context, panel, picker }
+    }
+
+    it('should stay open when a picker in it takes the focus to its panel outside the popover', async () => {
+      const { picker, popover, tip } = await showWithOpenPicker()
+
+      expect(popover._activeTrigger.focus).toBeTrue()
+      expect(tip).toHaveClass('show')
+
+      picker.dispose()
+    })
+
+    it('should stay open when a press in the panel of a picker in it takes the focus', async () => {
+      const { panel, picker, tip } = await showWithOpenPicker()
+
+      press(panel)
+      document.activeElement.blur()
+      press(document, 'pointerup')
+      panel.click()
+      await settle()
+
+      expect(tip).toHaveClass('show')
+      expect(panel).toHaveClass('show')
+
+      picker.dispose()
+    })
+
+    it('should stay open when a press in the panel of a picker in it takes the focus from the popover', async () => {
+      const { panel, picker, tip } = await showWithOpenPicker()
+      tip.querySelector('.form-control-action').focus()
+
+      press(panel)
+      document.activeElement.blur()
+      press(document, 'pointerup')
+      await settle()
+
+      expect(tip).toHaveClass('show')
+
+      picker.dispose()
+    })
+
+    it('should hide when the focus moves from the panel of a picker in it to the page', async () => {
+      const { picker, popoverEl } = await showWithOpenPicker()
+      const hidden = new Promise(resolve => {
+        popoverEl.addEventListener('hidden.coreui.popover', resolve, { once: true })
+      })
+
+      fixtureEl.querySelector('.outside').focus()
+      await hidden
+
+      expect(document.querySelector('.popover')).toBeNull()
+
+      picker.dispose()
+    })
+
+    it('should keep a pinned popover on a click outside that closes a picker in it', async () => {
+      const { panel, picker, popoverEl, tip } = await showWithOpenPicker({ trigger: 'focus click' })
+      popoverEl.click()
+      picker.show()
+      await settle()
+
+      press(panel)
+      document.activeElement.blur()
+      panel.click()
+      press(document.body)
+      document.body.click()
+      await settle()
+
+      expect(panel).not.toHaveClass('show')
+      expect(tip).toHaveClass('show')
+
+      picker.dispose()
+    })
+
+    it('should hide a hover popover when the pointer leaves it while a picker in it holds the focus', async () => {
+      const { picker, popoverEl, tip } = await showWithOpenPicker({ trigger: 'hover' })
+      const hidden = new Promise(resolve => {
+        popoverEl.addEventListener('hidden.coreui.popover', resolve, { once: true })
+      })
+
+      tip.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }))
+      await hidden
+
+      expect(document.querySelector('.popover')).toBeNull()
+
+      picker.dispose()
+    })
+
+    it('should hide on a click outside after a press in the panel of a picker in it', async () => {
+      const { panel, picker, popoverEl, tip } = await showWithOpenPicker()
+      const hidden = new Promise(resolve => {
+        popoverEl.addEventListener('hidden.coreui.popover', resolve, { once: true })
+      })
+
+      press(panel)
+      document.activeElement.blur()
+      panel.click()
+      await settle()
+
+      expect(tip).toHaveClass('show')
+
+      press(document.body)
+      document.body.click()
+      await hidden
+
+      expect(document.querySelector('.popover')).toBeNull()
+
+      picker.dispose()
     })
 
     it('should hide on the next click outside after a press inside the popover', async () => {

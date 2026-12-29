@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import {
-  closeLayersIn, followTopModal, getLayerAnchorFor, getLayerFocusTargetFor, handleEscape, isComposingKey, isDialogEscape, isInDescendantParts,
+  closeLayersIn, followTopModal, getLayerAnchorFor, getLayerFocusTargetFor, handleEscape, isComposingKey, isDialogEscape, isInDescendant, isInDescendantParts,
   onLayersChange, reanchorLayer, registerLayer, rememberFocusOrigin, returnFocus, settleClick, unregisterLayer
 } from '../../../src/util/layers.js'
 import { trackPress } from '../../../src/util/press.js'
@@ -541,6 +541,31 @@ describe('layers', () => {
     el('#l-panel').dispatchEvent(keyup)
 
     expect(answer).toBeTrue()
+  })
+
+  it('should tell whether a node lies in an open descendant, however deep, and not in the layer itself', () => {
+    fixtureEl.innerHTML = '<div id="d-panel"><input id="l"><span id="in-d"></span></div><div id="l-panel"><button id="s"></button></div><div id="s-panel"></div><button id="page"></button>'
+
+    const d = layer('d', { parts: [el('#d-panel')] })
+    const l = layer('l', { anchor: el('#l'), parts: [el('#l'), el('#l-panel')] })
+    const s = layer('s', { anchor: el('#s'), parts: [el('#s'), el('#s-panel')] })
+
+    expect(isInDescendant(el('#l-panel'), d)).toBeFalse()
+
+    registerLayer(d)
+    registerLayer(l)
+    registerLayer(s)
+
+    expect(isInDescendant(el('#l-panel'), d)).toBeTrue()
+    expect(isInDescendant(el('#s-panel'), d)).toBeTrue()
+    expect(isInDescendant(el('#in-d'), d)).toBeFalse()
+    expect(isInDescendant(el('#page'), d)).toBeFalse()
+    expect(isInDescendant(el('#d-panel'), l)).toBeFalse()
+    expect(isInDescendant(null, d)).toBeFalse()
+
+    unregisterLayer(s)
+
+    expect(isInDescendant(el('#s-panel'), d)).toBeFalse()
   })
 
   it('should close the layer an Escape comes from and stop it, also when the layer refuses', () => {
