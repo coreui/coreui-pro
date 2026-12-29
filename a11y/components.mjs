@@ -174,7 +174,7 @@ export const a11yComponents = [
       {
         criterion: '1.3.1',
         status: 'built-in',
-        note: 'The open panel is a group named "Time" holding a labelled list for hours and minutes, for seconds when they are shown, and for AM/PM in 12-hour format.'
+        note: 'The open panel is a named dialog holding a labelled list for hours and minutes, for seconds when they are shown, and for AM/PM in 12-hour format.'
       },
       {
         criterion: '2.1.1',

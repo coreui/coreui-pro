@@ -494,6 +494,21 @@ describe('DatePicker', () => {
   })
 
   describe('show/hide', () => {
+    it('should name the time selection by ariaTimeLabel, not by the ariaLabel of the field', () => {
+      const timeBody = config => {
+        const picker = buildPicker({ timepicker: true, ...config })
+        picker.show()
+
+        return picker._menu.querySelector('.date-picker-time-body')
+      }
+
+      expect(timeBody({ ariaLabel: 'Departure' }).getAttribute('aria-label')).toEqual('Time')
+
+      const body = timeBody({ ariaTimeLabel: 'Godzina' })
+      expect(body.getAttribute('aria-label')).toEqual('Godzina')
+      expect(body.getAttribute('role')).toEqual('group')
+    })
+
     it('should name the panel by ariaPopupLabel', () => {
       expect(buildPicker()._menu.getAttribute('aria-label')).toEqual('Calendar')
       expect(buildPicker({ ariaPopupLabel: 'Arrival day' })._menu.getAttribute('aria-label')).toEqual('Arrival day')

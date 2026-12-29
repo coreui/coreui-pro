@@ -34,7 +34,6 @@ type TimeSelectionConfig = {
   ariaSelectHoursLabel: string,
   ariaSelectMeridiemLabel: string,
   ariaSelectMinutesLabel: string,
-  ariaLabel: string,
   ariaSelectSecondsLabel: string,
   hourCycle: string | null,
   hours: number[] | ((hour: number) => boolean) | null,
@@ -52,7 +51,6 @@ const Default: TimeSelectionConfig = {
   ariaSelectHoursLabel: 'Select hours',
   ariaSelectMeridiemLabel: 'Select AM/PM',
   ariaSelectMinutesLabel: 'Select minutes',
-  ariaLabel: 'Time',
   ariaSelectSecondsLabel: 'Select seconds',
   hourCycle: null,
   hours: null,
@@ -70,7 +68,6 @@ const DefaultType = {
   ariaSelectHoursLabel: 'string',
   ariaSelectMeridiemLabel: 'string',
   ariaSelectMinutesLabel: 'string',
-  ariaLabel: 'string',
   ariaSelectSecondsLabel: 'string',
   hourCycle: '(string|null)',
   hours: '(array|function|null)',
@@ -179,9 +176,6 @@ abstract class TimeSelection extends Config {
   }
 
   _render(): void {
-    this._element!.setAttribute('role', 'group')
-    this._element!.setAttribute('aria-label', this._config.ariaLabel as string)
-
     this._minDate = convertValue(this._config.minDate as Date | string | null, 'datetime', this._config.locale)
     this._maxDate = getInclusiveMax(convertValue(this._config.maxDate as Date | string | null, 'datetime', this._config.locale))
     this._partials = getLocalizedTimePartials(
