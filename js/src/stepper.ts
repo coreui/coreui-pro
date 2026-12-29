@@ -12,7 +12,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { focusFirstUsable, rootActiveElement } from './util/focus.js'
 import {
-  defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, jQueryDispatch, reflow, writeAttribute
+  defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, jQueryDispatch, reflow, setAriaAttribute, writeAttribute
 } from './util/index.js'
 import { activeOrClickedElement, trackPress } from './util/press.js'
 
@@ -569,14 +569,12 @@ class Stepper extends BaseComponent {
     if (this._tabPattern) {
       step.setAttribute('role', 'presentation')
       button!.setAttribute('role', 'tab')
-      button!.setAttribute('aria-selected', String(isCurrent))
+      setAriaAttribute(button!, 'aria-selected', isCurrent)
       button!.setAttribute('tabindex', isCurrent ? '0' : '-1')
-    } else if (part?.matches(SELECTOR_STEPPER_STEP_CONTENT)) {
-      button?.setAttribute('aria-expanded', String(isCurrent))
-      button?.setAttribute('aria-disabled', String(isCurrent))
-    } else {
-      button?.removeAttribute('aria-expanded')
-      button?.removeAttribute('aria-disabled')
+    } else if (button) {
+      const expanded = part?.matches(SELECTOR_STEPPER_STEP_CONTENT) ? String(isCurrent) : null
+      writeAttribute(button, 'aria-expanded', expanded)
+      writeAttribute(button, 'aria-disabled', expanded)
     }
 
     if (!part) {
@@ -656,7 +654,7 @@ class Stepper extends BaseComponent {
         content.style.overflow = ''
       }, content, false)
       content.classList.toggle(CLASS_NAME_SHOW, isOpen)
-      content.setAttribute('aria-hidden', String(!isOpen))
+      setAriaAttribute(content, 'aria-hidden', !isOpen)
     }
   }
 
@@ -667,7 +665,7 @@ class Stepper extends BaseComponent {
     element.classList.add(CLASS_NAME_SHOW)
 
     if (!hidesFocus) {
-      element.setAttribute('aria-hidden', String(!expand))
+      setAriaAttribute(element, 'aria-hidden', !expand)
     }
 
     element.style.height = `${startHeight}px`

@@ -9,7 +9,7 @@ import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin, jQueryDispatch, setAriaAttribute } from './util/index.js'
 import { startSizeTransition, supportsInterpolateSize } from './util/size-transition.js'
 
 /**
@@ -122,7 +122,7 @@ class Navigation extends BaseComponent {
     const toggle = group.querySelector(`:scope > ${SELECTOR_NAV_GROUP_TOGGLE}`)
 
     if (toggle) {
-      toggle.setAttribute('aria-expanded', String(expanded))
+      setAriaAttribute(toggle, 'aria-expanded', expanded)
     }
 
     const items = SelectorEngine.findOne<HTMLElement>(`:scope > ${SELECTOR_NAV_GROUP_ITEMS}`, group)

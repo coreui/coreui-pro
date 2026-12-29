@@ -180,15 +180,13 @@ class Collapse extends BaseComponent {
     // Where the stylesheet interpolates the size itself, the class toggle is
     // the whole show; driving the size from here too would run the same
     // expansion from both ends.
-    if (supportsInterpolateSize()) {
-      await this._queueCallback(complete, this._element, true, dimension)
-      return
+    if (!supportsInterpolateSize()) {
+      const capitalizedDimension = dimension[0].toUpperCase() + dimension.slice(1)
+      const scrollSize = `scroll${capitalizedDimension}` as 'scrollWidth' | 'scrollHeight'
+
+      startSizeTransition(this._element, dimension, 0, this._element[scrollSize])
     }
 
-    const capitalizedDimension = dimension[0].toUpperCase() + dimension.slice(1)
-    const scrollSize = `scroll${capitalizedDimension}` as 'scrollWidth' | 'scrollHeight'
-
-    startSizeTransition(this._element, dimension, 0, this._element[scrollSize])
     await this._queueCallback(complete, this._element, true, dimension)
   }
 

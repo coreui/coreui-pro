@@ -202,6 +202,10 @@ The track lays slides out with three custom properties: `--cui-carousel-items` (
     </button>
   </div>`} />
 
+The carousel stops when the last slide is in view, so the last slides never reach the start of the viewport. There the first slide in view is the active one: the example above ends with slide 3 active. An indicator for slide 4 or 5, or `to(4)`, goes to the same place: `slide.coreui.carousel` reports the slide you asked for and `slid.coreui.carousel` the one that became active. When the carousel is already at the end, such a request does nothing and fires no events. Leave out the indicators of the slides that can't become active.
+
+When every slide fits in the viewport, nothing scrolls and the controls and autoplay only change the active slide.
+
 ### Peeking
 
 `--cui-carousel-items-peek` insets the track so the neighbouring slides show at the edges; add `.carousel-center` to snap the active slide to the middle of the viewport instead of the start.
@@ -443,7 +447,7 @@ All carousel events are fired at the carousel itself (i.e. at the `<div class="c
 
 | Event type | Description |
 | --- | --- |
-| `slid.coreui.carousel` | Fired when the carousel has completed its slide transition. |
+| `slid.coreui.carousel` | Fired when the carousel has completed its slide transition. `to` is the slide that became active, which is not the requested one when the carousel ends before it. |
 | `slide.coreui.carousel` | Fires immediately when the `slide` instance method is invoked. |
 
 ```js

@@ -236,16 +236,12 @@ class Carousel extends BaseComponent {
     // Seamless loop: continue forward/backward into a transient clone instead of
     // the visible `wrap` jump. Only the simple single-slide scroll layout
     // qualifies, and reduced motion falls back to the plain wrap below.
-    if (this._config.ends === ENDS_LOOP && !this._prefersReducedMotion() && this._canLoop()) {
-      if (rawIndex > items.length - 1) {
-        this._loopTransition(true)
-        return
-      }
-
-      if (rawIndex < 0) {
-        this._loopTransition(false)
-        return
-      }
+    if (
+      (rawIndex < 0 || rawIndex >= items.length) &&
+      this._config.ends === ENDS_LOOP && !this._prefersReducedMotion() && this._canLoop()
+    ) {
+      this._loopTransition(rawIndex >= 0)
+      return
     }
 
     const targetIndex = this._normalizeIndex(rawIndex, items.length)
@@ -255,7 +251,7 @@ class Carousel extends BaseComponent {
     // active index for fade/non-scrollable layouts).
     const currentIndex = this._navIndex()
 
-    if (targetIndex === null || targetIndex === currentIndex) {
+    if (targetIndex === null || targetIndex === currentIndex || (targetIndex > currentIndex && this._scrollEnds()[1])) {
       return
     }
 
@@ -270,8 +266,14 @@ class Carousel extends BaseComponent {
       return
     }
 
-    if (this._isFade()) {
-      this._fadeTo(targetIndex)
+    // Fade mode just swaps the active class; the CSS opacity transition on
+    // `.carousel-item` performs the crossfade over `--cui-carousel-fade-duration`
+    // (and collapses to an instant swap under reduced motion, via the `transition`
+    // mixin). It deliberately avoids the View Transition API: a view transition
+    // crossfades a page snapshot over its own (shorter) duration while this CSS
+    // fade also runs underneath, so the two animations overlap and visibly stutter.
+    if (!this._isScrollable()) {
+      this._setActive(targetIndex)
       return
     }
 
@@ -432,14 +434,14 @@ class Carousel extends BaseComponent {
   }
 
   protected _handleIntersection(entries: IntersectionObserverEntry[]): void {
+    for (const entry of entries) {
+      this._visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0)
+    }
+
     // A loop transition deliberately scrolls onto a transient clone; ignore the
     // visibility churn so it doesn't move the active index mid-animation.
     if (this._looping) {
       return
-    }
-
-    for (const entry of entries) {
-      this._visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0)
     }
 
     const items = this._getItems()
@@ -453,13 +455,10 @@ class Carousel extends BaseComponent {
     // would skip past it and inflate the active index by one, which breaks
     // multi-item next/prev. The tolerance keeps the intended slide active while
     // peeking slivers (well below the max) are still ignored.
-    let bestIndex = this._activeIndex
-
-    if (maxRatio > 0) {
-      bestIndex = ratios.findIndex(ratio => ratio >= maxRatio - ACTIVE_RATIO_TOLERANCE)
+    if (maxRatio > 0 && (this._isScrollable() || !ratios[this._activeIndex])) {
+      this._setActive(ratios.findIndex(ratio => ratio >= maxRatio - ACTIVE_RATIO_TOLERANCE))
     }
 
-    this._setActive(bestIndex)
     // Keep the end controls in sync with the scroll position even when the
     // active index doesn't change (e.g. the final stretch of a multi-item
     // scroll, where the left-most slide is already the last reachable one).
@@ -475,23 +474,28 @@ class Carousel extends BaseComponent {
   // so they keep using the tracked active index (also what the unit tests rely
   // on when there's no real layout).
   protected _navIndex(): number {
-    if (this._isFade() || this._viewport.scrollWidth <= this._viewport.clientWidth) {
+    if (!this._isScrollable()) {
       return this._activeIndex
     }
 
-    let index = this._activeIndex
-    let smallestDelta = Number.POSITIVE_INFINITY
+    const items = this._getItems()
 
-    for (const [itemIndex, item] of this._getItems().entries()) {
-      // The slide currently resting at the active position has ~zero delta.
-      const delta = Math.abs(this._scrollDelta(item))
-      if (delta < smallestDelta) {
-        smallestDelta = delta
-        index = itemIndex
+    if (this._scrollEnds()[1] && !this._isCentered()) {
+      const viewportRect = this._viewport.getBoundingClientRect()
+      const firstInView = items.findIndex(item => {
+        const rect = item.getBoundingClientRect()
+        const slack = rect.width * ACTIVE_RATIO_TOLERANCE
+        return rect.left + slack >= viewportRect.left && rect.right - slack <= viewportRect.right
+      })
+
+      if (firstInView > 0) {
+        return firstInView
       }
     }
 
-    return index
+    // The slide currently resting at the active position has ~zero delta.
+    const deltas = items.map(item => Math.abs(this._scrollDelta(item)))
+    return deltas.indexOf(Math.min(...deltas))
   }
 
   protected _scrollToIndex(index: number): void {
@@ -514,11 +518,8 @@ class Carousel extends BaseComponent {
     this._viewport.style.scrollSnapType = 'none'
     this._animateScroll(targetLeft, () => {
       this._viewport.style.scrollSnapType = ''
-      // Without IntersectionObserver nothing else fires `slid`/updates the active
-      // slide after a programmatic scroll, so do it here. With the observer
-      // present this is a no-op (it already moved the active index to `index`).
-      if (!this._observer) {
-        this._setActive(index)
+      if (!this._observer || !this._isCentered()) {
+        this._setActive(Math.min(index, this._navIndex()))
       }
 
       // The IntersectionObserver doesn't fire once the viewport has stopped, so
@@ -587,7 +588,7 @@ class Carousel extends BaseComponent {
     const viewportRect = this._viewport.getBoundingClientRect()
     const rect = element.getBoundingClientRect()
 
-    if (this._element.classList.contains(CLASS_NAME_CENTER)) {
+    if (this._isCentered()) {
       return (rect.left + (rect.width / 2)) - (viewportRect.left + (viewportRect.width / 2))
     }
 
@@ -678,16 +679,6 @@ class Carousel extends BaseComponent {
     this._viewport.scrollBy({ left: delta, top: 0, behavior: 'instant' })
   }
 
-  // Fade mode just swaps the active class; the CSS opacity transition on
-  // `.carousel-item` performs the crossfade over `--cui-carousel-fade-duration`
-  // (and collapses to an instant swap under reduced motion, via the `transition`
-  // mixin). It deliberately avoids the View Transition API: a view transition
-  // crossfades a page snapshot over its own (shorter) duration while this CSS
-  // fade also runs underneath, so the two animations overlap and visibly stutter.
-  protected _fadeTo(index: number): void {
-    this._setActive(index)
-  }
-
   protected _setActive(index: number): void {
     const items = this._getItems()
     if (index === this._activeIndex || !items[index]) {
@@ -743,7 +734,7 @@ class Carousel extends BaseComponent {
     const viewport = this._viewport
     const maxScroll = viewport.scrollWidth - viewport.clientWidth
 
-    if (maxScroll > 0) {
+    if (this._isScrollable()) {
       // Scrollable: measure the real scroll extent so this works for multi-item,
       // peek, and variable-width layouts where the last slide can never become
       // the left-most (active) one. `Math.abs` keeps it correct in RTL, where
@@ -835,16 +826,12 @@ class Carousel extends BaseComponent {
 
     return (num('--cui-carousel-items') || 1) === 1 &&
       num('--cui-carousel-items-peek') === 0 &&
-      !this._element.classList.contains(CLASS_NAME_CENTER) &&
+      !this._isCentered() &&
       !this._element.classList.contains(CLASS_NAME_AUTO)
   }
 
   protected _direction(isNext: boolean): string {
-    if (isRTL(this._element)) {
-      return isNext ? DIRECTION_RIGHT : DIRECTION_LEFT
-    }
-
-    return isNext ? DIRECTION_LEFT : DIRECTION_RIGHT
+    return isRTL(this._element) === isNext ? DIRECTION_RIGHT : DIRECTION_LEFT
   }
 
   protected _scheduleAutoplay(index: number): void {
@@ -932,6 +919,14 @@ class Carousel extends BaseComponent {
     if (label) {
       this._playPauseElement.setAttribute('aria-label', label)
     }
+  }
+
+  protected _isCentered(): boolean {
+    return this._element.classList.contains(CLASS_NAME_CENTER)
+  }
+
+  protected _isScrollable(): boolean {
+    return !this._isFade() && this._viewport.scrollWidth > this._viewport.clientWidth
   }
 
   protected _isFade(): boolean {
