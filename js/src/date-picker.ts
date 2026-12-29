@@ -57,6 +57,7 @@ type DatePickerConfig = PickerConfig & {
   ariaCleanerLabel: string,
   ariaPickerLabel: string,
   ariaPopupLabel: string,
+  ariaTimeLabel: string,
   calendarOptions: Partial<CalendarConfig>,
   date: Date | string | null,
   floatingLabel: string | null,
@@ -83,6 +84,7 @@ const Default: DatePickerConfig = {
   ariaCleanerLabel: 'Clear date',
   ariaPickerLabel: 'Toggle calendar',
   ariaPopupLabel: 'Calendar',
+  ariaTimeLabel: 'Time',
   calendarOptions: {},
   date: null,
   floatingLabel: null,
@@ -106,6 +108,7 @@ const DefaultType: Record<string, string> = {
   ariaCleanerLabel: 'string',
   ariaPickerLabel: 'string',
   ariaPopupLabel: 'string',
+  ariaTimeLabel: 'string',
   calendarOptions: 'object',
   date: '(date|string|null)',
   floatingLabel: '(string|null)',
@@ -198,29 +201,28 @@ class DatePicker extends PickerBase {
   _createDatePicker(): void {
     this._createControlGroup(CLASS_NAME_DATE_PICKER)
 
-    const inputGroup = this._element
-    const inputEl = SelectorEngine.findOne(SELECTOR_ROLE_FIELD, inputGroup) ?? this._appendField()
+    const inputEl = SelectorEngine.findOne(SELECTOR_ROLE_FIELD, this._element) ?? this._appendField()
     this._moveAriaToField(inputEl)
 
     const cleanerLabel = this._withTime('ariaCleanerLabel', 'Clear date and time')
     const pickerLabel = this._withTime('ariaPickerLabel', 'Toggle calendar and time selection')
 
-    const ownCleaner = SelectorEngine.findOne(SELECTOR_ROLE_CLEANER, inputGroup)
+    const ownCleaner = SelectorEngine.findOne(SELECTOR_ROLE_CLEANER, this._element)
 
     if (ownCleaner) {
       this._cleanerElement = this._adoptAction(ownCleaner, cleanerLabel)
     } else {
-      this._appendCleaner(inputGroup, cleanerLabel)
+      this._appendCleaner(this._element, cleanerLabel)
       this._cleanerElement?.setAttribute('tabindex', '-1')
     }
 
-    const ownToggle = SelectorEngine.findOne(SELECTOR_ROLE_TOGGLE, inputGroup)
+    const ownToggle = SelectorEngine.findOne(SELECTOR_ROLE_TOGGLE, this._element)
 
     if (ownToggle) {
       this._toggleLabel = ownToggle.hasAttribute('aria-label') || ownToggle.hasAttribute('aria-labelledby') || this._showsText(ownToggle) ? null : pickerLabel
       this._toggleElement = this._adoptAction(ownToggle, pickerLabel)
     } else {
-      this._appendToggle(inputGroup, pickerLabel, CALENDAR_ICON)
+      this._appendToggle(this._element, pickerLabel, CALENDAR_ICON)
       this._toggleLabel = this._toggleElement ? pickerLabel : null
     }
 
@@ -236,6 +238,8 @@ class DatePicker extends PickerBase {
 
     if (this._config.timepicker) {
       this._selectionElement = this._createDiv(CLASS_NAME_TIME_BODY)
+      this._selectionElement.setAttribute('role', 'group')
+      this._selectionElement.setAttribute('aria-label', this._config.ariaTimeLabel)
       parts.push(this._createDiv(CLASS_NAME_TIME_PICKERS, this._selectionElement))
     }
 

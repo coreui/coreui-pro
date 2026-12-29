@@ -471,6 +471,8 @@ While the picker shows an invalid state, the sections of its field carry `aria-i
 
 The toggle's name ends with the date the picker holds, written in full (`Toggle calendar, Friday, August 14, 2026`, with the time after it with `timepicker`), so a screen reader reads the picked date when the popup closes and focus goes back to the toggle. A live message would be lost at that moment, so the calendar does not announce a pick that closes the popup onto that toggle. The calendar announces every other pick through `ariaSelectedDateAnnouncement`: in a popup that stays open (`timepicker`), in one that moves focus back to the field because it was opened there (<kbd>F4</kbd> or <kbd>Alt</kbd> + <kbd>↓</kbd>), without a toggle (`pickerIcon: false`), and with a `data-coreui-picker-toggle` that has a name or text of its own, which keeps it unchanged.
 
+With `timepicker`, the selects under the calendar sit in a group named by `ariaTimeLabel`, so a screen reader can tell the time from the calendar. The name is `'Time'` in every `locale`; translate it together with the names of the selects, such as `ariaSelectHoursLabel`.
+
 ### Keyboard support
 
 | Key | Action |
@@ -534,6 +536,7 @@ by the picker itself.
 | `ariaLabel` | string, null | `null` | Accessible name of the field. It lands on the `role="group"` container the sections sit in, so it names the whole control rather than one part of it. `null` takes the `placeholder`, or `'Date input'` without one. |
 | `ariaPickerLabel` | string | `'Toggle calendar'` | Accessible label of the picker button, followed by the date the picker holds. `'Toggle calendar and time selection'` with `timepicker` while the default is kept. |
 | `ariaPopupLabel` | string | `'Calendar'` | Accessible name of the calendar panel, which opens as a `role="dialog"`. `'Calendar and time selection'` with `timepicker` while the default is kept. |
+| `ariaTimeLabel` | string | `'Time'` | Accessible name of the time half, the `role="group"` its selects sit in. Ignored without `timepicker`. |
 | `calendarOptions` | object | `{}` | Programmatic escape hatch for calendar options. |
 | `cleaner` | boolean | `true` | Renders a button that clears the value. It appears only once the field holds one. It is out of the Tab order: from the keyboard, select the whole value with <kbd>Ctrl</kbd> + <kbd>A</kbd> (<kbd>Cmd</kbd> + <kbd>A</kbd> on macOS) and press <kbd>Backspace</kbd>. |
 | `cleanerIcon` | string | cross SVG | Inline SVG of the generated cleaner (sanitized). Not used for a `data-coreui-picker-cleaner` you wrote. |
@@ -556,7 +559,7 @@ by the picker itself.
 | `sanitize` | boolean | `true` | Sanitize the icon markup. |
 | `sanitizeFn` | function, null | `null` | Custom sanitizer. |
 | `seconds` | array, boolean, function | `true` | Seconds offered by the time half. Ignored without `timepicker`. |
-| `selectionOptions` | object | `{}` | Programmatic escape hatch for the time half, except `onChange`, `time` and, when the field shows hours, `hourCycle`, which the picker owns. |
+| `selectionOptions` | object | `{}` | Programmatic escape hatch for the time half, except `ariaTimeLabel`, `onChange`, `time` and, when the field shows hours, `hourCycle`, which the picker owns. |
 | `selectionType` | string | `'day'` | What the picker selects: `'day'`, `'week'`, `'month'`, `'quarter'` or `'year'`. The calendar and the field mask follow it. |
 | `size` | string, null | `null` | `'sm'` or `'lg'`. |
 | `timepicker` | boolean | `false` | Add a time half to the panel and switch the field to a date and time mask. |
