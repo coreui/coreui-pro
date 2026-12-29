@@ -8,7 +8,9 @@
 import EventHandler from '../dom/event-handler.js'
 import Manipulator from '../dom/manipulator.js'
 import SelectorEngine from '../dom/selector-engine.js'
-import { getNextActiveElement, isForwardKey, isRTL } from '../util/index.js'
+import {
+  getNextActiveElement, isForwardKey, isRTL, setAriaAttribute
+} from '../util/index.js'
 import TimeSelection from './base.js'
 
 /**
@@ -64,7 +66,7 @@ class TimeRoll extends TimeSelection {
     for (const cell of SelectorEngine.find(`[data-coreui-${part}]`, this._element as ParentNode)) {
       const isSelected = String(Manipulator.getDataAttribute(cell, part)) === value
       cell.classList.toggle(CLASS_NAME_SELECTED, isSelected)
-      cell.setAttribute('aria-selected', isSelected ? 'true' : 'false')
+      setAriaAttribute(cell, 'aria-selected', isSelected)
     }
   }
 
@@ -73,8 +75,10 @@ class TimeRoll extends TimeSelection {
       for (const option of part.options) {
         const cell = SelectorEngine.findOne(`[data-coreui-${part.name}="${option.value}"]`, this._element as ParentNode)
 
-        cell?.classList.toggle(CLASS_NAME_DISABLED, option.disabled)
-        cell?.setAttribute('aria-disabled', option.disabled ? 'true' : 'false')
+        if (cell) {
+          cell.classList.toggle(CLASS_NAME_DISABLED, option.disabled)
+          setAriaAttribute(cell, 'aria-disabled', Boolean(option.disabled))
+        }
       }
     }
   }

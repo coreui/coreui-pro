@@ -33,7 +33,7 @@ import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
 import type { ComponentConfig } from './util/config.js'
 import {
-  defineJQueryPlugin, execute, getElement, getTransitionDurationFromElement, getUID, isDisabled, isElement, isRTL, isVisible, jQueryDispatch, noop
+  defineJQueryPlugin, execute, getElement, getTransitionDurationFromElement, getUID, isDisabled, isElement, isRTL, isVisible, jQueryDispatch, noop, setAriaAttribute
 } from './util/index.js'
 import { listenTouchMouseover } from './util/touch-mouseover.js'
 import {
@@ -503,7 +503,7 @@ class Menu extends BaseComponent {
       this._setRoles()
     }
 
-    this._element.setAttribute('aria-expanded', String(shown))
+    setAriaAttribute(this._element, 'aria-expanded', shown)
     this._element.classList.toggle(CLASS_NAME_SHOW, shown)
     this._parent?.classList.toggle(CLASS_NAME_SHOW, shown)
   }
@@ -1017,7 +1017,6 @@ class Menu extends BaseComponent {
     }
 
     this._cancelSubmenuCloseTimeout(submenu)
-    this._closeSiblingSubmenus(submenuWrapper)
     this._openSubmenu(trigger, submenu, submenuWrapper)
   }
 
@@ -1117,7 +1116,6 @@ class Menu extends BaseComponent {
     if (this._openSubmenus.has(submenu)) {
       this._closeSubmenu(submenu, submenuWrapper)
     } else {
-      this._closeSiblingSubmenus(submenuWrapper)
       this._openSubmenu(trigger, submenu, submenuWrapper)
     }
   }
@@ -1139,11 +1137,13 @@ class Menu extends BaseComponent {
         trigger.setAttribute('aria-haspopup', 'menu')
       }
 
-      trigger.setAttribute('aria-expanded', String(this._openSubmenus.has(submenu)))
+      setAriaAttribute(trigger, 'aria-expanded', this._openSubmenus.has(submenu))
     }
   }
 
   protected _openSubmenu(trigger: HTMLElement, submenu: HTMLElement, submenuWrapper: Element): void {
+    this._closeSiblingSubmenus(submenuWrapper)
+
     if (this._openSubmenus.has(submenu)) {
       return
     }
@@ -1504,7 +1504,6 @@ class Menu extends BaseComponent {
 
       const submenu = SelectorEngine.findOne(this.constructor.SELECTOR_MENU, submenuWrapper)
       if (submenu) {
-        this._closeSiblingSubmenus(submenuWrapper)
         this._openSubmenu(target as HTMLElement, submenu, submenuWrapper)
         requestAnimationFrame(() => {
           focusFirstUsable(this._getLevelItems(submenu))

@@ -14,7 +14,7 @@ import {
 } from './util/form-control-group.js'
 import { PASSWORD_HIDE_ICON, PASSWORD_SHOW_ICON } from './util/icons.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin, jQueryDispatch, setAriaAttribute } from './util/index.js'
 
 /**
  * Constants
@@ -163,7 +163,7 @@ class PasswordInput extends BaseComponent {
 
     const visible = this._element.type === 'text'
 
-    this._toggleElement.setAttribute('aria-pressed', visible ? 'true' : 'false')
+    setAriaAttribute(this._toggleElement, 'aria-pressed', visible)
     this._toggleElement.innerHTML = sanitizeByConfig(visible ? this._config.hideIcon : this._config.showIcon, this._config)
   }
 
