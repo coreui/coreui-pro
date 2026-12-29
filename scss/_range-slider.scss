@@ -165,6 +165,10 @@ $form-range-vertical-tokens: defaults(
       justify-self: center;
       inline-size: var(--#{$prefix}range-thumb-height);
       block-size: var(--#{$prefix}range-thumb-width);
+
+      > .form-range-input {
+        writing-mode: vertical-lr;
+      }
     }
   }
 
