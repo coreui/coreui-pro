@@ -72,10 +72,21 @@ describe('Carousel', () => {
       left, width, right: left + width, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON() {}
     })
 
-    spyOn(carousel._viewport, 'getBoundingClientRect').and.returnValue(rect(viewportLeft, viewportWidth))
+    const viewport = carousel._viewport
+    const step = itemWidth + gap
+    const isRTL = getComputedStyle(carousel._element).direction === 'rtl'
+    const sign = isRTL ? -1 : 1
+    const start = isRTL ? viewportLeft + viewportWidth - itemWidth : viewportLeft
+
+    Object.defineProperties(viewport, {
+      clientWidth: { configurable: true, value: viewportWidth },
+      scrollLeft: { configurable: true, value: carousel._activeIndex * step * sign, writable: true },
+      scrollWidth: { configurable: true, value: viewportWidth + ((carousel._getItems().length - 1) * step) }
+    })
+    spyOn(viewport, 'getBoundingClientRect').and.returnValue(rect(viewportLeft, viewportWidth))
 
     for (const [index, item] of carousel._getItems().entries()) {
-      spyOn(item, 'getBoundingClientRect').and.returnValue(rect(viewportLeft + (index * (itemWidth + gap)), itemWidth))
+      spyOn(item, 'getBoundingClientRect').and.callFake(() => rect(start + (index * step * sign) - viewport.scrollLeft, itemWidth))
     }
   }
 
@@ -105,8 +116,11 @@ describe('Carousel', () => {
     // animation. Tests that exercise the real animator opt back in with
     // `animateScrollSpy.and.callThrough()`.
     pendingScrollComplete = null
-    animateScrollSpy = spyOn(Carousel.prototype, '_animateScroll').and.callFake((targetLeft, onComplete) => {
-      pendingScrollComplete = onComplete
+    animateScrollSpy = spyOn(Carousel.prototype, '_animateScroll').and.callFake(function (targetLeft, onComplete) {
+      pendingScrollComplete = () => {
+        this._viewport.scrollLeft = targetLeft
+        onComplete()
+      }
     })
   })
 
@@ -347,8 +361,8 @@ describe('Carousel', () => {
       fixtureEl.innerHTML = basicMarkup()
 
       const carousel = new Carousel('#myCarousel', { ends: 'stop' })
-      stubLayout(carousel)
       carousel._activeIndex = 2
+      stubLayout(carousel)
       carousel.next()
 
       expect(animateScrollSpy).not.toHaveBeenCalled()
@@ -387,7 +401,7 @@ describe('Carousel', () => {
       carousel.next()
       expect(slideSpy.calls.mostRecent().args[0].direction).toEqual('right')
 
-      carousel._activeIndex = 1
+      settleScroll()
       carousel.to(0)
       expect(slideSpy.calls.mostRecent().args[0].direction).toEqual('left')
     })
@@ -658,6 +672,7 @@ describe('Carousel', () => {
       expect(animateScrollSpy).not.toHaveBeenCalled()
 
       carousel._activeIndex = 2
+      carousel._viewport.scrollLeft = 200
       carousel.next()
       expect(animateScrollSpy).not.toHaveBeenCalled()
     })
@@ -680,11 +695,11 @@ describe('Carousel', () => {
 
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const carousel = new Carousel(carouselEl, { ends: 'loop' })
+      carousel._activeIndex = 2
       stubLayout(carousel)
       const slidSpy = jasmine.createSpy('slid')
       EventHandler.on(carouselEl, 'slid.coreui.carousel', slidSpy)
 
-      carousel._activeIndex = 2
       carousel.next()
 
       // A clone is appended for the duration of the animation
@@ -727,11 +742,11 @@ describe('Carousel', () => {
 
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const carousel = new Carousel(carouselEl, { ends: 'loop' })
-      stubLayout(carousel)
       const slidSpy = jasmine.createSpy('slid')
       EventHandler.on(carouselEl, 'slid.coreui.carousel', slidSpy)
 
       carousel._activeIndex = 2
+      stubLayout(carousel)
       carousel.next()
       settleScroll()
 
@@ -1152,7 +1167,7 @@ describe('Carousel', () => {
     const stubScroll = (carousel, { scrollLeft, scrollWidth = 900, clientWidth = 300 }) => {
       Object.defineProperty(carousel._viewport, 'scrollWidth', { configurable: true, get: () => scrollWidth })
       Object.defineProperty(carousel._viewport, 'clientWidth', { configurable: true, get: () => clientWidth })
-      Object.defineProperty(carousel._viewport, 'scrollLeft', { configurable: true, get: () => scrollLeft })
+      Object.defineProperty(carousel._viewport, 'scrollLeft', { configurable: true, get: () => scrollLeft, set() {} })
     }
 
     it('should disable only the prev control at the start of a scrollable (multi-item) carousel', () => {
@@ -1214,6 +1229,7 @@ describe('Carousel', () => {
 
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const carousel = new Carousel(carouselEl)
+      stubLayout(carousel)
       const slidSpy = jasmine.createSpy('slid')
       EventHandler.on(carouselEl, 'slid.coreui.carousel', slidSpy)
 
@@ -1230,6 +1246,7 @@ describe('Carousel', () => {
       fixtureEl.innerHTML = basicMarkup({ indicators: true })
 
       const carousel = new Carousel('#myCarousel')
+      stubLayout(carousel)
       intersect(carousel, [0, 0, 1])
 
       const active = fixtureEl.querySelector('.carousel-indicators .active')
@@ -1241,6 +1258,7 @@ describe('Carousel', () => {
       fixtureEl.innerHTML = basicMarkup()
 
       const carousel = new Carousel('#myCarousel')
+      stubLayout(carousel)
       carousel._activeIndex = 2
       intersect(carousel, [1, 1, 0])
 
@@ -1252,6 +1270,7 @@ describe('Carousel', () => {
 
       const carouselEl = fixtureEl.querySelector('#myCarousel')
       const carousel = new Carousel(carouselEl)
+      stubLayout(carousel)
       const slidSpy = jasmine.createSpy('slid')
       EventHandler.on(carouselEl, 'slid.coreui.carousel', slidSpy)
 
@@ -1264,6 +1283,7 @@ describe('Carousel', () => {
       fixtureEl.innerHTML = basicMarkup()
 
       const carousel = new Carousel('#myCarousel')
+      stubLayout(carousel)
       // Multi-item rest: the intended left-most slide is ~1px clipped (0.99) while
       // the fully-in neighbor reads 1.0. A strict max would inflate to index 2.
       intersect(carousel, [0, 0.99, 1])
@@ -1523,12 +1543,17 @@ describe('Carousel', () => {
         fixtureEl.innerHTML = basicMarkup({ autoplay: true })
 
         const carousel = new Carousel('#myCarousel', { ends: 'stop', interval: 1000 })
-        carousel._activeIndex = 2
+        carousel._activeIndex = 1
         carousel.cycle()
+
+        jasmine.clock().tick(1001)
+
+        expect(carousel._activeIndex).toEqual(2)
         expect(carousel._interval).not.toBeNull()
 
         jasmine.clock().tick(1001)
 
+        expect(carousel._activeIndex).toEqual(2)
         expect(carousel._interval).toBeNull()
       } finally {
         jasmine.clock().uninstall()
@@ -2221,8 +2246,8 @@ describe('Carousel', () => {
       fixtureEl.innerHTML = basicMarkup()
 
       const carousel = new Carousel('#myCarousel', { ends: 'loop' })
-      stubLayout(carousel)
       carousel._activeIndex = 2
+      stubLayout(carousel)
 
       carousel.next()
       const { _viewport: viewport } = carousel
