@@ -593,7 +593,7 @@ class Carousel extends BaseComponent {
     // is exactly where scroll-snap will settle. Aligning flush to the edge
     // instead would make the browser re-snap by `peek` once snapping is restored,
     // producing a visible secondary nudge after the programmatic scroll.
-    const padStart = Number.parseFloat(getComputedStyle(this._viewport).scrollPaddingInlineStart) || 0
+    const padStart = Number.parseFloat(getComputedStyle(this._viewport).paddingInlineStart) || 0
 
     return isRTL(this._element) ?
       rect.right - (viewportRect.right - padStart) :
@@ -814,7 +814,7 @@ class Carousel extends BaseComponent {
     }
 
     const styles = getComputedStyle(this._element)
-    const num = (name: string): number => Number.parseFloat(styles.getPropertyValue(name)) || 0
+    const num = (name: string): number => Number.parseFloat(styles.getPropertyValue(name) || '0')
 
     return (num('--cui-carousel-items') || 1) === 1 &&
       num('--cui-carousel-items-peek') === 0 &&

@@ -338,9 +338,9 @@ describe('Carousel', () => {
 
       const carousel = new Carousel('#myCarousel')
       stubLayout(carousel)
-      // Emulate `--cui-carousel-items-peek` via the resulting scroll-padding so
+      // Emulate `--cui-carousel-items-peek` via the resulting padding so
       // the slide settles where snapping will (no secondary snap afterwards).
-      carousel._viewport.style.scrollPaddingInlineStart = '30px'
+      carousel._viewport.style.paddingInlineStart = '30px'
       carousel.next()
 
       // itemLeft 100 - (viewportLeft 0 + padStart 30) = 70 (vs 100 without peek)
