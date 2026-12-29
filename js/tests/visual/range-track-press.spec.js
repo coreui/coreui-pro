@@ -141,13 +141,15 @@ describe('range track press', () => {
     })
   }
 
-  it('lays the hidden input over its thumb', () => {
-    const { inputs, thumbs } = mount()
-    const input = inputs[0].getBoundingClientRect()
-    const thumb = thumbs[0].getBoundingClientRect()
+  it.each([['horizontal', false], ['vertical', true]])('lays each hidden input of a %s range over its thumb', (_, vertical) => {
+    const { inputs, thumbs } = mount({ vertical })
+    const boxes = nodes => nodes.map(node => {
+      const { height, left, top, width } = node.getBoundingClientRect()
+      return [left, top, width, height]
+    })
 
-    expect([input.left, input.top, input.width, input.height]).toEqual([thumb.left, thumb.top, thumb.width, thumb.height])
-    expect(getComputedStyle(inputs[0]).opacity).toEqual('0')
+    expect(boxes(inputs)).toEqual(boxes(thumbs))
+    expect(inputs.map(input => getComputedStyle(input).opacity)).toEqual(['0', '0'])
   })
 
   it('rings the thumb, not the track, and shows its tooltip when the keyboard focuses it', async () => {
@@ -531,6 +533,17 @@ describe('range track press', () => {
 
     container.dir = 'ltr'
     expect(arrowSide()).toEqual(['left', 'right'])
+  })
+
+  it.each([['vertical', true], ['horizontal', false]])('exposes the handles of a %s range with that orientation', async (orientation, vertical) => {
+    mount({ vertical })
+
+    const { frameTree } = await cdp().send('Page.getFrameTree')
+    const { id: frameId } = [frameTree, ...(frameTree.childFrames ?? [])].map(tree => tree.frame).find(frame => frame.url === location.href)
+    const { nodes } = await cdp().send('Accessibility.getFullAXTree', { frameId })
+    const orientations = nodes.filter(node => node.role?.value === 'slider').map(node => node.properties.find(property => property.name === 'orientation').value.value)
+
+    expect(orientations).toEqual([orientation, orientation])
   })
 
   it('sizes a vertical range to the control, not to its container', () => {
