@@ -39,8 +39,6 @@ const DATA_KEY = 'coreui.autocomplete'
 const EVENT_KEY = `.${DATA_KEY}`
 const DATA_API_KEY = '.data-api'
 
-const BACKSPACE_KEY = 'Backspace'
-const DELETE_KEY = 'Delete'
 const ENTER_KEY = 'Enter'
 const ESCAPE_KEY = 'Escape'
 const TAB_KEY = 'Tab'
@@ -462,12 +460,6 @@ class Autocomplete extends ComboboxBase {
       }
 
       this._routeTyping(event)
-
-      if (event.target === this._inputElement && (event.key === BACKSPACE_KEY || event.key === DELETE_KEY) && this._store.size() > 0) {
-        this._clearSelection()
-        this._validation.update()
-        this._triggerChangeEvent(null)
-      }
     })
 
     EventHandler.on(this._menu, EVENT_KEYDOWN, (event: any) => this._routeTyping(event))
