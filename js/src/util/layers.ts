@@ -609,6 +609,20 @@ export const settleClick = (event: Event): void => {
 }
 
 /**
+ * Tells whether a node lies in the parts of one of a layer's open descendants, wherever in the
+ * document their panels sit. A component asks this before it treats a focus move as one out of its
+ * own panel.
+ *
+ * @param node - The node, typically the one that takes the focus
+ * @param entry - The layer
+ * @returns `true` when an open descendant holds the node
+ */
+export const isInDescendant = (node: Node | null | undefined, entry: LayerEntry): boolean => {
+  const record = recordOf(entry)
+  return Boolean(record && descendantsOf(record, getState().stack).some(descendant => inParts(descendant, node)))
+}
+
+/**
  * Tells whether an event landed in the parts of one of a layer's descendants: the descendants as
  * they were when a click began, and the ones open now (a child the click itself opened, a key event
  * that has no snapshot). A component asks this before it treats a click or a focus move as one
@@ -619,14 +633,11 @@ export const settleClick = (event: Event): void => {
  * @returns `true` when the event or its press touched a descendant
  */
 export const isInDescendantParts = (event: Event, entry: LayerEntry): boolean => {
-  const { snapshots, stack } = getState()
-  const snapshot = snapshots.get(event)
+  const snapshot = getState().snapshots.get(event)
   const snapped = snapshot?.stack.find(layer => layer.entry === entry)
-  const record = recordOf(entry)
-  const path = event.composedPath()
 
   return Boolean(snapshot && snapped && touched(snapped, snapshot, pressPathOf(event), false)) ||
-    Boolean(record && descendantsOf(record, stack).some(descendant => path.some(node => inParts(descendant, node as Node))))
+    event.composedPath().some(node => isInDescendant(node as Node, entry))
 }
 
 /**

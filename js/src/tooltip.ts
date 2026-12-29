@@ -26,7 +26,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import type { ComponentConfig } from './util/config.js'
 import { containsFocus, focusIfUsable, rootActiveElement } from './util/focus.js'
 import {
-  closeLayersIn, handleEscape, reanchorLayer, registerLayer, unregisterLayer, type LayerEntry
+  closeLayersIn, handleEscape, isInDescendant, isInDescendantParts, reanchorLayer, registerLayer, unregisterLayer, type LayerEntry
 } from './util/layers.js'
 import {
   defineJQueryPlugin, execute, executeAfterTransition, findShadowRoot, getElement, getUID, isRTL, jQueryDispatch, noop, writeAttribute, writeOwnIds
@@ -1087,7 +1087,14 @@ class Tooltip extends BaseComponent {
         return
       }
 
-      this._activeTrigger[event.type === 'focusout' ? TRIGGER_FOCUS : TRIGGER_HOVER] = this._isInside(event.relatedTarget as Node | null)
+      const related = event.relatedTarget as Node | null
+
+      if (event.type === 'focusout') {
+        this._activeTrigger[TRIGGER_FOCUS] = this._isInside(related) || isInDescendant(related, this._layer)
+      } else {
+        this._activeTrigger[TRIGGER_HOVER] = this._isInside(related)
+      }
+
       this._leave()
     }
 
@@ -1178,7 +1185,7 @@ class Tooltip extends BaseComponent {
     this._focusOutsideHandler = event => {
       const inside = event.composedPath().some(node =>
         node === this._anchor || node === this.tip || (node as Element).getAttribute?.('role') === 'tooltip'
-      )
+      ) || isInDescendantParts(event, this._layer)
 
       if (event.type === EVENT_POINTERDOWN) {
         this._pressedInside = inside
