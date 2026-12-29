@@ -665,9 +665,7 @@ describe('Autocomplete', () => {
     it.each([
       ['typing', ({ input }) => typeInto(input, 'x')],
       ['a pick of a different option', ({ autocomplete }) => autocomplete._onOptionSelected('2')],
-      ['the cleaner', ({ autocomplete }) => autocomplete._cleanerElement.click()],
-      ['Backspace on the selected option', ({ input }) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }))],
-      ['Delete on the selected option', ({ input }) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))]
+      ['the cleaner', ({ autocomplete }) => autocomplete._cleanerElement.click()]
     ])('should keep a given state through %s, and leave a state class the markup carried', (_, act) => {
       for (const pageClass of ['', 'is-invalid']) {
         const mounted = mountInForm({ cleaner: true, value: '1', validationState: 'invalid' }, { classes: pageClass })
@@ -825,17 +823,17 @@ describe('Autocomplete', () => {
         input.focus()
         input.setSelectionRange(input.value.length, input.value.length)
         await userEvent.keyboard('{Backspace}')
-      }, [['change', 'Option 1'], ['input', 'Option ']]],
+      }, [['change', 'Option '], ['input', 'Option ']]],
       ['Delete that removes the selection', async ({ input }) => {
         input.focus()
         input.setSelectionRange(0, 0)
         await userEvent.keyboard('{Delete}')
-      }, [['change', 'Option 1'], ['input', 'ption 1']]],
+      }, [['change', 'ption 1'], ['input', 'ption 1']]],
       ['Backspace over the whole selected label', async ({ input }) => {
         input.focus()
         input.select()
         await userEvent.keyboard('{Backspace}')
-      }, [['change', 'Option 1'], ['input', '']]]
+      }, [['change', ''], ['input', '']]]
     ])('clears a given state on %s when the page clears it only for a changed text', async (_, act, events) => {
       const check = async symmetric => {
         const mounted = mountInForm({ cleaner: true, value: '1' })
@@ -915,13 +913,13 @@ describe('Autocomplete', () => {
           input.setSelectionRange(input.value.length, input.value.length)
           await userEvent.keyboard('{Delete}')
           await leave()
-        }, [['change', 'Option 1'], ['change', 'Option 1'], ['input', 'Option 1']]],
+        }, []],
         ['Backspace that removes no text, then leaving the field', async ({ input }) => {
           input.focus()
           input.setSelectionRange(0, 0)
           await userEvent.keyboard('{Backspace}')
           await leave()
-        }, [['change', 'Option 1'], ['change', 'Option 1'], ['input', 'Option 1']]],
+        }, []],
         ['a native reset to the same value', async ({ form }) => {
           form.reset()
           await settle()
@@ -2254,8 +2252,7 @@ describe('Autocomplete', () => {
       ['typing', autocomplete => {
         autocomplete._inputElement.value = 'x'
         autocomplete._inputElement.dispatchEvent(new Event('input', { bubbles: true }))
-      }, ''],
-      ['Backspace', autocomplete => autocomplete._inputElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true })), '']
+      }, '']
     ])('should drop a selected disabled option on %s and report it once', (_, act, cleanerDisplay) => {
       const { autocomplete, element } = mount({ cleaner: true, options: [{ label: 'A', value: 'a', disabled: true }, { label: 'B', value: 'b' }], value: 'a' })
       const reported = []
@@ -4318,7 +4315,7 @@ describe('Autocomplete', () => {
 
       input.focus()
       input.setSelectionRange(input.value.length, input.value.length)
-      await userEvent.keyboard('{Delete}')
+      await userEvent.keyboard('x{Backspace}{Enter}')
       input.blur()
 
       expect(autocomplete._store.size()).toBe(0)
@@ -5258,19 +5255,29 @@ describe('Autocomplete', () => {
       expect(autocomplete._isShown()).toBeTrue()
     })
 
-    it('should clear the selection on Backspace or Delete even when the text does not change', () => {
+    it.each([
+      ['Backspace', 'start', 'Option 1', ['1'], []],
+      ['Delete', 'end', 'Option 1', ['1'], []],
+      ['Backspace', 'end', 'Option ', [], [null]],
+      ['Delete', 'start', 'ption 1', [], [null]]
+    ])('should drop the selection on %s at the %s of the text only when it removes a character', async (key, caret, text, selected, reported) => {
       fixtureEl.innerHTML = '<div class="autocomplete"></div>'
       const autocompleteEl = fixtureEl.querySelector('.autocomplete')
       const autocomplete = new Autocomplete(autocompleteEl, {
         options: [{ label: 'Option 1', value: '1', selected: true }]
       })
+      const input = autocomplete._inputElement
+      const position = caret === 'start' ? 0 : input.value.length
       const changes = []
 
       autocompleteEl.addEventListener('change.coreui.autocomplete', event => changes.push(event.value))
-      autocomplete._inputElement.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Backspace' }))
+      input.focus()
+      input.setSelectionRange(position, position)
+      await userEvent.keyboard(`{${key}}`)
 
-      expect(autocomplete._selectedOptions()).toEqual([])
-      expect(changes).toEqual([null])
+      expect(input.value).toBe(text)
+      expect(autocomplete._selectedOptions().map(option => option.value)).toEqual(selected)
+      expect(changes).toEqual(reported)
     })
 
     it('should clear the selection before an input listener runs', () => {
