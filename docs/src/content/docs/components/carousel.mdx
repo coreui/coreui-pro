@@ -232,6 +232,8 @@ When every slide fits in the viewport, nothing scrolls and the controls and auto
     </button>
   </div>`} />
 
+With several slides in view, the active slide of a `.carousel-center` carousel is the one in the middle, also at both ends of the track. With three of seven slides in view, slide 2 is active when the page loads, without a `slid.coreui.carousel` event, and slide 6 at the end. A carousel hidden at load, for example in a tab, marks slide 2 with that event when it is first shown. With an even number in view, the first of the two in the middle is active. Slides 1 and 7 can't become active, so leave out their indicators: a request for one of them goes to that end of the track, and does nothing when the carousel is already there.
+
 ### Variable width
 
 Add `.carousel-auto` and each slide keeps its own width; snap points still land on every item.
@@ -275,7 +277,7 @@ Give an autoplaying carousel a visible pause control: a button with `.carousel-c
 
 ### Individual `.carousel-item` interval
 
-Add `data-coreui-interval=""` to a `.carousel-item` to change the amount of time to delay between automatically cycling to the next item.
+Add `data-coreui-interval=""` to a `.carousel-item` to change the amount of time to delay between automatically cycling to the next item. The delay starts when the slide becomes active.
 
 <Example code={`<div id="carouselExampleInterval" class="carousel" data-coreui-autoplay="true">
     <div class="carousel-inner">

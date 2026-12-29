@@ -168,6 +168,9 @@ class Carousel extends BaseComponent {
     this._playing = this._config.autoplay
 
     this._activeIndex = this._initialActiveIndex()
+    if (this._isCentered()) {
+      this._activeIndex = this._navIndex()
+    }
 
     this._addEventListeners()
     this._observeItems()
@@ -203,7 +206,7 @@ class Carousel extends BaseComponent {
   }
 
   prev(): void {
-    this.to(this._navIndex() - 1)
+    this.to(this._scrollEnds()[0] ? -1 : this._navIndex() - 1)
   }
 
   pause(): void {
@@ -216,7 +219,7 @@ class Carousel extends BaseComponent {
     const replay = this._scrollFrame === null && this._upcomingIndex() === null
 
     this._playing = true
-    this._scheduleAutoplay(replay ? 0 : this._activeIndex)
+    this._scheduleAutoplay()
     this._updatePlayPauseControl()
 
     if (replay) {
@@ -250,17 +253,13 @@ class Carousel extends BaseComponent {
     // against where the viewport actually rests (`_navIndex` returns the tracked
     // active index for fade/non-scrollable layouts).
     const currentIndex = this._navIndex()
+    const [atStart, atEnd] = this._scrollEnds()
 
-    if (targetIndex === null || targetIndex === currentIndex || (targetIndex > currentIndex && this._scrollEnds()[1])) {
+    if (targetIndex === null || targetIndex === currentIndex || (targetIndex > currentIndex ? atEnd : atStart)) {
       return
     }
 
-    const slideEvent = EventHandler.trigger(this._element, EVENT_SLIDE, {
-      relatedTarget: items[targetIndex],
-      direction: this._direction(targetIndex > currentIndex),
-      from: currentIndex,
-      to: targetIndex
-    })
+    const slideEvent = this._triggerSlideEvent(EVENT_SLIDE, currentIndex, targetIndex)
 
     if (slideEvent.defaultPrevented) {
       return
@@ -456,7 +455,7 @@ class Carousel extends BaseComponent {
     // multi-item next/prev. The tolerance keeps the intended slide active while
     // peeking slivers (well below the max) are still ignored.
     if (maxRatio > 0 && (this._isScrollable() || !ratios[this._activeIndex])) {
-      this._setActive(ratios.findIndex(ratio => ratio >= maxRatio - ACTIVE_RATIO_TOLERANCE))
+      this._setActive(this._isCentered() && this._isScrollable() ? this._navIndex() : ratios.findIndex(ratio => ratio >= maxRatio - ACTIVE_RATIO_TOLERANCE))
     }
 
     // Keep the end controls in sync with the scroll position even when the
@@ -495,7 +494,7 @@ class Carousel extends BaseComponent {
 
     // The slide currently resting at the active position has ~zero delta.
     const deltas = items.map(item => Math.abs(this._scrollDelta(item)))
-    return deltas.indexOf(Math.min(...deltas))
+    return deltas.findIndex(delta => delta < Math.min(...deltas) + 1)
   }
 
   protected _scrollToIndex(index: number): void {
@@ -518,9 +517,7 @@ class Carousel extends BaseComponent {
     this._viewport.style.scrollSnapType = 'none'
     this._animateScroll(targetLeft, () => {
       this._viewport.style.scrollSnapType = ''
-      if (!this._observer || !this._isCentered()) {
-        this._setActive(Math.min(index, this._navIndex()))
-      }
+      this._setActive(this._navIndex())
 
       // The IntersectionObserver doesn't fire once the viewport has stopped, so
       // refresh the end controls here to catch the final settle landing exactly
@@ -607,21 +604,16 @@ class Carousel extends BaseComponent {
   // slide, then teleport to the real slide so there's no visible backward jump.
   protected _loopTransition(isNext: boolean): void {
     const items = this._getItems()
-    const fromIndex = this._activeIndex
+    const fromIndex = this._navIndex()
     const toIndex = isNext ? 0 : items.length - 1
-    const direction = this._direction(isNext)
 
-    const slideEvent = EventHandler.trigger(this._element, EVENT_SLIDE, {
-      relatedTarget: items[toIndex],
-      direction,
-      from: fromIndex,
-      to: toIndex
-    })
+    const slideEvent = this._triggerSlideEvent(EVENT_SLIDE, fromIndex, toIndex, isNext)
 
     if (slideEvent.defaultPrevented) {
       return
     }
 
+    this._activeIndex = fromIndex
     this._looping = true
 
     const clone = items[toIndex].cloneNode(true) as HTMLElement
@@ -655,15 +647,7 @@ class Carousel extends BaseComponent {
       clone.remove()
       this._jumpScroll(this._scrollDelta(items[toIndex]))
 
-      this._activeIndex = toIndex
-      this._refreshActiveState()
-
-      EventHandler.trigger(this._element, EVENT_SLID, {
-        relatedTarget: items[toIndex],
-        direction,
-        from: fromIndex,
-        to: toIndex
-      })
+      this._setActive(toIndex, isNext)
 
       this._viewport.style.scrollSnapType = ''
       this._looping = false
@@ -679,7 +663,7 @@ class Carousel extends BaseComponent {
     this._viewport.scrollBy({ left: delta, top: 0, behavior: 'instant' })
   }
 
-  protected _setActive(index: number): void {
+  protected _setActive(index: number, isNext?: boolean): void {
     const items = this._getItems()
     if (index === this._activeIndex || !items[index]) {
       return
@@ -690,11 +674,19 @@ class Carousel extends BaseComponent {
     this._activeIndex = index
     this._refreshActiveState()
 
-    EventHandler.trigger(this._element, EVENT_SLID, {
-      relatedTarget: items[index],
-      direction: this._direction(index > from),
+    if (this._interval) {
+      this._scheduleAutoplay()
+    }
+
+    this._triggerSlideEvent(EVENT_SLID, from, index, isNext)
+  }
+
+  protected _triggerSlideEvent(eventName: string, from: number, to: number, isNext: boolean = to > from): CoreUIEvent {
+    return EventHandler.trigger(this._element, eventName, {
+      relatedTarget: this._getItems()[to],
+      direction: isRTL(this._element) === isNext ? DIRECTION_RIGHT : DIRECTION_LEFT,
       from,
-      to: index
+      to
     })
   }
 
@@ -830,38 +822,23 @@ class Carousel extends BaseComponent {
       !this._element.classList.contains(CLASS_NAME_AUTO)
   }
 
-  protected _direction(isNext: boolean): string {
-    return isRTL(this._element) === isNext ? DIRECTION_RIGHT : DIRECTION_LEFT
-  }
-
-  protected _scheduleAutoplay(index: number): void {
+  protected _scheduleAutoplay(): void {
     this._clearInterval()
     this._element.classList.add(CLASS_NAME_PLAYING)
 
-    const interval = this._itemInterval(index)
+    const interval = this._itemInterval(this._activeIndex)
     // Expose the wait so the active indicator's CSS fill matches it.
     this._element.style.setProperty(PROPERTY_INTERVAL, `${interval}ms`)
     this._interval = setTimeout(() => {
-      // Capture the slide the advance lands on *before* navigating: the active
-      // index only updates once the scroll settles (asynchronously), so reading
-      // it after `nextWhenVisible()` would schedule the next wait from the slide
-      // we're leaving — making per-item `data-coreui-interval`s lag by one slide.
-      const upcoming = this._upcomingIndex()
       // Nothing comes after the last slide when `ends: 'stop'`; stop cycling
       // instead of re-arming a timer that can never advance.
-      if (upcoming === null) {
+      if (this._upcomingIndex() === null) {
         this.pause()
         return
       }
 
+      this._scheduleAutoplay()
       this.nextWhenVisible()
-
-      // A `slide` listener may have called `pause()`; respect that.
-      if (!this._interval) {
-        return
-      }
-
-      this._scheduleAutoplay(upcoming)
     }, interval)
   }
 
@@ -886,7 +863,7 @@ class Carousel extends BaseComponent {
       return
     }
 
-    this._scheduleAutoplay(this._activeIndex)
+    this._scheduleAutoplay()
   }
 
   protected _pauseCycling(): void {
