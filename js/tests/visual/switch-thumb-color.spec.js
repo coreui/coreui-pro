@@ -77,6 +77,25 @@ describe('switch thumb color', () => {
     }
   })
 
+  it.each([['is-invalid', 'danger'], ['is-valid', 'success']])('should draw the border of an unchecked legacy .%s checkbox, radio and switch in the color of the state', (state, theme) => {
+    for (const [type, wrapper] of [['checkbox', ''], ['radio', ''], ['checkbox', 'form-switch']]) {
+      for (const attributes of ['', 'disabled']) {
+        mount(`form-check-input ${state}`, wrapper, 'light', attributes)
+        const input = host.querySelector('input')
+        input.type = type
+
+        expect(getComputedStyle(input).borderColor).toBe(color(`${theme}-fg`))
+        host.remove()
+      }
+    }
+  })
+
+  it('should keep the border of a legacy checkbox without a state neutral', () => {
+    mount('form-check-input', '', 'light', '')
+
+    expect(getComputedStyle(host.querySelector('input')).borderColor).toBe(color('border-color'))
+  })
+
   it.each([['radio', ''], ['checkbox', 'form-switch']])('should fill a legacy invalid %s with the color of the state when the theme is on the input', (type, wrapper) => {
     mount('form-check-input theme-success is-invalid', wrapper)
     const input = host.querySelector('input')
