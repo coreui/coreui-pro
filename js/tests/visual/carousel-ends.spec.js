@@ -17,11 +17,12 @@ const setup = (options, { attributes = 'class="carousel" style="--cui-carousel-i
       <button type="button" class="carousel-control-prev" data-coreui-slide="prev"></button>
       <button type="button" class="carousel-control-next" data-coreui-slide="next"></button>
     </div>`
-  carousel = new Carousel(container.firstElementChild, options)
   events = []
   for (const type of ['slide', 'slid']) {
     container.firstElementChild.addEventListener(`${type}.coreui.carousel`, ({ to }) => events.push(`${type} ${to + 1}`))
   }
+
+  carousel = new Carousel(container.firstElementChild, options)
 
   return {
     control: container.querySelector('button'),
@@ -188,24 +189,158 @@ describe('carousel with slides that never reach the start of the viewport', () =
 
     expect(viewport.scrollLeft).toBe(0)
   })
+})
 
-  it('should step back from the slide in the middle at the end of a centered carousel', async () => {
-    setup({ ends: 'stop' }, { attributes: 'class="carousel carousel-center" style="--cui-carousel-items: 3"', widths: Array.from({ length: 7 }) })
-    carousel.to(6)
+describe('centered carousel with several slides in view', () => {
+  const layout = { attributes: 'class="carousel carousel-center" style="--cui-carousel-items: 3"', widths: Array.from({ length: 7 }) }
+
+  for (const dir of ['ltr', 'rtl']) {
+    it(`should mark the slide in the middle in ${dir}`, async () => {
+      container.dir = dir
+      const { viewport } = setup({ ends: 'stop' }, layout)
+      expect(activeSlide()).toBe(2)
+      await settle()
+      expect(events).toEqual([])
+
+      carousel.next()
+      await settle()
+      expect(activeSlide()).toBe(3)
+
+      scrollTo(viewport, dir === 'rtl' ? -400 : 400)
+      await expect.poll(activeSlide).toBe(4)
+
+      carousel.to(6)
+      await settle()
+      expect(activeSlide()).toBe(6)
+
+      events = []
+      carousel.prev()
+      await settle()
+      expect(activeSlide()).toBe(5)
+      expect(events).toEqual(['slide 5', 'slid 5'])
+    })
+
+    it(`should go to the end from the start when \`ends\` is \`wrap\` in ${dir}`, async () => {
+      container.dir = dir
+      setup({ ends: 'wrap' }, layout)
+      await settle()
+
+      carousel.prev()
+      await settle()
+      expect(activeSlide()).toBe(6)
+
+      carousel.next()
+      await settle()
+      expect(activeSlide()).toBe(2)
+    })
+  }
+
+  it('should ignore a request for a slide before the one in the middle at the start', async () => {
+    setup({ ends: 'wrap' }, layout)
     await settle()
 
-    carousel.prev()
+    carousel.to(0)
+    await settle()
 
-    expect(events.at(-1)).toBe('slide 5')
+    expect(events).toEqual([])
+    expect(activeSlide()).toBe(2)
   })
 
-  it('should fire `slid` once for a step in a centered carousel', async () => {
-    setup({ ends: 'wrap' }, { attributes: 'class="carousel carousel-center" style="--cui-carousel-items: 3"', widths: Array.from({ length: 7 }) })
+  it('should mark the slide in the middle when a hidden carousel is shown', async () => {
+    container.style.display = 'none'
+    setup({ ends: 'wrap' }, layout)
+    await settle()
+    expect(activeSlide()).toBe(1)
+
+    container.style.display = ''
+    await expect.poll(activeSlide).toBe(2)
+    expect(events).toEqual(['slid 2'])
+  })
+
+  it('should fire `slid` once for a step', async () => {
+    setup({ ends: 'wrap' }, layout)
 
     carousel.next()
     await settle()
 
-    expect(events.filter(event => event.startsWith('slid '))).toHaveLength(1)
+    expect(events).toEqual(['slide 3', 'slid 3'])
+  })
+
+  it('should mark the first of two slides equally far from the middle', async () => {
+    container.style.width = '416.67px'
+    setup({ ends: 'stop' }, { attributes: 'class="carousel carousel-center" style="--cui-carousel-items: 2"' })
+    expect(activeSlide()).toBe(1)
+
+    carousel.to(4)
+    await settle()
+
+    expect(activeSlide()).toBe(4)
+  })
+
+  it('should mark the first slide when the active one is removed', async () => {
+    const { viewport } = setup({ ends: 'stop' }, layout)
+    carousel.to(4)
+    await settle()
+
+    viewport.replaceChildren(...[...viewport.children].slice(0, 2))
+
+    await expect.poll(activeSlide).toBe(1)
+  })
+})
+
+describe('carousel with autoplay and a slide with its own interval', () => {
+  const waits = [500, 300, 400, 200, 100]
+
+  for (const [name, className, ends, items] of [['', 'carousel', 'wrap', 3], ['centered ', 'carousel carousel-center', 'wrap', 3], ['looping ', 'carousel', 'loop', 1]]) {
+    it(`should time each slide of a ${name}carousel by its own interval from the moment it becomes active`, async () => {
+      setup({ ends }, { attributes: `class="${className}" style="--cui-carousel-items: ${items}"` })
+      const element = container.firstElementChild
+      for (const [index, item] of element.querySelectorAll('.carousel-item').entries()) {
+        item.dataset.coreuiInterval = waits[index]
+      }
+
+      let active = null
+      const steps = []
+      element.addEventListener('slide.coreui.carousel', () => {
+        if (active) {
+          steps.push({ ...active, elapsed: performance.now() - active.since })
+        }
+      })
+      element.addEventListener('slid.coreui.carousel', ({ to }) => {
+        active = { index: to, since: performance.now(), wait: element.style.getPropertyValue('--cui-carousel-interval') }
+      })
+
+      carousel.cycle()
+
+      await expect.poll(() => steps.length, { timeout: 8000 }).toBeGreaterThanOrEqual(5)
+      for (const { elapsed, index, wait } of steps) {
+        expect(wait).toBe(`${waits[index]}ms`)
+        expect(elapsed).toBeGreaterThanOrEqual(waits[index] - 20)
+      }
+    })
+  }
+})
+
+describe('looping carousel', () => {
+  it('should fire `slid` from the slide in view when the first step follows a swipe to the last slide', async () => {
+    container.innerHTML = `
+      <div class="carousel">
+        <div class="carousel-inner">${[1, 2, 3].map(slide => `<div class="carousel-item${slide === 1 ? ' active' : ''}">${slide}</div>`).join('')}</div>
+      </div>`
+    const element = container.firstElementChild
+    const steps = []
+    for (const type of ['slide', 'slid']) {
+      element.addEventListener(`${type}.coreui.carousel`, ({ from, to }) => steps.push(`${type} ${from + 1} ${to + 1}`))
+    }
+
+    scrollTo(element.firstElementChild, 1200)
+
+    carousel = Carousel.getOrCreateInstance(element)
+    carousel.next()
+    await settle()
+
+    expect(steps).toEqual(['slide 3 1', 'slid 3 1'])
+    expect(activeSlide()).toBe(1)
   })
 })
 
