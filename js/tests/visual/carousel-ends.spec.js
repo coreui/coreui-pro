@@ -321,6 +321,39 @@ describe('carousel with autoplay and a slide with its own interval', () => {
   }
 })
 
+describe('carousel with a peek relative to its width', () => {
+  for (const dir of ['ltr', 'rtl']) {
+    for (const [peek, items, step] of [['20%', 1, 360], ['20%', 3, 120], ['calc(5% + 18px)', 1, 504], ['clamp(1rem, 10%, 4rem)', 3, 160]]) {
+      it(`should move by one slide and stop there with ${items} in view and a peek of ${peek} in ${dir}`, async () => {
+        container.dir = dir
+        const { viewport } = setup({ ends: 'wrap' }, { attributes: `class="carousel" style="--cui-carousel-items: ${items}; --cui-carousel-items-peek: ${peek}"` })
+        await settle()
+        const positions = []
+        viewport.addEventListener('scroll', () => positions.push(Math.abs(viewport.scrollLeft)))
+
+        carousel.next()
+        await settle()
+
+        expect(Math.abs(viewport.scrollLeft)).toBeCloseTo(step, 0)
+        expect(Math.max(...positions)).toBeLessThan(step + 1)
+        expect(activeSlide()).toBe(2)
+      })
+    }
+  }
+
+  it('should go back to the start without a clone when `ends` is `loop`', async () => {
+    const { viewport } = setup({ ends: 'loop' }, { attributes: 'class="carousel" style="--cui-carousel-items-peek: calc(5% + 1rem)"' })
+    scrollTo(viewport, viewport.scrollWidth)
+    await expect.poll(activeSlide).toBe(5)
+
+    carousel.next()
+    expect(viewport.querySelector('.carousel-item-clone')).toBeNull()
+    await settle()
+
+    expect(activeSlide()).toBe(1)
+  })
+})
+
 describe('looping carousel', () => {
   it('should fire `slid` from the slide in view when the first step follows a swipe to the last slide', async () => {
     container.innerHTML = `
