@@ -9,6 +9,7 @@ import Chip from './chip.js'
 import ChipSet, { type ChipSetConfig } from './chip-set.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
+import FieldOptions from './field-options.js'
 import { getNewChipPieces, removeChipText, splitChipText } from './util/chip-values.js'
 import { onDocumentReady } from './util/component-functions.js'
 import type { ComponentConfig } from './util/config.js'
@@ -52,6 +53,7 @@ const CLASS_NAME_GROUP = 'form-control-group'
 type ChipInputConfig = Omit<ChipSetConfig, 'unique'> & {
   create: boolean
   createOnBlur: boolean
+  form: string | null
   id: string | null
   name: string | null
   placeholder: string
@@ -62,31 +64,27 @@ type ChipInputConfig = Omit<ChipSetConfig, 'unique'> & {
 }
 
 const Default: ChipInputConfig & ChipSetConfig = {
+  ...FieldOptions.Default,
   ...ChipSet.Default,
   create: true,
   createOnBlur: true,
   id: null,
-  name: null,
   placeholder: '',
   readonly: false,
   removable: true,
-  required: false,
   separator: ',',
-  unique: true,
-  validationState: null
+  unique: true
 }
 
 const DefaultType: Record<string, string> = {
+  ...FieldOptions.DefaultType,
   ...ChipSet.DefaultType,
   create: 'boolean',
   createOnBlur: 'boolean',
   id: '(string|null)',
-  name: '(string|null)',
   placeholder: 'string',
   readonly: 'boolean',
-  required: 'boolean',
-  separator: '(string|null)',
-  validationState: '(string|null|undefined)'
+  separator: '(string|null)'
 }
 
 /**
@@ -139,6 +137,7 @@ class ChipInput extends ChipSet {
       this._createInput()
     }
 
+    writeAttribute(this._input, 'form', this._config.form ?? this._input.getAttribute('form'))
     this._applyInteractionState()
     this._createGrid()
     this._initialChips = this._getChipElements()
@@ -456,6 +455,7 @@ class ChipInput extends ChipSet {
     field.multiple = true
     configureValueField(field, {
       disabled: this._disabled,
+      form: this._config.form,
       name: this._config.name,
       required: this._config.required && !this._config.readonly
     })

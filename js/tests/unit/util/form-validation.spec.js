@@ -106,6 +106,14 @@ describe('Form validation utilities', () => {
 
       expect(getFeedbackIds(fixtureEl.querySelector('#star'))).toEqual(['scoreHelp'])
     })
+
+    it('should read the feedback of a radio group from the form the radios name', () => {
+      fixtureEl.innerHTML = `<form id="target"></form>
+        <form><div><input id="first" name="size" type="radio" form="target"></div><div><input name="size" type="radio" form="target"><div id="sizeError" class="invalid-feedback">Pick a size.</div></div>
+        <div><input name="size" type="radio"><div id="otherError" class="invalid-feedback">Other form.</div></div></form>`
+
+      expect(getFeedbackIds(fixtureEl.querySelector('#first'))).toEqual(['sizeError'])
+    })
   })
 
   describe('updateValidationState', () => {
@@ -833,6 +841,19 @@ describe('Form validation utilities', () => {
       expect(getUserValidity(fixtureEl.querySelector('#plainEmpty'))).toBeUndefined()
     })
 
+    it('should read them for a control outside the form it names, and inside a validating block of its form', () => {
+      fixtureEl.innerHTML = `<form id="invalid" data-coreui-validate novalidate></form><input id="empty" form="invalid" required>
+        <form id="valid" data-coreui-validate="valid" novalidate></form><input id="filled" form="valid" required value="x">
+        <form id="block" novalidate><div data-coreui-validate><input id="blockEmpty" required></div></form>`
+
+      for (const form of fixtureEl.querySelectorAll('form')) {
+        form.addEventListener('submit', event => event.preventDefault())
+        form.requestSubmit()
+      }
+
+      expect(['empty', 'filled', 'blockEmpty'].map(id => getUserValidity(fixtureEl.querySelector(`#${id}`)))).toEqual(['invalid', 'valid', 'invalid'])
+    })
+
     it('should read a reported control invalid while its value is invalid, only where reported errors are shown', () => {
       fixtureEl.innerHTML = `<form><input id="plain" required></form>
         <form data-coreui-validate><input id="validating" required></form>
@@ -1267,6 +1288,21 @@ describe('Form validation utilities', () => {
       expect(getFormValidationState(fixtureEl.querySelector('#name'))).toBeUndefined()
       expect(getFormValidationState(fixtureEl.querySelector('#loose'))).toBeUndefined()
     })
+
+    it('should read the state the browser shows only for a control outside of data-coreui-validate', () => {
+      fixtureEl.innerHTML = `<form id="order" data-coreui-validate="valid" novalidate><input id="inside" required></form>
+        <input id="empty" form="order" required><input id="filled" form="order" required value="x">
+        <form id="plain" novalidate></form><input id="other" form="plain" required>`
+
+      expect(getFormValidationState(fixtureEl.querySelector('#empty'))).toBeUndefined()
+
+      for (const form of fixtureEl.querySelectorAll('form')) {
+        form.addEventListener('submit', event => event.preventDefault())
+        form.requestSubmit()
+      }
+
+      expect(['inside', 'empty', 'filled', 'other'].map(id => getFormValidationState(fixtureEl.querySelector(`#${id}`)))).toEqual([undefined, 'invalid', 'valid', undefined])
+    })
   })
 
   describe('followFormValidation', () => {
@@ -1334,16 +1370,16 @@ describe('Form validation utilities', () => {
       const select = createValueField('select', () => null)
 
       configureValueField(textarea, {
-        disabled: true, name: 'tags', readOnly: true, required: true
+        disabled: true, form: 'target', name: 'tags', readOnly: true, required: true
       })
       configureValueField(select, { name: 'country', readOnly: true })
 
-      expect([textarea.disabled, textarea.readOnly, textarea.required, textarea.name]).toEqual([true, true, true, 'tags'])
+      expect([textarea.disabled, textarea.readOnly, textarea.required, textarea.name, textarea.getAttribute('form')]).toEqual([true, true, true, 'tags', 'target'])
       expect([select.disabled, select.required, select.name, select.hasAttribute('readonly')]).toEqual([false, false, 'country', false])
 
       configureValueField(textarea, {})
 
-      expect([textarea.disabled, textarea.readOnly, textarea.required, textarea.hasAttribute('name')]).toEqual([false, false, false, false])
+      expect([textarea.disabled, textarea.readOnly, textarea.required, textarea.hasAttribute('name'), textarea.hasAttribute('form')]).toEqual([false, false, false, false, false])
     })
 
     it('should write a text value, joining a list, and the selected options of a select, telling whether it changed', () => {

@@ -800,7 +800,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   }
 
   _createSectionInput(): void {
-    const { name, placeholder, readonly, required } = this._config
+    const { form, name, placeholder, readonly, required } = this._config
     const disabled = this._disabled
 
     this._element.classList.add(CLASS_NAME_FORM_CONTROL, CLASS_NAME_SECTION_INPUT)
@@ -854,9 +854,11 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
 
     this._errorElement = createValueField('textarea', () => this._getSectionElements()[0], this._element)
     this._inputElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
-    configureValueField(this._errorElement, { disabled, readOnly: readonly, required: false })
+    configureValueField(this._errorElement, {
+      disabled, form, readOnly: readonly, required: false
+    })
     configureValueField(this._inputElement, {
-      disabled, name, readOnly: readonly, required
+      disabled, form, name, readOnly: readonly, required
     })
     this._element.append(this._errorElement, this._inputElement)
     this._fieldsetWatch = watchFieldset(this._inputElement, () => this._applyDisabledState(), () => this._releaseFocus())

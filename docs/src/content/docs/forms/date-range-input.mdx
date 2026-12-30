@@ -325,6 +325,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `endDate` | date, string, null | `null` | Initial end date |
 | `endFloatingLabel` | string, null | `null` | Floating label of the end field |
 | `endName` | string, null | `null` | Name of the value input carrying the end date. Without it the end date is not submitted with the form. |
+| `form` | string, null | `null` | Id of the form both value inputs belong to when the field stands outside of it. See [Fields outside the form](/forms/validation/#fields-outside-the-form). |
 | `format` | function, string, null | `null` | Mask layout for both ends: `null` derives it from the locale, a string is parsed as format tokens, a function receives the locale and returns the section layout |
 | `hourPlaceholder` | string, null | `null` | Replaces the `HH` (`hh` on a 12-hour clock) the hour section shows while it is empty. |
 | `inputDateParse` | function, null | `null` | Custom parser used for pasted text, e.g. a date library |

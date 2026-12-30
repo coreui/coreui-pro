@@ -15,6 +15,7 @@ type PickerConfig = {
   cleanerIcon: string
   container: Element | boolean | string
   disabled: boolean
+  form: string | null
   invalid: boolean
   locale: string
   pickerIcon: string | boolean
@@ -32,6 +33,7 @@ const Default: PickerConfig = {
   cleanerIcon: CLEANER_ICON,
   container: false,
   disabled: false,
+  form: null,
   invalid: false,
   locale: navigator.language,
   pickerIcon: true,
@@ -49,6 +51,7 @@ const DefaultType: Record<string, string> = {
   cleanerIcon: 'string',
   container: '(string|element|boolean)',
   disabled: 'boolean',
+  form: '(string|null)',
   invalid: 'boolean',
   locale: 'string',
   pickerIcon: '(string|boolean)',

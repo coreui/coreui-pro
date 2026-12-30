@@ -275,6 +275,7 @@ by the picker itself.
 | `container` | string, element, false | `false` | Teleport target for the dropdown. Inside a modal dialog it goes into the dialog instead, because the rest of the page is inert. |
 | `disabled` | boolean | `false` | Disables the field and the popup. |
 | `floatingLabel` | string, null | `null` | Renders a floating label over the field, which also becomes its accessible name. An `aria-label` or `aria-labelledby` on the picker element names the field instead. |
+| `form` | string, null | `null` | Id of the form the generated value input belongs to when the picker stands outside of it. See [Fields outside the form](/forms/validation/#fields-outside-the-form). |
 | `hours` | array, function, null | `null` | Allowed hours, 0 to 23 in every locale — a list or a filter. |
 | `inputOptions` | object | `{}` | Programmatic escape hatch for time input options, except `readonly` and `validationState`, which the picker owns. |
 | `invalid` | boolean | `false` | Deprecated alias of `validationState: 'invalid'`, ignored once `validationState` is set. |

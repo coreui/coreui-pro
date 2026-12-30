@@ -11,6 +11,7 @@ import ComboboxBase from './combobox-base.js'
 import Data from './dom/data.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
+import FieldOptions from './field-options.js'
 import { announce } from './util/announce.js'
 import { hasShortcutModifier } from './util/calendar.js'
 import { type ChipAnnouncement, type ChipRemoveLabel, getChipAnnouncement } from './util/chip-values.js'
@@ -86,7 +87,7 @@ const CLASS_NAME_DISABLED = 'disabled'
 const CLASS_NAME_HEADER = 'list-box-header'
 const CLASS_NAME_INPUT_GROUP = 'form-control-group'
 const CLASS_NAME_SELECT = 'multi-select'
-const HOST_ATTRIBUTES = ['id', 'name']
+const HOST_ATTRIBUTES = ['form', 'id', 'name']
 const CLASS_NAME_SELECT_FILLED = 'multi-select-filled'
 const CLASS_NAME_SELECT_ALL = 'list-box-select-all'
 const CLASS_NAME_SEARCH = 'multi-select-search'
@@ -112,6 +113,7 @@ type MultiSelectConfig = {
   deselectAllLabel: string
   deselectFilteredLabel: string
   disabled: boolean
+  form: string | null
   globalSearch: boolean
   headerTemplate: ((state: any, actions: any) => string | Node) | null
   hideSelectAllOnSearchNoResults: boolean
@@ -148,6 +150,7 @@ type MultiSelectConfig = {
 }
 
 const Default: MultiSelectConfig = {
+  ...FieldOptions.Default,
   allowList: DefaultAllowlist as SanitizerAllowList,
   ariaAddedAnnouncement: 'added',
   ariaChipRemoveLabel: 'Remove',
@@ -161,7 +164,6 @@ const Default: MultiSelectConfig = {
   container: false,
   deselectAllLabel: 'Deselect all',
   deselectFilteredLabel: 'Deselect filtered',
-  disabled: false,
   globalSearch: true,
   headerTemplate: null,
   hideSelectAllOnSearchNoResults: true,
@@ -171,7 +173,6 @@ const Default: MultiSelectConfig = {
   loading: false,
   loadingLabel: 'Loading…',
   multiple: true,
-  name: null,
   options: false,
   optionsGroupsSelectable: false,
   optionsGroupsTemplate: null,
@@ -179,7 +180,6 @@ const Default: MultiSelectConfig = {
   optionsTemplate: null,
   pickerIcon: true,
   placeholder: 'Select...',
-  required: false,
   sanitize: true,
   sanitizeFn: null,
   search: false,
@@ -193,11 +193,11 @@ const Default: MultiSelectConfig = {
   selectionType: 'chips',
   total: null,
   valid: false,
-  validationState: null,
   value: null
 }
 
 const DefaultType: Record<string, string> = {
+  ...FieldOptions.DefaultType,
   allowList: 'object',
   ariaAddedAnnouncement: '(string|function)',
   ariaChipRemoveLabel: '(string|function)',
@@ -211,7 +211,6 @@ const DefaultType: Record<string, string> = {
   container: '(string|element|boolean)',
   deselectAllLabel: 'string',
   deselectFilteredLabel: 'string',
-  disabled: 'boolean',
   globalSearch: 'boolean',
   headerTemplate: '(function|null)',
   hideSelectAllOnSearchNoResults: 'boolean',
@@ -221,7 +220,6 @@ const DefaultType: Record<string, string> = {
   loading: 'boolean',
   loadingLabel: 'string',
   multiple: 'boolean',
-  name: '(string|null)',
   options: '(boolean|array)',
   optionsGroupsSelectable: 'boolean',
   optionsGroupsTemplate: '(function|null)',
@@ -229,7 +227,6 @@ const DefaultType: Record<string, string> = {
   optionsTemplate: '(function|null)',
   pickerIcon: '(string|boolean)',
   placeholder: 'string',
-  required: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   search: '(boolean|string)',
@@ -243,7 +240,6 @@ const DefaultType: Record<string, string> = {
   selectionType: 'string',
   total: '(number|null|undefined)',
   valid: 'boolean',
-  validationState: '(string|null|undefined)',
   value: '(string|array|null)'
 }
 
@@ -963,11 +959,10 @@ class MultiSelect extends ComboboxBase {
       this._updateSearch()
     }
 
-    const name = this._config.name || this._hostAttributes.get('name')
     this._element.setAttribute('id', this._uniqueId)
 
-    if (name) {
-      this._element.setAttribute('name', name)
+    for (const name of ['form', 'name']) {
+      writeAttribute(this._element, name, this._config[name] || this._hostAttributes.get(name))
     }
 
     this._writeDisabled()
@@ -1031,6 +1026,7 @@ class MultiSelect extends ComboboxBase {
     input.setAttribute('id', `search-${this._uniqueId}`)
     input.autocomplete = 'off'
     input.setAttribute('aria-label', this._config.ariaSearchLabel)
+    writeAttribute(input, 'form', this._config.form || this._hostAttributes.get('form') || null)
 
     this._searchElement = input
     this._updateSearchSize()

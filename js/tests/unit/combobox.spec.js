@@ -102,6 +102,7 @@ describe('Combobox', () => {
         container: false,
         disabled: false,
         emptyLabel: 'No results found',
+        form: null,
         html: false,
         indicator: 'none',
         loading: false,

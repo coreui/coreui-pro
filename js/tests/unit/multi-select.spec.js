@@ -8562,6 +8562,26 @@ describe('MultiSelect', () => {
       expect(multiSelectEl.getAttribute('name')).toEqual('tech')
     })
 
+    it('should tie the select and the search to the form the page wrote on the select, and put it back when disposed', () => {
+      fixtureEl.innerHTML = '<form id="written"></form><form id="given"></form><select form="written" multiple></select>'
+
+      const multiSelectEl = fixtureEl.querySelector('select')
+      const search = () => fixtureEl.querySelector('.multi-select-search')
+      const written = new MultiSelect(multiSelectEl, { search: true })
+
+      expect([multiSelectEl.form.id, search().form.id]).toEqual(['written', 'written'])
+
+      written.dispose()
+
+      const given = new MultiSelect(multiSelectEl, { form: 'given', search: true })
+
+      expect([multiSelectEl.form.id, search().form.id]).toEqual(['given', 'given'])
+
+      given.dispose()
+
+      expect(multiSelectEl.getAttribute('form')).toBe('written')
+    })
+
     it('should dispose MultiSelect instance', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')
