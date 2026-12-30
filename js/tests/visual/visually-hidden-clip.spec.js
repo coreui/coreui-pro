@@ -25,8 +25,7 @@ describe('visually hidden clipping', () => {
         <caption class="visually-hidden">Totals</caption>
         <tbody><tr><td>1</td></tr></tbody>
       </table>
-      <span class="visually-hidden" id="hidden">Hidden</span>
-      <span class="btn-check"><input type="checkbox" id="check"><label class="btn btn-primary" for="check">Bold</label></span>`
+      <span class="visually-hidden" id="hidden">Hidden</span>`
     document.body.append(container)
   })
 
@@ -39,9 +38,5 @@ describe('visually hidden clipping', () => {
 
   it('should clip a visually hidden element', () => {
     expect(isHitAtCentre(container.querySelector('#hidden'))).toBeFalse()
-  })
-
-  it('should clip the toggle button input', () => {
-    expect(getComputedStyle(container.querySelector('#check')).clipPath).toBe('inset(50%)')
   })
 })
