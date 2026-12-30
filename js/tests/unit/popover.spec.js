@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import DatePicker from '../../src/date-picker.js'
 import EventHandler from '../../src/dom/event-handler.js'
 import Dropdown from '../../src/dropdown.js'
@@ -338,6 +339,136 @@ describe('Popover', () => {
 
       expect(spy).not.toHaveBeenCalledWith(popoverEl, Popover.eventName('show'))
       expect(document.querySelector('.popover')).toBeNull()
+    })
+
+    it('should open on a click after one made before it had content', async () => {
+      fixtureEl.innerHTML = '<button type="button">Details</button>'
+
+      const popoverEl = fixtureEl.querySelector('button')
+      const popover = new Popover(popoverEl)
+      const shown = new Promise(resolve => {
+        popoverEl.addEventListener('shown.coreui.popover', resolve, { once: true })
+      })
+
+      popoverEl.click()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(document.querySelector('.popover')).toBeNull()
+
+      popover.setContent({ '.popover-body': 'Loaded' })
+      popoverEl.click()
+      await shown
+
+      expect(document.querySelector('.popover-body').textContent).toBe('Loaded')
+      popover.dispose()
+    })
+
+    it('should hide when the pointer leaves after a click made before it had content', async () => {
+      fixtureEl.innerHTML = '<button type="button">Details</button>'
+
+      const popoverEl = fixtureEl.querySelector('button')
+      const popover = new Popover(popoverEl, { trigger: 'hover click' })
+      const wait = name => new Promise(resolve => {
+        popoverEl.addEventListener(`${name}.coreui.popover`, resolve, { once: true })
+      })
+      const enter = () => popoverEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: null }))
+      const leave = () => popoverEl.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: null }))
+      const shown = wait('shown')
+      const hidden = wait('hidden')
+
+      enter()
+      popoverEl.click()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+      leave()
+      popover.setContent({ '.popover-body': 'Loaded' })
+      enter()
+      await shown
+      leave()
+      await hidden
+
+      expect(document.querySelector('.popover')).toBeNull()
+      popover.dispose()
+    })
+
+    it('should stay open when shown after a show() without content', async () => {
+      fixtureEl.innerHTML = '<button type="button">Details</button>'
+
+      const popover = new Popover(fixtureEl.querySelector('button'), { trigger: 'manual' })
+
+      await popover.show()
+      popover.setContent({ '.popover-body': 'Loaded' })
+      await popover.show()
+      await new Promise(resolve => {
+        setTimeout(resolve, 50)
+      })
+
+      expect(document.querySelector('.popover')).toHaveClass('show')
+      popover.dispose()
+    })
+
+    it('should stay open when shown after the focus left it without content', async () => {
+      fixtureEl.innerHTML = '<button type="button">Details</button>'
+
+      const popoverEl = fixtureEl.querySelector('button')
+      const popover = new Popover(popoverEl, { delay: { show: 0, hide: 30 }, trigger: 'focus click' })
+      const tick = (ms = 0) => new Promise(resolve => {
+        setTimeout(resolve, ms)
+      })
+
+      popoverEl.focus()
+      popoverEl.click()
+      await tick()
+      popoverEl.blur()
+      popover.setContent({ '.popover-body': 'Loaded' })
+      await popover.show()
+      await tick(80)
+
+      expect(document.querySelector('.popover')).toHaveClass('show')
+      popover.dispose()
+    })
+
+    it('should open with the content set while the pointer waits out the delay', async () => {
+      fixtureEl.innerHTML = '<button type="button">Details</button>'
+
+      const popoverEl = fixtureEl.querySelector('button')
+      const popover = new Popover(popoverEl, { delay: { show: 40, hide: 0 }, trigger: 'hover' })
+      const shown = new Promise(resolve => {
+        popoverEl.addEventListener('shown.coreui.popover', resolve, { once: true })
+      })
+
+      popoverEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: null }))
+      await popover.show()
+      popover.setContent({ '.popover-body': 'Loaded' })
+      await shown
+
+      expect(document.querySelector('.popover-body').textContent).toBe('Loaded')
+      popover.dispose()
+    })
+
+    it('should close on a click when shown after the focus found it without content', async () => {
+      fixtureEl.innerHTML = '<button type="button">Details</button>'
+
+      const popoverEl = fixtureEl.querySelector('button')
+      const popover = new Popover(popoverEl, { trigger: 'focus click' })
+      const hidden = new Promise(resolve => {
+        popoverEl.addEventListener('hidden.coreui.popover', resolve, { once: true })
+      })
+
+      popoverEl.focus()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+      popover.setContent({ '.popover-body': 'Loaded' })
+      await popover.show()
+      popoverEl.click()
+      await hidden
+
+      expect(document.querySelector('.popover')).toBeNull()
+      popover.dispose()
     })
 
     it('"setContent" should keep the initial template', () => {
@@ -1638,6 +1769,121 @@ describe('Popover', () => {
 
       const hidden = wait(list, 'hidden')
       fixtureEl.querySelector('#a').click()
+      await hidden
+
+      expect(document.querySelector('.popover')).toBeNull()
+      popover.dispose()
+    })
+
+    it('should show nothing on a click on an anchor without content and open on the next one', async () => {
+      fixtureEl.innerHTML = '<div id="list"><button type="button" id="a">A</button><button type="button" id="b" data-coreui-content="Second">B</button></div>'
+      const list = fixtureEl.querySelector('#list')
+      const popover = new Popover(list, { anchors: 'button' })
+      const spy = vi.fn()
+      list.addEventListener('show.coreui.popover', spy)
+
+      fixtureEl.querySelector('#a').click()
+      await new Promise(resolve => {
+        setTimeout(resolve)
+      })
+
+      expect(spy).not.toHaveBeenCalled()
+
+      const shown = wait(list, 'shown')
+      fixtureEl.querySelector('#b').click()
+      await shown
+
+      expect(document.querySelector('.popover-body').textContent).toBe('Second')
+      popover.dispose()
+    })
+
+    it('should open at the clicked anchor when a click on one without content follows within the delay', async () => {
+      fixtureEl.innerHTML = '<div id="list"><button type="button" id="a" data-coreui-content="First">A</button><button type="button" id="b">B</button></div>'
+      const list = fixtureEl.querySelector('#list')
+      const popover = new Popover(list, { anchors: 'button', delay: 50 })
+      const shown = wait(list, 'shown')
+
+      fixtureEl.querySelector('#a').click()
+      fixtureEl.querySelector('#b').click()
+      await shown
+
+      expect(document.querySelector('.popover-body').textContent).toBe('First')
+      popover.dispose()
+    })
+
+    it('should stay at its anchor on a click on one without content', async () => {
+      fixtureEl.innerHTML = '<div id="list"><button type="button" id="a" data-coreui-content="First">A</button><button type="button" id="b">B</button></div>'
+      const list = fixtureEl.querySelector('#list')
+      const a = fixtureEl.querySelector('#a')
+      const b = fixtureEl.querySelector('#b')
+      const popover = new Popover(list, { anchors: 'button' })
+      const spy = vi.fn()
+      list.addEventListener('move.coreui.popover', spy)
+      list.addEventListener('hide.coreui.popover', spy)
+      const shown = wait(list, 'shown')
+      a.click()
+      await shown
+
+      b.click()
+
+      expect(spy).not.toHaveBeenCalled()
+      expect(document.querySelector('.popover-body').textContent).toBe('First')
+      expect(a).toHaveAttribute('aria-describedby')
+      expect(b).not.toHaveAttribute('aria-describedby')
+      popover.dispose()
+    })
+
+    it('should stay pinned after a show() made while its content was gone', async () => {
+      fixtureEl.innerHTML = '<div id="list"><button type="button" id="a" data-coreui-content="First">A</button></div>'
+      const list = fixtureEl.querySelector('#list')
+      const a = fixtureEl.querySelector('#a')
+      const popover = new Popover(list, { anchors: 'button', trigger: 'hover click' })
+      const shown = wait(list, 'shown')
+      a.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      a.click()
+      await shown
+      a.removeAttribute('data-coreui-content')
+      await popover.show()
+      a.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+      await new Promise(resolve => {
+        setTimeout(resolve, 200)
+      })
+
+      expect(document.querySelector('.popover')).toHaveClass('show')
+      popover.dispose()
+    })
+
+    it('should stay at an anchor clicked while it waits to close at another', async () => {
+      fixtureEl.innerHTML = '<div id="list"><button type="button" id="a" data-coreui-content="First">A</button><button type="button" id="b" data-coreui-content="Second">B</button></div>'
+      const list = fixtureEl.querySelector('#list')
+      const a = fixtureEl.querySelector('#a')
+      const popover = new Popover(list, { anchors: 'button', delay: { show: 0, hide: 150 } })
+      const shown = wait(list, 'shown')
+      a.click()
+      await shown
+
+      a.click()
+      fixtureEl.querySelector('#b').click()
+      await new Promise(resolve => {
+        setTimeout(resolve, 300)
+      })
+
+      expect(document.querySelector('.popover-body')?.textContent).toBe('Second')
+      popover.dispose()
+    })
+
+    it('should close on a click on the anchor it stands at after its content is gone', async () => {
+      fixtureEl.innerHTML = '<div id="list"><button type="button" id="a" data-coreui-content="First">A</button></div>'
+      const list = fixtureEl.querySelector('#list')
+      const a = fixtureEl.querySelector('#a')
+      const popover = new Popover(list, { anchors: 'button' })
+      const shown = wait(list, 'shown')
+      a.click()
+      await shown
+      a.removeAttribute('data-coreui-content')
+
+      const hidden = wait(list, 'hidden')
+      a.click()
       await hidden
 
       expect(document.querySelector('.popover')).toBeNull()

@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import EventHandler from '../../src/dom/event-handler.js'
 import Tooltip from '../../src/tooltip.js'
 import { registerLayer, unregisterLayer } from '../../src/util/layers.js'
@@ -873,6 +874,105 @@ describe('Tooltip', () => {
 
         tooltip._enter()
       })
+    })
+
+    it('should stay open when shown again while it was fading out', async () => {
+      fixtureEl.innerHTML = '<style>.tooltip { transition: opacity .1s linear !important; } .tooltip:not(.show) { opacity: 0; }</style><button type="button" title="Saved">Save</button>'
+
+      const tooltip = new Tooltip(fixtureEl.querySelector('button'), { trigger: 'manual' })
+
+      await tooltip.show()
+      tooltip.hide()
+      await tooltip.show()
+      await new Promise(resolve => {
+        setTimeout(resolve, 200)
+      })
+
+      expect(document.querySelector('.tooltip')).toHaveClass('show')
+      tooltip.dispose()
+    })
+
+    it('should clear aria-describedby after it was shown again while fading out', async () => {
+      fixtureEl.innerHTML = '<style>.tooltip { transition: opacity .1s linear !important; } .tooltip:not(.show) { opacity: 0; }</style><button type="button" title="Saved">Save</button>'
+
+      const tooltipEl = fixtureEl.querySelector('button')
+      const tooltip = new Tooltip(tooltipEl, { trigger: 'manual' })
+
+      await tooltip.show()
+      tooltip.hide()
+      await tooltip.show()
+      await new Promise(resolve => {
+        setTimeout(resolve, 200)
+      })
+      expect(tooltipEl).toHaveAttribute('aria-describedby')
+
+      await tooltip.hide()
+
+      expect(tooltipEl).not.toHaveAttribute('aria-describedby')
+      tooltip.dispose()
+    })
+
+    it('should stay open when shown after the pointer left before the delay ran out', async () => {
+      fixtureEl.innerHTML = '<button type="button" title="Saved">Save</button>'
+
+      const tooltipEl = fixtureEl.querySelector('button')
+      const tooltip = new Tooltip(tooltipEl, { delay: { show: 50, hide: 30 } })
+      const wait = ms => new Promise(resolve => {
+        setTimeout(resolve, ms)
+      })
+
+      tooltipEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      tooltipEl.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+      await wait(80)
+
+      expect(document.querySelector('.tooltip')).toBeNull()
+
+      await tooltip.show()
+      await wait(80)
+
+      expect(document.querySelector('.tooltip')).toHaveClass('show')
+      tooltip.dispose()
+    })
+
+    it('should not show again when the pointer left before the delay ran out and came back', async () => {
+      fixtureEl.innerHTML = '<button type="button" title="Saved">Save</button>'
+
+      const tooltipEl = fixtureEl.querySelector('button')
+      const tooltip = new Tooltip(tooltipEl, { delay: { show: 60, hide: 0 } })
+      const spy = vi.fn()
+      tooltipEl.addEventListener('show.coreui.tooltip', spy)
+
+      tooltipEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      tooltipEl.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+      await tooltip.show()
+      tooltipEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      await new Promise(resolve => {
+        setTimeout(resolve, 100)
+      })
+
+      expect(spy).toHaveBeenCalledTimes(1)
+      tooltip.dispose()
+    })
+
+    it('should stay open while the focus found it without text and the pointer leaves', async () => {
+      fixtureEl.innerHTML = '<button type="button">Save</button>'
+
+      const tooltipEl = fixtureEl.querySelector('button')
+      const tooltip = new Tooltip(tooltipEl)
+      const wait = ms => new Promise(resolve => {
+        setTimeout(resolve, ms)
+      })
+
+      tooltipEl.focus()
+      await wait()
+      tooltip.setContent({ '.tooltip-inner': 'Saved' })
+      await tooltip.show()
+      tooltipEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      tooltipEl.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+      await wait(50)
+
+      expect(document.querySelector('.tooltip')).toHaveClass('show')
+      tooltip.dispose()
     })
 
     it('should show tooltip if leave event hasn\'t occurred before delay expires', () => {
@@ -1950,6 +2050,24 @@ describe('Tooltip', () => {
       tooltip.dispose()
     })
 
+    it('should stay at the anchor the pointer enters before it returns to the focused one', async () => {
+      const { a, b, bar, d, gap, tooltip } = setup()
+      const shown = wait(bar, 'shown')
+      a.focus()
+      await shown
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+
+      leave(b, gap)
+      await sleep(20)
+      hover(d, gap)
+      await sleep(200)
+
+      expect(text()).toBe('Underline')
+      tooltip.dispose()
+    })
+
     it('should keep its id in place when the pointer enters the shown anchor again', async () => {
       const { a, bar, tooltip } = setup()
       const shown = wait(bar, 'shown')
@@ -2996,6 +3114,27 @@ describe('Tooltip', () => {
 
       expect(events).toEqual(['hide', 'hidden', 'show'])
       expect(document.querySelector('.tooltip').dir).toBe('rtl')
+      tooltip.dispose()
+    })
+
+    it('should close again when the pointer leaves an anchor with another text direction before it opens there', async () => {
+      fixtureEl.innerHTML = '<style>.tooltip { transition: opacity .1s linear !important; } .tooltip:not(.show) { opacity: 0; }</style><div id="bar"><button type="button" id="a" title="Bold">B</button><span dir="rtl"><button type="button" id="b" title="Italic">I</button></span></div>'
+      const bar = fixtureEl.querySelector('#bar')
+      const a = bar.querySelector('#a')
+      const b = bar.querySelector('#b')
+      const tooltip = new Tooltip(bar, { anchors: 'button' })
+      const shown = wait(bar, 'shown')
+      hover(a)
+      await shown
+
+      const hide = wait(bar, 'hide')
+      leave(a, b)
+      hover(b, a)
+      await hide
+      leave(b)
+      await sleep(700)
+
+      expect(document.querySelector('.tooltip')).toBeNull()
       tooltip.dispose()
     })
 

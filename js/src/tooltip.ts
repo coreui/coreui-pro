@@ -291,9 +291,9 @@ class Tooltip extends BaseComponent {
     }
   }
 
-  toggle(): Promise<void> {
+  async toggle(): Promise<void> {
     if (!this._isEnabled) {
-      return Promise.resolve()
+      return
     }
 
     return this._isShown() ? this._leave() : this._enter()
@@ -302,7 +302,6 @@ class Tooltip extends BaseComponent {
   override dispose(): void {
     this._clearTimeout()
     this._stopTouchMouseover()
-    clearTimeout(this._switchTimeout)
     this._stopIntent()
 
     this._removeEscapeListener()
@@ -428,18 +427,15 @@ class Tooltip extends BaseComponent {
     // empty mouseover listeners we added for iOS support
     this._stopTouchMouseover()
 
-    this._activeTrigger[TRIGGER_CLICK] = false
-    this._activeTrigger[TRIGGER_FOCUS] = false
-    this._activeTrigger[TRIGGER_HOVER] = false
+    this._activeTrigger = {}
     this._openedBy = null
     this._isHovered = null // it is a trick to support manual triggering
     this._focusedAnchor = null
-    clearTimeout(this._switchTimeout)
     this._stopIntent()
     this._exitPoint = null
 
     const complete = () => {
-      if (this._isWithActiveTrigger()) {
+      if (this.tip !== tip || this._isWithActiveTrigger()) {
         return
       }
 
@@ -839,17 +835,19 @@ class Tooltip extends BaseComponent {
           const anchor = event.delegateTarget as HTMLElement
           this._fixTitle(anchor)
 
-          if (!this._isEnabled) {
+          const isActive = this._isShown() && anchor === this._anchor
+
+          if (!this._isEnabled || !(isActive || this._hasContent(anchor))) {
             return
           }
 
-          if (this._isShown() && anchor !== this._anchor) {
+          if (isActive || !this._isShown()) {
+            this._setAnchor(anchor)
+            this._clickToggle()
+          } else {
+            this._clearTimeout()
             this._moveTo(anchor, true)
-            return
           }
-
-          this._setAnchor(anchor)
-          this._clickToggle()
         })
       } else if (trigger !== TRIGGER_MANUAL) {
         const [eventIn, eventOut] = this._getTriggerEvents(trigger)
@@ -871,7 +869,6 @@ class Tooltip extends BaseComponent {
       return
     }
 
-    clearTimeout(this._switchTimeout)
     this._stopIntent()
 
     if (!this._hasContent(anchor)) {
@@ -922,10 +919,7 @@ class Tooltip extends BaseComponent {
     this._intent = followPointerIntent({
       exit,
       floating: this.tip!,
-      onLeave: () => {
-        this._intent = null
-        onLeave()
-      },
+      onLeave,
       placement: this.tip!.getAttribute('data-coreui-placement') ?? 'top',
       point,
       rest: ANCHOR_SWITCH_DELAY
@@ -943,6 +937,7 @@ class Tooltip extends BaseComponent {
   }
 
   protected _stopIntent(): void {
+    clearTimeout(this._switchTimeout)
     this._intent?.()
     this._intent = null
   }
@@ -957,7 +952,6 @@ class Tooltip extends BaseComponent {
 
       this._focusedAnchor = null
     } else {
-      clearTimeout(this._switchTimeout)
       this._stopIntent()
       this._exitPoint = related && this._element.contains(related) ? { x: (event as unknown as MouseEvent).clientX, y: (event as unknown as MouseEvent).clientY } : null
     }
@@ -996,13 +990,13 @@ class Tooltip extends BaseComponent {
   }
 
   protected _hasContent(anchor: HTMLElement): boolean {
-    if (anchor === this._anchor) {
-      return this._isWithContent()
+    const { _anchor: current, _newContent: content } = this
+
+    if (anchor !== current) {
+      this._anchor = anchor
+      this._newContent = null
     }
 
-    const { _anchor: current, _newContent: content } = this
-    this._anchor = anchor
-    this._newContent = null
     const hasContent = this._isWithContent()
     this._anchor = current
     this._newContent = content
@@ -1107,7 +1101,6 @@ class Tooltip extends BaseComponent {
 
     if (trigger.includes(TRIGGER_HOVER)) {
       EventHandler.on(tip, this.constructor.eventName(EVENT_MOUSEENTER), () => {
-        clearTimeout(this._switchTimeout)
         this._stopIntent()
         this._clearTimeout()
         this._activeTrigger[TRIGGER_HOVER] = Boolean(this._isShown())
@@ -1215,12 +1208,8 @@ class Tooltip extends BaseComponent {
   }
 
   protected _removeFocusOutsideListener(): void {
-    if (!this._focusOutsideHandler) {
-      return
-    }
-
     for (const type of [EVENT_POINTERDOWN, EVENT_POINTERCANCEL, EVENT_CLICK, EVENT_FOCUSIN]) {
-      this._element.ownerDocument.removeEventListener(type, this._focusOutsideHandler, true)
+      this._element.ownerDocument.removeEventListener(type, this._focusOutsideHandler!, true)
     }
 
     this._focusOutsideHandler = null
@@ -1254,27 +1243,43 @@ class Tooltip extends BaseComponent {
     return this.toggle()
   }
 
-  protected _enter(): Promise<void> {
+  protected async _enter(): Promise<void> {
     if (this._isShown() || this._isHovered) {
       this._isHovered = true
-      return Promise.resolve()
+      return
     }
 
     this._isHovered = true
 
     return this._setTimeout(
-      () => this._isHovered ? this.show() : undefined,
+      () => {
+        const shown = this._isHovered ? this.show() : undefined
+
+        if (!this.tip) {
+          this._activeTrigger[TRIGGER_CLICK] = false
+          this._openedBy = null
+          this._isHovered = null
+        }
+
+        return shown
+      },
       (this._config.delay as { show: number, hide: number }).show
     )
   }
 
-  protected _leave(): Promise<void> {
+  protected async _leave(): Promise<void> {
     if (this._isWithActiveTrigger()) {
-      return Promise.resolve()
+      return
     }
 
     if (!this._isShown()) {
       this._openedBy = null
+    }
+
+    if (!this.tip) {
+      this._clearTimeout()
+      this._isHovered = null
+      return
     }
 
     this._isHovered = false
