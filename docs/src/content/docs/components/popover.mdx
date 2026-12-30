@@ -151,7 +151,7 @@ For disabled popover triggers, you may also prefer `data-coreui-trigger="hover f
 
 ### Multiple anchors
 
-One popover can serve many elements, for example the rows of a list. Put `data-coreui-toggle="popover"` on a wrapper and list its anchors with `data-coreui-anchors`. Each anchor keeps its own `title` (or `data-coreui-title`) and `data-coreui-content`; every other option comes from the wrapper. A click on another anchor moves the open popover there and swaps its content, and a click on the anchor it stands at closes it, unless hover or focus opened it there, which the click pins. A click elsewhere inside the wrapper keeps its default action.
+One popover can serve many elements, for example the rows of a list. Put `data-coreui-toggle="popover"` on a wrapper and list its anchors with `data-coreui-anchors`. Each anchor keeps its own `title` (or `data-coreui-title`) and `data-coreui-content`; every other option comes from the wrapper. A click on another anchor moves the open popover there and swaps its content, and a click on the anchor it stands at closes it, unless hover or focus opened it there, which the click pins. A click on an anchor with neither a title nor content does nothing. A click elsewhere inside the wrapper keeps its default action.
 
 <Example code={`<div class="d-flex gap-2" data-coreui-toggle="popover" data-coreui-anchors="button" data-coreui-placement="bottom">
     <button type="button" class="btn-outline" data-coreui-title="Invoice 1042" data-coreui-content="Paid on 3 November.">1042</button>
@@ -159,7 +159,7 @@ One popover can serve many elements, for example the rows of a list. Put `data-c
     <button type="button" class="btn-outline" data-coreui-title="Invoice 1044" data-coreui-content="Draft, not sent yet.">1044</button>
   </div>`} />
 
-When the focus is inside the popover as it moves, it goes to the new anchor first. Content you load for an anchor can be set from a `move.coreui.popover` listener with `setContent()`. The rest works as for [tooltips with multiple anchors](/components/tooltip/#multiple-anchors).
+When the focus is inside the popover as it moves, it goes to the new anchor first. Content you load for an anchor can be set with `setContent()` from a `show.coreui.popover` listener when the popover opens and from a `move.coreui.popover` listener when it moves. Give such an anchor a title or placeholder content, because the popover neither opens at nor moves to an anchor without either. The rest works as for [tooltips with multiple anchors](/components/tooltip/#multiple-anchors).
 
 ## Usage
 
