@@ -6128,6 +6128,9 @@ Upstream v6 does the same, with a `mask-icon()` mixin.
   deprecated in v6 and removed in v7. One behavior is deliberately carried over:
   a disabled toggle is dimmed rather than repainted, so a disabled checked
   toggle still reads as checked.
+  The nested input is transparent and covers the whole button, so an element
+  inside the label, such as an icon with its own tooltip, no longer gets the
+  pointer. Put the tooltip on the input, with its text in `data-coreui-title`.
 
 #### Utilities API: one `property` map replaces `css-var`, `css-variable-name` and `local-vars`
 

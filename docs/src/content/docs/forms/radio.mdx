@@ -138,7 +138,7 @@ Add a description after the label and wrap both in a `.form-field-content`, so t
 
 ## Toggle buttons
 
-Create button-like radios by putting `.btn-check` on a `<label>` with the button classes, and nesting the input inside it. The label is the button, so there is no `id`/`for` pair to keep in sync. They can be grouped in a [button group](/components/button-group/).
+Create button-like radios by putting `.btn-check` on a `<label>` with the button classes, and nesting the input inside it. The label is the button, so there is no `id`/`for` pair to keep in sync. The input is transparent and covers the whole button, so put a [tooltip](/components/tooltip/) on the `<input>`, with its text in `data-coreui-title`, not on an icon inside the label. They can be grouped in a [button group](/components/button-group/).
 
 <Example code={`<label class="btn-solid theme-secondary btn-check">
     <input type="radio" name="options" checked autocomplete="off">
