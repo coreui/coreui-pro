@@ -509,6 +509,17 @@ describe('DatePicker', () => {
       expect(body.getAttribute('role')).toEqual('group')
     })
 
+    it('should give the time selects the form it names', () => {
+      const forms = config => {
+        buildPicker({ timepicker: true, ...config }, '<form id="named"></form><form id="around"><div id="picker"></div></form>').show()
+
+        return [...document.querySelectorAll('.date-picker-time-select')].map(select => select.form?.id)
+      }
+
+      expect(new Set(forms({ form: 'named' }))).toEqual(new Set(['named']))
+      expect(new Set(forms())).toEqual(new Set(['around']))
+    })
+
     it('should name the panel by ariaPopupLabel', () => {
       expect(buildPicker()._menu.getAttribute('aria-label')).toEqual('Calendar')
       expect(buildPicker({ ariaPopupLabel: 'Arrival day' })._menu.getAttribute('aria-label')).toEqual('Arrival day')

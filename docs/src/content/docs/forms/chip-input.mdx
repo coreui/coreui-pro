@@ -220,6 +220,7 @@ Starting with CoreUI 4.2.6, all components support an **experimental** reserved 
 | `create` | boolean | `true` | Turns typed text into chips. Set to `false` for the controlled mode: chips come only from `add()` — a host component's selection, say — typing never creates one, and no hidden field is rendered (the host owns the value). |
 | `createOnBlur` | boolean | `true` | Create chips from the input value when the input loses focus; a piece no chip comes from stays. |
 | `disabled` | boolean | `false` | Disables the input and marks managed chips as non-interactive. |
+| `form` | string, null | `null` | Id of the form the hidden field and the text field belong to when the chip input stands outside of it. See [Fields outside the form](/forms/validation/#fields-outside-the-form). |
 | `id` | string, null | auto-generated | Custom id for the generated hidden field. |
 | `maxChips` | number, null | `null` | Maximum number of chips allowed. `null` for unlimited. |
 | `name` | string, null | `null` | Name for the generated hidden field, which is what carries the chips into a form submission. Without a name that field is not submitted. |

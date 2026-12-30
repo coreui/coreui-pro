@@ -7,7 +7,7 @@
 
 import SelectorEngine from '../dom/selector-engine.js'
 import { CLOCK_ICON } from '../util/icons.js'
-import { isForwardKey, isRTL } from '../util/index.js'
+import { isForwardKey, isRTL, writeAttribute } from '../util/index.js'
 import TimeSelection from './base.js'
 
 /**
@@ -86,6 +86,7 @@ class TimeSelects extends TimeSelection {
       const select = document.createElement('select')
       select.classList.add(CLASS_NAME_TIME_SELECT, part.name)
       select.setAttribute('aria-label', part.ariaLabel)
+      writeAttribute(select, 'form', this._config.form)
       select.addEventListener('change', event => this._change(part.name, (event.target as HTMLSelectElement).value))
       select.addEventListener('keydown', event => {
         if (event.key !== ARROW_LEFT_KEY && event.key !== ARROW_RIGHT_KEY) {

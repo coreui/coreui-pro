@@ -351,8 +351,14 @@ const ADAPTERS = [
     name: 'OTPInput',
     markup: attributes => `<div${attributes('otp')}><input class="otp-input" name="code" maxlength="1"></div>${FEEDBACK}`,
     create(root, config) {
-      const { required, ...options } = config ?? {}
-      root.querySelector('.otp-input').required = Boolean(required)
+      const { form, required, ...options } = config ?? {}
+      const input = root.querySelector('.otp-input')
+      input.required = Boolean(required)
+
+      if (form) {
+        input.setAttribute('form', form)
+      }
+
       return new OTPInput(root.querySelector('.otp'), options)
     },
     host: t => t.root.querySelector('.otp'),
@@ -439,7 +445,7 @@ describe('validation conformance', () => {
   })
 
   const mount = (adapter, {
-    config = {}, data = '', form: formAttributes = '', pageClass = ''
+    config = {}, data = '', form: formAttributes = '', pageClass = '', tied = false
   } = {}) => {
     const attributes = (base = '') => {
       const classes = [base, pageClass].filter(Boolean).join(' ')
@@ -447,10 +453,15 @@ describe('validation conformance', () => {
       return `${classes ? ` class="${classes}"` : ''}${data} aria-describedby="hint"`
     }
 
-    fixtureEl.innerHTML = `<div id="hint">Pick carefully.</div><form${formAttributes}>${adapter.markup(attributes)}<button type="submit">Send</button></form>`
+    const markup = adapter.markup(attributes)
+    const button = '<button type="submit">Send</button>'
+
+    fixtureEl.innerHTML = `<div id="hint">Pick carefully.</div>${tied ?
+      `<form id="target"${formAttributes}>${button}</form><form id="around">${markup}</form>` :
+      `<form${formAttributes}>${markup}${button}</form>`}`
     const form = fixtureEl.querySelector('form')
     form.addEventListener('submit', event => event.preventDefault())
-    const instance = adapter.create(fixtureEl, config)
+    const instance = adapter.create(fixtureEl, tied ? { ...config, form: 'target' } : config)
     live.add(instance)
 
     return { form, instance, root: fixtureEl }
@@ -481,6 +492,7 @@ describe('validation conformance', () => {
     (rule.endsWith('Reconfigure') && !adapter.reconfigure ? VALIDATION_ONLY : null) ??
     (rule === 'pageValueField' && !adapter.pageOwnsValueField ? 'its value field is built by the component' : null) ??
     (rule === 'pageClearsOnMethods' && !adapter.changeMethods ? 'none of its methods fires the change event' : null) ??
+    (rule === 'tiedCleared' && !adapter.required ? 'it is never required' : null) ??
     (rule === 'rejected' && !adapter.rejected ? 'it rejects no value of its own' : null)
 
   const conform = (rule, title, test) => {
@@ -798,6 +810,81 @@ describe('validation conformance', () => {
       await tick()
 
       expectFrames(adapter, t, ['is-invalid'])
+      expect(ariaInvalid(t)).toEqual(adapter.invalidTargets(t))
+    })
+  })
+
+  describe('a form named with the form option', () => {
+    const around = t => t.root.querySelector('#around')
+
+    conform('tied', 'should belong to it with every control it creates, and to no form around it', adapter => {
+      const t = mount(adapter, { config: adapter.filled, tied: true })
+      const controls = [...t.root.querySelectorAll('input, select, textarea')]
+
+      expect(controls.length).toBeGreaterThan(0)
+      expect(controls.filter(control => control.form !== t.form)).toEqual([])
+      expect([...around(t).elements].filter(element => element.matches('input, select, textarea'))).toEqual([])
+    })
+
+    conform('tied', 'should submit the data it submits from inside a form', adapter => {
+      const read = tied => {
+        const t = mount(adapter, { config: adapter.filled, tied })
+        adapter.changeFromCode(t)
+        const data = [...new FormData(t.form)]
+        dispose(t)
+
+        return data
+      }
+
+      const inside = read(false)
+
+      expect(inside.length).toBeGreaterThan(0)
+      expect(read(true)).toEqual(inside)
+    })
+
+    conform('tied', 'should follow its reset, not the reset of the form around it', async adapter => {
+      const t = mount(adapter, { config: adapter.filled, tied: true })
+      const built = JSON.stringify(adapter.value(t))
+
+      adapter.changeAsUser(t)
+      const changed = JSON.stringify(adapter.value(t))
+
+      around(t).reset()
+      await tick()
+
+      expect(changed).not.toBe(built)
+      expect(JSON.stringify(adapter.value(t))).toBe(changed)
+
+      t.form.reset()
+      await tick()
+
+      expect(JSON.stringify(adapter.value(t))).toBe(built)
+    })
+
+    conform('tied', 'should block its submit and draw the error with the message', adapter => {
+      const t = mount(adapter, { config: adapter.required ?? {}, form: `${VALIDATING} novalidate`, tied: true })
+      const form = Form.getOrCreateInstance(t.form)
+      adapter.makeInvalid?.(t)
+
+      expect(form.validate()).toBe(false)
+      expectFrames(adapter, t, ['is-invalid'])
+      expect(ariaInvalid(t)).toEqual(adapter.invalidTargets(t))
+      expect(describesFeedback(adapter, t)).toBe(true)
+
+      form.dispose()
+    })
+
+    conform('tiedCleared', 'should draw the error of a value cleared after a submit', adapter => {
+      const t = mount(adapter, { config: adapter.required, form: `${VALIDATING} novalidate`, tied: true })
+
+      adapter.changeFromCode(t)
+      t.form.requestSubmit()
+
+      expect(ariaInvalid(t)).toEqual([])
+
+      adapter.clearFromCode(t)
+      adapter.valueFields(t)[0].dispatchEvent(new FocusEvent('focusout'))
+
       expect(ariaInvalid(t)).toEqual(adapter.invalidTargets(t))
     })
   })

@@ -201,6 +201,7 @@ Note that for security reasons the `sanitize`, `sanitizeFn`, and `allowList` opt
 | `allowList` | object | [Default value](/getting-started/javascript/#sanitizer) |  Object which contains allowed attributes and tags. |
 | `ariaItemLabel` | function | `` (value, itemCount) => `${value} of ${itemCount}` `` | Accessible name of each item, built from its value and the total. |
 | `disabled` | boolean | `false` | Toggle the disabled state for the component. |
+| `form` | string, null | `null` | Id of the form the radio inputs belong to when the rating stands outside of it. See [Fields outside the form](/forms/validation/#fields-outside-the-form). |
 | `highlightOnlySelected` | boolean | `false` | If enabled, only the currently selected icon will be visibly highlighted. |
 | `icon` | object, string, null | `null` | The default icon to display when the item is not selected. |
 | `itemCount` | number | `5` | The maximum value the user can select. |

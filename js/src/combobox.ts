@@ -9,6 +9,7 @@ import ComboboxBase from './combobox-base.js'
 import Data from './dom/data.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
+import FieldOptions from './field-options.js'
 import ListBox, { type ListBoxEntry } from './list-box.js'
 import { onDocumentReady } from './util/component-functions.js'
 import FieldValidation from './util/field-validation.js'
@@ -83,6 +84,7 @@ type ComboboxConfig = {
   container: string | Element | boolean
   disabled: boolean
   emptyLabel: string
+  form: string | null
   html: boolean
   indicator: string
   loading: boolean
@@ -106,21 +108,19 @@ type ComboboxConfig = {
 }
 
 const Default: ComboboxConfig = {
+  ...FieldOptions.Default,
   allowList: DefaultAllowlist,
   ariaSearchLabel: 'Search options',
   caretIcon: CARET_ICON,
   container: false,
-  disabled: false,
   emptyLabel: 'No results found',
   html: false,
   indicator: 'none',
   loading: false,
   loadingLabel: 'Loading…',
   multiple: false,
-  name: null,
   options: null,
   placeholder: '',
-  required: false,
   sanitize: true,
   sanitizeFn: null,
   search: false,
@@ -130,26 +130,23 @@ const Default: ComboboxConfig = {
   selectionLimit: null,
   total: null,
   typeahead: true,
-  validationState: null,
   value: null
 }
 
 const DefaultType: Record<string, string> = {
+  ...FieldOptions.DefaultType,
   allowList: 'object',
   ariaSearchLabel: 'string',
   caretIcon: 'string',
   container: '(string|element|boolean)',
-  disabled: 'boolean',
   emptyLabel: 'string',
   html: 'boolean',
   indicator: 'string',
   loading: 'boolean',
   loadingLabel: 'string',
   multiple: 'boolean',
-  name: '(string|null)',
   options: '(array|null)',
   placeholder: 'string',
-  required: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   search: '(boolean|string)',
@@ -159,7 +156,6 @@ const DefaultType: Record<string, string> = {
   selectionLimit: '(null|number)',
   total: '(number|null)',
   typeahead: 'boolean',
-  validationState: '(string|null|undefined)',
   value: '(string|array|null)'
 }
 
@@ -406,6 +402,7 @@ class Combobox extends ComboboxBase {
     field.multiple = this._config.multiple
     configureValueField(field, {
       disabled: this._config.disabled,
+      form: this._config.form,
       name: this._config.name,
       required: this._config.required
     })

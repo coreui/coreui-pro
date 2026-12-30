@@ -222,6 +222,21 @@ describe('ChipInput', () => {
   })
 
   describe('form payload', () => {
+    it('should tie a text field written by the page to the form, and keep the form it names without the option', () => {
+      fixtureEl.innerHTML = '<form id="written"></form><form id="given"></form><div class="chip-input"><input type="text" class="chip-input-field" form="written"></div>'
+      const element = fixtureEl.querySelector('.chip-input')
+      const input = fixtureEl.querySelector('.chip-input-field')
+      const written = new ChipInput(element)
+
+      expect(input.form.id).toBe('written')
+
+      written.dispose()
+      // eslint-disable-next-line no-new
+      new ChipInput(element, { form: 'given', name: 'tags' })
+
+      expect([...fixtureEl.querySelector('#given').elements].map(({ tagName }) => tagName).toSorted()).toEqual(['INPUT', 'SELECT'])
+    })
+
     it('should not submit a field the page did not name', () => {
       fixtureEl.innerHTML = '<form id="form"><div class="chip-input"></div></form>'
       const chipInputEl = fixtureEl.querySelector('.chip-input')

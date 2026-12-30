@@ -24,6 +24,7 @@ type DateFieldConfig = {
   disabled: boolean
   disabledDateMessage: string
   disabledDates: DisabledDate | DisabledDate[] | null
+  form: string | null
   format: SectionFormat
   hourPlaceholder: string | null
   inputDateParse: ((value: string) => Date | null) | null
@@ -58,6 +59,7 @@ const Default: DateFieldConfig = {
   disabled: false,
   disabledDateMessage: 'This date is not available.',
   disabledDates: null,
+  form: null,
   format: null,
   hourPlaceholder: null,
   inputDateParse: null,
@@ -92,6 +94,7 @@ const DefaultType: Record<string, string> = {
   disabled: 'boolean',
   disabledDateMessage: 'string',
   disabledDates: '(array|date|function|null)',
+  form: '(string|null)',
   format: '(function|string|null)',
   hourPlaceholder: '(string|null)',
   inputDateParse: '(function|null)',

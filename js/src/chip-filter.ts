@@ -10,6 +10,7 @@ import ChipSet, { type ChipSetConfig } from './chip-set.js'
 import EventHandler from './dom/event-handler.js'
 import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
+import FieldOptions from './field-options.js'
 import { onDocumentReady } from './util/component-functions.js'
 import type { ComponentConfig } from './util/config.js'
 import { onLabelClick } from './util/field-label.js'
@@ -59,6 +60,7 @@ const withoutOmitted = <T extends object>(options: T): any => Object.fromEntries
 )
 
 type ChipFilterConfig = Omit<ChipSetConfig, 'ariaAddedAnnouncement' | 'ariaRemovedAnnouncement' | 'ariaRemoveLabel' | 'maxChips' | 'removable' | 'removeIcon'> & {
+  form: string | null
   id: string | null
   name: string | null
   required: boolean
@@ -68,23 +70,19 @@ type ChipFilterConfig = Omit<ChipSetConfig, 'ariaAddedAnnouncement' | 'ariaRemov
 }
 
 const Default: ChipFilterConfig = {
+  ...FieldOptions.Default,
   ...withoutOmitted(ChipSet.Default),
   id: null,
-  name: null,
-  required: false,
   selectedIcon: CHECK_ICON,
-  selectionMode: 'multiple',
-  validationState: null
+  selectionMode: 'multiple'
 }
 
 const DefaultType: Record<string, string> = {
+  ...FieldOptions.DefaultType,
   ...withoutOmitted(ChipSet.DefaultType),
   id: '(string|null)',
-  name: '(string|null)',
-  required: 'boolean',
   selectedIcon: 'string',
-  selectionMode: 'string',
-  validationState: '(string|null|undefined)'
+  selectionMode: 'string'
 }
 
 /**
@@ -411,6 +409,7 @@ class ChipFilter extends ChipSet {
     field.multiple = true
     configureValueField(field, {
       disabled: this._disabled,
+      form: this._config.form,
       name: this._config.name,
       required: this._config.required
     })

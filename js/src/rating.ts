@@ -8,10 +8,11 @@
 import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
+import FieldOptions from './field-options.js'
 import { onDocumentReady } from './util/component-functions.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
-import { type ValidationState } from './util/form-validation.js'
+import { configureValueField, type ValidationState } from './util/form-validation.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 import {
   defineJQueryPlugin, getUID, jQueryDispatch, writeAttribute
@@ -59,6 +60,7 @@ type RatingConfig = {
   allowList: SanitizerAllowList
   ariaItemLabel: (value: number, itemCount: number) => string
   disabled: boolean
+  form: string | null
   highlightOnlySelected: boolean
   icon: string | Record<number, string> | null
   itemCount: number
@@ -75,44 +77,38 @@ type RatingConfig = {
 }
 
 const Default: RatingConfig = {
+  ...FieldOptions.Default,
   activeIcon: null,
   allowClear: false,
   allowList: SVGAllowlist,
   ariaItemLabel: (value: number, itemCount: number) => `${value} of ${itemCount}`,
-  disabled: false,
   highlightOnlySelected: false,
   icon: null,
   itemCount: 5,
-  name: null,
   precision: 1,
   readonly: false,
-  required: false,
   sanitize: true,
   sanitizeFn: null,
   size: null,
   tooltips: false,
-  validationState: null,
   value: null
 }
 
-const DefaultType = {
+const DefaultType: Record<string, string> = {
+  ...FieldOptions.DefaultType,
   activeIcon: '(object|string|null)',
   allowClear: 'boolean',
   allowList: 'object',
   ariaItemLabel: 'function',
-  disabled: 'boolean',
   highlightOnlySelected: 'boolean',
   icon: '(object|string|null)',
   itemCount: 'number',
-  name: '(string|null)',
   precision: 'number',
   readonly: 'boolean',
-  required: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   size: '(string|null)',
   tooltips: '(array|boolean|object)',
-  validationState: '(string|null|undefined)',
   value: '(number|null)'
 }
 
@@ -446,7 +442,7 @@ class Rating extends BaseComponent {
     const ratingItemElement = document.createElement('div')
     ratingItemElement.classList.add(CLASS_NAME_RATING_ITEM)
 
-    const { activeIcon, icon, name, precision, readonly } = this._config
+    const { activeIcon, form, icon, name, precision, readonly } = this._config
     const numberOfRadios = 1 / precision
 
     const appendIcon = (label: HTMLElement, className: string, markup: RatingConfig['icon']) => {
@@ -490,15 +486,10 @@ class Rating extends BaseComponent {
       input.type = 'radio'
       input.value = String(value)
 
-      if (!readonly) {
-        input.name = this._name
-      } else if (name) {
-        input.name = name
-      }
-
       input.setAttribute('aria-label', this._config.ariaItemLabel(value, this._config.itemCount))
-      input.disabled = this._disabled
-      input.required = this._isRequired()
+      configureValueField(input, {
+        disabled: this._disabled, form, name: readonly ? name : this._name, required: this._isRequired()
+      })
       input.defaultChecked = this._startValue === value
       input.checked = this._currentValue === value
 

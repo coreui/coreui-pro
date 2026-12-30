@@ -1,7 +1,7 @@
 import { getText, SELECTOR_HIDDEN } from './accessible-name.js'
 import { announce } from './announce.js'
 import { rootActiveElement } from './focus.js'
-import { getUID, splitIds, writeOwnIds } from './index.js'
+import { getUID, splitIds, writeAttribute, writeOwnIds } from './index.js'
 
 export { joinIds, splitIds, writeOwnIds } from './index.js'
 
@@ -24,6 +24,7 @@ export type ValueField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElem
 
 export type ValueFieldOptions = {
   disabled: boolean
+  form?: string | null
   name?: string | null
   readOnly?: boolean
   required: boolean
@@ -62,8 +63,6 @@ const SELECTOR_INVALID_FEEDBACK = '.invalid-feedback, .invalid-tooltip'
 const SELECTOR_OTP = '.otp'
 const SELECTOR_POPUP = '.popup'
 const SELECTOR_RATING = '.rating'
-const SELECTOR_USER_INVALID = '[data-coreui-validate] :user-invalid'
-const SELECTOR_USER_VALID = '[data-coreui-validate~="valid"] :user-valid'
 const SELECTOR_VALIDATE = '[data-coreui-validate]'
 const SELECTOR_WRAPPER = '.btn-check, .form-floating:not(.input-group *):has(> .form-control, > .form-select), .form-range:has(.form-range-input)'
 
@@ -253,7 +252,7 @@ export const getFeedbackIds = (control: FormControl): string[] => {
     return [...new Set(named)]
   }
 
-  const form = control.closest('form')
+  const { form } = control
   const members = control.name && control.matches(SELECTOR_CHOICE) && form ?
     [...form.elements].filter(other => isValidatable(other) && other.name === control.name && other.matches(SELECTOR_CHOICE)) as FormControl[] :
     [control]
@@ -634,7 +633,10 @@ export const validateForm = (
  * Reads the state an owner that shows the validation of a form, see `updateValidationState()`, shows
  * for one of its controls: `'invalid'` for an invalid value, `'valid'` for a valid one when the form
  * has `data-coreui-validate="valid"`, none for a control left out of validation or a form no owner
- * validates. The form is the one the control belongs to, also through the `form` attribute.
+ * validates. The form is the one the control belongs to, also through the `form` attribute. For a
+ * control outside `data-coreui-validate`, which the stylesheet reaches by `:user-invalid` and
+ * `:user-valid` only inside of it, the state its form shows for them is read here as well, see
+ * `getUserValidity()`.
  *
  * @param control - The control
  * @returns The state, or `undefined`
@@ -642,8 +644,12 @@ export const validateForm = (
 export const getFormValidationState = (control: Element): ValidationState | undefined => {
   const { form } = control as FormControl
 
-  if (!form || !validatedForms.get(form)?.size || !isValidatable(control)) {
+  if (!form || !isValidatable(control)) {
     return undefined
+  }
+
+  if (!validatedForms.get(form)?.size) {
+    return control.closest(SELECTOR_VALIDATE) ? undefined : getUserValidity(control)
   }
 
   if (!control.validity.valid) {
@@ -704,12 +710,13 @@ const showsReportedError = (control: Element): boolean => {
 }
 
 /**
- * Reads the state the form shows for a control: `'invalid'` while it matches `:user-invalid` in a
- * `data-coreui-validate` form, or while its value is invalid after a validation reported it where
- * reported errors are shown, see `showsReportedError()`; `'valid'` while it matches `:user-valid`
- * in a `data-coreui-validate="valid"` form. A control the browser leaves out of validation, being
- * disabled, in a disabled fieldset or read-only, shows no reported error, as it matches neither
- * pseudo-class; the report is kept for the time it takes part again.
+ * Reads the state the form shows for a control: `'invalid'` while it matches `:user-invalid` and
+ * the control or its form sits in `data-coreui-validate`, or while its value is invalid after a
+ * validation reported it where reported errors are shown, see `showsReportedError()`; `'valid'`
+ * while it matches `:user-valid` in the same way with `data-coreui-validate="valid"`. A control the
+ * browser leaves out of validation, being disabled, in a disabled fieldset or read-only, shows no
+ * reported error, as it matches neither pseudo-class; the report is kept for the time it takes part
+ * again.
  *
  * @param control - The control
  * @param reported - Whether a validation reported the control, that is fired `invalid` on it
@@ -720,11 +727,13 @@ const showsReportedError = (control: Element): boolean => {
 export const getUserValidity = (control: Element, reported = false, shown?: boolean): ValidationState | undefined => {
   const reportedInvalid = reported && (control as FormControl).willValidate && !(control as FormControl).validity.valid && (shown ?? showsReportedError(control))
 
-  if (reportedInvalid || control.matches(SELECTOR_USER_INVALID)) {
+  const isInside = (selector: string) => [control, (control as FormControl).form].some(element => element?.closest(selector))
+
+  if (reportedInvalid || (control.matches(':user-invalid') && isInside(SELECTOR_VALIDATE))) {
     return 'invalid'
   }
 
-  return control.matches(SELECTOR_USER_VALID) ? 'valid' : undefined
+  return control.matches(':user-valid') && isInside(SELECTOR_FORM_VALIDATE_VALID) ? 'valid' : undefined
 }
 
 /**
@@ -948,15 +957,16 @@ export const createValueField = <K extends 'input' | 'select' | 'textarea'>(
 
 /**
  * Gives a value field the form options of its component: `disabled`, `readOnly` and `required` as
- * they are, and a `name` only when the page gave one, since a field without a name is left out of
- * the submitted data. A select has no read-only state, so it ignores `readOnly`.
+ * they are, a `form` when the page named the form the field belongs to, and a `name` only when the
+ * page gave one, since a field without a name is left out of the submitted data. A select has no
+ * read-only state, so it ignores `readOnly`.
  *
  * @param field - The value field
  * @param options - The component's form options
  */
 export const configureValueField = (
   field: ValueField,
-  { disabled, name, readOnly = false, required }: ValueFieldOptions
+  { disabled, form, name, readOnly = false, required }: ValueFieldOptions
 ): void => {
   field.disabled = disabled
   field.required = required
@@ -965,11 +975,8 @@ export const configureValueField = (
     field.readOnly = readOnly
   }
 
-  if (name) {
-    field.name = name
-  } else {
-    field.removeAttribute('name')
-  }
+  writeAttribute(field, 'form', form ?? null)
+  writeAttribute(field, 'name', name || null)
 }
 
 /**

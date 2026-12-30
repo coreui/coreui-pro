@@ -268,6 +268,24 @@ The component links and shows its invalid feedback, the `.invalid-feedback` afte
 
 Nothing announces a given state or a refused submit by itself. When the browser or the form plugin refuses a submit, the focus moves to the first invalid field. Where the errors a validation reports are shown, as the third step of the order above lists, the field is described by its message, and a screen reader reads that message there; in any other form only the browser's own message is given. A page that refuses a submit in its own handler should do the same: call `form.elements[name].focus()`, which every component hands to the element the user works in (a section of a date field, the toggle of a combobox, a chip, a slot of an OTP input, the search of a multi select), or tell the user why with [`announce()`](/accessibility/screen-readers/#announcing-messages). A component without a `name`, or a chip input built with `create: false`, has no field in `form.elements`; focus the element the user works in instead.
 
+### Fields outside the form
+
+A native field can stand anywhere on the page and name its form with the `form` attribute, such as a filter in a drawer whose form sits next to the results. The form components do the same with the `form` option, or `data-coreui-form` in the markup, set to the `id` of the form.
+
+```html
+<div class="form-field">
+  <label class="form-label" id="sinceLabel">Since</label>
+  <div data-coreui-date-picker data-coreui-name="since" data-coreui-form="search" data-coreui-required="true" aria-labelledby="sinceLabel"></div>
+  <div class="invalid-feedback">Pick the first day.</div>
+</div>
+
+<form id="search" data-coreui-validate novalidate>
+  <button class="btn-solid theme-primary" type="submit">Search</button>
+</form>
+```
+
+The value is submitted with that form, a native reset of the form puts the starting value back, and a `required` field blocks its submit and shows the error where it stands. This holds inside another `<form>` as well: the component then belongs only to the form it names. An [OTP input](/forms/otp-input/) works on an `<input>` of your own, so write the `form` attribute there; on a [multi select](/forms/multi-select/) the attribute on the `<select>` works too.
+
 ## Supported elements
 
 Validation styles are available for the following form controls and components:

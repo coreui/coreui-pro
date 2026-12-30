@@ -227,6 +227,7 @@ Options can be passed via data attributes or JavaScript. For data attributes, ap
 | `disabled` | boolean | `false` | Disable the component. |
 | `disabledDateMessage` | string | `'This date is not available.'` | The message the browser shows for a time among `disabledDates` when it blocks the submit. |
 | `disabledDates` | array, date, function, null | `null` | Times, `[start, end]` ranges in an array, or a matcher function, that can't be selected. Only the time of day counts. A completed time among them blocks the submit, with `disabledDateMessage` in the browser's bubble, see [Disabled times](#disabled-times). |
+| `form` | string, null | `null` | Id of the form the value input belongs to when the field stands outside of it. See [Fields outside the form](/forms/validation/#fields-outside-the-form). |
 | `format` | function, string, null | `null` | Mask layout: `null` derives it from the locale, a string is parsed as format tokens, a function receives the locale and returns the section layout |
 | `hourPlaceholder` | string, null | `null` | Replaces the `HH` (`hh` on a 12-hour clock) the hour section shows while it is empty. |
 | `inputDateParse` | function, null | `null` | Custom parser used for pasted text, e.g. a date library |

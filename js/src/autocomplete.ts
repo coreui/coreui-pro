@@ -9,11 +9,12 @@ import ComboboxBase from './combobox-base.js'
 import Data from './dom/data.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
+import FieldOptions from './field-options.js'
 import { onDocumentReady } from './util/component-functions.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
 import { applyControlGroupClasses } from './util/form-control-group.js'
-import type { ValidationState } from './util/form-validation.js'
+import { configureValueField, type ValidationState } from './util/form-validation.js'
 import {
   DefaultAllowlist, type SanitizerAllowList
 } from './util/sanitizer.js'
@@ -83,6 +84,7 @@ type AutocompleteConfig = {
   clearSearchOnSelect: boolean
   container: Element | boolean | string
   disabled: boolean
+  form: string | null
   globalSearch: boolean
   highlightOptionsOnSearch: boolean
   id: string | null
@@ -108,6 +110,7 @@ type AutocompleteConfig = {
 }
 
 const Default: AutocompleteConfig = {
+  ...FieldOptions.Default,
   allowList: DefaultAllowlist as SanitizerAllowList,
   allowOnlyDefinedOptions: false,
   ariaCleanerLabel: 'Clear selection',
@@ -115,32 +118,29 @@ const Default: AutocompleteConfig = {
   cleaner: false,
   clearSearchOnSelect: true,
   container: false,
-  disabled: false,
   globalSearch: true,
   highlightOptionsOnSearch: false,
   id: null,
   invalid: false,
   loading: false,
   loadingLabel: 'Loading…',
-  name: null,
   options: [] as any[],
   optionsGroupsTemplate: null,
   optionsMaxHeight: 'auto',
   optionsTemplate: null,
   pickerIcon: false,
   placeholder: null,
-  required: false,
   sanitize: true,
   sanitizeFn: null,
   search: null,
   searchNoResultsLabel: false,
   showHints: false,
   valid: false,
-  validationState: null,
   value: null
 }
 
 const DefaultType: Record<string, string> = {
+  ...FieldOptions.DefaultType,
   allowList: 'object',
   allowOnlyDefinedOptions: 'boolean',
   ariaCleanerLabel: 'string',
@@ -148,28 +148,24 @@ const DefaultType: Record<string, string> = {
   cleaner: 'boolean',
   clearSearchOnSelect: 'boolean',
   container: '(string|element|boolean)',
-  disabled: 'boolean',
   globalSearch: 'boolean',
   highlightOptionsOnSearch: 'boolean',
   id: '(string|null)',
   invalid: 'boolean',
   loading: 'boolean',
   loadingLabel: 'string',
-  name: '(string|null)',
   options: '(array|null)',
   optionsGroupsTemplate: '(function|null)',
   optionsMaxHeight: '(number|string)',
   optionsTemplate: '(function|null)',
   pickerIcon: '(string|boolean)',
   placeholder: '(string|null)',
-  required: 'boolean',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
   search: '(string|null)',
   searchNoResultsLabel: 'boolean|string',
   showHints: 'boolean',
   valid: 'boolean',
-  validationState: '(string|null|undefined)',
   value: '(number|string|null)'
 }
 
@@ -625,10 +621,6 @@ class Autocomplete extends ComboboxBase {
     }
   }
 
-  _syncInputName(): void {
-    writeAttribute(this._inputElement, 'name', this._config.name ? String(this._config.name) : null)
-  }
-
   override _readOption(option: any): Record<string, any> {
     const label = typeof option === 'string' ? option : option.label
 
@@ -646,12 +638,11 @@ class Autocomplete extends ComboboxBase {
   }
 
   _applyState(): void {
-    const { required } = this._config
+    const { form, name, required } = this._config
     const disabled = this._disabled
 
     this._element.classList.toggle(CLASS_NAME_DISABLED, disabled)
-    this._inputElement.disabled = disabled
-    this._inputElement.required = required
+    configureValueField(this._inputElement, { disabled, form, name, required })
     writeAttribute(this._inputElement, 'tabindex', disabled ? '-1' : null)
 
     if (this._indicatorElement) {
@@ -704,7 +695,6 @@ class Autocomplete extends ComboboxBase {
 
     togglerEl.append(inputEl)
     this._inputElement = inputEl
-    this._syncInputName()
   }
 
   _createButtons(): void {

@@ -12,7 +12,7 @@ import { onDocumentReady } from './util/component-functions.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
 import { containsFocus } from './util/focus.js'
-import { type ValidationState } from './util/form-validation.js'
+import { configureValueField, type ValidationState } from './util/form-validation.js'
 import {
   defineJQueryPlugin, getUID, isRTL, joinIds, jQueryDispatch, writeAttribute
 } from './util/index.js'
@@ -85,6 +85,7 @@ type RangeSliderConfig = {
   clickableTicks: boolean
   disabled: boolean
   distance: number
+  form: string | null
   list: string | null
   max: number
   min: number
@@ -118,6 +119,7 @@ const Default: RangeSliderConfig = {
   clickableTicks: true,
   disabled: false,
   distance: 0,
+  form: null,
   list: null,
   max: 100,
   min: 0,
@@ -141,6 +143,7 @@ const DefaultType: Record<string, string> = {
   clickableTicks: 'boolean',
   disabled: 'boolean',
   distance: 'number',
+  form: '(string|null)',
   list: '(string|null)',
   max: 'number',
   min: 'number',
@@ -402,21 +405,19 @@ class RangeSlider extends BaseComponent {
   }
 
   _createInput(index: number, value: number): HTMLInputElement {
-    const { step, vertical } = this._config
+    const { form, name, step, vertical } = this._config
     const input = document.createElement('input')
     input.type = 'range'
     input.className = CLASS_NAME_FORM_RANGE_INPUT
     input.step = `${step}`
     input.defaultValue = `${this._startValues[index] ?? value}`
-    input.disabled = this._disabled
 
-    const name = Array.isArray(this._config.name) ?
-      this._config.name[index] :
-      this._config.name && `${this._config.name}-${index}`
-
-    if (name !== undefined && name !== null && name !== '') {
-      input.name = String(name)
-    }
+    configureValueField(input, {
+      disabled: this._disabled,
+      form,
+      name: Array.isArray(name) ? `${name[index] ?? ''}` : name && `${name}-${index}`,
+      required: false
+    })
 
     if (vertical) {
       input.setAttribute('aria-orientation', 'vertical')
