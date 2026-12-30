@@ -2439,12 +2439,13 @@ remove to reset the form's appearance.
   `.is-valid` on a native control keep working without the attribute. A form
   component takes its state from `data-coreui-validation-state` instead, see
   [Form components share one validation state](#form-components-share-one-validation-state).
-- **Feedback of a check, a radio, a switch, a `.form-control` or `.form-select`
-  in an input group, or a control placed directly in a component frame belongs
-  to the [`.form-field`](/forms/field/) around it.** The field shows it while
-  the control carries the state, wherever it sits in the field, for example in
-  a `.form-field-content` next to the label, and a check, a radio or a switch
-  colors the label. Feedback right after any other control still follows it.
+- **Feedback of a check, a radio, a switch, a toggle button, a `.form-control`
+  or `.form-select` in an input group, or a control placed directly in a
+  component frame belongs to the [`.form-field`](/forms/field/) around it.**
+  The field shows it while the control carries the state, wherever it sits in
+  the field, for example in a `.form-field-content` next to the label, and a
+  check, a radio or a switch colors the label. Feedback right after any other
+  control still follows it.
 
 ```diff
 - <form class="needs-validation" novalidate>
