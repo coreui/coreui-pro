@@ -46,7 +46,7 @@
   $without-error: ":not(#{$given}, :has(#{$given}, > :user-invalid, > .form-floating > :user-invalid))";
   $otp-state: ".otp:is(.is-#{$state}, :has(> .is-#{$state}))";
   $range-without-error: "";
-  $floating: ".form-floating:not(.input-group *, .form-control-group *)";
+  $wrapper: ":is(.btn-check, .form-floating:not(.input-group *, .form-control-group *))";
   $frame-given: (".is-#{$state}", ":has(> .form-control.is-#{$state})", ":has(> .form-floating > .form-control.is-#{$state})");
   $frame-reported: ();
   $frame-reported-scope: null;
@@ -69,7 +69,7 @@
   @if $state != "invalid" {
     $otp-state: "#{$otp-state}:not(.is-invalid, :has(> .is-invalid))";
     $range-without-error: ":not(.is-invalid)";
-    $floating: "#{$floating}#{$without-error}";
+    $wrapper: "#{$wrapper}#{$without-error}";
   }
 
   .#{$state}-feedback {
@@ -219,7 +219,7 @@
     ~ #{$feedback} { display: block; }
   }
 
-  .form-field:where(:has(.form-control-group.is-#{$state}, .form-control-group > .is-#{$state}, .form-control-group > .form-floating > .is-#{$state})) {
+  .form-field:where(:has(.form-control-group.is-#{$state}, .form-control-group > .is-#{$state}, .form-control-group > .form-floating > .is-#{$state}, .input-group .form-control.is-#{$state}, .input-group .form-select.is-#{$state}, .btn-check > .is-#{$state})) {
     #{$feedback} { display: block; }
   }
 
@@ -258,7 +258,7 @@
     }
 
     .form-field:has(#{selector.append(".form-control-group", $given)}),
-    .form-field:has(#{selector.nest(".form-control-group", $given)}),
+    .form-field:has(#{selector.nest(":is(.btn-check, .form-control-group)", $given)}),
     [data-coreui-validate] .form-field:has(.form-control-group :user-invalid) {
       #{$feedback} { display: none; }
     }
@@ -306,17 +306,17 @@
     ~ #{$feedback} { display: block; }
   }
 
-  // Floating label feedback follows the wrapper that contains the control.
-  #{$floating}:has(> :where(.form-control, .form-select).is-#{$state}) {
+  // Floating label and toggle button feedback follows the wrapper that contains the control.
+  #{$wrapper}:has(> :where(.form-control, .form-select, input).is-#{$state}) {
     ~ #{$feedback} { display: block; }
   }
 
   @if $state == "invalid" {
-    [data-coreui-validate] #{$floating}:has(> :where(.form-control, .form-select):user-invalid) {
+    [data-coreui-validate] #{$wrapper}:has(> :where(.form-control, .form-select, input):user-invalid) {
       ~ #{$feedback} { display: block; }
     }
   } @else if $state == "valid" {
-    [data-coreui-validate~="valid"] #{$floating}:has(> :where(.form-control, .form-select):user-valid) {
+    [data-coreui-validate~="valid"] #{$wrapper}:has(> :where(.form-control, .form-select, input):user-valid) {
       ~ #{$feedback} { display: block; }
     }
   }
@@ -325,19 +325,15 @@
     --#{$prefix}theme-focus-ring: #{$focus-ring-color};
   }
 
-  // Input group — feedback lives outside the input-group in the parent
+  // Input group and toggle buttons — feedback lives outside them in the parent
   // .form-field, so we use :has() to toggle display.
-  .form-field:where(:has(.input-group .form-control.is-#{$state}, .input-group .form-select.is-#{$state})) {
-    #{$feedback} { display: block; }
-  }
-
   @if $state == "invalid" {
     // stylelint-disable-next-line selector-max-class
-    [data-coreui-validate] .form-field:has(.input-group .form-control:user-invalid, .input-group .form-select:user-invalid) {
+    [data-coreui-validate] .form-field:has(.input-group :is(.form-control, .form-select):user-invalid, .btn-check > :user-invalid) {
       #{$feedback} { display: block; }
     }
   } @else if $state == "valid" {
-    [data-coreui-validate~="valid"] .form-field:not(:has(#{$given}, :user-invalid)):has(.input-group .form-control:user-valid, .input-group .form-select:user-valid) {
+    [data-coreui-validate~="valid"] .form-field:not(:has(#{$given}, :user-invalid)):has(.input-group :is(.form-control, .form-select):user-valid, .btn-check > :user-valid) {
       #{$feedback} { display: block; }
     }
   }

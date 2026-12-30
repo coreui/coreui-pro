@@ -52,9 +52,8 @@ const SELECTOR_COMBOBOX_TOGGLE = '.combobox-toggle'
 const SELECTOR_CONTROL = 'input, select, textarea'
 const SELECTOR_DATE_TIME = '.form-date-time'
 const SELECTOR_FIELD = '.form-field'
-const SELECTOR_FIELD_CONTROL = '.check, .radio, .switch'
+const SELECTOR_FIELD_CONTROL = '.check, .radio, .switch, .btn-check > input'
 const SELECTOR_FLOATING = '.form-floating'
-const SELECTOR_FLOATING_CONTROL = '.form-floating > .form-control, .form-floating > .form-select'
 const SELECTOR_FORM_VALIDATE_VALID = '[data-coreui-validate~="valid"]'
 const SELECTOR_FRAME = '.form-control-group'
 const SELECTOR_INPUT_GROUP = '.input-group'
@@ -62,12 +61,11 @@ const SELECTOR_INPUT_GROUP_CONTROL = '.form-control, .form-select'
 const SELECTOR_INVALID_FEEDBACK = '.invalid-feedback, .invalid-tooltip'
 const SELECTOR_OTP = '.otp'
 const SELECTOR_POPUP = '.popup'
-const SELECTOR_RANGE = '.form-range'
-const SELECTOR_RANGE_INPUT = '.form-range-input'
 const SELECTOR_RATING = '.rating'
 const SELECTOR_USER_INVALID = '[data-coreui-validate] :user-invalid'
 const SELECTOR_USER_VALID = '[data-coreui-validate~="valid"] :user-valid'
 const SELECTOR_VALIDATE = '[data-coreui-validate]'
+const SELECTOR_WRAPPER = '.btn-check, .form-floating:not(.input-group *):has(> .form-control, > .form-select), .form-range:has(.form-range-input)'
 
 const ownedControls = new WeakMap<Element, number>()
 
@@ -191,8 +189,8 @@ const getMarkedAncestors = (element: Element): Element[] => {
 
 /**
  * Tells whether the stylesheet shows the messages of a `.form-field` for a control: one around a
- * check, a radio or a switch, or around the frame of the control or the frame the control is, or
- * around the input group of a `.form-control` or `.form-select`.
+ * check, a radio, a switch or a toggle button, or around the frame of the control or the frame the
+ * control is, or around the input group of a `.form-control` or `.form-select`.
  *
  * @param control - The control
  * @param field - A `.form-field` around the control
@@ -209,18 +207,19 @@ const reachesField = (control: Element, field: Element): boolean => {
 /**
  * Collects the invalid feedback the stylesheet shows for one control: the `.invalid-feedback` and
  * `.invalid-tooltip` after it, after its frame, after the `.form-range` of a `.form-range-input`,
- * after the `.form-floating` a `.form-control` or `.form-select` sits in directly, outside a frame
- * or an input group, or after an element around it marked `.is-invalid`, up to where the next field
- * starts, and in each `.form-field` around it that shows its messages for the control, those that
- * sit in a field around the control. A field grouping several also shows the messages of the fields
- * inside it; those belong to other controls and are left out, and so are the messages the page hid.
+ * after the `.btn-check` label of a toggle button, after the `.form-floating` a `.form-control` or
+ * `.form-select` sits in directly, outside a frame or an input group, or after an element around it
+ * marked `.is-invalid`, up to where the next field starts, and in each `.form-field` around it that
+ * shows its messages for the control, those that sit in a field around the control. A field
+ * grouping several also shows the messages of the fields inside it; those belong to other controls
+ * and are left out, and so are the messages the page hid.
  *
  * @param control - The control
  * @returns The feedback elements, in document order per rule
  */
 const getStructuralFeedback = (control: FormControl): Element[] => {
   const element = getLayoutElement(control)
-  const anchor = getFrame(element) ?? (element.matches(SELECTOR_RANGE_INPUT) ? element.closest(SELECTOR_RANGE) : null) ?? (element.matches(SELECTOR_FLOATING_CONTROL) && !element.closest(SELECTOR_INPUT_GROUP) ? element.parentElement : null)
+  const anchor = getFrame(element) ?? element.closest(SELECTOR_WRAPPER)
   const fieldFeedback: Element[] = []
 
   for (let field = element.closest(SELECTOR_FIELD); field; field = field.parentElement?.closest(SELECTOR_FIELD) ?? null) {
@@ -272,18 +271,15 @@ export const getFeedbackIds = (control: FormControl): string[] => {
  * longer feedback of the control are taken out, and ids a re-render dropped are put back.
  *
  * @param control - The invalid control
- * @param marks - What the marking functions added, per control
+ * @param mark - What the marking functions added to the control
  */
-const markControl = (control: FormControl, marks: ValidationMarks): void => {
-  const mark = marks.get(control) ?? createMark()
-
+const markControl = (control: FormControl, mark: ValidationMark): void => {
   if (control.getAttribute('aria-invalid') !== 'true') {
     control.setAttribute('aria-invalid', 'true')
     mark.ariaInvalid = true
   }
 
   mark.describedBy = writeOwnIds(control, 'aria-describedby', getFeedbackIds(control), mark.describedBy)
-  marks.set(control, mark)
 }
 
 /**
@@ -291,15 +287,9 @@ const markControl = (control: FormControl, marks: ValidationMarks): void => {
  * nothing the page set itself.
  *
  * @param control - The control
- * @param marks - What the marking functions added, per control
+ * @param mark - What the marking functions added to the control
  */
-const unmarkControl = (control: Element, marks: ValidationMarks): void => {
-  const mark = marks.get(control)
-
-  if (!mark) {
-    return
-  }
-
+const unmarkControl = (control: Element, mark: ValidationMark): void => {
   if (mark.ariaInvalid) {
     control.removeAttribute('aria-invalid')
   }
@@ -352,7 +342,7 @@ const updateControlValidationState = (control: Element, form: HTMLFormElement, m
 
     if (mark) {
       setStateClasses(control, mark, [])
-      unmarkControl(control, marks)
+      unmarkControl(control, mark)
       marks.delete(control)
     }
 
@@ -366,9 +356,9 @@ const updateControlValidationState = (control: Element, form: HTMLFormElement, m
   setStateClasses(control, mark, isValid ? (form.matches(SELECTOR_FORM_VALIDATE_VALID) ? [CLASS_NAME_IS_VALID] : []) : [CLASS_NAME_IS_INVALID])
 
   if (isValid) {
-    unmarkControl(control, marks)
+    unmarkControl(control, mark)
   } else {
-    markControl(control, marks)
+    markControl(control, mark)
   }
 }
 
@@ -432,10 +422,9 @@ export const clearValidationState = (form: HTMLFormElement, marks: ValidationMar
 
     if (mark) {
       setStateClasses(control, mark, [])
+      unmarkControl(control, mark)
+      marks.delete(control)
     }
-
-    unmarkControl(control, marks)
-    marks.delete(control)
   }
 
   notifyValidationReaders(form)

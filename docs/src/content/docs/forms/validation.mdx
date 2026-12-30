@@ -13,7 +13,7 @@ Here's how form validation works with Bootstrap:
 - **Server-side validation** uses the `.is-invalid` and `.is-valid` classes to indicate the state of a native control without requiring user interaction. They work without the `data-coreui-validate` attribute. A [form component](#form-components) does not read these classes and takes its state from `data-coreui-validation-state` instead.
 - Custom validation states beyond `valid`/`invalid` (e.g., `warning`) are supported via the `.is-*` class pattern and the `$validation-states` Sass map. There are no generated pseudo-classes for custom states.
 - With `novalidate` as well, the [form plugin](#usage) handles the submit: it stops an invalid form, marks its invalid controls with `.is-invalid` and `aria-invalid="true"`, links the message of each to it with `aria-describedby` and moves focus to the first. From then on it keeps that state current as the user changes the controls, also a control the `form` attribute ties to the form from outside it.
-- Feedback shows when it follows the control. For a check, a radio, a switch, a `.form-control` or `.form-select` in an input group, or a control placed directly in a component frame, it can sit anywhere in the [`.form-field`](/forms/field/) around the control.
+- Feedback shows when it follows the control, or the `.btn-check` label of a [toggle button](/forms/radio/#toggle-buttons). For a check, a radio, a switch, a toggle button, a `.form-control` or `.form-select` in an input group, or a control placed directly in a component frame, it can sit anywhere in the [`.form-field`](/forms/field/) around the control.
 - All modern browsers support the [constraint validation API](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#the-constraint-validation-api), a series of JavaScript methods for validating form controls.
 - Feedback messages may utilize the [browser defaults](#browser-defaults) (different for each browser, and unstylable via CSS) or our custom feedback styles with additional HTML and CSS.
 - You may provide custom validity messages with `setCustomValidity` in JavaScript.
@@ -24,7 +24,7 @@ With that in mind, consider the following demos for our custom form validation s
 
 For custom CoreUI for Bootstrap form validation messages, add `data-coreui-validate` and the `novalidate` boolean attribute to your `<form>`. The examples on this page use `data-coreui-validate="valid"`, so the fields that pass show their success message too. The `data-coreui-validate` attribute opts in to the `:user-invalid` styling, while `novalidate` disables the browser default feedback tooltips and hands their job to the [form plugin](#usage). Try to submit the form below.
 
-When the form is submitted with an invalid control, the plugin stops the submit before your own `submit` handlers run, so they see `event.defaultPrevented`. It marks every invalid control with `.is-invalid` and `aria-invalid="true"`, and adds the message the stylesheet shows for it to its `aria-describedby` while it stays invalid, so a screen reader reads the error with the field. Then it moves focus to the first invalid control, as the browser does. Under `data-coreui-validate="valid"` the valid controls get `.is-valid`. The state follows the corrections the user makes until the form is reset. It is read again on every `input` and `change` event of the form, so a field you disable in a `change` listener of one of its controls loses the state at once, and a field you disable at another moment loses it with the next of these events. The message can follow the control, its frame or an element around it that carries `.is-invalid`, or sit in the `.form-field` around a check, a radio, a switch, an input group or a frame. A message placed where the stylesheet does not show it for the control can be named in `data-coreui-invalid-feedback` on the control, and a message with the `hidden` attribute is left out, so a field can keep one message per kind of error and show the one that applies. A [multi select](/forms/multi-select/#validation), a [chip input](/forms/chip-input/#validation), a [combobox](/forms/combobox/#validation), an [OTP input](/forms/otp-input/#validation), a [date input](/forms/date-input/#validation), a time input and the pickers built on them show the state themselves, on their frame and on what takes the focus, and the plugin leaves the hidden field that carries their value to them; an [autocomplete](/forms/autocomplete/#validation) does the same with its input, a [range slider](/forms/range-slider/#validation) with its handles, and a [rating](/forms/rating/#validation) with its radios; a date or time field, a chip input, an OTP input, an autocomplete, a range slider and a rating read `data-coreui-invalid-feedback` from their own element, and a combobox from its toggle.
+When the form is submitted with an invalid control, the plugin stops the submit before your own `submit` handlers run, so they see `event.defaultPrevented`. It marks every invalid control with `.is-invalid` and `aria-invalid="true"`, and adds the message the stylesheet shows for it to its `aria-describedby` while it stays invalid, so a screen reader reads the error with the field. Then it moves focus to the first invalid control, as the browser does. Under `data-coreui-validate="valid"` the valid controls get `.is-valid`. The state follows the corrections the user makes until the form is reset. It is read again on every `input` and `change` event of the form, so a field you disable in a `change` listener of one of its controls loses the state at once, and a field you disable at another moment loses it with the next of these events. The message can follow the control, its frame, its `.btn-check` label or an element around it that carries `.is-invalid`, or sit in the `.form-field` around a check, a radio, a switch, a toggle button, an input group or a frame. A message placed where the stylesheet does not show it for the control can be named in `data-coreui-invalid-feedback` on the control, and a message with the `hidden` attribute is left out, so a field can keep one message per kind of error and show the one that applies. A [multi select](/forms/multi-select/#validation), a [chip input](/forms/chip-input/#validation), a [combobox](/forms/combobox/#validation), an [OTP input](/forms/otp-input/#validation), a [date input](/forms/date-input/#validation), a time input and the pickers built on them show the state themselves, on their frame and on what takes the focus, and the plugin leaves the hidden field that carries their value to them; an [autocomplete](/forms/autocomplete/#validation) does the same with its input, a [range slider](/forms/range-slider/#validation) with its handles, and a [rating](/forms/rating/#validation) with its radios; a date or time field, a chip input, an OTP input, an autocomplete, a range slider and a rating read `data-coreui-invalid-feedback` from their own element, and a combobox from its toggle.
 
 Custom feedback styles apply custom colors, borders and focus styles to communicate feedback.
 
@@ -275,6 +275,7 @@ Validation styles are available for the following form controls and components:
 - `<input />`s and `<textarea>`s with `.form-control` (including up to one `.form-control` in input groups)
 - `<select>`s with `.form-control`
 - checkboxes, radios and switches with `.check`, `.radio` or `.switch`, laid out by a [`.form-field`](/forms/field/)
+- [toggle buttons](/forms/radio/#toggle-buttons) with `.btn-check`. Wrap a [button group](/components/button-group/) in a `.form-field` and place the feedback after the group
 
 <Example code={`<form>
     <div class="mb-4 form-field">
@@ -306,6 +307,21 @@ Validation styles are available for the following form controls and components:
       <label for="validationSwitch">Accept the terms</label>
       <div id="validationSwitchFeedback" class="invalid-feedback">You must accept before submitting.</div>
     </div>
+
+    <div class="form-field mb-4">
+      <div class="btn-group" role="group" aria-label="Size">
+        <label class="btn-outline theme-secondary btn-check">
+          <input type="radio" class="is-invalid" name="validationSize" autocomplete="off" required aria-describedby="validationSizeFeedback">
+          Small
+        </label>
+        <label class="btn-outline theme-secondary btn-check">
+          <input type="radio" class="is-invalid" name="validationSize" autocomplete="off" required aria-describedby="validationSizeFeedback">
+          Large
+        </label>
+      </div>
+      <div id="validationSizeFeedback" class="invalid-feedback">Choose a size.</div>
+    </div>
+
     <div class="mb-4 form-field">
       <select class="form-control is-invalid" required aria-label="select example" aria-describedby="validationSelectFeedback">
         <option value="">Open this select menu</option>

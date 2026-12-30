@@ -160,6 +160,18 @@ describe('Form validation utilities', () => {
       expect(describedBy(fixtureEl.querySelector('#range'))).toBe('rangeError')
     })
 
+    it('should link the feedback of toggle buttons once to each radio, after the label and in the form field around a group', () => {
+      fixtureEl.innerHTML = `<form>
+        <div><label class="btn-check"><input type="radio" name="size" required>S</label><label class="btn-check"><input type="radio" name="size" required>M</label><div id="sizeError" class="invalid-feedback">Choose a size.</div></div>
+        <div class="form-field"><div class="btn-group"><label class="btn-check"><input type="radio" name="color" required>Red</label><label class="btn-check"><input type="radio" name="color" required>Blue</label></div><div id="colorError" class="invalid-feedback">Choose a color.</div></div>
+      </form>`
+
+      updateValidationState(fixtureEl.querySelector('form'), new WeakMap())
+
+      expect([...fixtureEl.querySelectorAll('[name="size"]')].map(input => describedBy(input))).toEqual(['sizeError', 'sizeError'])
+      expect([...fixtureEl.querySelectorAll('[name="color"]')].map(input => describedBy(input))).toEqual(['colorError', 'colorError'])
+    })
+
     it('should link the feedback of the form field around an input group, but not of a field nested in it', () => {
       fixtureEl.innerHTML = `<form><div class="form-field">
         <div class="input-group"><span class="input-group-text">@</span><input id="user" class="form-control" required></div>
