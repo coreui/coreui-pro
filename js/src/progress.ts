@@ -9,7 +9,7 @@ import BaseComponent from './base-component.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import type { ComponentConfig } from './util/config.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -163,11 +163,6 @@ class Progress extends BaseComponent {
 
     // Floor, so the bar never reads as complete before the value is
     bar.style.setProperty(PROPERTY_SEGMENTS_FILLED, `${Math.floor(this._ratio(bar) * segments)}`)
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Progress, config, element => [element])
   }
 }
 

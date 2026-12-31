@@ -11,7 +11,7 @@ import type { ComponentConfig } from './util/config.js'
 import EventHandler from './dom/event-handler.js'
 import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
-import { defineJQueryPlugin, isDisabled, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin, isDisabled } from './util/index.js'
 import { resolveDialogElement } from './util/legacy-markup.js'
 
 /**
@@ -283,12 +283,6 @@ class Sidebar extends DialogBase {
     })
 
     EventHandler.on(window, EVENT_RESIZE, this._resizeHandler)
-  }
-
-  // Static
-
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Sidebar, config)
   }
 }
 

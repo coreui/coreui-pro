@@ -33,7 +33,7 @@ import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
 import type { ComponentConfig } from './util/config.js'
 import {
-  defineJQueryPlugin, execute, getElement, getTransitionDurationFromElement, getUID, isDisabled, isElement, isRTL, isVisible, jQueryDispatch, noop, setAriaAttribute
+  defineJQueryPlugin, execute, getElement, getTransitionDurationFromElement, getUID, isDisabled, isElement, isRTL, isVisible, noop, setAriaAttribute
 } from './util/index.js'
 import { listenTouchMouseover } from './util/touch-mouseover.js'
 import {
@@ -1728,10 +1728,6 @@ class Menu extends BaseComponent {
     if (event.key === TAB_KEY) {
       Menu._getOpenInstance(event.target as Element)?._handleTab(event)
     }
-  }
-
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Menu, config)
   }
 }
 

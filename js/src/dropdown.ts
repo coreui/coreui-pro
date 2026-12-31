@@ -16,7 +16,7 @@ import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
 import Menu, { type MenuConfig, type MenuSettings } from './menu.js'
 import {
-  defineJQueryPlugin, isRTL, isVisible, jQueryDispatch
+  defineJQueryPlugin, isRTL, isVisible
 } from './util/index.js'
 
 /**
@@ -196,11 +196,6 @@ class Dropdown extends Menu {
 
   _detectNavbar(): boolean {
     return this._element.closest(SELECTOR_NAVBAR) !== null
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Dropdown, config)
   }
 }
 

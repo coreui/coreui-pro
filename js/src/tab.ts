@@ -15,7 +15,7 @@ import { onDocumentReady } from './util/component-functions.js'
 import { containsFocus, focusIfUsable, holdsFocusOrNone } from './util/focus.js'
 import { enableHashTarget } from './util/hash-target.js'
 import {
-  defineJQueryPlugin, getNextActiveElement, getTransitionDurationFromElement, isDisabled, isForwardKey, isRTL, jQueryDispatch, setAriaAttribute
+  defineJQueryPlugin, getNextActiveElement, getTransitionDurationFromElement, isDisabled, isForwardKey, isRTL, setAriaAttribute
 } from './util/index.js'
 
 /**
@@ -298,11 +298,6 @@ class Tab extends BaseComponent {
   // Try to get the outer element (usually the .nav-item)
   _getOuterElement(elem: HTMLElement): Element {
     return elem.closest(SELECTOR_OUTER) || elem
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Tab, config)
   }
 }
 

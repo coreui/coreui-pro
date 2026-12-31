@@ -12,7 +12,7 @@ import DialogBase from './dialog-base.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { enableDismissTrigger } from './util/component-functions.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -109,10 +109,6 @@ class Dialog extends DialogBase<DialogConfig> {
     EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_DATA_TOGGLE, function (this: HTMLElement, event: Event) {
       Dialog._handleDataApiClick(this, event)
     })
-  }
-
-  static jQueryInterface(this: any, config?: any, relatedTarget?: HTMLElement | null): void {
-    return jQueryDispatch(this, Dialog, config, [relatedTarget])
   }
 
   protected static _getTarget(trigger: HTMLElement): Element | null {

@@ -51,7 +51,7 @@ import { containsFocus } from './util/focus.js'
 import { watchFieldset } from './util/fieldset.js'
 import { configureValueField, createValueField, type ValidationState } from './util/form-validation.js'
 import {
-  defineJQueryPlugin, getNextActiveElement, isForwardKey, isRTL, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getNextActiveElement, isForwardKey, isRTL, writeAttribute
 } from './util/index.js'
 
 /**
@@ -933,11 +933,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     return type === 'time' ?
       getTimeSectionsFromLocale(locale, seconds) :
       getSectionLayout(null, locale, null, type === 'datetime' && { seconds })
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, DateInput, config, args)
   }
 }
 

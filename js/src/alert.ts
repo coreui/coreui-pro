@@ -11,7 +11,7 @@
 import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import { enableDismissTrigger } from './util/component-functions.js'
-import { defineJQueryPlugin, getTransitionDurationFromElement, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin, getTransitionDurationFromElement } from './util/index.js'
 
 /**
  * Constants
@@ -58,11 +58,6 @@ class Alert extends BaseComponent {
     this._element.remove()
     EventHandler.trigger(this._element, EVENT_CLOSED)
     this.dispose()
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Alert, config, element => [element])
   }
 }
 

@@ -34,7 +34,7 @@ import {
   toSelectionValues
 } from './util/selection-state.js'
 import {
-  defineJQueryPlugin, getElement, getNextActiveElement, getUID, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getElement, getNextActiveElement, getUID, writeAttribute
 } from './util/index.js'
 
 /**
@@ -1507,11 +1507,6 @@ class ListBox extends BaseComponent {
 
     this._anchor = this._active
     this._activate(option)
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, ListBox, config, args)
   }
 }
 

@@ -23,7 +23,7 @@ import {
 } from './util/form-control-group.js'
 import { SEPARATOR_ICON, SEPARATOR_ICON_RTL } from './util/icons.js'
 import {
-  defineJQueryPlugin, isForwardKey, isRTL, joinIds, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, isForwardKey, isRTL, joinIds, writeAttribute
 } from './util/index.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 
@@ -505,11 +505,6 @@ class DateRangeInput extends BaseComponent {
         startSections.at(-1)?.focus()
       }
     })
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, DateRangeInput, config, args)
   }
 }
 

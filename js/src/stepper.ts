@@ -12,7 +12,7 @@ import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import { focusFirstUsable, rootActiveElement } from './util/focus.js'
 import {
-  defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, jQueryDispatch, reflow, setAriaAttribute, writeAttribute
+  defineJQueryPlugin, getNextActiveElement, getUID, isForwardKey, isRTL, isVisible, reflow, setAriaAttribute, writeAttribute
 } from './util/index.js'
 import { activeOrClickedElement, trackPress } from './util/press.js'
 
@@ -723,11 +723,6 @@ class Stepper extends BaseComponent {
     }
 
     nextActiveElement?.focus({ preventScroll: true })
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, Stepper, config, args)
   }
 
   static _getStepperOf(element: Element): Stepper | null {

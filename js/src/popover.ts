@@ -9,7 +9,7 @@
  */
 
 import Tooltip, { type TooltipConfig } from './tooltip.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 import EventHandler, { type CoreUIEvent } from './dom/event-handler.js'
 import type { TemplateContentEntry } from './util/template-factory.js'
 
@@ -90,11 +90,6 @@ class Popover extends Tooltip {
 
   protected _getContent(): string | Element | null {
     return (this._config.anchors && this._anchor.getAttribute('data-coreui-content')) || this._resolvePossibleFunction(this._config.content)
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, Popover, config, args)
   }
 }
 

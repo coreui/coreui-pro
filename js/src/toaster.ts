@@ -18,7 +18,7 @@ import type { TemplateContentEntry } from './util/template-factory.js'
 import { DefaultAllowlist, sanitizeByConfig, type SanitizerAllowList } from './util/sanitizer.js'
 import {
   defineJQueryPlugin, execute, executeAfterTransition, getElement, getTransitionDurationFromElement, getUID, isElement,
-  jQueryDispatch, noop
+  noop
 } from './util/index.js'
 
 /**
@@ -787,11 +787,6 @@ class Toaster extends BaseComponent {
     const resolved = execute(state, [undefined, value])
 
     return typeof resolved === 'object' && resolved !== null && !(resolved instanceof Element) ? resolved : { description: resolved as TemplateContentEntry }
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, Toaster, config, args)
   }
 }
 

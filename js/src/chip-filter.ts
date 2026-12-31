@@ -22,7 +22,7 @@ import {
 import { CHECK_ICON } from './util/icons.js'
 import { rangeBetween } from './util/list-navigation.js'
 import {
-  defineJQueryPlugin, getUID, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getUID, writeAttribute
 } from './util/index.js'
 
 /**
@@ -432,11 +432,6 @@ class ChipFilter extends ChipSet {
       label.id ||= getUID(`${NAME}-label`)
       this._element.setAttribute('aria-labelledby', label.id)
     }
-  }
-
-  // Static
-  static override jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, ChipFilter, config, args)
   }
 }
 

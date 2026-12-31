@@ -13,7 +13,7 @@ import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/
 import { type ChipRemoveLabel, getChipLabel, getChipRemoveLabel } from './util/chip-values.js'
 import { rootActiveElement } from './util/focus.js'
 import { CHECK_ICON, REMOVE_ICON } from './util/icons.js'
-import { defineJQueryPlugin, jQueryDispatch, writeAttribute } from './util/index.js'
+import { defineJQueryPlugin, writeAttribute } from './util/index.js'
 import { settleClick } from './util/layers.js'
 
 /**
@@ -407,11 +407,6 @@ class Chip extends BaseComponent {
     const row = this._element.closest(SELECTOR_CHIP_ROW) ?? this._element
     row.remove()
     this.dispose()
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Chip, config, element => [element])
   }
 }
 

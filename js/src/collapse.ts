@@ -15,7 +15,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { enableHashTarget, getFragmentTarget } from './util/hash-target.js'
 import {
-  defineJQueryPlugin, getElement, jQueryDispatch, reflow, setAriaAttribute
+  defineJQueryPlugin, getElement, reflow, setAriaAttribute
 } from './util/index.js'
 import { startSizeTransition, supportsInterpolateSize } from './util/size-transition.js'
 
@@ -375,10 +375,6 @@ class Collapse extends BaseComponent {
         target.scrollIntoView()
       }
     }
-  }
-
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Collapse, config)
   }
 }
 

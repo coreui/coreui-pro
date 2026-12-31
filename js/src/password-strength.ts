@@ -13,7 +13,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import {
-  defineJQueryPlugin, execute, jQueryDispatch
+  defineJQueryPlugin, execute
 } from './util/index.js'
 import {
   createStrengthEvaluator, PASSWORD_STRENGTH_THRESHOLDS, PASSWORD_STRENGTH_WEIGHTS,
@@ -296,10 +296,6 @@ class PasswordStrength extends BaseComponent {
     for (const element of SelectorEngine.find(SELECTOR_DATA_PASSWORD_STRENGTH)) {
       PasswordStrength.getOrCreateInstance(element)
     }
-  }
-
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, PasswordStrength, config, element => [element])
   }
 }
 

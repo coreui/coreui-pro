@@ -1792,7 +1792,7 @@ describe('Drawer', () => {
 
       jQueryMock.fn.drawer.call(jQueryMock, 'show')
 
-      expect(spy).toHaveBeenCalled()
+      expect(spy).toHaveBeenCalledWith(el)
     })
   })
 })

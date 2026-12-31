@@ -12,7 +12,7 @@ import Menu, { type MenuConfig } from './menu.js'
 import { getVisibleCenter } from './util/floating-ui.js'
 import { deepActiveElement, focusFirstUsable } from './util/focus.js'
 import {
-  defineJQueryPlugin, isDisabled, jQueryDispatch
+  defineJQueryPlugin, isDisabled
 } from './util/index.js'
 import type { LayerEntry } from './util/layers.js'
 
@@ -331,10 +331,6 @@ class ContextMenu extends Menu {
     }
 
     instance._showAt(undefined, { relatedTarget: this }, true)
-  }
-
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, ContextMenu, config, args)
   }
 }
 

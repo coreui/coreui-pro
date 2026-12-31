@@ -1618,7 +1618,7 @@ describe('Offcanvas', () => {
 
       jQueryMock.fn.offcanvas.call(jQueryMock, 'show')
 
-      expect(spy).toHaveBeenCalled()
+      expect(spy).toHaveBeenCalledWith(offcanvasEl)
     })
   })
 

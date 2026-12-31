@@ -26,7 +26,7 @@ import {
   type CountLabel, createSelectionStore, getSelectionLimit, resolveCountLabel, toSelectionValues
 } from './util/selection-state.js'
 import {
-  defineJQueryPlugin, getUID, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getUID, writeAttribute
 } from './util/index.js'
 
 /**
@@ -657,11 +657,6 @@ class Combobox extends ComboboxBase {
     if (opens) {
       this._showForKey(event, key)
     }
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, Combobox, config, args)
   }
 }
 

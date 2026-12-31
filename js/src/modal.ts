@@ -11,7 +11,7 @@
 import Dialog from './dialog.js'
 import EventHandler from './dom/event-handler.js'
 import { enableDismissTrigger } from './util/component-functions.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 import { resolveDialogElement } from './util/legacy-markup.js'
 
 /**
@@ -72,10 +72,6 @@ class Modal extends Dialog {
     EventHandler.on(document, EVENT_CLICK_DATA_API, SELECTOR_DATA_TOGGLE, function (this: HTMLElement, event: Event) {
       Modal._handleDataApiClick(this, event)
     })
-  }
-
-  static override jQueryInterface(this: any, config?: any, relatedTarget?: HTMLElement | null): void {
-    return jQueryDispatch(this, Modal, config, [relatedTarget])
   }
 
   protected static override _getTarget(trigger: HTMLElement): Element | null {

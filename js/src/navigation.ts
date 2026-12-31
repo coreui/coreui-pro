@@ -9,7 +9,7 @@ import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
-import { defineJQueryPlugin, jQueryDispatch, setAriaAttribute } from './util/index.js'
+import { defineJQueryPlugin, setAriaAttribute } from './util/index.js'
 import { startSizeTransition, supportsInterpolateSize } from './util/size-transition.js'
 
 /**
@@ -172,12 +172,6 @@ class Navigation extends BaseComponent {
       event.preventDefault()
       this._toggleGroupItems(event)
     })
-  }
-
-  // Static
-
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Navigation, config)
   }
 }
 

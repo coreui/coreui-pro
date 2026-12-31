@@ -22,7 +22,7 @@ import {
   createTypeaheadBuffer, getRemovalNeighbor, isTypingKey, type TypeaheadBuffer
 } from './util/list-navigation.js'
 import {
-  defineJQueryPlugin, getNextActiveElement, isForwardKey, isRTL, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getNextActiveElement, isForwardKey, isRTL, writeAttribute
 } from './util/index.js'
 
 /**
@@ -746,11 +746,6 @@ class ChipSet extends BaseComponent {
         }
       }
     }
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, ChipSet, config, args)
   }
 }
 

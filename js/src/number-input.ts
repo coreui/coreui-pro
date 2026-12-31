@@ -15,7 +15,7 @@ import {
 } from './util/form-control-group.js'
 import { MINUS_ICON, PLUS_ICON } from './util/icons.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -348,10 +348,6 @@ class NumberInput extends BaseComponent {
     for (const element of SelectorEngine.find(SELECTOR_DATA_NUMBER_INPUT)) {
       NumberInput.getOrCreateInstance(element)
     }
-  }
-
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, NumberInput, config)
   }
 }
 

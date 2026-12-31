@@ -284,6 +284,9 @@ plugins used to let a private name through (`$(el).tooltip('_getConfig')`
 called it) or skipped the check altogether (`button`, `number-input`,
 `password-input`); they now reject those names like the rest.
 
+`$(el).sidebar('show', button)` and `$(el).sidebar('toggle', button)` pass the
+button to the method as `relatedTarget`, as `modal` does.
+
 #### Different plugins can share an element
 
 v5 kept one plugin instance per element: a second plugin on the same element
