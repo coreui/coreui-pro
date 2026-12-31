@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import ListBox from '../../src/list-box.js'
 import Transfer from '../../src/transfer.js'
 import { announce } from '../../src/util/announce.js'
@@ -1140,6 +1141,27 @@ describe('Transfer', () => {
       type(searchField(el, 'target'), 'ad')
 
       expect(spy).toHaveBeenCalledWith('target', 'ad')
+    })
+
+    it('should keep Enter in both search fields from submitting the form', async () => {
+      const el = setMarkup()
+      const form = document.createElement('form')
+      const submit = vi.fn(event => event.preventDefault())
+      el.replaceWith(form)
+      form.append(el, Object.assign(document.createElement('button'), { type: 'submit' }))
+      form.addEventListener('submit', submit)
+      // eslint-disable-next-line no-new
+      new Transfer(el, { search: true })
+
+      for (const name of ['source', 'target']) {
+        searchField(el, name).focus()
+        // eslint-disable-next-line no-await-in-loop
+        await userEvent.keyboard('o{Enter}')
+
+        expect(searchField(el, name).value).toEqual('o')
+      }
+
+      expect(submit).not.toHaveBeenCalled()
     })
 
     it('should build the search field when the search option is on', () => {

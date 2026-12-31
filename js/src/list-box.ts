@@ -1345,6 +1345,11 @@ class ListBox extends BaseComponent {
         })
       }
     })
+    EventHandler.on(this._element, this.constructor.eventName(EVENT_KEYDOWN), SELECTOR_SEARCH, (event: any) => {
+      if (event.key === ENTER_KEY) {
+        event.preventDefault()
+      }
+    })
     EventHandler.on(this._element, this.constructor.eventName(EVENT_CLICK), SELECTOR_SECTION_TOGGLE, (event: any) => {
       if (!this._config.disabled) {
         this._setActive(this._optionValue(event.delegateTarget), !this._field)
