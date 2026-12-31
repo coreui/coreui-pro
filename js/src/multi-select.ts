@@ -31,7 +31,7 @@ import {
   findOptionByValue, flattenOptions, hasSameValues, isOptionGroup
 } from './util/option-tree.js'
 import {
-  type CountLabel, createSelectionStore, fillSelection, getAriaPressed, getScopeSelectionState, getSelectionLimit,
+  type CountLabel, createSelectionStore, fillSelection, getScopeSelectionState, getSelectionLimit,
   resolveCountLabel, type SelectionState
 } from './util/selection-state.js'
 import {
@@ -66,7 +66,6 @@ const SELECTOR_CHIP = '.chip'
 const SELECTOR_CLEANER = '.form-control-cleaner'
 const SELECTOR_OPTION = '.list-box-option'
 const SELECTOR_SEARCH = '.multi-select-search'
-const SELECTOR_SELECT_ALL = '[data-coreui-select-all]'
 const SELECTOR_DATA_MULTI_SELECT = '[data-coreui-multi-select]'
 const SELECTOR_SELECTION = '.multi-select-selection'
 
@@ -82,10 +81,12 @@ const EVENT_SELECTION_LIMIT = `selectionLimit${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
 const EVENT_CHIP_REMOVE = 'remove.coreui.chip'
 
+const CLASS_NAME_CHECK = 'check'
 const CLASS_NAME_CHIP = 'chip'
 const CLASS_NAME_DISABLED = 'disabled'
 const CLASS_NAME_HEADER = 'list-box-header'
 const CLASS_NAME_INPUT_GROUP = 'form-control-group'
+const CLASS_NAME_OPTION_INDICATOR = 'list-box-option-indicator'
 const CLASS_NAME_SELECT = 'multi-select'
 const HOST_ATTRIBUTES = ['form', 'id', 'name']
 const CLASS_NAME_SELECT_FILLED = 'multi-select-filled'
@@ -821,9 +822,7 @@ class MultiSelect extends ComboboxBase {
     })
 
     if (this._selectAllElement) {
-      // Bound on the panel, which the capture phase reaches before the list's
-      // own delegated handler — the scope stays this component's to decide.
-      EventHandler.on(this._menu, EVENT_CLICK, SELECTOR_SELECT_ALL, (event: any) => {
+      EventHandler.on(this._selectAllElement, EVENT_CLICK, (event: any) => {
         event.preventDefault()
         event.stopPropagation()
 
@@ -1059,7 +1058,14 @@ class MultiSelect extends ComboboxBase {
       const selectAllButton = document.createElement('button')
       selectAllButton.type = 'button'
       selectAllButton.classList.add(CLASS_NAME_SELECT_ALL)
-      selectAllButton.setAttribute('data-coreui-select-all', '')
+      selectAllButton.setAttribute('aria-controls', `${this._uniqueId}-listbox`)
+
+      if (this._config.indicator === 'checkbox') {
+        const indicator = document.createElement('span')
+        indicator.classList.add(CLASS_NAME_CHECK, CLASS_NAME_OPTION_INDICATOR)
+        indicator.setAttribute('aria-hidden', 'true')
+        selectAllButton.append(indicator)
+      }
 
       const selectAllLabel = document.createElement('span')
       selectAllButton.append(selectAllLabel)
@@ -1627,7 +1633,6 @@ class MultiSelect extends ComboboxBase {
 
     this._selectAllElement.classList.toggle(CLASS_NAME_SELECTED, state === 'all')
     this._selectAllElement.classList.toggle(CLASS_NAME_INDETERMINATE, state === 'some')
-    this._selectAllElement.setAttribute('aria-pressed', getAriaPressed(state))
   }
 
   _renderHeader(): void {
