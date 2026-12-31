@@ -1089,6 +1089,26 @@ describe('DateRangeInput', () => {
 
     const reversed = { endDate: new Date(2026, 5, 10), startDate: new Date(2026, 5, 15) }
 
+    it('should block the submit for an incomplete end, required or not, and put focus on its first empty section', () => {
+      for (const required of [false, true]) {
+        const { form, submitted } = mountForm({ required, startDate: new Date(2026, 5, 15) })
+        const sections = fields()[1].querySelectorAll('.form-date-time-section')
+
+        sections[0].focus()
+        for (const key of '2012') {
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key }))
+        }
+
+        fixtureEl.querySelector('button').focus()
+        form.requestSubmit()
+
+        expect(submitted).toEqual([])
+        expect(errorFields().map(field => field.validity.customError)).toEqual([false, true])
+        expect(root()).not.toHaveClass('is-invalid')
+        expect(document.activeElement).toBe(sections[2])
+      }
+    })
+
     it('should leave the order out while an end has its own error, and take it again once that error goes', () => {
       const { form, instance } = mountForm({ disabledDates: [new Date(2026, 5, 15)], ...reversed })
       const errors = []
