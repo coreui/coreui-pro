@@ -219,7 +219,7 @@ const DefaultType: Record<string, string> = {
 class ListBox extends BaseComponent {
   protected declare _active: string | null
   protected declare _anchor: string | null
-  protected declare _range: string[]
+  protected declare _range: Set<string>
   protected declare _rangeEnd: string | null
   protected declare _rangeSelection: Set<string>
   protected declare _cancelMessage: (() => void) | null
@@ -326,11 +326,12 @@ class ListBox extends BaseComponent {
       return
     }
 
-    this._changeValues(values ?? this._optionValues(this._navigableOptions()), true)
+    this._setAnchor(this._active)
+    this._changeValues(values ?? this._optionValues(this._navigableOptions()))
   }
 
   clear(): void {
-    this._changeValues(this.getSelectedValues(), false)
+    this._changeValues([], this.getSelectedValues())
   }
 
   getSelectedValues(): string[] {
@@ -850,7 +851,7 @@ class ListBox extends BaseComponent {
 
   _setAnchor(value: string | null): void {
     this._anchor = value
-    this._range = []
+    this._range = new Set()
     this._rangeEnd = value
     this._rangeSelection = new Set()
   }
@@ -1118,23 +1119,30 @@ class ListBox extends BaseComponent {
   }
 
   _toggleScope(options: HTMLElement[]): void {
-    this._changeValues(this._optionValues(options), this._scopeState(options) !== 'all')
+    const values = this._optionValues(options)
+
+    if (this._scopeState(options) !== 'all') {
+      this.selectAll(values)
+      return
+    }
+
+    this._changeValues([], values)
   }
 
-  _changeValues(values: string[], selected: boolean, dropped: string[] = []): string[] {
+  _changeValues(selected: string[], deselected: string[] = []): void {
     this._limited = null
 
-    const removed = dropped.filter(value => this._element && this._deselectValue(value, false))
-    const changed = values.filter(value => this._element && (selected ? this._selectValue(value, false) : this._deselectValue(value, false)))
+    const changed = [
+      ...deselected.filter(value => this._element && this._deselectValue(value, false)),
+      ...selected.filter(value => this._element && this._selectValue(value, false))
+    ]
 
-    if (this._element && changed.length + removed.length > 0) {
+    if (this._element && changed.length > 0) {
       this.update()
       this._triggerChange()
     }
 
     this._reportLimit()
-
-    return changed
   }
 
   _selectValue(value: string, update = true): boolean {
@@ -1206,16 +1214,17 @@ class ListBox extends BaseComponent {
       this._setAnchor(value)
     }
 
-    const added = hasSameValues(this._rangeSelection, new Set(this._store.values())) ? this._range : []
-    const range = rangeBetween(values, values.indexOf(this._anchor!), values.indexOf(value))
-    const left = added.filter(entry => values.includes(entry) && !range.includes(entry))
-
-    this._range = [...added, ...this._changeValues(step ? [value] : range, true, left)]
-    this._rangeEnd = value
-
-    if (this._element) {
-      this._rangeSelection = new Set(this._store.values())
+    if (!hasSameValues(this._rangeSelection, new Set(this._store.values()))) {
+      this._range = new Set()
     }
+
+    const range = rangeBetween(values, values.indexOf(this._anchor!), values.indexOf(value))
+    const left = values.filter(entry => this._range.has(entry) && !range.includes(entry))
+
+    this._range = new Set([...this._range, ...range])
+    this._rangeEnd = value
+    this._changeValues(step ? [value] : range, left)
+    this._rangeSelection = new Set(this._store?.values())
   }
 
   _triggerChange(): void {

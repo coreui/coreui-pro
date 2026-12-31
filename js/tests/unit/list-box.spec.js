@@ -1273,15 +1273,40 @@ describe('ListBox', () => {
       expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion'])
     })
 
-    it('should drop only what the range added when it turns back over an option picked before', () => {
+    it('should drop an option picked before once the range covered it and turned back', () => {
       const el = setMarkup()
       const listBox = new ListBox(el, { selected: ['onion'], selectionMode: 'multiple' })
 
       el.querySelector('[data-coreui-value="lettuce"]').click()
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['onion', 'lettuce', 'tomato'])
+
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato'])
+
+      listBox.select('cheese')
+      el.querySelector('[data-coreui-value="lettuce"]').click()
       keydown(list(el), 'End', { shiftKey: true })
       keydown(list(el), 'Home', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce'])
+    })
 
-      expect(listBox.getSelectedValues()).toEqual(['onion', 'lettuce'])
+    it('should drop an option of the range that a filter hid for a while', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selected: ['tomato'], selectionMode: 'multiple' })
+      const option = value => el.querySelector(`[data-coreui-value="${value}"]`)
+      const shiftClick = value => option(value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      option('lettuce').click()
+      shiftClick('cheese')
+      listBox.filter('e')
+      shiftClick('lettuce')
+      expect(listBox.getSelectedValues()).toEqual(['tomato', 'lettuce', 'onion'])
+
+      listBox.filter('')
+      shiftClick('lettuce')
+      expect(listBox.getSelectedValues()).toEqual(['lettuce'])
     })
 
     it('should keep an option a filter hid while the range was made', () => {
@@ -1309,6 +1334,7 @@ describe('ListBox', () => {
       shiftClick('onion')
       keydown(list(el), 'a', { ctrlKey: true })
       keydown(list(el), 'ArrowUp', { shiftKey: true })
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
       expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion', 'cheese'])
 
       listBox.clear()
@@ -1328,6 +1354,7 @@ describe('ListBox', () => {
       option('lettuce').click()
       shiftClick('onion')
       el.querySelector('[data-coreui-select-all]').click()
+      shiftClick('tomato')
       shiftClick('lettuce')
       expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion', 'cheese'])
 
