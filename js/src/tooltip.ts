@@ -435,15 +435,11 @@ class Tooltip extends BaseComponent {
     this._exitPoint = null
 
     const complete = () => {
-      if (this.tip !== tip || this._isWithActiveTrigger()) {
+      if (this.tip !== tip) {
         return
       }
 
-      if (!this._isHovered) {
-        this._disposeFloating()
-      }
-
-      this._describe(tip, false)
+      this._disposeFloating()
       this._triggerEvent(EVENT_HIDDEN)
     }
 
@@ -1004,14 +1000,20 @@ class Tooltip extends BaseComponent {
   }
 
   protected async _moveTo(anchor: HTMLElement, pinned = false): Promise<void> {
-    const { tip } = this
     const previous = this._anchor
 
-    if (!tip || anchor === previous) {
+    if (anchor === previous) {
       return
     }
 
     this._activeTrigger[TRIGGER_CLICK] = pinned
+
+    if (!this._isShown()) {
+      this._setAnchor(anchor)
+      return
+    }
+
+    const tip = this.tip!
     closeLayersIn(tip)
     this._setAnchor(anchor)
 
@@ -1101,9 +1103,13 @@ class Tooltip extends BaseComponent {
 
     if (trigger.includes(TRIGGER_HOVER)) {
       EventHandler.on(tip, this.constructor.eventName(EVENT_MOUSEENTER), () => {
+        if (!this._isShown()) {
+          return
+        }
+
         this._stopIntent()
         this._clearTimeout()
-        this._activeTrigger[TRIGGER_HOVER] = Boolean(this._isShown())
+        this._activeTrigger[TRIGGER_HOVER] = true
       })
     }
   }
@@ -1127,7 +1133,7 @@ class Tooltip extends BaseComponent {
   }
 
   protected _isInside(element: Node | null): boolean {
-    return this._anchor.contains(element) || Boolean(this.tip?.contains(element))
+    return this._anchor.contains(element) || Boolean(this._isShown() && this.tip!.contains(element))
   }
 
   protected _getTrigger(): string {
