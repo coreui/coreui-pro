@@ -822,6 +822,23 @@ describe('Sidebar', () => {
       expect(spy).toHaveBeenCalled()
     })
 
+    it('should pass the related target to show and toggle', () => {
+      fixtureEl.innerHTML = '<button type="button"></button><dialog class="sidebar"></dialog>'
+      const button = fixtureEl.querySelector('button')
+      const sidebarEl = fixtureEl.querySelector('.sidebar')
+      const sidebar = new Sidebar(sidebarEl)
+
+      jQueryMock.fn.sidebar = Sidebar.jQueryInterface
+      jQueryMock.elements = [sidebarEl]
+
+      for (const method of ['show', 'toggle']) {
+        const spy = spyOn(sidebar, method)
+        jQueryMock.fn.sidebar.call(jQueryMock, method, button)
+
+        expect(spy).toHaveBeenCalledWith(button)
+      }
+    })
+
     it('should throw an error on an undefined method', () => {
       fixtureEl.innerHTML = '<dialog class="sidebar"></dialog>'
       const sidebarEl = fixtureEl.querySelector('.sidebar')

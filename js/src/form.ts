@@ -11,7 +11,7 @@ import {
   clearValidationState, followFormInput, updateValidationState, validateForm
 } from './util/form-validation.js'
 import type { ValidationMarks } from './util/form-validation.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -88,11 +88,6 @@ class Form extends BaseComponent {
     }
 
     return result
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Form, config)
   }
 }
 

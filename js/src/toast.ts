@@ -11,7 +11,7 @@
 import BaseComponent from './base-component.js'
 import EventHandler, { type CoreUIEvent } from './dom/event-handler.js'
 import { enableDismissTrigger } from './util/component-functions.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -202,11 +202,6 @@ class Toast extends BaseComponent {
   _clearTimeout(): void {
     clearTimeout(this._timeout!)
     this._timeout = null
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Toast, config, element => [element])
   }
 }
 

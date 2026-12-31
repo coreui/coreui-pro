@@ -27,7 +27,7 @@ import {
   constrainDateTime, convertValue, getPickerFormat, getReferenceToday, getTimeEntry, getTimeFromSections, setSectionsFromTime
 } from './util/date-sections.js'
 import { CALENDAR_ICON } from './util/icons.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -365,11 +365,6 @@ class DatePicker extends PickerBase {
     const time = date && this._config.timepicker && createDateTimeFormat(this._config.locale, { timeStyle: this._config.seconds === false ? 'short' : 'medium' }).format(date)
 
     this._writeToggleAttribute('aria-label', [this._toggleLabel, name, time].filter(Boolean).join(', '))
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, DatePicker, config, args)
   }
 }
 

@@ -25,6 +25,7 @@ const VERSION = '6.0.0-alpha.0'
 
 class BaseComponent extends Config {
   declare ['constructor']: typeof BaseComponent
+  declare static jQueryInterface: (this: any, config?: any, ...args: any[]) => any
   protected declare _element: HTMLElement
   protected declare _config: ComponentConfig
   protected declare _waits: Map<Element, { settle: () => void, stop: () => void }> | undefined

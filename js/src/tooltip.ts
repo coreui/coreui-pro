@@ -29,7 +29,7 @@ import {
   closeLayersIn, handleEscape, isInDescendant, isInDescendantParts, reanchorLayer, registerLayer, unregisterLayer, type LayerEntry
 } from './util/layers.js'
 import {
-  defineJQueryPlugin, execute, executeAfterTransition, findShadowRoot, getElement, getUID, isRTL, jQueryDispatch, noop, writeAttribute, writeOwnIds
+  defineJQueryPlugin, execute, executeAfterTransition, findShadowRoot, getElement, getUID, isRTL, noop, writeAttribute, writeOwnIds
 } from './util/index.js'
 import { listenTouchMouseover } from './util/touch-mouseover.js'
 import { DefaultAllowlist, type SanitizerAllowList } from './util/sanitizer.js'
@@ -1411,10 +1411,6 @@ class Tooltip extends BaseComponent {
       this.tip.remove()
       this.tip = null
     }
-  }
-
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, Tooltip, config, args)
   }
 }
 

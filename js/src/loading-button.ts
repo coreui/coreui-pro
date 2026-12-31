@@ -11,7 +11,7 @@ import { getAccessibleName } from './util/accessible-name.js'
 import { announce, holdAnnouncements, type AnnouncePriority } from './util/announce.js'
 import { rootActiveElement } from './util/focus.js'
 import {
-  defineJQueryPlugin, jQueryDispatch
+  defineJQueryPlugin
 } from './util/index.js'
 
 /**
@@ -252,12 +252,6 @@ class LoadingButton extends BaseComponent {
       this._spinner!.remove()
       this._spinner = null
     }
-  }
-
-  // Static
-
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, LoadingButton, config)
   }
 }
 

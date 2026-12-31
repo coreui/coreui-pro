@@ -9,7 +9,7 @@
  */
 
 import Drawer from './drawer.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 import { resolveDialogElement } from './util/legacy-markup.js'
 
 /**
@@ -62,17 +62,13 @@ class Offcanvas extends Drawer {
   static {
     this._enableDataApi()
   }
-
-  static override jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Offcanvas, config, element => [element])
-  }
 }
 
 /**
  * jQuery
  */
 
-defineJQueryPlugin(Offcanvas)
+defineJQueryPlugin(Offcanvas, element => [element])
 
 export default Offcanvas
 export type { OffcanvasConfig }

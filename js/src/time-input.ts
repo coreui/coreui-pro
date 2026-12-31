@@ -8,7 +8,7 @@
 import DateInput, { type DateInputConfig } from './date-input.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -52,11 +52,6 @@ class TimeInput extends DateInput<TimeInputConfig> {
   // Private
   override _configAfterMerge(config: DateInputConfig): DateInputConfig {
     return { ...config, type: 'time' }
-  }
-
-  // Static
-  static override jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, TimeInput, config, args)
   }
 }
 

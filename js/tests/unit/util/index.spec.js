@@ -630,6 +630,60 @@ describe('Util', () => {
       expect(fakejQuery.fn.test.Constructor).toEqual(pluginMock)
       expect(fakejQuery.fn.test.noConflict).toEqual(jasmine.any(Function))
     })
+
+    describe('jQueryInterface', () => {
+      const el = document.createElement('div')
+      const collection = {
+        each(callback) {
+          callback.call(el)
+          return collection
+        }
+      }
+
+      const component = () => {
+        const show = jasmine.createSpy('show')
+        return { NAME: 'test', getOrCreateInstance: () => ({ show }), show }
+      }
+
+      it('should pass the arguments that follow the method name and return the collection', () => {
+        const Component = component()
+        Util.defineJQueryPlugin(Component)
+
+        expect(fakejQuery.fn.test).toBe(Component.jQueryInterface)
+        expect(Component.jQueryInterface.call(collection, 'show', 'x', 2)).toBe(collection)
+        expect(Component.show).toHaveBeenCalledWith('x', 2)
+      })
+
+      it('should pass the arguments the component asks for', () => {
+        const Component = component()
+        Util.defineJQueryPlugin(Component, element => [element])
+        Component.jQueryInterface.call(collection, 'show', 'x')
+
+        expect(Component.show).toHaveBeenCalledWith(el)
+      })
+
+      it('should keep the one the component defines', () => {
+        const Component = component()
+        const own = () => {}
+        Component.jQueryInterface = own
+        Util.defineJQueryPlugin(Component)
+
+        expect(Component.jQueryInterface).toBe(own)
+      })
+
+      it('should not reuse the one of the parent component', () => {
+        const Parent = component()
+        const show = jasmine.createSpy('show')
+        const Child = Object.create(Parent, { getOrCreateInstance: { value: () => ({ show }) } })
+
+        Util.defineJQueryPlugin(Parent)
+        Util.defineJQueryPlugin(Child)
+        Child.jQueryInterface.call(collection, 'show')
+
+        expect(show).toHaveBeenCalled()
+        expect(Parent.show).not.toHaveBeenCalled()
+      })
+    })
   })
 
   describe('jQueryDispatch', () => {

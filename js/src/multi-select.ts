@@ -38,7 +38,7 @@ import {
   DefaultAllowlist, sanitizeByConfig, type SanitizerAllowList
 } from './util/sanitizer.js'
 import {
-  defineJQueryPlugin, getUID, isRTL, isVisible, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getUID, isRTL, isVisible, writeAttribute
 } from './util/index.js'
 
 /**
@@ -1722,12 +1722,6 @@ class MultiSelect extends ComboboxBase {
     }
 
     return Array.isArray(value) ? value.map(String) : value
-  }
-
-  // Static
-
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, MultiSelect, config, args)
   }
 }
 

@@ -12,7 +12,7 @@ import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
-import { defineJQueryPlugin, jQueryDispatch, setAriaAttribute } from './util/index.js'
+import { defineJQueryPlugin, setAriaAttribute } from './util/index.js'
 
 /**
  * Constants
@@ -42,11 +42,6 @@ class Button extends BaseComponent {
   toggle(): void {
     // Toggle class and sync the `aria-pressed` attribute with the return value of the `.toggle()` method
     setAriaAttribute(this._element, 'aria-pressed', this._element.classList.toggle(CLASS_NAME_ACTIVE))
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Button, config)
   }
 }
 

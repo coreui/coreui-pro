@@ -12,7 +12,7 @@ import { onDocumentReady } from './util/component-functions.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
 import { type ValidationState } from './util/form-validation.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -743,11 +743,6 @@ class OTPInput extends BaseComponent {
         form.requestSubmit()
       }
     }
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, OTPInput, config, args)
   }
 }
 

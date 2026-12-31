@@ -12,9 +12,7 @@ import DialogBase from './dialog-base.js'
 import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { enableDismissTrigger, onDocumentReady } from './util/component-functions.js'
-import {
-  defineJQueryPlugin, isDisabled, jQueryDispatch
-} from './util/index.js'
+import { defineJQueryPlugin, isDisabled } from './util/index.js'
 import { watchDismissSwipe } from './util/swipe.js'
 
 /**
@@ -99,10 +97,6 @@ class Drawer extends DialogBase<DrawerConfig> {
     this._enableDataApi()
   }
 
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Drawer, config, element => [element])
-  }
-
   protected static _enableDataApi(): void {
     const name = this.NAME
     const variants = `[class^="${name}-"], [class*=" ${name}-"]`
@@ -171,7 +165,7 @@ class Drawer extends DialogBase<DrawerConfig> {
  * jQuery
  */
 
-defineJQueryPlugin(Drawer)
+defineJQueryPlugin(Drawer, element => [element])
 
 export default Drawer
 export type { DrawerConfig }

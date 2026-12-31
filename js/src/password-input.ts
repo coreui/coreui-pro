@@ -14,7 +14,7 @@ import {
 } from './util/form-control-group.js'
 import { PASSWORD_HIDE_ICON, PASSWORD_SHOW_ICON } from './util/icons.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
-import { defineJQueryPlugin, jQueryDispatch, setAriaAttribute } from './util/index.js'
+import { defineJQueryPlugin, setAriaAttribute } from './util/index.js'
 
 /**
  * Constants
@@ -172,11 +172,6 @@ class PasswordInput extends BaseComponent {
     for (const element of SelectorEngine.find(SELECTOR_DATA_PASSWORD_INPUT)) {
       PasswordInput.getOrCreateInstance(element)
     }
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, PasswordInput, config, element => [element])
   }
 }
 

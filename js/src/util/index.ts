@@ -16,7 +16,9 @@
 // only ever touch `.jquery`, index 0, and the plugin registration surface.
 type JQueryLike = { jquery?: unknown, [index: number]: HTMLElement }
 type JQueryStatic = ((selector: unknown) => any) & Record<string, any> & { fn: Record<string, any> }
-type JQueryPlugin = { NAME: string, jQueryInterface: (...args: any[]) => unknown }
+type JQueryInterface = (this: any, config?: any, ...args: any[]) => any
+type JQueryComponent = { getOrCreateInstance: (element: Element, config?: any) => any }
+type JQueryPlugin = JQueryComponent & { NAME: string, jQueryInterface: JQueryInterface }
 
 declare global {
   interface Window {
@@ -283,25 +285,6 @@ const isRTL = (element?: Element | null): boolean => {
     window.getComputedStyle(document.documentElement).direction === 'rtl'
 }
 
-const defineJQueryPlugin = (plugin: JQueryPlugin): void => {
-  onDOMContentLoaded(() => {
-    const $ = getjQuery()
-    /* istanbul ignore if */
-    if ($) {
-      const name = plugin.NAME
-      const JQUERY_NO_CONFLICT = $.fn[name]
-      $.fn[name] = plugin.jQueryInterface
-      $.fn[name].Constructor = plugin
-      $.fn[name].noConflict = () => {
-        $.fn[name] = JQUERY_NO_CONFLICT
-        return plugin.jQueryInterface
-      }
-    }
-  })
-}
-
-type JQueryComponent = { getOrCreateInstance: (element: Element, config?: any) => any }
-
 // A string argument names a public method; private members and misses throw.
 const jQueryDispatch = (collection: any, Component: JQueryComponent, config: any, args: unknown[] | ((element: HTMLElement) => unknown[]) = []): any => {
   return collection.each(function (this: HTMLElement) {
@@ -316,6 +299,36 @@ const jQueryDispatch = (collection: any, Component: JQueryComponent, config: any
     }
 
     data[config](...(typeof args === 'function' ? args(this) : args))
+  })
+}
+
+/**
+ * Gives a component the `jQueryInterface` it does not define itself and
+ * registers it as a jQuery plugin when the page has jQuery.
+ *
+ * @param plugin The component class.
+ * @param getArguments Returns the arguments for a method called by its name, by default those that follow the name.
+ */
+const defineJQueryPlugin = (plugin: JQueryPlugin, getArguments: (element: HTMLElement, args: unknown[]) => unknown[] = (_element, args) => args): void => {
+  if (!Object.hasOwn(plugin, 'jQueryInterface')) {
+    plugin.jQueryInterface = function (config, ...args) {
+      return jQueryDispatch(this, plugin, config, element => getArguments(element, args))
+    }
+  }
+
+  onDOMContentLoaded(() => {
+    const $ = getjQuery()
+    /* istanbul ignore if */
+    if ($) {
+      const name = plugin.NAME
+      const JQUERY_NO_CONFLICT = $.fn[name]
+      $.fn[name] = plugin.jQueryInterface
+      $.fn[name].Constructor = plugin
+      $.fn[name].noConflict = () => {
+        $.fn[name] = JQUERY_NO_CONFLICT
+        return plugin.jQueryInterface
+      }
+    }
   })
 }
 

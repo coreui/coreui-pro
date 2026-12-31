@@ -18,7 +18,7 @@ import {
   constrainDateTime, convertValue, getDateWithin
 } from './util/date-sections.js'
 import { CLOCK_ICON } from './util/icons.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -203,11 +203,6 @@ class TimePicker extends PickerBase {
     } else if (source !== 'selection' && this._selection && !isSameInstantAs(this._selection.getTime(), time)) {
       this._selection.setConfig({ time })
     }
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, TimePicker, config, args)
   }
 }
 

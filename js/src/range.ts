@@ -14,7 +14,7 @@ import EventHandler from './dom/event-handler.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { onDocumentReady } from './util/component-functions.js'
 import type { ComponentConfig } from './util/config.js'
-import { defineJQueryPlugin, jQueryDispatch, writeAttribute } from './util/index.js'
+import { defineJQueryPlugin, writeAttribute } from './util/index.js'
 import {
   createTicks,
   createTooltip,
@@ -285,11 +285,6 @@ class Range extends BaseComponent {
 
     this._valueText = null
     this._writtenValueText = null
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, Range, config, element => [element])
   }
 }
 

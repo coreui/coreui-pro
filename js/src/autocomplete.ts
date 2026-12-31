@@ -26,7 +26,7 @@ import {
 } from './util/option-tree.js'
 import { createSelectionStore } from './util/selection-state.js'
 import {
-  defineJQueryPlugin, getUID, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getUID, writeAttribute
 } from './util/index.js'
 
 /**
@@ -942,12 +942,6 @@ class Autocomplete extends ComboboxBase {
     }
 
     return config
-  }
-
-  // Static
-
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, Autocomplete, config, args)
   }
 }
 

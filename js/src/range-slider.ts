@@ -14,7 +14,7 @@ import { watchFieldset } from './util/fieldset.js'
 import { containsFocus } from './util/focus.js'
 import { configureValueField, type ValidationState } from './util/form-validation.js'
 import {
-  defineJQueryPlugin, getUID, isRTL, joinIds, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getUID, isRTL, joinIds, writeAttribute
 } from './util/index.js'
 import {
   createTicks,
@@ -808,11 +808,6 @@ class RangeSlider extends BaseComponent {
     }
 
     return Array.isArray(value) ? [...value] : value
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, RangeSlider, config, args)
   }
 }
 

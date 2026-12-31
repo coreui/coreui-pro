@@ -16,7 +16,7 @@ import {
   CHEVRON_DOUBLE_LEFT_ICON, CHEVRON_DOUBLE_RIGHT_ICON, CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON
 } from './util/icons.js'
 import {
-  defineJQueryPlugin, getUID, jQueryDispatch
+  defineJQueryPlugin, getUID
 } from './util/index.js'
 import { getOptionValue } from './util/option-tree.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
@@ -669,11 +669,6 @@ class Transfer extends BaseComponent {
 
     this._element.addEventListener(EVENT_LIST_BOX_CHANGE, this._onListBoxChange)
     this._element.addEventListener(EVENT_LIST_BOX_SEARCH, this._onListBoxSearch)
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, Transfer, config, args)
   }
 }
 

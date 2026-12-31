@@ -16,7 +16,7 @@ import type { ComponentConfig } from './util/config.js'
 import { deepActiveElement } from './util/focus.js'
 import { decodeFragment } from './util/hash-target.js'
 import {
-  defineJQueryPlugin, getElement, isDisabled, isVisible, jQueryDispatch
+  defineJQueryPlugin, getElement, isDisabled, isVisible
 } from './util/index.js'
 
 /**
@@ -597,11 +597,6 @@ class ScrollSpy extends BaseComponent {
     for (const node of activeNodes) {
       node.classList.remove(CLASS_NAME_ACTIVE)
     }
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any): void {
-    return jQueryDispatch(this, ScrollSpy, config)
   }
 }
 

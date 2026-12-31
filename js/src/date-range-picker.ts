@@ -22,7 +22,7 @@ import { getPickerFormat } from './util/date-sections.js'
 import {
   CALENDAR_ICON, SEPARATOR_ICON, SEPARATOR_ICON_RTL
 } from './util/icons.js'
-import { defineJQueryPlugin, jQueryDispatch } from './util/index.js'
+import { defineJQueryPlugin } from './util/index.js'
 
 /**
  * Constants
@@ -400,11 +400,6 @@ class DateRangePicker extends PickerBase {
 
   override _stateFrames(): Element[] {
     return [this._element]
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, DateRangePicker, config, args)
   }
 }
 

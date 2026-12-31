@@ -19,7 +19,7 @@ import {
   CHEVRON_DOUBLE_LEFT_ICON, CHEVRON_DOUBLE_RIGHT_ICON, CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON
 } from './util/icons.js'
 import {
-  defineJQueryPlugin, getUID, isRTL, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getUID, isRTL, writeAttribute
 } from './util/index.js'
 import { getLayerFocusTargetFor } from './util/layers.js'
 import {
@@ -1433,12 +1433,6 @@ class Calendar extends BaseComponent {
 
   _cellName(date: Date): string {
     return formatCellName(date, this._view, (value, options) => this._formatDate(value, options))
-  }
-
-  // Static
-
-  static jQueryInterface(this: any, config: any, ...args: any[]): any {
-    return jQueryDispatch(this, Calendar, config, args)
   }
 }
 

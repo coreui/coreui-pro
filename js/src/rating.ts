@@ -15,7 +15,7 @@ import { watchFieldset } from './util/fieldset.js'
 import { configureValueField, type ValidationState } from './util/form-validation.js'
 import { sanitizeByConfig, type SanitizerAllowList, SVGAllowlist } from './util/sanitizer.js'
 import {
-  defineJQueryPlugin, getUID, jQueryDispatch, writeAttribute
+  defineJQueryPlugin, getUID, writeAttribute
 } from './util/index.js'
 import Tooltip from './tooltip.js'
 
@@ -505,11 +505,6 @@ class Rating extends BaseComponent {
     }
 
     return ratingItemElement
-  }
-
-  // Static
-  static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    return jQueryDispatch(this, Rating, config, args)
   }
 }
 
