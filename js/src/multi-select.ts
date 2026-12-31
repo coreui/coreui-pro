@@ -773,12 +773,10 @@ class MultiSelect extends ComboboxBase {
       } else if (event.target === this._searchElement && event.key === ENTER_KEY && !isComposingKey(event)) {
         const stop = SelectorEngine.findOne(`${SELECTOR_OPTION}[tabindex="0"]`, this._menu) ?? this._listBox?._navigableOptions()[0]
 
-        if (stop) {
-          event.preventDefault()
+        event.preventDefault()
 
-          if (this._typedOver !== this._sourceOptions) {
-            this._listBox?._activate(stop)
-          }
+        if (stop && this._typedOver !== this._sourceOptions) {
+          this._listBox?._activate(stop)
         }
 
         return
