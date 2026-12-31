@@ -43,7 +43,7 @@ import {
   settleSections
 } from './util/date-sections.js'
 import type {
-  DateSection, EditableSection, SectionInputType
+  DateSection, EditableSection, SectionEntry, SectionInputType
 } from './util/date-sections.js'
 import { onLabelClick } from './util/field-label.js'
 import FieldValidation from './util/field-validation.js'
@@ -540,13 +540,20 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     }
 
     event.preventDefault()
+
+    if (isCharacter && !this._getSectionEntry(this._getSection(0), '', key)) {
+      return true
+    }
+
     this._setAllSelected(false)
     this._draft = ''
     this._sections = this._sections.map(section => (isEditableSection(section) ? { ...section, value: null } : section))
     const [firstSection] = this._getSectionElements()
     firstSection.focus()
 
-    if (!isCharacter || !this._applyCharacter(firstSection, key)) {
+    if (isCharacter) {
+      this._applyCharacter(firstSection, key)
+    } else {
       this._commitSections()
     }
 
@@ -563,14 +570,18 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     this._focusSibling(sectionElement, isForwardKey(key, isRTL(this._element)))
   }
 
-  _applyCharacter(sectionElement: HTMLElement, character: string): boolean {
+  _getSectionEntry(section: EditableSection, draft: string, character: string): SectionEntry | null {
+    return /^\d$/.test(character) ?
+      applyDigitToSection(section, draft, character) :
+      applyLetterToSection(section, draft, character)
+  }
+
+  _applyCharacter(sectionElement: HTMLElement, character: string): void {
     const section = this._getSection(this._getSectionIndex(sectionElement))
-    const result = /^\d$/.test(character) ?
-      applyDigitToSection(section, this._draft, character) :
-      applyLetterToSection(section, this._draft, character)
+    const result = this._getSectionEntry(section, this._draft, character)
 
     if (!result) {
-      return false
+      return
     }
 
     this._draft = result.completed ? '' : result.draft
@@ -582,8 +593,6 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
     } else {
       this._placeCaret(sectionElement)
     }
-
-    return true
   }
 
   _handlePaste(text: string): void {

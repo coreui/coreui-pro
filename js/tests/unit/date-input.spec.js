@@ -2416,7 +2416,7 @@ describe('DateInput', () => {
         section.dispatchEvent(event)
       }
 
-      for (const clearAll of [day => pressKey(day, 'Backspace'), day => pressKey(day, 'Delete'), day => pressKey(day, 'x'), cut]) {
+      for (const clearAll of [day => pressKey(day, 'Backspace'), day => pressKey(day, 'Delete'), cut]) {
         const dateInput = createDateInput({ date: new Date(2026, 6, 14) })
         const [day] = getSections(dateInput._element)
 
@@ -2513,6 +2513,51 @@ describe('DateInput', () => {
       expect(day.textContent).toEqual('02')
       expect(month.textContent).toEqual('MM')
       expect(year.textContent).toEqual('YYYY')
+    })
+
+    it.each([
+      ['dd.MM.yyyy', ['c', '.', ' ']],
+      ['dd MMM yyyy', ['m']],
+      ['MMM dd, yyyy', ['x', '/', ' ']],
+      ['QQQ yyyy', ['5']]
+    ])('should keep the value and its selection when the first section of %s does not take the character', (format, keys) => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14), format })
+      const sections = [...getSections(dateInput._element)]
+      const texts = sections.map(section => section.textContent)
+      const change = vi.fn()
+      dateInput._element.addEventListener('dateChange.coreui.date-input', change)
+
+      sections[1].focus()
+      pressKey(sections[1], 'a', { ctrlKey: true })
+
+      for (const key of keys) {
+        pressKey(sections[1], key)
+
+        expect(sections.map(section => section.textContent)).toEqual(texts)
+        expect(dateInput._element.classList.contains('form-date-time-all-selected')).toBeTrue()
+        expect(document.activeElement).toBe(sections[1])
+      }
+
+      sections[1].dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, data: 'ç', inputType: 'insertText' }))
+
+      expect(sections.map(section => section.textContent)).toEqual(texts)
+      expect(change).not.toHaveBeenCalled()
+
+      pressKey(sections[1], 'Backspace')
+
+      expect(dateInput.getDate()).toBeNull()
+      expect(change).toHaveBeenCalled()
+    })
+
+    it('should restart typing with a letter the first section takes after select all', () => {
+      const dateInput = createDateInput({ date: new Date(2026, 6, 14), format: 'MMM dd, yyyy' })
+      const [month, day, year] = getSections(dateInput._element)
+
+      day.focus()
+      pressKey(day, 'a', { ctrlKey: true })
+      pressKey(day, 'm')
+
+      expect([month, day, year].map(section => section.textContent)).toEqual(['Mar', 'DD', 'YYYY'])
     })
 
     it('should type a two-digit day after select all from another section', () => {
