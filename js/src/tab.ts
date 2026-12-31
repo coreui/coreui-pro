@@ -184,7 +184,7 @@ class Tab extends BaseComponent {
   }
 
   _keydown(event: CoreUIEvent): void {
-    if (!([ARROW_LEFT_KEY, ARROW_RIGHT_KEY, ARROW_UP_KEY, ARROW_DOWN_KEY, HOME_KEY, END_KEY].includes(event.key))) {
+    if (!([ARROW_LEFT_KEY, ARROW_RIGHT_KEY, ...(this._isVertical() ? [ARROW_UP_KEY, ARROW_DOWN_KEY] : []), HOME_KEY, END_KEY].includes(event.key))) {
       return
     }
 
@@ -208,9 +208,15 @@ class Tab extends BaseComponent {
     }
 
     if (nextActiveElement) {
-      (nextActiveElement as HTMLElement).focus({ preventScroll: true })
-      Tab.getOrCreateInstance(nextActiveElement as HTMLElement).show()
+      const element = nextActiveElement as HTMLElement
+      element.focus({ preventScroll: true })
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      Tab.getOrCreateInstance(element).show()
     }
+  }
+
+  _isVertical(): boolean {
+    return /^(vertical|column)/.test(this._parent!.getAttribute('aria-orientation') ?? getComputedStyle(this._parent!).flexDirection)
   }
 
   _getChildren(): HTMLElement[] { // collection of inner elements

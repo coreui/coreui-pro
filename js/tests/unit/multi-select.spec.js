@@ -5004,6 +5004,43 @@ describe('MultiSelect', () => {
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['19', '1'])
     })
 
+    it('should keep every option when Shift comes back to the anchor after select all', () => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
+        multiple: true,
+        options: ['1', '2', '3', '4'].map(value => ({ value, text: value })),
+        selectAll: true
+      })
+      const option = index => multiSelect._menu.querySelectorAll('.list-box-option')[index]
+      const shiftClick = index => option(index).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      multiSelect.show()
+      option(0).click()
+      shiftClick(2)
+      multiSelect._menu.querySelector('.list-box-select-all').click()
+      shiftClick(0)
+
+      expect(multiSelect.getValue()).toHaveSize(4)
+    })
+
+    it('should act on an option, not on the group whose label was active, on Enter in the search input', () => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
+        multiple: true,
+        options: [{ label: 'Backend', options: [{ value: '1', text: 'Go' }, { value: '2', text: 'Rust' }] }],
+        optionsGroupsSelectable: true,
+        search: true
+      })
+
+      multiSelect.show()
+      multiSelect._menu.querySelector('.list-box-section-label').click()
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['1', '2'])
+
+      multiSelect._searchElement.focus()
+      multiSelect._searchElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      expect(multiSelect.getValue().map(option => option.value)).toEqual(['2'])
+    })
+
     it('should take the option the list points at on Enter in the search input', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')

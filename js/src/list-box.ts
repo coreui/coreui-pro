@@ -219,6 +219,9 @@ const DefaultType: Record<string, string> = {
 class ListBox extends BaseComponent {
   protected declare _active: string | null
   protected declare _anchor: string | null
+  protected declare _range: string[]
+  protected declare _rangeEnd: string | null
+  protected declare _rangeSelection: Set<string>
   protected declare _cancelMessage: (() => void) | null
   protected declare _counter: HTMLElement | null
   protected declare _createdNodes: HTMLElement[]
@@ -246,7 +249,7 @@ class ListBox extends BaseComponent {
     super(element, config)
 
     this._active = null
-    this._anchor = null
+    this._setAnchor(null)
     this._cancelMessage = null
     this._createdNodes = []
     this._disabledSections = new WeakSet()
@@ -296,7 +299,7 @@ class ListBox extends BaseComponent {
     this._limited = null
 
     if (this._selectValue(value) && this._element) {
-      this._anchor = value
+      this._setAnchor(value)
       this._triggerChange()
     }
 
@@ -345,7 +348,7 @@ class ListBox extends BaseComponent {
     const marked = this._flatOptions().filter(item => item.selected).map(item => item.value)
     const { refused, values: filled } = fillSelection(previous, marked, this._selectionLimit())
 
-    this._anchor = null
+    this._setAnchor(null)
 
     this._store.commit(filled)
     this.update()
@@ -401,7 +404,7 @@ class ListBox extends BaseComponent {
 
   setActive(value: string | null): void {
     this._setActive(value, false)
-    this._anchor = null
+    this._setAnchor(null)
   }
 
   getActive(): string | null {
@@ -425,11 +428,7 @@ class ListBox extends BaseComponent {
   }
 
   focusActive(): void {
-    if (this._field) {
-      return
-    }
-
-    const option = this._activeOption() ?? this._navigable()[0]
+    const option = this._rovingStop()
 
     if (option) {
       this._setActive(this._optionValue(option), false)
@@ -844,7 +843,16 @@ class ListBox extends BaseComponent {
   }
 
   _rovingStop(): HTMLElement | null {
-    return this._active === null && !this._field ? (this._navigable()[0] ?? null) : null
+    const items = this._navigable()
+
+    return this._field ? null : (this._activeOption() ?? this._firstSelected(items) ?? items[0] ?? null)
+  }
+
+  _setAnchor(value: string | null): void {
+    this._anchor = value
+    this._range = []
+    this._rangeEnd = value
+    this._rangeSelection = new Set()
   }
 
   _navigableOptions(root: HTMLElement = this._list): HTMLElement[] {
@@ -896,15 +904,17 @@ class ListBox extends BaseComponent {
   _findEntryTarget({ key, last, preferSelected }: EntryRequest): HTMLElement | undefined {
     const items = this._navigable()
 
-    if (key) {
-      const current = items.findIndex(item => this._store.has(this._optionValue(item)))
+    const selected = this._firstSelected(items)
 
-      return findOpeningItem(items, current, key, item => this._isSectionToggle(item) ? '' : this._optionText(item))
+    if (key) {
+      return findOpeningItem(items, items.indexOf(selected!), key, item => this._isSectionToggle(item) ? '' : this._optionText(item))
     }
 
-    const selected = preferSelected ? this._navigableOptions().find(option => this._store.has(this._optionValue(option))) : undefined
+    return this._activeOption() ?? (last ? items.at(-1) : (preferSelected ? selected : undefined))
+  }
 
-    return this._activeOption() ?? (last ? items.at(-1) : selected)
+  _firstSelected(items: HTMLElement[]): HTMLElement | undefined {
+    return items.find(item => this._store.has(this._optionValue(item)))
   }
 
   _navigable(): HTMLElement[] {
@@ -983,7 +993,7 @@ class ListBox extends BaseComponent {
       return
     }
 
-    item.setAttribute('tabindex', !paired && (active || item === roving) ? '0' : '-1')
+    item.setAttribute('tabindex', item === roving ? '0' : '-1')
   }
 
   _toggleSection(label: HTMLElement): void {
@@ -1111,17 +1121,20 @@ class ListBox extends BaseComponent {
     this._changeValues(this._optionValues(options), this._scopeState(options) !== 'all')
   }
 
-  _changeValues(values: string[], selected: boolean): void {
+  _changeValues(values: string[], selected: boolean, dropped: string[] = []): string[] {
     this._limited = null
 
+    const removed = dropped.filter(value => this._element && this._deselectValue(value, false))
     const changed = values.filter(value => this._element && (selected ? this._selectValue(value, false) : this._deselectValue(value, false)))
 
-    if (this._element && changed.length > 0) {
+    if (this._element && changed.length + removed.length > 0) {
       this.update()
       this._triggerChange()
     }
 
     this._reportLimit()
+
+    return changed
   }
 
   _selectValue(value: string, update = true): boolean {
@@ -1186,15 +1199,23 @@ class ListBox extends BaseComponent {
     EventHandler.trigger(this._element, this.constructor.eventName(EVENT_DESELECTED), { value })
   }
 
-  _selectRange(from: string | null, to: string): void {
-    const options = this._navigableOptions()
-    const range = rangeBetween(
-      options,
-      options.findIndex(option => this._optionValue(option) === from),
-      options.findIndex(option => this._optionValue(option) === to)
-    )
+  _extendSelection(value: string, step = false): void {
+    const values = this._optionValues(this._navigable())
 
-    this._changeValues(this._optionValues(range), true)
+    if (!values.includes(this._anchor!)) {
+      this._setAnchor(value)
+    }
+
+    const added = hasSameValues(this._rangeSelection, new Set(this._store.values())) ? this._range : []
+    const range = rangeBetween(values, values.indexOf(this._anchor!), values.indexOf(value))
+    const left = added.filter(entry => values.includes(entry) && !range.includes(entry))
+
+    this._range = [...added, ...this._changeValues(step ? [value] : range, true, left)]
+    this._rangeEnd = value
+
+    if (this._element) {
+      this._rangeSelection = new Set(this._store.values())
+    }
   }
 
   _triggerChange(): void {
@@ -1239,16 +1260,14 @@ class ListBox extends BaseComponent {
   }
 
   _move(forward: boolean): void {
-    const options = this._navigable()
+    const current = this._activeOption()
 
-    if (options.length === 0) {
+    if (!current) {
+      this._moveToEdge(forward ? 0 : -1)
       return
     }
 
-    const current = this._activeOption()
-    const next = current ? getNextActiveElement(options, current, forward, false) : options[forward ? 0 : options.length - 1]
-
-    this._setActive(this._optionValue(next), true)
+    this._setActive(this._optionValue(getNextActiveElement(this._navigable(), current, forward, false)), true)
   }
 
   _moveToEdge(index: number): void {
@@ -1302,7 +1321,8 @@ class ListBox extends BaseComponent {
     const match = this._typeaheadBuffer.search(key, items, current, item => this._isSectionToggle(item) ? '' : this._optionText(item))
 
     if (match) {
-      this._setActive(this._optionValue(match), true)
+      this._setAnchor(this._optionValue(match))
+      this._setActive(this._anchor, true)
     }
 
     return Boolean(match)
@@ -1390,11 +1410,11 @@ class ListBox extends BaseComponent {
 
     if (event.shiftKey && this._isMultiple()) {
       event.preventDefault()
-      this._selectRange(this._anchor, value)
+      this._extendSelection(value)
       return
     }
 
-    this._anchor = value
+    this._setAnchor(value)
 
     if ((event.ctrlKey || event.metaKey) && this._isMultiple()) {
       this.toggle(value)
@@ -1416,7 +1436,7 @@ class ListBox extends BaseComponent {
     const { key } = event
 
     if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === A_KEY) {
-      if (this._isMultiple()) {
+      if (this._isMultiple() && !this._fieldTakesText()) {
         event.preventDefault()
         this.selectAll()
       }
@@ -1427,7 +1447,7 @@ class ListBox extends BaseComponent {
     if (key === ARROW_UP_KEY || key === ARROW_DOWN_KEY) {
       event.preventDefault()
       this._typeaheadBuffer.clear()
-      this._handleArrowKey(key === ARROW_DOWN_KEY, event.shiftKey)
+      this._navigate(() => this._move(key === ARROW_DOWN_KEY), event.shiftKey, true)
       return
     }
 
@@ -1438,7 +1458,7 @@ class ListBox extends BaseComponent {
 
       event.preventDefault()
       this._typeaheadBuffer.clear()
-      this._handleEdgeKey(key === HOME_KEY ? 0 : -1, event.shiftKey)
+      this._navigate(() => this._moveToEdge(key === HOME_KEY ? 0 : -1), event.shiftKey)
       return
     }
 
@@ -1461,27 +1481,19 @@ class ListBox extends BaseComponent {
     }
   }
 
-  _handleArrowKey(forward: boolean, extend: boolean): void {
-    this._move(forward)
+  _navigate(move: () => void, extend: boolean, step = false): void {
+    if (this._active !== this._rangeEnd) {
+      this._setAnchor(this._active)
+    }
+
+    move()
 
     if (extend && this._isMultiple() && this._active !== null) {
-      this.select(this._active)
+      this._extendSelection(this._active, step)
       return
     }
 
-    this._anchor = this._active
-  }
-
-  _handleEdgeKey(index: number, extend: boolean): void {
-    const anchor = this._anchor ?? this._active
-    this._moveToEdge(index)
-
-    if (extend && this._isMultiple() && this._active !== null) {
-      this._selectRange(anchor, this._active)
-      return
-    }
-
-    this._anchor = this._active
+    this._setAnchor(this._active)
   }
 
   _handleActivationKey(event: any, isEnter: boolean): void {
@@ -1505,7 +1517,7 @@ class ListBox extends BaseComponent {
       return
     }
 
-    this._anchor = this._active
+    this._setAnchor(this._active)
     this._activate(option)
   }
 }
