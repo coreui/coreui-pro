@@ -732,13 +732,13 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
   _writeErrorMessage(): void {
     let message = this._orderMessage
 
-    if (this._rejected) {
+    if (this._validationError) {
       const messages: Record<string, string> = {
         disabledDate: this._config.disabledDateMessage,
         invalidDate: this._config.invalidDateMessage
       }
 
-      message = messages[this._validationError!] ??
+      message = messages[this._validationError] ??
         getDateLimitMessage(this._sections, this._date, this._minDate, this._maxDate, this._validationError)
     }
 
@@ -852,7 +852,7 @@ class DateInput<C extends Partial<DateInputConfig> = DateInputConfig> extends Ba
       this._element.append(element)
     }
 
-    this._errorElement = createValueField('textarea', () => this._getSectionElements()[0], this._element)
+    this._errorElement = createValueField('textarea', () => this._rejected ? this._getSectionElements()[0] : this._getFirstEmptySection(), this._element)
     this._inputElement = createValueField('textarea', () => this._getFirstEmptySection(), this._element)
     configureValueField(this._errorElement, {
       disabled, form, readOnly: readonly, required: false

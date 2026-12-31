@@ -85,6 +85,8 @@ Set the initial time with the `data-coreui-date` attribute — a time string lik
 
 Constrain the selectable range with `minDate` and `maxDate` — time strings work here too. A completed time outside the range blocks the submit, whether the field is required or not, with the browser's own message, which names the limit, as for a native `<input type="time">` with `min` and `max`. The field gets the `.is-invalid` class at once and keeps the time as its value: `getDate()` returns it, `timeChange` carries it with the limit in `event.error`, and the value field holds it, as a native time input keeps a value past `max`.
 
+An incomplete time, such as an hour without minutes, blocks the submit too, whether the field is required or not. The field shows no error for it until a submit is attempted, and holds no time.
+
 <Example pro code={`<label class="form-label" id="timeInputBusinessHours09001700Label">Business hours (09:00–17:00)</label>
   <div class="form-control form-date-time" data-coreui-time-input data-coreui-format="HH:mm" data-coreui-date="09:30"
        data-coreui-min-date="09:00" data-coreui-max-date="17:00" aria-labelledby="timeInputBusinessHours09001700Label"></div>`} />

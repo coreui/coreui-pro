@@ -2106,9 +2106,11 @@ validation and the arrow between them. Two consequences:
   `<textarea>` laid invisibly over the field, with `tabindex="-1"` and
   `aria-hidden="true"`; a textarea, unlike a text input, leaves Enter
   submitting a form that has no submit button. A `required` field that is
-  empty, incomplete or holds a rejected date now stops the submit, and the
-  browser puts focus on its first empty section with its own message over the
-  field. In a form with `data-coreui-validate`, or one the form plugin validated, the field marks itself invalid whenever a validation
+  empty or holds a rejected date now stops the submit, and so does an
+  incomplete entry, such as 12/25 without a year, whether the field is required
+  or not, as in a native `<input type="date">`. The browser puts focus on the
+  first empty section with its own message over the field, and the field shows
+  no error for an incomplete entry before that. In a form with `data-coreui-validate`, or one the form plugin validated, the field marks itself invalid whenever a validation
   reports it, also outside a submit. Its value field fires `input` and
   `change` when the date changes. This applies to the date and time pickers and to both ends of a
   date range as well. Code that selects `input[type="hidden"]` inside the field
@@ -2148,9 +2150,10 @@ validation and the arrow between them. Two consequences:
   `form.checkValidity()` before it. The block comes from a hidden `<textarea>`
   without a name and without a label, which each field places before its
   value field, one for each end of a range. It is part of `form.elements` and
-  the first target of the form's `invalid` event for a rejected entry, so a
-  page that builds its own list of errors from `invalid` events or from
-  `form.elements` should skip controls without a name, or listen to the
+  the first target of the form's `invalid` event for a rejected or incomplete
+  entry, so a page that builds its own list of errors from `invalid` events or
+  from `form.elements` should list the value field that follows it, its
+  `nextElementSibling`, once, or listen to the
   `errorChange` event of the field and read `isRangeValid()` of a range. Reach
   the value field through `form.elements[name]`: `.form-date-time > textarea`
   now finds the hidden control first. This applies to the date and time

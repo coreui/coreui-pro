@@ -688,6 +688,133 @@ describe('DateInput', () => {
       expect(native({ max: '2026-12-31', type: 'date', value: '2027-05-05' })).not.toBe(requiredMessage)
     })
 
+    it('should block the submit for an incomplete entry, required or not, and put focus on its first empty section', () => {
+      for (const required of [false, true]) {
+        const { errorField, form, host, submitted } = mount({ required })
+        const [day, month, year] = getSections(host)
+        const invalid = []
+
+        form.addEventListener('invalid', event => invalid.push(event.target), true)
+        day.focus()
+        for (const key of '2512') {
+          pressKey(document.activeElement, key)
+        }
+
+        expect([day.textContent, month.textContent, document.activeElement]).toEqual(['25', '12', year])
+
+        fixtureEl.querySelector('[name="other"]').focus()
+        form.requestSubmit()
+
+        expect(submitted).toEqual([])
+        expect(invalid[0]).toBe(errorField)
+        expect(errorField.validationMessage).toBe(requiredMessage)
+        expect(document.activeElement).toBe(year)
+      }
+    })
+
+    it('should submit an optional field again once its incomplete entry is completed or erased, and tell the browser to close its message', () => {
+      const complete = host => {
+        for (const key of '2026') {
+          pressKey(getSections(host)[2], key)
+        }
+      }
+
+      const erase = host => {
+        for (const section of getSections(host)) {
+          section.focus()
+          pressKey(section, 'Delete')
+        }
+      }
+
+      for (const [edit, sent] of [[complete, '25.12.2026'], [erase, '']]) {
+        const { errorField, form, host } = mount()
+        let inputs = 0
+
+        getSections(host)[0].focus()
+        for (const key of '2512') {
+          pressKey(document.activeElement, key)
+        }
+
+        expect(form.checkValidity()).toBeFalse()
+
+        errorField.addEventListener('input', () => {
+          inputs++
+        })
+        edit(host)
+
+        expect(form.checkValidity()).toBeTrue()
+        expect(new FormData(form).get('when')).toBe(sent)
+        expect(inputs).toBe(1)
+      }
+    })
+
+    it('should draw an incomplete entry only after a validation reports it, in a validating form', () => {
+      for (const [attributes, drawn] of [['', false], [' data-coreui-validate', true]]) {
+        const { form, host } = mount({}, attributes)
+
+        getSections(host)[0].focus()
+        pressKey(getSections(host)[0], '2')
+        pressKey(getSections(host)[0], '5')
+
+        expect(host).not.toHaveClass('is-invalid')
+        expect(getSections(host)[0].hasAttribute('aria-invalid')).toBeFalse()
+
+        fixtureEl.querySelector('[name="other"]').focus()
+
+        expect(host).not.toHaveClass('is-invalid')
+        expect(getSections(host)[0].hasAttribute('aria-invalid')).toBeFalse()
+
+        form.requestSubmit()
+
+        expect(host.classList.contains('is-invalid')).toBe(drawn)
+      }
+    })
+
+    it('should put focus on the empty section, not on the one the user left last', () => {
+      const { form, host, submitted } = mount({ date: new Date(2026, 11, 25) })
+      const [, month, year] = getSections(host)
+
+      month.focus()
+      pressKey(month, 'Delete')
+      year.focus()
+      fixtureEl.querySelector('[name="other"]').focus()
+      form.requestSubmit()
+
+      expect(submitted).toEqual([])
+      expect(document.activeElement).toBe(month)
+    })
+
+    it('should put focus on the first section when the day of an unfinished entry is outside the limits', () => {
+      const { form, host, submitted } = mount({ format: 'dd.MM.yyyy HH:mm', maxDate: new Date(2026, 11, 31), type: 'datetime' })
+
+      getSections(host)[0].focus()
+      for (const key of '05052027') {
+        pressKey(document.activeElement, key)
+      }
+
+      form.requestSubmit()
+
+      expect(submitted).toEqual([])
+      expect(host).toHaveClass('is-invalid')
+      expect(document.activeElement).toBe(getSections(host)[0])
+    })
+
+    it('should block the submit for an incomplete time', () => {
+      fixtureEl.innerHTML = '<form><div class="time-input"></div></form>'
+      const timeInput = new TimeInput(fixtureEl.querySelector('.time-input'), { locale: 'en-GB', name: 'at' })
+      const form = fixtureEl.querySelector('form')
+
+      instances.push(timeInput)
+
+      expect(form.checkValidity()).toBeTrue()
+
+      getSections(fixtureEl)[0].focus()
+      pressKey(getSections(fixtureEl)[0], '1')
+      pressKey(getSections(fixtureEl)[0], '0')
+
+      expect(form.checkValidity()).toBeFalse()
+    })
+
     it('should block the submit for a date that does not exist, with invalidDateMessage', () => {
       for (const [config, message] of [[{}, 'This date does not exist.'], [{ invalidDateMessage: 'No such day' }, 'No such day']]) {
         const { errorField, form, host, submitted } = mount({ date: new Date(2026, 0, 31), format: 'MM/dd/yyyy', ...config })
@@ -941,7 +1068,7 @@ describe('DateInput', () => {
       expect(heard).not.toContain(errorField)
     })
 
-    it('should fire errorChange as the block comes and as it lifts to an incomplete or an empty field', () => {
+    it('should fire errorChange as the block comes, over an incomplete entry too, and as it lifts to an empty field', () => {
       const { dateInput, form, host } = mount({ date: new Date(2026, 6, 14), maxDate: new Date(2026, 11, 31) })
       const log = []
 
@@ -952,7 +1079,7 @@ describe('DateInput', () => {
       dateInput.setDate(new Date(2027, 4, 5))
       dateInput.clear()
 
-      expect(log).toEqual([['maxDate', false], ['incomplete', true], ['maxDate', false], [null, true]])
+      expect(log).toEqual([['maxDate', false], ['incomplete', false], ['maxDate', false], [null, true]])
 
       fixtureEl.innerHTML = '<form><div class="time-input"></div></form>'
       const timeInput = new TimeInput(fixtureEl.querySelector('.time-input'), { date: '10:00:00', minDate: '09:30:00' })
@@ -2760,7 +2887,7 @@ describe('DateInput', () => {
         edit(getSections(dateInput._element)[0])
 
         expect(dateInput._element.classList.contains('is-invalid')).toBeTrue()
-        expect(fixtureEl.querySelector('form').checkValidity()).toBeTrue()
+        expect(fixtureEl.querySelector('form').checkValidity()).toBe(dateInput.getDate() !== null || [...getSections(dateInput._element)].every(section => section.classList.contains('form-date-time-section-empty')))
         dateInput.dispose()
       }
     })
