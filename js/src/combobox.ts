@@ -50,8 +50,7 @@ const EVENT_SELECTION_LIMIT = `selectionLimit${EVENT_KEY}`
 const EVENT_CLICK_DATA_API = `click${EVENT_KEY}${DATA_API_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
 
-const EVENT_LIST_BOX = '.coreui.list-box'
-const EVENT_LIST_BOX_SEARCH = `search${EVENT_LIST_BOX}`
+const EVENT_LIST_BOX_SEARCH = 'search.coreui.list-box'
 
 const CLASS_NAME_CARET = 'combobox-caret'
 const CLASS_NAME_DISABLED = 'disabled'
@@ -275,20 +274,10 @@ class Combobox extends ComboboxBase {
     this._disposeListBox()
     this._valueField.remove()
 
-    if (this._menu) {
-      EventHandler.off(this._menu, EVENT_KEY)
-    }
+    EventHandler.off(this._menu, EVENT_KEY)
 
     this._element.after(this._menu)
     this._menu.classList.remove(CLASS_NAME_SHOW)
-
-    if (this._listBoxElement) {
-      EventHandler.off(this._listBoxElement, EVENT_LIST_BOX)
-    }
-
-    if (this._searchElement) {
-      EventHandler.off(this._searchElement, EVENT_KEY)
-    }
 
     for (const node of this._createdNodes) {
       node.remove()
@@ -625,24 +614,18 @@ class Combobox extends ComboboxBase {
       EventHandler.trigger(this._element, EVENT_SEARCH, { query: event.query })
     })
 
-    if (this._searchElement) {
-      EventHandler.on(this._searchElement, EVENT_KEYDOWN, (event: any) => {
-        if (event.key === ENTER_KEY) {
-          event.preventDefault()
-        }
+    EventHandler.on(this._menu, EVENT_KEYDOWN, SELECTOR_SEARCH, (event: any) => {
+      if (event.key !== TAB_KEY) {
+        return
+      }
 
-        if (event.key !== TAB_KEY) {
-          return
-        }
+      if (event.shiftKey) {
+        event.preventDefault()
+        this._element.focus()
+      }
 
-        if (event.shiftKey) {
-          event.preventDefault()
-          this._element.focus()
-        }
-
-        this.hide()
-      })
-    }
+      this.hide()
+    })
   }
 
   _handleToggleKeydown(event: any): void {

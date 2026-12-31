@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import ListBox from '../../src/list-box.js'
 import { DefaultAllowlist } from '../../src/util/sanitizer.js'
 import { createSelectionStore } from '../../src/util/selection-state.js'
@@ -2661,6 +2662,30 @@ describe('ListBox', () => {
       type(searchField(el), '')
 
       expect(item(el, 'lettuce').hasAttribute('hidden')).toBeFalse()
+    })
+
+    it.each([
+      ['without a match', true, 'zzz'],
+      ['with a match', true, 'to'],
+      ['with an external search', 'external', 'to'],
+      ['in a field from the markup', true, 'to', '<input type="search" data-coreui-list-box-search>']
+    ])('should keep Enter in the search field from submitting the form %s', async (_, search, text, field = '') => {
+      const el = setMarkup()
+      list(el).insertAdjacentHTML('beforebegin', field)
+      const form = document.createElement('form')
+      const submit = vi.fn(event => event.preventDefault())
+      el.replaceWith(form)
+      form.append(el, Object.assign(document.createElement('button'), { type: 'submit' }))
+      form.addEventListener('submit', submit)
+      const listBox = new ListBox(el, { search })
+
+      searchField(el).focus()
+      await userEvent.keyboard(text)
+      await userEvent.keyboard('{Enter}')
+
+      expect(submit).not.toHaveBeenCalled()
+      expect(searchField(el).value).toEqual(text)
+      expect(listBox.getSelectedValues()).toEqual([])
     })
 
     it('should let select all take only the options left by the search', () => {
