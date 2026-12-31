@@ -4987,6 +4987,30 @@ describe('MultiSelect', () => {
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['2'])
     })
 
+    it.each([
+      ['when the search matches nothing', true, 'zzz'],
+      ['while an external search has no answer', 'external', 'rea']
+    ])('should keep Enter in the search input from submitting the form %s', async (_, search, text) => {
+      fixtureEl.innerHTML = '<form><select multiple></select><button type="submit"></button></form>'
+      const submit = vi.fn(event => event.preventDefault())
+      fixtureEl.querySelector('form').addEventListener('submit', submit)
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), {
+        options: search === 'external' ? [] : [{ value: '1', text: 'Angular' }, { value: '2', text: 'React' }],
+        search
+      })
+
+      multiSelect.show()
+      multiSelect._searchElement.focus()
+      await userEvent.keyboard(text)
+      await userEvent.keyboard('{Enter}')
+
+      expect(submit).not.toHaveBeenCalled()
+      expect(multiSelect._isShown()).toBeTrue()
+      expect(multiSelect._searchElement.value).toBe(text)
+      expect(multiSelect.getValue()).toEqual([])
+      multiSelect.dispose()
+    })
+
     it('should leave the space bar to the option under the focus', () => {
       fixtureEl.innerHTML = '<select></select>'
       const selectEl = fixtureEl.querySelector('select')
