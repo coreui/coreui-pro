@@ -2814,6 +2814,42 @@ describe('Tooltip', () => {
       tooltip.dispose()
     })
 
+    it('should show the tip of the focused anchor when the pointer goes on to one without content before the show delay ends', async () => {
+      const { a, b, bar, c, tooltip } = setup({ delay: { hide: 0, show: 300 } })
+      const shown = wait(bar, 'shown')
+      a.focus()
+      hover(b)
+      await sleep(50)
+      leave(b, c)
+      hover(c, b)
+      await shown
+
+      expect(text()).toBe('Bold')
+      expect(a.getAttribute('aria-describedby')).toBe(document.querySelector('.tooltip').id)
+      expect(b.hasAttribute('aria-describedby')).toBeFalse()
+      tooltip.dispose()
+    })
+
+    it('should open the tip once at the focused anchor when the show delay ends right after the pointer leaves another one', async () => {
+      const { a, b, bar, tooltip } = setup({ delay: { hide: 0, show: 100 } })
+      const moves = []
+      bar.addEventListener('move.coreui.tooltip', () => moves.push(1))
+      const shown = wait(bar, 'shown')
+      a.focus()
+      hover(b)
+      await sleep(50)
+      leave(b, bar)
+      await shown
+
+      expect(text()).toBe('Bold')
+
+      await sleep(150)
+
+      expect(text()).toBe('Bold')
+      expect(moves).toEqual([])
+      tooltip.dispose()
+    })
+
     it('should keep the tip on the focused anchor while the pointer rests on one without content', async () => {
       const { a, bar, c, tooltip } = setup()
       const shown = wait(bar, 'shown')

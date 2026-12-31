@@ -961,7 +961,7 @@ class Tooltip extends BaseComponent {
     const focused = this._focusedAnchor
 
     if (focused && focused !== this._anchor) {
-      if (this._exitPoint) {
+      if (this._exitPoint && this._isShown()) {
         this._switchTimeout = setTimeout(() => this._moveTo(focused), ANCHOR_LEAVE_DELAY)
       } else {
         this._moveTo(focused)
