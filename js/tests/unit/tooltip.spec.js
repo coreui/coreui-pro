@@ -1427,55 +1427,31 @@ describe('Tooltip', () => {
         tooltip.dispose()
       })
 
-      it('should not pin the tip of the focused anchor after a click on another one', async () => {
-        fixtureEl.innerHTML = `${styles}<div><button type="button" title="One">1</button><button type="button" title="Two">2</button></div>`
-        const [one, two] = fixtureEl.querySelectorAll('button')
-        const tooltip = new Tooltip(fixtureEl.querySelector('div'), { anchors: 'button', delay: { hide: 0, show: 300 }, trigger: 'hover focus click' })
-
-        one.focus()
-        await wait(450)
-        document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
-        one.click()
-        two.focus()
-        pointer(null, one)
-        await wait(30)
-        pointer(one, null)
-        await wait(100)
-        two.blur()
-        await wait(450)
-
-        expect(document.querySelector('.tooltip')).toBeNull()
-        tooltip.dispose()
-      })
-
       for (const [when, before] of [['during', 30], ['after', 200]]) {
-        it(`should show the tip of the focused anchor when the pointer left another one ${when} the fade`, async () => {
+        it(`should remove the tip when the pointer passes an anchor ${when} the fade while another one holds the focus`, async () => {
           fixtureEl.innerHTML = `${styles}<div><button type="button" title="One">1</button><button type="button" title="Two">2</button><button type="button" title="Three">3</button></div>`
           const [one, two, three] = fixtureEl.querySelectorAll('button')
           const tooltip = new Tooltip(fixtureEl.querySelector('div'), { anchors: 'button', delay: { hide: 0, show: 400 } })
-          const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
 
           one.focus()
           await wait(550)
           expect(document.querySelector('.tooltip')).toHaveClass('show')
 
-          escape()
+          document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }))
           two.focus()
           pointer(null, three)
           await wait(before)
           pointer(three, null)
-          await wait(50)
-          expect(document.querySelector('.tooltip.show')).toBeNull()
+          await wait(600)
 
-          await wait(450)
-          expect(document.querySelector('.tooltip')).toHaveClass('show')
-          expect(document.querySelector('.tooltip').textContent).toEqual('Two')
-          expect(two).toHaveAttribute('aria-describedby')
+          expect(document.querySelector('.tooltip')).toBeNull()
+          expect(two).not.toHaveAttribute('aria-describedby')
           expect(three).not.toHaveAttribute('aria-describedby')
 
-          escape()
-          await wait(200)
-          expect(document.querySelector('.tooltip')).toBeNull()
+          pointer(null, three)
+          await wait(550)
+          expect(document.querySelector('.tooltip')).toHaveClass('show')
+          expect(document.querySelector('.tooltip').textContent).toEqual('Three')
           tooltip.dispose()
         })
       }
@@ -2793,7 +2769,71 @@ describe('Tooltip', () => {
       tooltip.dispose()
     })
 
-    it('should go back to the focused anchor when the pointer leaves another one', async () => {
+    it('should hide when the pointer leaves the hovered anchor while another one holds the focus', async () => {
+      const { a, b, bar, tooltip } = setup()
+      const shown = wait(bar, 'shown')
+      a.focus()
+      await shown
+
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+      expect(text()).toBe('Italic')
+
+      const hidden = wait(bar, 'hidden')
+      leave(b, document.body)
+      await hidden
+
+      expect(document.activeElement).toBe(a)
+      expect(document.querySelector('.tooltip')).toBeNull()
+      expect(a.hasAttribute('aria-describedby')).toBeFalse()
+      tooltip.dispose()
+    })
+
+    it('should hide when the pointer leaves the tip while another anchor holds the focus', async () => {
+      const { a, b, bar, tooltip } = setup()
+      const shown = wait(bar, 'shown')
+      a.focus()
+      await shown
+
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+      const tip = document.querySelector('.tooltip')
+      leave(b, tip)
+      hover(tip, b)
+      await sleep(150)
+      expect(text()).toBe('Italic')
+
+      const hidden = wait(bar, 'hidden')
+      leave(tip, document.body)
+      await hidden
+
+      expect(document.activeElement).toBe(a)
+      expect(document.querySelector('.tooltip')).toBeNull()
+      tooltip.dispose()
+    })
+
+    it('should hide when the pointer goes on to an anchor without content while another one holds the focus', async () => {
+      const { a, b, bar, c, tooltip } = setup()
+      const shown = wait(bar, 'shown')
+      a.focus()
+      await shown
+
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+
+      const hidden = wait(bar, 'hidden')
+      leave(b, c)
+      hover(c, b)
+      await hidden
+
+      expect(document.querySelector('.tooltip')).toBeNull()
+      tooltip.dispose()
+    })
+
+    it('should stay when the pointer leaves the focused anchor after a visit to another one', async () => {
       const { a, b, bar, tooltip } = setup()
       const shown = wait(bar, 'shown')
       a.focus()
@@ -2802,51 +2842,189 @@ describe('Tooltip', () => {
       let moved = wait(bar, 'moved')
       hover(b)
       await moved
-      expect(text()).toBe('Italic')
-
       moved = wait(bar, 'moved')
+      leave(b, a)
+      hover(a, b)
+      await moved
+      leave(a, document.body)
+      await sleep(300)
+
+      expect(text()).toBe('Bold')
+      expect(document.querySelector('.tooltip.show')).not.toBeNull()
+      tooltip.dispose()
+    })
+
+    it('should keep the tip and the focus after a click inside it when the pointer leaves across its anchor', async () => {
+      const { a, b, bar, tooltip } = setup({ html: true, sanitize: false })
+      b.setAttribute('data-coreui-title', 'Italic <button type="button" id="inside">More</button>')
+      const shown = wait(bar, 'shown')
+      a.focus()
+      await shown
+
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+      const tip = document.querySelector('.tooltip')
+      const inside = tip.querySelector('#inside')
+      leave(b, tip)
+      hover(tip, b)
+      inside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      inside.focus()
+      inside.click()
+      leave(tip, b)
+      hover(b, tip)
       leave(b, document.body)
-      const event = await moved
+      await sleep(300)
 
-      expect(event.relatedTarget).toBe(a)
-      expect(text()).toBe('Bold')
-      expect(a.getAttribute('aria-describedby')).toBe(document.querySelector('.tooltip').id)
+      expect(document.querySelector('.tooltip.show')).toBe(tip)
+      expect(document.activeElement).toBe(inside)
       tooltip.dispose()
     })
 
-    it('should show the tip of the focused anchor when the pointer goes on to one without content before the show delay ends', async () => {
-      const { a, b, bar, c, tooltip } = setup({ delay: { hide: 0, show: 300 } })
+    it('should keep the tip when the focus enters it before it hides', async () => {
+      const { a, b, bar, tooltip } = setup({ html: true, sanitize: false })
+      b.setAttribute('data-coreui-title', 'Italic <button type="button" id="inside">More</button>')
       const shown = wait(bar, 'shown')
       a.focus()
-      hover(b)
-      await sleep(50)
-      leave(b, c)
-      hover(c, b)
       await shown
 
-      expect(text()).toBe('Bold')
-      expect(a.getAttribute('aria-describedby')).toBe(document.querySelector('.tooltip').id)
-      expect(b.hasAttribute('aria-describedby')).toBeFalse()
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+      const tip = document.querySelector('.tooltip')
+      leave(b, tip)
+      hover(tip, b)
+      leave(tip, document.body)
+      await sleep(20)
+      tip.querySelector('#inside').focus()
+      await sleep(300)
+
+      expect(document.querySelector('.tooltip.show')).toBe(tip)
+      expect(document.activeElement).toBe(tip.querySelector('#inside'))
       tooltip.dispose()
     })
 
-    it('should open the tip once at the focused anchor when the show delay ends right after the pointer leaves another one', async () => {
-      const { a, b, bar, tooltip } = setup({ delay: { hide: 0, show: 100 } })
-      const moves = []
-      bar.addEventListener('move.coreui.tooltip', () => moves.push(1))
+    it('should keep a tip the pointer opened once the focus is inside it', async () => {
+      const { b, bar, tooltip } = setup({ html: true, sanitize: false })
+      b.setAttribute('data-coreui-title', 'Italic <button type="button" id="inside">More</button>')
       const shown = wait(bar, 'shown')
-      a.focus()
       hover(b)
-      await sleep(50)
-      leave(b, bar)
       await shown
 
-      expect(text()).toBe('Bold')
+      const tip = document.querySelector('.tooltip')
+      const inside = tip.querySelector('#inside')
+      leave(b, tip)
+      hover(tip, b)
+      inside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      inside.focus()
+      inside.click()
+      leave(tip, document.body)
+      await sleep(300)
 
+      expect(document.querySelector('.tooltip.show')).toBe(tip)
+      expect(document.activeElement).toBe(inside)
+      tooltip.dispose()
+    })
+
+    it('should hide at another anchor after a press on the text of the tip', async () => {
+      const { a, b, bar, tooltip } = setup()
+      const shown = wait(bar, 'shown')
+      a.focus()
+      await shown
+
+      const tip = document.querySelector('.tooltip')
+      hover(tip, document.body)
+      tip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      a.blur()
+      tip.click()
+      leave(tip, document.body)
       await sleep(150)
+      expect(text()).toBe('Bold')
+
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+      const hidden = wait(bar, 'hidden')
+      leave(b, document.body)
+      await hidden
+
+      expect(document.querySelector('.tooltip')).toBeNull()
+      tooltip.dispose()
+    })
+
+    it('should stay at the focused anchor the pointer visits after the tip hid', async () => {
+      const { a, b, bar, tooltip } = setup()
+      let shown = wait(bar, 'shown')
+      a.focus()
+      await shown
+
+      const moved = wait(bar, 'moved')
+      hover(b)
+      await moved
+      const hidden = wait(bar, 'hidden')
+      leave(b, document.body)
+      await hidden
+
+      shown = wait(bar, 'shown')
+      hover(a)
+      await shown
+      leave(a, document.body)
+      await sleep(300)
 
       expect(text()).toBe('Bold')
-      expect(moves).toEqual([])
+      expect(document.querySelector('.tooltip.show')).not.toBeNull()
+      tooltip.dispose()
+    })
+
+    it('should stay when the pointer comes back to an anchor while the tip fades in', async () => {
+      const { a, b, bar, tooltip } = setup()
+      fixtureEl.insertAdjacentHTML('afterbegin', '<style>.tooltip { transition: opacity .2s linear; } .tooltip:not(.show) { opacity: 0; }</style>')
+      const shown = wait(bar, 'shown')
+      a.focus()
+      await sleep(20)
+      hover(b)
+      await sleep(120)
+      leave(b, bar)
+      await sleep(20)
+      hover(b, bar)
+      await shown
+      await sleep(300)
+
+      expect(text()).toBe('Italic')
+      expect(document.querySelector('.tooltip.show')).not.toBeNull()
+      tooltip.dispose()
+    })
+
+    it('should hide with a hover trigger when the pointer leaves an anchor that has the focus', async () => {
+      const { a, b, bar, tooltip } = setup({ trigger: 'hover' })
+      const shown = wait(bar, 'shown')
+      b.focus()
+      hover(a)
+      await shown
+
+      const moved = wait(bar, 'moved')
+      leave(a, b)
+      hover(b, a)
+      await moved
+      leave(b, document.body)
+      await sleep(400)
+
+      expect(document.querySelector('.tooltip')).toBeNull()
+      tooltip.dispose()
+    })
+
+    it('should not pin another anchor with a click that waits for the show delay', async () => {
+      const { a, b, tooltip } = setup({ delay: { show: 200, hide: 0 }, trigger: 'hover focus click' })
+      a.focus()
+      a.click()
+      await sleep(20)
+      hover(b)
+      await sleep(20)
+      leave(b, document.body)
+      a.blur()
+      await sleep(400)
+
+      expect(document.querySelector('.tooltip')).toBeNull()
       tooltip.dispose()
     })
 
