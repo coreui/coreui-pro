@@ -2707,7 +2707,7 @@ describe('MultiSelect', () => {
       multiSelect._searchElement.value = 'D'
       multiSelect._searchElement.dispatchEvent(new Event('input', { bubbles: true }))
 
-      const selectAll = multiSelect._menu.querySelector('[data-coreui-select-all]')
+      const selectAll = multiSelect._menu.querySelector('.list-box-select-all')
 
       expect(selectAll.disabled).toBeFalse()
 
@@ -3427,6 +3427,7 @@ describe('MultiSelect', () => {
 
       multiSelect._selectAllElement.click()
       expect(multiSelect.getValue().length).toBe(3)
+      expect(multiSelect._selectAllElement.classList.contains('selected')).toBe(true)
       expect(multiSelect._selectAllElement.textContent).toBe('Deselect all')
 
       multiSelect._selectAllElement.click()
@@ -3447,6 +3448,7 @@ describe('MultiSelect', () => {
 
       multiSelect._selectAllElement.click()
       expect(multiSelect.getValue().length).toBe(3)
+      expect(multiSelect._selectAllElement.classList.contains('selected')).toBe(true)
       expect(multiSelect._selectAllElement.textContent).toBe('Deselect all')
 
       multiSelect._selectAllElement.click()
@@ -3749,7 +3751,6 @@ describe('MultiSelect', () => {
       const multiSelect = new MultiSelect(selectEl, { options })
       const master = multiSelect._selectAllElement
 
-      expect(master.getAttribute('aria-pressed')).toBe('false')
       expect(master.classList.contains('selected')).toBe(false)
       expect(master.classList.contains('indeterminate')).toBe(false)
 
@@ -3759,6 +3760,44 @@ describe('MultiSelect', () => {
       multiSelect.selectAll()
       expect(master.classList.contains('selected')).toBe(true)
       expect(master.classList.contains('indeterminate')).toBe(false)
+    })
+
+    it('should keep the select all state of the whole list when the focus moves into a filtered one', () => {
+      fixtureEl.innerHTML = '<select multiple><option value="a">Angular</option><option value="b">Bootstrap</option><option value="c">React</option></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { search: true })
+      const master = multiSelect._selectAllElement
+
+      multiSelect.show()
+      multiSelect._searchElement.value = 'ang'
+      multiSelect._searchElement.dispatchEvent(new Event('input', { bubbles: true }))
+
+      const option = multiSelect._menu.querySelector('[data-coreui-value="a"]')
+      option.click()
+      multiSelect._searchElement.focus()
+      option.focus()
+
+      expect(master.classList.contains('selected')).toBe(false)
+      expect(master.classList.contains('indeterminate')).toBe(true)
+      expect(master.textContent).toBe('Select all')
+      expect(master.hasAttribute('aria-pressed')).toBe(false)
+      expect(master.getAttribute('aria-controls')).toBe(multiSelect._optionsElement.id)
+    })
+
+    it('should name what the next press does and leave out aria-pressed', () => {
+      fixtureEl.innerHTML = '<select></select>'
+      const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { options })
+      const master = multiSelect._selectAllElement
+
+      expect(master.textContent).toBe('Select all')
+      expect(master.hasAttribute('aria-pressed')).toBe(false)
+
+      multiSelect.selectAll([{ value: '1', text: 'Apple' }])
+      expect(master.textContent).toBe('Select all')
+      expect(master.hasAttribute('aria-pressed')).toBe(false)
+
+      multiSelect.selectAll()
+      expect(master.textContent).toBe('Deselect all')
+      expect(master.hasAttribute('aria-pressed')).toBe(false)
     })
 
     it('should toggle selection on click', () => {
@@ -5923,7 +5962,7 @@ describe('MultiSelect', () => {
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { search: true, selectAll: true })
 
       multiSelect.show()
-      multiSelect._menu.querySelector('[data-coreui-select-all]').focus()
+      multiSelect._menu.querySelector('.list-box-select-all').focus()
       await userEvent.keyboard('r')
 
       expect(document.activeElement).toBe(multiSelect._searchElement)
@@ -6666,25 +6705,27 @@ describe('MultiSelect', () => {
       expect(multiSelect._selectAllElement.textContent).toBe('Choose All')
     })
 
-    it('should press select all once the limit is reached with a selected disabled option', () => {
+    it('should turn select all into deselect all once the limit is reached with a selected disabled option', () => {
       fixtureEl.innerHTML = '<select multiple><option value="a" selected disabled>A</option><option value="b">B</option><option value="c">C</option></select>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { selectionLimit: 2 })
 
       multiSelect.show()
       multiSelect._menu.querySelector('[data-coreui-value="b"]').click()
 
-      expect(multiSelect._selectAllElement.getAttribute('aria-pressed')).toBe('true')
+      expect(multiSelect._selectAllElement.classList.contains('selected')).toBe(true)
+      expect(multiSelect._selectAllElement.textContent).toBe('Deselect all')
 
       multiSelect._selectAllElement.click()
 
       expect(multiSelect.getValue().map(option => option.value)).toEqual(['a'])
     })
 
-    it('should not press select all while a selectable option is left with a selected disabled option and no limit', () => {
+    it('should keep select all partial while a selectable option is left with a selected disabled option and no limit', () => {
       fixtureEl.innerHTML = '<select multiple><option value="a" selected disabled>A</option><option value="b" selected>B</option><option value="c">C</option></select>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'))
 
-      expect(multiSelect._selectAllElement.getAttribute('aria-pressed')).toBe('mixed')
+      expect(multiSelect._selectAllElement.classList.contains('indeterminate')).toBe(true)
+      expect(multiSelect._selectAllElement.textContent).toBe('Select all')
     })
 
     it('should report the limit once when Ctrl+A in the list stops at it', () => {
@@ -7940,13 +7981,14 @@ describe('MultiSelect', () => {
       expect(multiSelect._menu.querySelector('[data-coreui-value="v"]').classList.contains('selected')).toBe(false)
     })
 
-    it('should not press select all for selected values the new options lack', () => {
+    it('should not turn select all into deselect all for selected values the new options lack', () => {
       fixtureEl.innerHTML = '<form><select multiple name="tech"><option value="a" selected>Angular</option><option value="b" selected>Backbone</option></select></form>'
       const multiSelect = new MultiSelect(fixtureEl.querySelector('select'), { search: 'external' })
 
       multiSelect.setOptions([{ value: 'v', text: 'Vue.js' }, { value: 'w', text: 'Svelte' }])
 
-      expect(multiSelect._selectAllElement.getAttribute('aria-pressed')).toBe('false')
+      expect(multiSelect._selectAllElement.classList.contains('selected')).toBe(false)
+      expect(multiSelect._selectAllElement.textContent).toBe('Select all')
     })
 
     it('should count the selected values the new options lack in the total right after the options change', () => {
