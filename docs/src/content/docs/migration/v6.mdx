@@ -2679,6 +2679,14 @@ moves to the next chip, else the previous one, and only reaches the text field
 once no chip is left, the same rule Chip Set follows, so several chips can be
 removed in a row from the keyboard.
 
+#### Escape clears Chip Input before it closes the dialog
+
+<kbd>Escape</kbd> in the field used to clear the text, take the focus out of the field
+and close the dialog around it, all at once. It now clears the text and stops there; the
+next <kbd>Escape</kbd>, in the empty field, closes the dialog. The focus stays in the
+field, as in a native search field. <kbd>Enter</kbd> that confirms a word in an input
+method, as in Japanese, no longer adds a chip.
+
 #### Chip Input keeps a value it could not add
 
 A value confirmed with <kbd>Enter</kbd>, by leaving the field, with a separator or
