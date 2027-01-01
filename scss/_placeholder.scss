@@ -28,7 +28,8 @@ $placeholder-wave-tokens: defaults(
 
 // stylelint-enable scss/dollar-variable-default
 @layer components {
-  .placeholder {
+  // stylelint-disable-next-line selector-no-qualifying-type -- outweighs the component it modifies, but not its states
+  .placeholder:not(html) {
     @include tokens($placeholder-tokens);
 
     display: inline-block;
@@ -36,11 +37,11 @@ $placeholder-wave-tokens: defaults(
     cursor: wait;
     background-color: currentcolor;
     opacity: var(--#{$prefix}placeholder-opacity-max);
+  }
 
-    &.btn::before {
-      display: inline-block;
-      content: "";
-    }
+  .placeholder.btn::before {
+    display: inline-block;
+    content: "";
   }
 
   :where(.placeholder) {
