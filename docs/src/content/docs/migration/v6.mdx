@@ -1358,6 +1358,8 @@ check, radio, carousel and toggler icons already work:
 
 #### Menu (new) and Dropdown
 
+- **Letters move the focus in a `role="menu"` panel** to the next item whose name starts with what
+  the user typed, in Menu, Dropdown and Context Menu. A panel without the role ignores them, as before.
 - **Menu and Context Menu fire `shown` and `hidden` after the fade.** Both events used to fire
   with the class change, before the menu had faded in or out. They now wait for the transition,
   and a transition that the opposite call interrupts fires neither, so a context menu opened again
@@ -3240,6 +3242,12 @@ field behind that kept submitting.
 
 #### Tab
 
+- <span class="badge fg-emphasis-danger bg-subtle-danger">Breaking</span>
+  **<kbd>↑</kbd> and <kbd>↓</kbd> no longer switch tabs in a horizontal tab list.** They scroll
+  the page there, as everywhere else. They still work in a vertical tab list: one with
+  `aria-orientation="vertical"`, or one without that attribute that lays its tabs out in a column.
+- **A tab outside the visible part of a scrolling tab list is scrolled into view** when a key moves
+  the focus to it.
 - **New: `data-coreui-hash` on a tab pane** shows that pane when the URL
   fragment matches its `id`, on load and on `hashchange`, then scrolls to it and
   focuses it when it is focusable and focus was not in another control. See

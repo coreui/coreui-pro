@@ -50,8 +50,9 @@ import {
 import { getAccessibleName } from './util/accessible-name.js'
 import { containsFocus, focusFirstUsable, focusIfUsable } from './util/focus.js'
 import {
-  closeLayersIn, handleEscape, isInDescendantParts, registerLayer, settleClick, unregisterLayer, type LayerEntry, type LayerReason
+  closeLayersIn, handleEscape, isComposingKey, isInDescendantParts, registerLayer, settleClick, unregisterLayer, type LayerEntry, type LayerReason
 } from './util/layers.js'
+import { createTypeaheadBuffer, isShortcutPress, type TypeaheadBuffer } from './util/list-navigation.js'
 import { isFromPanelControl, isFromPanelWidget } from './util/panel-control.js'
 import { resolvePopupContainer } from './util/popup.js'
 import { pressPathOf, trackPress } from './util/press.js'
@@ -190,6 +191,7 @@ class Menu extends BaseComponent {
   protected declare _backItems: Set<Element>
   protected declare _scrollPositions: Map<HTMLElement, number>
   protected declare _stacked: boolean
+  protected declare _typeaheadBuffer: TypeaheadBuffer
 
   constructor(element?: string | Element | null, config?: Partial<MenuConfig> | null) {
     if (typeof computePosition === 'undefined') {
@@ -218,6 +220,7 @@ class Menu extends BaseComponent {
     this._backItems = new Set()
     this._scrollPositions = new Map()
     this._stacked = false
+    this._typeaheadBuffer = createTypeaheadBuffer()
 
     this._menu = (this._config.menu || this._findMenu()) as HTMLElement
 
@@ -316,6 +319,7 @@ class Menu extends BaseComponent {
       return
     }
 
+    this._typeaheadBuffer.clear()
     registerLayer(this._layer)
     this._toggleEscapeListeners(true)
     this._takeOverMenu()
@@ -1415,6 +1419,22 @@ class Menu extends BaseComponent {
     }
   }
 
+  protected _typeahead({ key, target }: CoreUIEvent): HTMLElement | undefined {
+    if (!this._isMenu) {
+      return
+    }
+
+    const currentMenu = this._getLevelMenu(target as Element)
+    const items = this._getLevelItems(currentMenu)
+    const match = this._typeaheadBuffer.search(key, items, items.indexOf(target as HTMLElement), getAccessibleName)
+
+    if (match && focusIfUsable(match) && this._element) {
+      this._closeUnrelatedSubmenus(currentMenu, match)
+    }
+
+    return match
+  }
+
   // Moving focus along one level closes the submenus focus left behind, matching
   // what hover and click already do through `_closeSiblingSubmenus`.
   protected _closeUnrelatedSubmenus(currentMenu: Element, focusedElement: HTMLElement): void {
@@ -1551,12 +1571,16 @@ class Menu extends BaseComponent {
   }
 
   static clearMenus(event: CoreUIEvent): void {
-    if ((event.type === 'click' && event.button === RIGHT_MOUSE_BUTTON) || (event.type === 'keyup' && event.key !== TAB_KEY)) {
+    const isClick = event.type === 'click'
+
+    if (isClick ? event.button === RIGHT_MOUSE_BUTTON : event.key !== TAB_KEY) {
       return
     }
 
     for (const instance of Menu._openInstances) {
-      if (event.type === 'keyup' && instance._menu.contains(event.target as Node)) {
+      instance._typeaheadBuffer.clear()
+
+      if (!isClick && instance._menu.contains(event.target as Node)) {
         instance._onTabInside(event.target as HTMLElement)
       }
 
@@ -1567,7 +1591,7 @@ class Menu extends BaseComponent {
       const composedPath = event.composedPath()
       const isMenuTarget = composedPath.includes(instance._menu)
 
-      if (event.type === 'click' && (!isMenuTarget || isInDescendantParts(event, instance._layer))) {
+      if (isClick && (!isMenuTarget || isInDescendantParts(event, instance._layer))) {
         continue
       }
 
@@ -1581,54 +1605,64 @@ class Menu extends BaseComponent {
         continue
       }
 
-      if ((event.type === 'keyup' && event.key === TAB_KEY && (instance._menu.contains(event.target as HTMLElement) || isInDescendantParts(event, instance._layer))) ||
+      if ((!isClick && (instance._menu.contains(event.target as HTMLElement) || isInDescendantParts(event, instance._layer))) ||
           isFromPanelControl(event, instance._menu, instance.constructor.SELECTOR_ITEM)) {
         continue
       }
 
       const relatedTarget: Record<string, unknown> = { relatedTarget: instance._element }
 
-      if (event.type === 'click') {
+      if (isClick) {
         relatedTarget.clickEvent = event
       }
 
-      instance._completeHide(relatedTarget, event.type === 'click' ? undefined : 'outside')
+      instance._completeHide(relatedTarget, isClick ? undefined : 'outside')
     }
   }
 
   static dataApiKeydownHandler(event: CoreUIEvent): void {
     const delegateTarget = event.delegateTarget as HTMLElement
+    const target = event.target as HTMLElement
 
     // Treat contenteditable hosts (e.g. rich-text editors) like inputs so the
     // menu doesn't hijack their arrow keys.
-    const isInput = /input|select|textarea/i.test((event.target as HTMLElement).tagName) || (event.target as HTMLElement).isContentEditable
+    const isInput = /input|select|textarea/i.test(target.tagName) || target.isContentEditable
     const isEscapeEvent = event.key === ESCAPE_KEY
     const isUpOrDownEvent = [ARROW_UP_KEY, ARROW_DOWN_KEY].includes(event.key)
-    const isLeftOrRightEvent = [ARROW_LEFT_KEY, ARROW_RIGHT_KEY].includes(event.key)
-    const isHomeOrEndEvent = [HOME_KEY, END_KEY].includes(event.key)
-    const isEnterOrSpaceEvent = [ENTER_KEY, SPACE_KEY].includes(event.key)
+    const isSpaceEvent = event.key === SPACE_KEY
 
-    const isSubmenuTrigger = (event.target as Element).matches(this.SELECTOR_SUBMENU_TOGGLE)
-    const isSpaceOnLinkToggle = event.key === SPACE_KEY && delegateTarget === event.target && delegateTarget.matches(`a${this.SELECTOR_DATA_TOGGLE}`)
-    const isSpaceOnLinkItem = event.key === SPACE_KEY && !isSubmenuTrigger && (event.target as Element).matches(`a${this.SELECTOR_ITEM}:not(${this.SELECTOR_DATA_TOGGLE})`) &&
-      Boolean((event.target as Element).closest(`:is(${SELECTOR_MENU_FAMILY}):not([role="none"])`)?.matches('[role="menu"]'))
+    const isSubmenuTrigger = target.matches(this.SELECTOR_SUBMENU_TOGGLE)
+    const isLevelEvent = [ARROW_LEFT_KEY, ARROW_RIGHT_KEY, HOME_KEY, END_KEY].includes(event.key) || (isSubmenuTrigger && (isSpaceEvent || event.key === ENTER_KEY))
+    const isSpaceOnLinkToggle = isSpaceEvent && delegateTarget === target && delegateTarget.matches(`a${this.SELECTOR_DATA_TOGGLE}`)
+    const isSpaceOnLinkItem = isSpaceEvent && !isSubmenuTrigger && target.matches(`a${this.SELECTOR_ITEM}:not(${this.SELECTOR_DATA_TOGGLE})`) &&
+      Boolean(target.closest(`:is(${SELECTOR_MENU_FAMILY}):not([role="none"])`)?.matches('[role="menu"]'))
 
-    if (!isUpOrDownEvent && !isEscapeEvent && !isLeftOrRightEvent && !isHomeOrEndEvent &&
-        !(isEnterOrSpaceEvent && isSubmenuTrigger) && !isSpaceOnLinkToggle && !isSpaceOnLinkItem) {
+    const isCharacter = event.key?.length === 1 && !isShortcutPress(event as unknown as KeyboardEvent) && !isComposingKey(event as unknown as KeyboardEvent)
+    const isMenuKey = isUpOrDownEvent || isEscapeEvent || isLevelEvent || isSpaceOnLinkToggle || isSpaceOnLinkItem
+
+    if (!isMenuKey && !isCharacter) {
       return
     }
 
-    const panel = (event.target as Element).closest(SELECTOR_MENU_FAMILY)
+    const panel = target.closest(SELECTOR_MENU_FAMILY)
 
     if ((isInput && !isEscapeEvent) || (delegateTarget.matches(SELECTOR_MENU_FAMILY) && panel !== delegateTarget) ||
         (!isEscapeEvent && panel && isFromPanelWidget(event, panel, this.SELECTOR_ITEM))) {
       return
     }
 
-    if (isSpaceOnLinkItem) {
-      const item = event.target as HTMLElement
+    if (isCharacter && panel === delegateTarget && this._getKeyboardInstance(delegateTarget)?._typeahead(event)) {
       event.preventDefault()
-      item.click()
+      return
+    }
+
+    if (!isMenuKey) {
+      return
+    }
+
+    if (isSpaceOnLinkItem) {
+      event.preventDefault()
+      target.click()
       return
     }
 
@@ -1648,8 +1682,9 @@ class Menu extends BaseComponent {
     }
 
     instance._stopIntent()
+    instance._typeaheadBuffer.clear()
 
-    if ((isLeftOrRightEvent || isHomeOrEndEvent || (isEnterOrSpaceEvent && isSubmenuTrigger)) && instance._handleSubmenuKeydown(event)) {
+    if (isLevelEvent && instance._handleSubmenuKeydown(event)) {
       return
     }
 
@@ -1666,7 +1701,7 @@ class Menu extends BaseComponent {
     }
 
     if (isEscapeEvent && instance._isShown()) {
-      const currentMenu = (event.target as Element).closest(this.SELECTOR_MENU)
+      const currentMenu = target.closest(this.SELECTOR_MENU)
       const parentSubmenuWrapper = currentMenu?.closest(this.SELECTOR_SUBMENU)
 
       if (parentSubmenuWrapper && instance._openSubmenus.size > 0) {

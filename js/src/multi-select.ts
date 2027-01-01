@@ -772,7 +772,8 @@ class MultiSelect extends ComboboxBase {
         this._focusListBox()
         return
       } else if (event.target === this._searchElement && event.key === ENTER_KEY && !isComposingKey(event)) {
-        const stop = SelectorEngine.findOne(`${SELECTOR_OPTION}[tabindex="0"]`, this._menu) ?? this._listBox?._navigableOptions()[0]
+        const active = this._listBox?._activeOption()
+        const stop = active?.matches(SELECTOR_OPTION) ? active : this._listBox?._navigableOptions()[0]
 
         event.preventDefault()
 

@@ -810,7 +810,7 @@ describe('Tab', () => {
 
     it('if keydown event is right/down arrow, handle it', () => {
       fixtureEl.innerHTML = [
-        '<div class="nav">',
+        '<div class="nav" aria-orientation="vertical">',
         '  <span id="tab1" class="nav-link" data-coreui-toggle="tab"></span>',
         '  <span id="tab2" class="nav-link" data-coreui-toggle="tab"></span>',
         '  <span id="tab3" class="nav-link" data-coreui-toggle="tab"></span>',
@@ -888,7 +888,7 @@ describe('Tab', () => {
 
     it('if keydown event is left arrow, handle it', () => {
       fixtureEl.innerHTML = [
-        '<div class="nav">',
+        '<div class="nav" aria-orientation="vertical">',
         '  <span id="tab1" class="nav-link" data-coreui-toggle="tab"></span>',
         '  <span id="tab2" class="nav-link" data-coreui-toggle="tab"></span>',
         '</div>'
@@ -926,7 +926,7 @@ describe('Tab', () => {
 
     it('if the tab list runs right to left, left arrow goes to the next tab and right arrow to the previous one', () => {
       fixtureEl.innerHTML = [
-        '<div class="nav" dir="rtl">',
+        '<div class="nav" dir="rtl" aria-orientation="vertical">',
         '  <span id="tab1" class="nav-link" data-coreui-toggle="tab"></span>',
         '  <span id="tab2" class="nav-link" data-coreui-toggle="tab"></span>',
         '  <span id="tab3" class="nav-link" data-coreui-toggle="tab"></span>',
@@ -962,6 +962,57 @@ describe('Tab', () => {
 
       tabEl2.dispatchEvent(keydown)
       expect(spyShow3).toHaveBeenCalled()
+    })
+
+    const pressIn = (list, key) => {
+      fixtureEl.innerHTML = [
+        list,
+        '  <button id="tab1" class="nav-link active" data-coreui-toggle="tab" type="button">One</button>',
+        '  <button id="tab2" class="nav-link" data-coreui-toggle="tab" type="button">Two</button>',
+        '</div>'
+      ].join('')
+
+      const [first] = fixtureEl.querySelectorAll('.nav-link')
+      const keydown = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      new Tab(first) // eslint-disable-line no-new
+      first.focus()
+      first.dispatchEvent(keydown)
+
+      return { focused: document.activeElement.id, prevented: keydown.defaultPrevented }
+    }
+
+    it('should leave the up and down arrows of a horizontal tab list to the page', () => {
+      for (const list of ['<div role="tablist" style="display: flex">', '<div role="tablist" aria-orientation="horizontal" style="display: flex; flex-direction: column">']) {
+        for (const key of ['ArrowUp', 'ArrowDown']) {
+          expect(pressIn(list, key)).toEqual({ focused: 'tab1', prevented: false })
+        }
+
+        expect(pressIn(list, 'ArrowRight')).toEqual({ focused: 'tab2', prevented: true })
+      }
+    })
+
+    it('should move with the up and down arrows in a tab list that says or shows it is vertical', () => {
+      for (const list of ['<div role="tablist" aria-orientation="vertical">', '<div role="tablist" style="display: flex; flex-direction: column">']) {
+        expect(pressIn(list, 'ArrowDown')).toEqual({ focused: 'tab2', prevented: true })
+        expect(pressIn(list, 'ArrowUp')).toEqual({ focused: 'tab2', prevented: true })
+      }
+    })
+
+    it('should scroll the tab it focuses into view in a strip that overflows', () => {
+      fixtureEl.innerHTML = [
+        '<div role="tablist" style="display: flex; width: 200px; overflow-x: auto">',
+        ...Array.from({ length: 10 }, (_, index) => `<button class="nav-link${index === 0 ? ' active' : ''}" data-coreui-toggle="tab" type="button" style="flex: 0 0 100px">${index}</button>`),
+        '</div>'
+      ].join('')
+
+      const list = fixtureEl.querySelector('[role="tablist"]')
+      const tabs = fixtureEl.querySelectorAll('.nav-link')
+      new Tab(tabs[0]) // eslint-disable-line no-new
+      tabs[0].focus()
+      tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
+
+      expect(document.activeElement).toEqual(tabs[9])
+      expect(list.scrollLeft).toEqual(800)
     })
 
     it('if keydown event is Home, handle it', () => {

@@ -1220,6 +1220,211 @@ describe('ListBox', () => {
       expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion'])
     })
 
+    it('should drop the options a shift range leaves when it turns back, in one change', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+      const changes = []
+
+      el.querySelector('[data-coreui-value="lettuce"]').click()
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      el.addEventListener('change.coreui.list-box', () => changes.push(listBox.getSelectedValues()))
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato'])
+
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce'])
+      expect(changes).toEqual([['lettuce', 'tomato'], ['lettuce']])
+    })
+
+    it('should keep the options picked outside the shift range when it turns back', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selected: ['cheese'], selectionMode: 'multiple' })
+
+      listBox.setActive('lettuce')
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+
+      expect(listBox.getSelectedValues()).toEqual(['cheese', 'tomato'])
+    })
+
+    it('should start a new shift range after a plain arrow', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+
+      el.querySelector('[data-coreui-value="lettuce"]').click()
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      keydown(list(el), 'ArrowDown')
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato'])
+    })
+
+    it('should start a new shift range from the option typeahead moved to', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+
+      el.querySelector('[data-coreui-value="lettuce"]').click()
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      keydown(list(el), 'c')
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion'])
+    })
+
+    it('should drop an option picked before once the range covered it and turned back', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selected: ['onion'], selectionMode: 'multiple' })
+
+      el.querySelector('[data-coreui-value="lettuce"]').click()
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      keydown(list(el), 'ArrowDown', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['onion', 'lettuce', 'tomato'])
+
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato'])
+
+      listBox.select('cheese')
+      el.querySelector('[data-coreui-value="lettuce"]').click()
+      keydown(list(el), 'End', { shiftKey: true })
+      keydown(list(el), 'Home', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce'])
+    })
+
+    it('should drop an option of the range that a filter hid for a while', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selected: ['tomato'], selectionMode: 'multiple' })
+      const option = value => el.querySelector(`[data-coreui-value="${value}"]`)
+      const shiftClick = value => option(value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      option('lettuce').click()
+      shiftClick('cheese')
+      listBox.filter('e')
+      shiftClick('lettuce')
+      expect(listBox.getSelectedValues()).toEqual(['tomato', 'lettuce', 'onion'])
+
+      listBox.filter('')
+      shiftClick('lettuce')
+      expect(listBox.getSelectedValues()).toEqual(['lettuce'])
+    })
+
+    it('should keep an option a filter hid while the range was made', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selected: ['tomato'], selectionMode: 'multiple' })
+      const option = value => el.querySelector(`[data-coreui-value="${value}"]`)
+      const shiftClick = value => option(value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      listBox.filter('e')
+      option('lettuce').click()
+      shiftClick('cheese')
+      listBox.filter('')
+      shiftClick('lettuce')
+
+      expect(listBox.getSelectedValues()).toEqual(['tomato', 'lettuce'])
+    })
+
+    it('should start a new range after select all and after typeahead', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+      const option = value => el.querySelector(`[data-coreui-value="${value}"]`)
+      const shiftClick = value => option(value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      option('lettuce').click()
+      shiftClick('onion')
+      keydown(list(el), 'a', { ctrlKey: true })
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion', 'cheese'])
+
+      listBox.clear()
+      option('onion').click()
+      keydown(list(el), 'End', { shiftKey: true })
+      keydown(list(el), 't')
+      keydown(list(el), 'Home', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['onion', 'cheese', 'lettuce', 'tomato'])
+    })
+
+    it('should drop nothing from a range once a click elsewhere or a letter came in between', () => {
+      const el = setMarkup('', null, selectAllMarkup)
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+      const option = value => el.querySelector(`[data-coreui-value="${value}"]`)
+      const shiftClick = value => option(value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      option('lettuce').click()
+      shiftClick('onion')
+      el.querySelector('[data-coreui-select-all]').click()
+      shiftClick('tomato')
+      shiftClick('lettuce')
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion', 'cheese'])
+
+      listBox.clear()
+      option('lettuce').click()
+      keydown(list(el), 'End', { shiftKey: true })
+      keydown(list(el), 'c')
+      keydown(list(el), 'ArrowUp', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion', 'cheese'])
+    })
+
+    it('should let a listener dispose of the list while a shift range changes it', () => {
+      const errors = []
+      const collect = event => {
+        errors.push(event.message)
+        event.preventDefault()
+      }
+
+      window.addEventListener('error', collect)
+
+      for (const type of ['select', 'selected', 'deselect', 'deselected', 'change']) {
+        const el = setMarkup()
+        const listBox = new ListBox(el, { selectionMode: 'multiple' })
+        const shiftClick = value => el.querySelector(`[data-coreui-value="${value}"]`)
+          .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+        el.querySelector('[data-coreui-value="lettuce"]').click()
+
+        if (type.startsWith('deselect')) {
+          shiftClick('cheese')
+        }
+
+        el.addEventListener(`${type}.coreui.list-box`, () => listBox.dispose(), { once: true })
+        shiftClick('tomato')
+        expect(ListBox.getInstance(el)).toBeNull()
+      }
+
+      window.removeEventListener('error', collect)
+      expect(errors).toEqual([])
+    })
+
+    it('should anchor a range that starts with nothing active', () => {
+      fixtureEl.innerHTML = '<button type="button" id="toggle"></button><div class="list-box"></div>'
+      const el = fixtureEl.querySelector('.list-box')
+      const toggle = fixtureEl.querySelector('#toggle')
+      const listBox = new ListBox(el, { activeDescendant: toggle, options: ['a', 'b', 'c'], selectionMode: 'multiple' })
+
+      keydown(toggle, 'ArrowDown', { shiftKey: true })
+      el.querySelectorAll('[role="option"]')[2].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      expect(listBox.getSelectedValues()).toEqual(['a', 'b', 'c'])
+    })
+
+    it('should drop the far end of the range when shift-click, Home or End lands short of it', () => {
+      const el = setMarkup()
+      const listBox = new ListBox(el, { selectionMode: 'multiple' })
+      const option = value => el.querySelector(`[data-coreui-value="${value}"]`)
+      const shiftClick = value => option(value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+
+      option('tomato').click()
+      shiftClick('cheese')
+      expect(listBox.getSelectedValues()).toEqual(['tomato', 'onion', 'cheese'])
+
+      shiftClick('onion')
+      expect(listBox.getSelectedValues()).toEqual(['tomato', 'onion'])
+
+      keydown(list(el), 'Home', { shiftKey: true })
+      expect(listBox.getSelectedValues()).toEqual(['tomato', 'lettuce'])
+    })
+
     it('should extend the selection to the edge with shift Home and End', () => {
       const el = setMarkup()
       const listBox = new ListBox(el, { selectionMode: 'multiple' })
@@ -1246,6 +1451,57 @@ describe('ListBox', () => {
       const multiple = new ListBox(el, { selectionMode: 'multiple' })
       keydown(list(el), 'a', { metaKey: true })
       expect(multiple.getSelectedValues()).toEqual(['lettuce', 'tomato', 'onion', 'cheese'])
+    })
+
+    it('should leave Ctrl+A and Cmd+A to a field the user types in', () => {
+      fixtureEl.innerHTML = '<input type="text" id="field"><button type="button" id="toggle"></button><div class="list-box"></div>'
+      const el = fixtureEl.querySelector('.list-box')
+      const options = ['lettuce', 'tomato']
+
+      for (const [id, taken] of [['field', []], ['toggle', options]]) {
+        const field = fixtureEl.querySelector(`#${id}`)
+        const listBox = new ListBox(el, { activeDescendant: field, options, selectionMode: 'multiple' })
+
+        for (const modifier of ['ctrlKey', 'metaKey']) {
+          const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true, [modifier]: true })
+          field.dispatchEvent(event)
+
+          expect(listBox.getSelectedValues()).toEqual(taken)
+          expect(event.defaultPrevented).toBe(taken.length > 0)
+        }
+
+        listBox.dispose()
+      }
+    })
+
+    it('should put the tab stop on the first selected option until the user moves', () => {
+      const el = setMarkup()
+      const stops = () => [...el.querySelectorAll('[tabindex="0"]')].map(option => option.dataset.coreuiValue)
+      const listBox = new ListBox(el, { selected: ['cheese', 'onion'], selectionMode: 'multiple' })
+
+      expect(stops()).toEqual(['onion'])
+
+      listBox.deselect('onion')
+      expect(stops()).toEqual(['cheese'])
+
+      listBox.clear()
+      expect(stops()).toEqual(['lettuce'])
+
+      listBox.select('cheese')
+      keydown(list(el), 'Home')
+      expect(stops()).toEqual(['lettuce'])
+    })
+
+    it('should keep a tab stop when the active or selected option cannot take it', () => {
+      const el = setMarkup()
+      const stops = () => [...el.querySelectorAll('[tabindex="0"]')].map(option => option.dataset.coreuiValue)
+      const listBox = new ListBox(el, { selected: 'tomato' })
+
+      listBox.filter('onion')
+      expect(stops()).toEqual(['onion'])
+
+      listBox.filter('')
+      expect(stops()).toEqual(['tomato'])
     })
 
     it('should move the highlight with typeahead', () => {

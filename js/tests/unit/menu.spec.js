@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import ContextMenu from '../../src/context-menu.js'
 import Dropdown from '../../src/dropdown.js'
@@ -6961,6 +6962,212 @@ describe('Menu', () => {
       fixtureEl.querySelector('.submenu > .menu-item').click()
 
       expect(fixtureEl.querySelector('#sub')).not.toHaveClass('show')
+    })
+
+    describe('letters', () => {
+      const lettersMarkup = (role = ' role="menu"') => [
+        '<button class="btn" type="button" data-coreui-toggle="menu">Actions</button>',
+        `<div class="menu"${role}>`,
+        '  <button class="menu-item" type="button">Copy</button>',
+        '  <button class="menu-item" type="button">New file</button>',
+        '  <button class="menu-item" type="button">New folder</button>',
+        '  <button class="menu-item" type="button" disabled>Rename</button>',
+        '  <a class="menu-item" href="#report">Report</a>',
+        '  <div class="submenu">',
+        '    <button class="menu-item" type="button">Éxport</button>',
+        '    <div class="menu"><button class="menu-item" type="button">Print</button><button class="menu-item" type="button">Copy link</button></div>',
+        '  </div>',
+        '</div>'
+      ].join('')
+
+      const open = async role => {
+        fixtureEl.innerHTML = lettersMarkup(role)
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+        const menu = new Menu(toggle, { animation: false })
+        toggle.focus()
+        await userEvent.keyboard('{ArrowDown}')
+
+        return menu
+      }
+
+      const focused = () => document.activeElement.textContent
+
+      it('should move to the next item that starts with the letters, past the disabled one', async () => {
+        await open()
+
+        await userEvent.keyboard('r')
+        expect(focused()).toEqual('Report')
+      })
+
+      it('should cycle on a repeated letter and refine on a longer text with a space', async () => {
+        const menu = await open()
+        const click = spyOn(fixtureEl.querySelectorAll('.menu-item')[1], 'click')
+
+        await userEvent.keyboard('n')
+        expect(focused()).toEqual('New file')
+        await userEvent.keyboard('n')
+        expect(focused()).toEqual('New folder')
+
+        menu._typeaheadBuffer.clear()
+        await userEvent.keyboard('{Home}')
+        await userEvent.keyboard('new fo')
+        expect(focused()).toEqual('New folder')
+        expect(click).not.toHaveBeenCalled()
+        expect(fixtureEl.querySelector('.menu').classList.contains('show')).toBeTrue()
+      })
+
+      it('should match past the accents and stay where it is when nothing starts with the letter', async () => {
+        await open()
+
+        await userEvent.keyboard('e')
+        expect(focused()).toEqual('Éxport')
+        await userEvent.keyboard('x')
+        expect(focused()).toEqual('Éxport')
+        await userEvent.keyboard('z')
+        expect(focused()).toEqual('Éxport')
+      })
+
+      it('should search only the level that holds the focus', async () => {
+        await open()
+        await userEvent.keyboard('e')
+        await userEvent.keyboard('{ArrowRight}')
+        expect(focused()).toEqual('Print')
+
+        await userEvent.keyboard('c')
+        expect(focused()).toEqual('Copy link')
+        await userEvent.keyboard('r')
+        expect(focused()).toEqual('Copy link')
+      })
+
+      it('should start from the first item when a pointer left the focus on the panel', async () => {
+        fixtureEl.innerHTML = lettersMarkup()
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+        new Menu(toggle, { animation: false }) // eslint-disable-line no-new
+        press(toggle)
+        expect(document.activeElement).toEqual(fixtureEl.querySelector('.menu'))
+
+        await userEvent.keyboard('n')
+        expect(focused()).toEqual('New file')
+      })
+
+      it('should leave shortcuts, compositions and a panel without role="menu" alone', async () => {
+        await open()
+
+        for (const init of [{ ctrlKey: true }, { metaKey: true }, { isComposing: true }]) {
+          const event = new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true, ...init })
+          document.activeElement.dispatchEvent(event)
+          expect(event.defaultPrevented).toBeFalse()
+          expect(focused()).toEqual('Copy')
+        }
+
+        clearFixture()
+        await open('')
+        await userEvent.keyboard('r')
+        expect(focused()).toEqual('Copy')
+      })
+
+      it('should go on typing over a Space on a link item and on a submenu trigger', async () => {
+        fixtureEl.innerHTML = [
+          '<button class="btn" type="button" data-coreui-toggle="menu">Actions</button>',
+          '<div class="menu" role="menu">',
+          '  <button class="menu-item" type="button">Copy</button>',
+          '  <a class="menu-item" href="#new">New folder</a>',
+          '  <div class="submenu">',
+          '    <button class="menu-item" type="button">Share with</button>',
+          '    <div class="menu"><button class="menu-item" type="button">Print</button></div>',
+          '  </div>',
+          '</div>'
+        ].join('')
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+        const menu = new Menu(toggle, { animation: false })
+        const click = vi.fn()
+        fixtureEl.querySelector('.menu').addEventListener('click', click)
+        toggle.focus()
+        await userEvent.keyboard('{ArrowDown}')
+
+        await userEvent.keyboard('new f')
+        expect(focused()).toEqual('New folder')
+        menu._typeaheadBuffer.clear()
+        await userEvent.keyboard('share w')
+        expect(focused()).toEqual('Share with')
+        expect(click).not.toHaveBeenCalled()
+        expect(fixtureEl.querySelectorAll('.menu.show')).toHaveSize(1)
+      })
+
+      it('should pass over the back item of a stacked submenu', async () => {
+        fixtureEl.innerHTML = [
+          '<button class="btn" type="button" data-coreui-toggle="menu">Actions</button>',
+          '<div class="menu" role="menu" style="--cui-menu-stack-submenus: 1">',
+          '  <div class="submenu">',
+          '    <button class="menu-item" type="button">More</button>',
+          '    <div class="menu"><button class="menu-item" type="button">Alpha</button><button class="menu-item" type="button">Gamma</button></div>',
+          '  </div>',
+          '</div>'
+        ].join('')
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+        new Menu(toggle, { animation: false }) // eslint-disable-line no-new
+        toggle.focus()
+        await userEvent.keyboard('{ArrowDown}{ArrowRight}')
+        expect(focused()).toEqual('Alpha')
+
+        await userEvent.keyboard('b')
+        expect(focused()).toEqual('Alpha')
+        await userEvent.keyboard('g')
+        expect(focused()).toEqual('Gamma')
+      })
+
+      it('should handle a letter once on an item that toggles another menu', async () => {
+        fixtureEl.innerHTML = [
+          '<button class="btn" type="button" data-coreui-toggle="menu">Actions</button>',
+          '<div class="menu" role="menu">',
+          '  <div><button class="menu-item" type="button" data-coreui-toggle="menu">Nested</button><div class="menu" role="menu"></div></div>',
+          '  <button class="menu-item" type="button">Apple</button>',
+          '  <button class="menu-item" type="button">Aardvark</button>',
+          '</div>'
+        ].join('')
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+        const menu = new Menu(toggle, { animation: false })
+        menu.show()
+        fixtureEl.querySelector('.menu .menu-item').focus()
+
+        await userEvent.keyboard('a')
+        expect(focused()).toEqual('Apple')
+      })
+
+      it('should forget the letters when an item is activated', async () => {
+        fixtureEl.innerHTML = lettersMarkup()
+        const toggle = fixtureEl.querySelector('[data-coreui-toggle="menu"]')
+        new Menu(toggle, { animation: false, autoClose: false }) // eslint-disable-line no-new
+        const click = vi.fn()
+        fixtureEl.querySelectorAll('.menu-item')[1].addEventListener('click', click)
+        toggle.focus()
+        await userEvent.keyboard('{ArrowDown}')
+
+        await userEvent.keyboard('new')
+        await userEvent.keyboard('{Enter} ')
+        expect(click).toHaveBeenCalledTimes(2)
+      })
+
+      it('should forget the letters when the menu closes', async () => {
+        const menu = await open()
+        const click = vi.fn()
+        fixtureEl.querySelector('.menu-item').addEventListener('click', click)
+
+        await userEvent.keyboard('new')
+        await menu.hide()
+        fixtureEl.querySelector('[data-coreui-toggle="menu"]').focus()
+        await userEvent.keyboard('{ArrowDown} ')
+        expect(click).toHaveBeenCalledTimes(1)
+      })
+
+      it('should still activate the item on Space when no search is running', async () => {
+        await open()
+        const click = vi.fn()
+        fixtureEl.querySelector('.menu-item').addEventListener('click', click)
+
+        await userEvent.keyboard(' ')
+        expect(click).toHaveBeenCalledTimes(1)
+      })
     })
 
     describe('focus on open', () => {
