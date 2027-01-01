@@ -145,14 +145,18 @@ $card-tokens: defaults(
   //
 
   .card-subtle {
-    border-color: var(--#{$prefix}theme-border, var(--#{$prefix}card-border-color));
+    &,
+    &.card-row > :not(:first-child),
+    .card-header,
+    .card-footer {
+      border-color: var(--#{$prefix}theme-border, var(--#{$prefix}card-border-color));
+    }
 
     .card-header,
     .card-footer {
       --#{$prefix}card-cap-link-color: initial;
       color: var(--#{$prefix}theme-fg-emphasis, currentcolor);
       background-color: var(--#{$prefix}theme-bg-subtle, var(--#{$prefix}card-cap-bg));
-      border-color: var(--#{$prefix}theme-border, var(--#{$prefix}card-border-color));
     }
   }
 
