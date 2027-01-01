@@ -89,6 +89,28 @@ describe('carousel with several slides in view', () => {
 })
 
 describe('carousel with a last slide wider than the viewport', () => {
+  for (const dir of ['ltr', 'rtl']) {
+    it(`should stop at the start and at the end of the slide in ${dir}`, async () => {
+      container.style.width = '375px'
+      container.dir = dir
+      const { nextControl, viewport } = setup({ ends: 'stop' }, {
+        attributes: 'class="carousel carousel-auto"',
+        widths: [320, 200, 420]
+      })
+      const stops = []
+      for (const method of ['next', 'next', 'next', 'prev', 'prev']) {
+        carousel[method]()
+        // eslint-disable-next-line no-await-in-loop
+        await settle()
+        stops.push([Math.round(Math.abs(viewport.scrollLeft)), activeSlide(), nextControl.disabled])
+      }
+
+      expect(viewport.scrollWidth - viewport.clientWidth).toBe(565)
+      expect(stops).toEqual([[320, 2, false], [520, 3, false], [565, 3, true], [520, 3, false], [320, 2, false]])
+      expect(events).toEqual(['slide 2', 'slid 2', 'slide 3', 'slid 3', 'slide 2', 'slid 2'])
+    })
+  }
+
   it('should start again from the first slide', async () => {
     container.style.width = '336px'
     const { control, viewport } = setup({ autoplay: true, ends: 'stop', interval: 500 }, {
@@ -345,7 +367,7 @@ describe('centered carousel with several slides in view', () => {
 })
 
 describe('carousel with autoplay and a slide with its own interval', () => {
-  const waits = [500, 300, 400, 200, 100]
+  const waits = [800, 600, 700, 500, 550]
 
   for (const [name, className, ends, items] of [['', 'carousel', 'wrap', 3], ['centered ', 'carousel carousel-center', 'wrap', 3], ['looping ', 'carousel', 'loop', 1]]) {
     it(`should time each slide of a ${name}carousel by its own interval from the moment it becomes active`, async () => {
@@ -368,7 +390,7 @@ describe('carousel with autoplay and a slide with its own interval', () => {
 
       carousel.cycle()
 
-      await expect.poll(() => steps.length, { timeout: 8000 }).toBeGreaterThanOrEqual(5)
+      await expect.poll(() => steps.length, { timeout: 10000 }).toBeGreaterThanOrEqual(5)
       for (const { elapsed, index, wait } of steps) {
         expect(wait).toBe(`${waits[index]}ms`)
         expect(elapsed).toBeGreaterThanOrEqual(waits[index] - 20)
@@ -510,5 +532,68 @@ describe('carousel with a loop and a gap', () => {
 
     expect(activeSlide()).toBe(3)
     expect(events).toEqual(['slide 3', 'slid 3'])
+  })
+})
+
+describe('carousel with quick steps', () => {
+  for (const ends of ['loop', 'stop']) {
+    it(`should move by two slides for two quick steps when \`ends\` is \`${ends}\``, async () => {
+      const { viewport } = setup({ ends }, { attributes: 'class="carousel"' })
+
+      carousel.next()
+      await new Promise(resolve => {
+        setTimeout(resolve, 60)
+      })
+      expect(viewport.scrollLeft).toBeLessThan(300)
+      carousel.next()
+      await settle()
+
+      expect(activeSlide()).toBe(3)
+      expect(events).toEqual(['slide 2', 'slide 3', 'slid 3'])
+    })
+  }
+
+  it('should fire `slid` when a loop interrupts the step to the last slide', async () => {
+    setup({ ends: 'loop' }, { attributes: 'class="carousel"', widths: Array.from({ length: 2 }) })
+
+    carousel.next()
+    await new Promise(resolve => {
+      setTimeout(resolve, 60)
+    })
+    carousel.next()
+    await settle()
+
+    expect(activeSlide()).toBe(1)
+    expect(events).toEqual(['slide 2', 'slide 1', 'slid 1'])
+  })
+
+  it('should mark only the slide an indicator asks for', async () => {
+    setup({ ends: 'stop' }, { attributes: 'class="carousel"' })
+
+    carousel.to(4)
+    await settle()
+
+    expect(events).toEqual(['slide 5', 'slid 5'])
+  })
+
+  it('should continue from the slide in view when a step back from the first slide interrupts another one', async () => {
+    const { viewport } = setup({ ends: 'loop' }, { attributes: 'class="carousel"' })
+    carousel.to(1)
+    await settle()
+    events = []
+
+    carousel.prev()
+    await new Promise(resolve => {
+      setTimeout(resolve, 60)
+    })
+    const item = container.querySelector('.carousel-item')
+    const before = item.getBoundingClientRect().left
+    expect(Math.abs(before - viewport.getBoundingClientRect().left)).toBeGreaterThan(100)
+    carousel.prev()
+    expect(item.getBoundingClientRect().left).toBeCloseTo(before, 0)
+    await settle()
+
+    expect(activeSlide()).toBe(5)
+    expect(events).toEqual(['slide 1', 'slide 5', 'slid 5'])
   })
 })
