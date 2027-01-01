@@ -178,6 +178,21 @@ describe('carousel with slides that never reach the start of the viewport', () =
     expect(activeSlide()).toBe(1)
   })
 
+  it('should mark the second slide and go back to the start when the track is shorter than the peek', async () => {
+    container.style.width = '1020px'
+    const { viewport } = setup({ ends: 'wrap' }, { attributes: 'class="carousel carousel-auto" style="--cui-carousel-items-peek: 48px"', widths: [320, 200, 436] })
+    carousel.next()
+    await settle()
+    expect(viewport.scrollLeft).toBe(32)
+    expect(activeSlide()).toBe(2)
+
+    carousel.prev()
+    await settle()
+
+    expect(viewport.scrollLeft).toBe(0)
+    expect(activeSlide()).toBe(1)
+  })
+
   it('should go back to the start when the first slide still fits in the peek at the end', async () => {
     container.style.width = '414px'
     const { viewport } = setup({ ends: 'stop' }, { attributes: 'class="carousel carousel-auto" style="--cui-carousel-items-peek: 48px"', widths: [80, 144, 144] })
@@ -189,6 +204,47 @@ describe('carousel with slides that never reach the start of the viewport', () =
 
     expect(viewport.scrollLeft).toBe(0)
   })
+})
+
+describe('carousel with a peek as wide as a slide', () => {
+  for (const dir of ['ltr', 'rtl']) {
+    it(`should mark the slide past the peek and go back one slide from the end in ${dir}`, async () => {
+      container.dir = dir
+      const { viewport } = setup({ ends: 'stop' }, {
+        attributes: 'class="carousel" style="--cui-carousel-items: 3; --cui-carousel-items-peek: 20%"',
+        widths: Array.from({ length: 8 })
+      })
+
+      scrollTo(viewport, dir === 'rtl' ? -120 : 120)
+      await expect.poll(activeSlide).toBe(2)
+
+      carousel.to(7)
+      await settle()
+      expect(activeSlide()).toBe(6)
+
+      carousel.prev()
+      await settle()
+      expect(activeSlide()).toBe(5)
+    })
+  }
+})
+
+describe('carousel with a first slide wider than the viewport', () => {
+  for (const ends of ['stop', 'wrap']) {
+    it(`should go back to the start of the slide when \`ends\` is \`${ends}\``, async () => {
+      const { viewport } = setup({ ends }, { attributes: 'class="carousel carousel-auto"', widths: [1500, 320, 320] })
+      scrollTo(viewport, 500)
+      await settle()
+      expect(activeSlide()).toBe(1)
+
+      carousel.prev()
+      await settle()
+
+      expect(viewport.scrollLeft).toBe(0)
+      expect(activeSlide()).toBe(1)
+      expect(events).toEqual([])
+    })
+  }
 })
 
 describe('centered carousel with several slides in view', () => {

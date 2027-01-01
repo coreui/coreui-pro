@@ -202,7 +202,7 @@ The track lays slides out with three custom properties: `--cui-carousel-items` (
     </button>
   </div>`} />
 
-The carousel stops when the last slide is in view, so the last slides never reach the start of the viewport. There the first slide in view is the active one: the example above ends with slide 3 active. An indicator for slide 4 or 5, or `to(4)`, goes to the same place: `slide.coreui.carousel` reports the slide you asked for and `slid.coreui.carousel` the one that became active. When the carousel is already at the end, such a request does nothing and fires no events. Leave out the indicators of the slides that can't become active.
+The carousel stops when the last slide is in view, so the last slides never reach the start of the viewport. There the active slide is the first one fully in view with about half of it or more past the peek: the example above ends with slide 3 active. An indicator for slide 4 or 5, or `to(4)`, goes to the same place: `slide.coreui.carousel` reports the slide you asked for and `slid.coreui.carousel` the one that became active. When the carousel is already at the end, such a request does nothing and fires no events. Leave out the indicators of the slides that can't become active.
 
 When every slide fits in the viewport, nothing scrolls and the controls and autoplay only change the active slide.
 
@@ -236,7 +236,7 @@ With several slides in view, the active slide of a `.carousel-center` carousel i
 
 ### Variable width
 
-Add `.carousel-auto` and each slide keeps its own width; snap points still land on every item.
+Add `.carousel-auto` and each slide keeps its own width; snap points still land on every item. From inside a slide wider than the space between the peeks, the previous control, `prev()`, the arrow key and the slide's own indicator go back to the start of that slide, without the `slide.coreui.carousel` event. In a `.carousel-center` carousel the first three go straight to the previous slide.
 
 ## Autoplay
 
@@ -433,7 +433,7 @@ const carousel = new coreui.Carousel(myCarouselElement, {
 | `next` | Cycles to the next item. **Returns to the caller before the next item has been shown** (e.g., before the `slid.coreui.carousel` event occurs). |
 | `nextWhenVisible` | Don't cycle carousel to next when the page isn't visible or the carousel or its parent isn't visible. **Returns to the caller before the target item has been shown** |
 | `pause` | Turns autoplay off. The carousel does not resume when the pointer or the focus leaves it, only after `cycle()` or the play control. |
-| `prev` | Cycles to the previous item. **Returns to the caller before the previous item has been shown** (e.g., before the `slid.coreui.carousel` event occurs). |
+| `prev` | Cycles to the previous item. **Returns to the caller before the previous item has been shown** (e.g., before the `slid.coreui.carousel` event occurs). Inside a slide wider than the space between the peeks it goes back to the start of that slide. |
 | `to` | Cycles the carousel to a particular frame (0 based, similar to an array). **Returns to the caller before the target item has been shown** (e.g., before the `slid.coreui.carousel` event occurs). |
 
 ### Events
