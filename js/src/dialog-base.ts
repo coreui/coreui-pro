@@ -20,7 +20,7 @@ import {
 } from './util/layers.js'
 import { executeAfterTransition } from './util/index.js'
 import { unwrapLegacyShell } from './util/legacy-markup.js'
-import { isBackdropClick, trackPress } from './util/press.js'
+import { isBackdropClick, trackHeldFocus, trackPress } from './util/press.js'
 import { lockScroll, unlockScroll } from './util/scroll-lock.js'
 
 /**
@@ -177,18 +177,16 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
 
     this._isTransitioning = true
     this._hiddenByComponent = true
-    this._hideElement()
+    const heldFocus = trackHeldFocus(this._element)
 
+    unregisterLayer(this._layer, 'parent')
+    this._hideChildComponents()
+    this._element.classList.add(CLASS_NAME_HIDING)
+
+    // close() waits for the exit, or the dialog would leave the top layer and lose its ::backdrop at once.
     await this._queueCallback(() => {
-      // For subclasses that defer close() until the exit transition ends
-      // (so the dialog stays in the top layer with its ::backdrop), close()
-      // happens here instead of in _hideElement(). It runs unconditionally:
-      // _closeAndCleanup() is a no-op on an already-closed dialog, and skipping
-      // it when something else closed the dialog during the exit (app code,
-      // a <form method="dialog"> submit) would leave scroll prevention
-      // (dialog-open) stuck on the root element.
-      this._closeAndCleanup()
-
+      // Also when something else closed the dialog meanwhile, or the scroll lock would stay on the root element.
+      this._closeAndCleanup(heldFocus())
       this._finishHide()
     }, this._element, this._isAnimated())
   }
@@ -242,14 +240,6 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
     return !this._element.classList.contains(`${this.constructor.NAME}-instant`)
   }
 
-  // Hook: return true to keep the dialog in the top layer (i.e. delay close())
-  // until the exit transition completes. Modal overrides this for animated
-  // dialogs — close() strips the native centering and the ::backdrop
-  // synchronously, which would make the exit animation appear to skip.
-  protected _shouldDeferClose(): boolean {
-    return false
-  }
-
   // Protected — shared mechanics
 
   protected _isClosing(): boolean {
@@ -280,28 +270,14 @@ class DialogBase<C extends ComponentConfig = ComponentConfig> extends BaseCompon
     }
   }
 
-  protected _hideElement(): void {
-    unregisterLayer(this._layer, 'parent')
-    this._hideChildComponents()
-
-    // .hiding must be present before close() so CSS exit transitions play.
-    this._element.classList.add(CLASS_NAME_HIDING)
-
-    if (!this._shouldDeferClose()) {
-      this._closeAndCleanup()
-    }
-  }
-
   // Safe to call multiple times — close() is a no-op on a closed dialog.
-  protected _closeAndCleanup(): void {
-    const focusWasInside = this._openedAsModal || containsFocus(this._element)
-
+  protected _closeAndCleanup(focusWasInside: boolean = containsFocus(this._element)): void {
     if (this._element.open) {
       this._closedByComponent = true
       this._element.close()
     }
 
-    returnFocus(this._element, focusWasInside)
+    returnFocus(this._element, this._openedAsModal || focusWasInside)
     holdAnnouncements()
     this._openedAsModal = false
 

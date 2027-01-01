@@ -194,10 +194,6 @@ class Sidebar extends DialogBase {
     return !this._closingInline
   }
 
-  protected override _shouldDeferClose(): boolean {
-    return this._isAnimated()
-  }
-
   // Private
 
   _isMobile(): boolean {

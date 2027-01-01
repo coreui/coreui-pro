@@ -1,4 +1,4 @@
-import { rootActiveElement } from './focus.js'
+import { containsFocus, rootActiveElement } from './focus.js'
 
 const SELECTOR_CONTROL = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]'
 
@@ -145,6 +145,22 @@ export const isBackdropClick = (event: MouseEvent, dialog: Element): boolean => 
  * no control or nothing was pressed
  */
 export const lastPressedElement = (): Element | null => lastPressed
+
+/**
+ * Reads whether an element that starts to close holds the focus, for a question asked once it has
+ * left the screen. The browser drops the focus of an element the stylesheet hides, and that still
+ * counts as held; a focus dropped after a press made in between outside the element, such as a click
+ * on the page, does not.
+ *
+ * @param element - The element that starts to close
+ * @returns A function that tells, just before the element closes, whether it held the focus until then
+ */
+export const trackHeldFocus = (element: Element): () => boolean => {
+  const held = containsFocus(element)
+  const press = pressPoints
+
+  return () => containsFocus(element) || (held && (press === pressPoints || element.contains(pressPoints[0].target as Node)))
+}
 
 /**
  * Returns the element holding the focus of the document or shadow root a node sits in or, when the
