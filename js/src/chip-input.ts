@@ -22,6 +22,7 @@ import {
 import {
   getUID, isRTL, writeAttribute
 } from './util/index.js'
+import { isComposingKey } from './util/layers.js'
 
 /**
  * Constants
@@ -131,12 +132,11 @@ class ChipInput extends ChipSet {
     applyControlGroupClasses(this._element, CLASS_NAME_GROUP)
 
     this._input = SelectorEngine.findOne('input', this._element as ParentNode) as HTMLInputElement
-    if (this._input) {
-      this._setInputSize()
-    } else {
+    if (!this._input) {
       this._createInput()
     }
 
+    this._setInputSize()
     writeAttribute(this._input, 'form', this._config.form ?? this._input.getAttribute('form'))
     this._applyInteractionState()
     this._createGrid()
@@ -408,16 +408,7 @@ class ChipInput extends ChipSet {
       this._labelledFor = label
     }
 
-    for (const name of ['aria-label', 'aria-labelledby']) {
-      const value = this._element.getAttribute(name)
-
-      if (value) {
-        input.setAttribute(name, value)
-      }
-    }
-
     this._input = input
-    this._setInputSize()
     this._element.append(input)
   }
 
@@ -434,6 +425,10 @@ class ChipInput extends ChipSet {
         this._gridName.push([name, value])
         this._hostName.push([name, value])
         this._element.removeAttribute(name)
+
+        if (this._createdInput) {
+          this._input.setAttribute(name, value)
+        }
       }
     }
 
@@ -523,6 +518,10 @@ class ChipInput extends ChipSet {
   }
 
   _handleInputKeydown(event: any): void {
+    if (isComposingKey(event)) {
+      return
+    }
+
     const { key } = event
 
     switch (key) {
@@ -560,8 +559,11 @@ class ChipInput extends ChipSet {
       }
 
       case 'Escape': {
-        this._writeText('')
-        this._input.blur()
+        if (this._input.value !== '') {
+          event.preventDefault()
+          this._writeText('')
+        }
+
         break
       }
 
@@ -598,10 +600,6 @@ class ChipInput extends ChipSet {
   }
 
   _setInputSize(): void {
-    if (!this._input) {
-      return
-    }
-
     this._input.size = Math.max(this._input.placeholder.length, this._input.value.length) || 1
   }
 }

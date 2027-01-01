@@ -313,7 +313,9 @@ The Bootstrap Chip Input component follows WAI-ARIA patterns to ensure the chip 
 | `,` (or separator) | Create a chip from the piece the separator completes; a piece no chip comes from stays |
 | `Backspace` / `Delete` | When input is empty, move focus to the last chip, if chips take focus |
 | `←` | When cursor is at start, move focus to the last chip, if chips take focus |
-| `Escape` | Clear input and blur |
+| `Escape` | Clear the text and keep the focus in the field; a dialog around it stays open. With no text the key goes to the dialog |
+
+While an input method is composing text, as in Japanese or Chinese, <kbd>Enter</kbd>, <kbd>Escape</kbd>, <kbd>Backspace</kbd>, <kbd>Delete</kbd> and the arrow keys belong to it.
 
 #### When a chip is focused
 

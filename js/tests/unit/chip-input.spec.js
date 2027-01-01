@@ -1837,17 +1837,58 @@ describe('ChipInput', () => {
       expect(document.activeElement).toEqual(el.querySelectorAll('.chip')[1])
     })
 
-    it('should clear input and blur on Escape key', () => {
+    it('should clear the text on Escape and keep the focus and the key in the field', () => {
       fixtureEl.innerHTML = '<div class="form-control-group chip-input"></div>'
 
       const el = fixtureEl.querySelector('.chip-input')
       const chipInput = new ChipInput(el)
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
 
       chipInput._input.value = 'some text'
       chipInput._input.focus()
-      chipInput._input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      chipInput._input.dispatchEvent(escape)
 
       expect(chipInput._input.value).toEqual('')
+      expect(document.activeElement).toBe(chipInput._input)
+      expect(escape.defaultPrevented).toBe(true)
+    })
+
+    it('should keep the focus on Escape and pass the key on when there is no text', () => {
+      fixtureEl.innerHTML = '<div class="form-control-group chip-input"></div>'
+
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+
+      chipInput._input.focus()
+      chipInput._input.dispatchEvent(escape)
+
+      expect(document.activeElement).toBe(chipInput._input)
+      expect(escape.defaultPrevented).toBe(false)
+    })
+
+    it.each([
+      ['ArrowLeft', { isComposing: true }],
+      ['Enter', { isComposing: true }],
+      ['Enter', { keyCode: 229 }],
+      ['Escape', { isComposing: true }],
+      ['Escape', { keyCode: 229 }]
+    ])('should leave %s to an input method composition: %o', (key, init) => {
+      fixtureEl.innerHTML = '<div class="form-control-group chip-input" data-coreui-removable="true"><span class="chip">a</span></div>'
+
+      const el = fixtureEl.querySelector('.chip-input')
+      const chipInput = new ChipInput(el)
+      const keydown = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+
+      chipInput._input.value = 'とうきょう'
+      chipInput._input.focus()
+      chipInput._input.setSelectionRange(0, 0)
+      chipInput._input.dispatchEvent(keydown)
+
+      expect(chipInput.getValues()).toEqual(['a'])
+      expect(chipInput._input.value).toEqual('とうきょう')
+      expect(document.activeElement).toBe(chipInput._input)
+      expect(keydown.defaultPrevented).toBe(false)
     })
   })
 
