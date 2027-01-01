@@ -65,7 +65,7 @@ describe('Carousel', () => {
   }
 
   // Give the viewport and items a deterministic horizontal layout so the
-  // bounding-rect maths in `_scrollToIndex` produces predictable scroll deltas.
+  // bounding-rect maths in `_offset` produces predictable scroll targets.
   // (Unit tests run without the carousel CSS, so real layout would collapse
   // every item to the same x and yield a zero delta.)
   const stubLayout = (carousel, { viewportLeft = 0, viewportWidth = 300, itemWidth = 100, gap = 0, peek = 0 } = {}) => {
@@ -86,6 +86,9 @@ describe('Carousel', () => {
       scrollWidth: { configurable: true, value: viewportWidth + ((carousel._getItems().length - 1) * step) }
     })
     spyOn(viewport, 'getBoundingClientRect').and.returnValue(rect(viewportLeft, viewportWidth))
+    scrollToSpy.and.callFake(function ({ left }) {
+      this.scrollLeft = left
+    })
 
     for (const [index, item] of carousel._getItems().entries()) {
       Object.defineProperty(item, 'offsetWidth', { configurable: true, value: itemWidth })
@@ -105,21 +108,22 @@ describe('Carousel', () => {
   beforeEach(() => {
     realIntersectionObserver = window.IntersectionObserver
     window.IntersectionObserver = MockIntersectionObserver
-    // Stub `scrollBy` (used by the loop transition's instant teleport) so it
-    // doesn't move the fixture; assertions go through `scrollToSpy`/`animateScrollSpy`.
-    spyOn(Element.prototype, 'scrollBy')
+    // Stub `scrollTo` so it doesn't move the fixture; assertions go through
+    // `scrollToSpy`/`animateScrollSpy`.
     scrollToSpy = spyOn(Element.prototype, 'scrollTo')
     // Stub the JS scroll: record the target and capture the completion callback
     // (run on demand via `settleScroll`) instead of waiting out the real rAF
     // animation. Tests that exercise the real animator opt back in with
     // `animateScrollSpy.and.callThrough()`.
     pendingScrollComplete = null
-    animateScrollSpy = spyOn(Carousel.prototype, '_animateScroll').and.callFake(function (distance, onComplete) {
-      const targetLeft = this._viewport.scrollLeft + distance
+    scrollTarget = null
+    animateScrollSpy = spyOn(Carousel.prototype, '_animateScroll').and.callFake(function (offset, onComplete) {
+      const targetLeft = getComputedStyle(this._element).direction === 'rtl' ? 0 - offset : Math.max(offset, 0)
       scrollTarget = targetLeft
       pendingScrollComplete = () => {
         this._viewport.scrollLeft = targetLeft
-        onComplete()
+        onComplete?.()
+        this._followScroll()
       }
     })
   })
@@ -176,13 +180,12 @@ describe('Carousel', () => {
       expect(carouselByElement._element).toEqual(carouselEl)
     })
 
-    it('should find the scroll viewport, indicators and play/pause control', () => {
+    it('should find the scroll viewport', () => {
       fixtureEl.innerHTML = basicMarkup({ indicators: true })
 
       const carousel = new Carousel('#myCarousel')
 
       expect(carousel._viewport).toEqual(fixtureEl.querySelector('.carousel-inner'))
-      expect(carousel._indicatorsElement).toEqual(fixtureEl.querySelector('.carousel-indicators'))
     })
 
     it('should set the initial active index from the active item', () => {
@@ -278,6 +281,7 @@ describe('Carousel', () => {
 
       const carousel = new Carousel('#myCarousel')
       stubLayout(carousel)
+      animateScrollSpy.and.callThrough()
 
       carousel.next()
 
@@ -378,16 +382,6 @@ describe('Carousel', () => {
       expect(animateScrollSpy).not.toHaveBeenCalled()
     })
 
-    it('should not scroll when the target item is missing', () => {
-      fixtureEl.innerHTML = basicMarkup()
-
-      const carousel = new Carousel('#myCarousel')
-      stubLayout(carousel)
-      carousel._scrollToIndex(99)
-
-      expect(animateScrollSpy).not.toHaveBeenCalled()
-    })
-
     it('should report mirrored slide directions in RTL', () => {
       fixtureEl.innerHTML = basicMarkup()
       document.documentElement.dir = 'rtl'
@@ -443,7 +437,7 @@ describe('Carousel', () => {
       })
     }
 
-    it('should go back to the start of a slide wider than the viewport when `prev` interrupts `next`', () => {
+    it('should go back to the slide that `next` is leaving when `prev` interrupts it', () => {
       fixtureEl.innerHTML = basicMarkup()
 
       const carouselEl = fixtureEl.querySelector('#myCarousel')
@@ -451,13 +445,14 @@ describe('Carousel', () => {
       stubLayout(carousel, { itemWidth: 900 })
       const slideSpy = jasmine.createSpy('slide')
       EventHandler.on(carouselEl, 'slide.coreui.carousel', slideSpy)
-      scrollViewport(carousel, 700)
+      carousel._viewport.scrollLeft = 700
       carousel._scrollFrame = requestAnimationFrame(() => {})
+      carousel._landing = 900
 
       carousel.prev()
 
       expect(scrollTarget).toEqual(0)
-      expect(slideSpy).not.toHaveBeenCalled()
+      expect(slideSpy).toHaveBeenCalledTimes(1)
     })
 
     it('should go back to the start of a slide wider than the viewport when its indicator is clicked', () => {
@@ -474,6 +469,162 @@ describe('Carousel', () => {
 
       expect(scrollTarget).toEqual(900)
       expect(slideSpy).not.toHaveBeenCalled()
+    })
+
+    for (const dir of ['ltr', 'rtl']) {
+      it(`should show the rest of the last slide wider than the viewport before going past it (${dir})`, () => {
+        fixtureEl.innerHTML = `<div dir="${dir}">${basicMarkup({ classes: 'carousel slide carousel-auto' })}</div>`
+
+        const sign = dir === 'rtl' ? -1 : 1
+        const carouselEl = fixtureEl.querySelector('#myCarousel')
+        const carousel = new Carousel(carouselEl, { ends: 'wrap' })
+        stubLayout(carousel, { itemWidth: 900 })
+        Object.defineProperty(carousel._viewport, 'scrollWidth', { configurable: true, value: 2700 })
+        scrollViewport(carousel, 1800 * sign)
+        const slideSpy = jasmine.createSpy('slide')
+        EventHandler.on(carouselEl, 'slide.coreui.carousel', slideSpy)
+
+        carousel.next()
+        expect(scrollTarget).toEqual(2400 * sign)
+        expect(slideSpy).not.toHaveBeenCalled()
+
+        settleScroll()
+        expect(carousel._activeIndex).toEqual(2)
+
+        carousel.next()
+        expect(scrollTarget).toEqual(0)
+        expect(slideSpy).toHaveBeenCalledTimes(1)
+      })
+    }
+
+    it('should show the rest of the last slide again after a scroll back to its start', () => {
+      fixtureEl.innerHTML = basicMarkup({ classes: 'carousel slide carousel-auto' })
+
+      const carousel = new Carousel('#myCarousel', { ends: 'wrap' })
+      stubLayout(carousel, { itemWidth: 900, peek: 40 })
+      Object.defineProperty(carousel._viewport, 'scrollWidth', { configurable: true, value: 2780 })
+      scrollViewport(carousel, 1800)
+
+      carousel.next()
+      expect(scrollTarget).toEqual(2440)
+
+      settleScroll()
+      scrollViewport(carousel, 1800)
+      scrollTarget = null
+      carousel.next()
+      expect(scrollTarget).toEqual(2440)
+
+      settleScroll()
+      carousel.next()
+      expect(scrollTarget).toEqual(0)
+    })
+
+    it('should go past the last slide while a scroll settles on it', () => {
+      fixtureEl.innerHTML = basicMarkup()
+
+      const carousel = new Carousel('#myCarousel', { ends: 'wrap' })
+      stubLayout(carousel, { itemWidth: 300 })
+      scrollViewport(carousel, 580)
+
+      carousel.next()
+
+      expect(scrollTarget).toEqual(0)
+    })
+
+    it('should enable the control at the start as soon as a step leaves it', () => {
+      fixtureEl.innerHTML = basicMarkup()
+      const carouselEl = fixtureEl.querySelector('#myCarousel')
+      carouselEl.insertAdjacentHTML('beforeend', '<button type="button" data-coreui-target="#myCarousel" data-coreui-slide="prev"></button>')
+
+      const prevControl = carouselEl.querySelector('button')
+      const carousel = new Carousel(carouselEl, { ends: 'stop' })
+      stubLayout(carousel, { itemWidth: 300 })
+      const slidSpy = jasmine.createSpy('slid')
+      EventHandler.on(carouselEl, 'slid.coreui.carousel', slidSpy)
+      expect(prevControl.disabled).toBeTrue()
+
+      animateScrollSpy.and.callThrough()
+      spyOn(window, 'requestAnimationFrame').and.returnValue(1)
+      carousel.next()
+      scrollViewport(carousel, 20)
+
+      expect(prevControl.disabled).toBeFalse()
+      expect(carousel._activeIndex).toEqual(0)
+      expect(slidSpy).not.toHaveBeenCalled()
+    })
+
+    it('should keep the next control enabled until the step to the last slide completes', () => {
+      fixtureEl.innerHTML = basicMarkup()
+      const carouselEl = fixtureEl.querySelector('#myCarousel')
+      carouselEl.insertAdjacentHTML('beforeend', '<button type="button" data-coreui-target="#myCarousel" data-coreui-slide="prev"></button><button type="button" data-coreui-target="#myCarousel" data-coreui-slide="next"></button>')
+
+      const [prevControl, nextControl] = carouselEl.querySelectorAll('button')
+      const carousel = new Carousel(carouselEl, { ends: 'stop' })
+      stubLayout(carousel, { itemWidth: 300 })
+      scrollViewport(carousel, 300)
+      nextControl.focus()
+      carousel._scrollFrame = requestAnimationFrame(() => {})
+      carousel._landing = 600
+
+      scrollViewport(carousel, 400)
+      expect(nextControl.disabled).toBeFalse()
+      expect(document.activeElement).toBe(nextControl)
+
+      carousel._scrollFrame = null
+      scrollViewport(carousel, 600)
+      expect(nextControl.disabled).toBeTrue()
+      expect(document.activeElement).toBe(prevControl)
+    })
+
+    it('should finish the step to the last slide when autoplay starts during it', () => {
+      fixtureEl.innerHTML = basicMarkup()
+
+      const carousel = new Carousel('#myCarousel', { ends: 'stop' })
+      stubLayout(carousel, { itemWidth: 300 })
+      carousel._scrollFrame = requestAnimationFrame(() => {})
+      carousel._landing = 600
+
+      carousel.cycle()
+
+      expect(animateScrollSpy).not.toHaveBeenCalled()
+      expect(carousel._playing).toBeTrue()
+    })
+
+    it('should go back a whole slide from a slide a fraction wider than the viewport', () => {
+      fixtureEl.innerHTML = basicMarkup()
+
+      const carousel = new Carousel('#myCarousel')
+      stubLayout(carousel, { itemWidth: 301.25 })
+      scrollViewport(carousel, 302.5)
+      for (const item of carousel._getItems()) {
+        Object.defineProperty(item, 'offsetWidth', { configurable: true, value: 301 })
+      }
+
+      carousel.prev()
+
+      expect(scrollTarget).toEqual(0)
+    })
+
+    it('should take one step for an arrow key held down during it', () => {
+      fixtureEl.innerHTML = basicMarkup()
+
+      const carouselEl = fixtureEl.querySelector('#myCarousel')
+      const carousel = new Carousel(carouselEl, { ends: 'stop' })
+      stubLayout(carousel, { itemWidth: 300 })
+      const press = repeat => carouselEl.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat }))
+
+      press(false)
+      expect(scrollTarget).toEqual(300)
+
+      carousel._scrollFrame = requestAnimationFrame(() => {})
+      carousel._landing = 300
+      press(true)
+      expect(scrollTarget).toEqual(300)
+
+      carousel._scrollFrame = null
+      settleScroll()
+      press(true)
+      expect(scrollTarget).toEqual(600)
     })
 
     it('should go to the previous slide from half a pixel past the start of a slide wider than the viewport', () => {
@@ -510,6 +661,49 @@ describe('Carousel', () => {
       carousel.prev()
 
       expect(scrollTarget).toBeCloseTo(0)
+    })
+
+    it('should step from the slide that a running step is going to', () => {
+      fixtureEl.innerHTML = basicMarkup()
+
+      const carouselEl = fixtureEl.querySelector('#myCarousel')
+      const carousel = new Carousel(carouselEl, { ends: 'stop' })
+      stubLayout(carousel, { itemWidth: 300 })
+      animateScrollSpy.and.callThrough()
+      const frames = []
+      spyOn(window, 'requestAnimationFrame').and.callFake(cb => frames.push(cb))
+      spyOn(window, 'cancelAnimationFrame').and.callFake(() => frames.splice(0))
+      const run = time => {
+        for (const cb of frames.splice(0)) {
+          cb(time)
+        }
+
+        carousel._viewport.dispatchEvent(new Event('scroll'))
+      }
+
+      const events = []
+      EventHandler.on(carouselEl, 'slide.coreui.carousel', event => events.push(`slide ${event.from}-${event.to}`))
+      EventHandler.on(carouselEl, 'slid.coreui.carousel', event => events.push(`slid ${event.from}-${event.to}`))
+
+      carousel.next()
+      run(0)
+      run(60)
+      expect(carousel._viewport.scrollLeft).toBeLessThan(150)
+      carousel.next()
+      run(100)
+      run(300)
+      expect(events).toEqual(['slide 0-1', 'slide 1-2'])
+
+      run(500)
+      expect(carousel._viewport.scrollLeft).toEqual(600)
+      expect(events).toEqual(['slide 0-1', 'slide 1-2', 'slid 0-2'])
+
+      carousel.prev()
+      carousel.next()
+      run(600)
+      run(1000)
+      expect(carousel._viewport.scrollLeft).toEqual(600)
+      expect(events.slice(3)).toEqual(['slide 2-1', 'slide 1-2'])
     })
 
     it('should step from the live scroll position, not a stale active index', () => {
@@ -666,6 +860,37 @@ describe('Carousel', () => {
       }
     })
 
+    it('should go to the last slide from the one before it when the end is closer than the peek', () => {
+      const carousel = setup({ ends: 'wrap' }, 300, { clientWidth: 250, peek: 40, scrollWidth: 580 })
+
+      carousel.next()
+
+      expect(scrollTarget).toEqual(330)
+    })
+
+    it('should go past the last slide wider than the viewport from its start with autoplay', () => {
+      const carousel = setup({ ends: 'wrap' }, 400, { clientWidth: 50 })
+      spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible')
+
+      carousel.nextWhenVisible()
+
+      expect(scrollTarget).toEqual(0)
+    })
+
+    it('should wait with autoplay for a step that is running', () => {
+      const carousel = setup({ ends: 'wrap' }, 0)
+      spyOnProperty(document, 'visibilityState', 'get').and.returnValue('visible')
+      carousel._scrollFrame = requestAnimationFrame(() => {})
+      carousel._landing = 100
+
+      carousel.nextWhenVisible()
+      expect(animateScrollSpy).not.toHaveBeenCalled()
+
+      carousel._scrollFrame = null
+      carousel.nextWhenVisible()
+      expect(scrollTarget).toEqual(100)
+    })
+
     it('should resume at the end when `ends` is `wrap`', () => {
       const carousel = setup({ ends: 'wrap' }, 200)
 
@@ -704,6 +929,7 @@ describe('Carousel', () => {
     it('should not start again from the first slide while a scroll leaves the end', () => {
       const carousel = setup({ ends: 'stop' }, 370, { clientWidth: 100 })
       carousel._scrollFrame = requestAnimationFrame(() => {})
+      carousel._landing = 0
 
       carousel.cycle()
 
@@ -940,13 +1166,31 @@ describe('Carousel', () => {
       expect(animateScrollSpy).not.toHaveBeenCalled()
     })
 
+    it('should finish the loop when `next` follows the viewport getting narrower', () => {
+      fixtureEl.innerHTML = basicMarkup()
+
+      const carousel = new Carousel('#myCarousel', { ends: 'loop' })
+      stubLayout(carousel, { itemWidth: 300 })
+      scrollViewport(carousel, 600)
+      carousel.next()
+      Object.defineProperties(carousel._viewport, {
+        clientWidth: { configurable: true, value: 200 },
+        scrollWidth: { configurable: true, value: 900 }
+      })
+
+      carousel.next()
+
+      expect(animateScrollSpy).toHaveBeenCalledTimes(1)
+    })
+
     it('should not move the active index from scrolling while looping', () => {
       fixtureEl.innerHTML = basicMarkup()
 
       const carousel = new Carousel('#myCarousel', { ends: 'loop' })
       stubLayout(carousel)
       carousel._activeIndex = 0
-      carousel._looping = true
+      carousel.prev()
+      carousel._scrollFrame = requestAnimationFrame(() => {})
 
       scrollViewport(carousel, 200)
 
@@ -1375,7 +1619,7 @@ describe('Carousel', () => {
 
       expect(fixtureEl.querySelector('#next').disabled).toBeFalse()
 
-      carousel._scrollToIndex(1)
+      carousel._animateScroll(600)
       settleScroll()
 
       expect(fixtureEl.querySelector('#next').disabled).toBeTrue()
@@ -1407,10 +1651,12 @@ describe('Carousel', () => {
       const carousel = new Carousel('#myCarousel')
       stubLayout(carousel)
       scrollViewport(carousel, 200)
+      scrollViewport(carousel, 100)
 
-      const active = fixtureEl.querySelector('.carousel-indicators .active')
-      expect(active.getAttribute('data-coreui-slide-to')).toEqual('2')
-      expect(active.getAttribute('aria-current')).toEqual('true')
+      const indicators = [...fixtureEl.querySelectorAll('.carousel-indicators button')]
+      expect(indicators.map(indicator => indicator.classList.contains('active'))).toEqual([false, true, false])
+      expect(indicators.map(indicator => indicator.getAttribute('aria-current'))).toEqual([null, 'true', null])
+      expect([...fixtureEl.querySelectorAll('.carousel-item.active')]).toEqual([fixtureEl.querySelector('#item2')])
     })
 
     it('should mark the first slide in view when several are in view', () => {
@@ -1982,11 +2228,12 @@ describe('Carousel', () => {
         fixtureEl.innerHTML = focusMarkup
         const carousel = new Carousel('#myCarousel')
         stubLayout(carousel, { viewportWidth: 100 })
+        scrollViewport(carousel, 100)
         const toSpy = spyOn(carousel, 'to')
         animateScrollSpy.and.callThrough()
 
         await new Promise(resolve => {
-          carousel._animateScroll(100, () => {
+          carousel._animateScroll(0, () => {
             expect(toSpy).not.toHaveBeenCalled()
             resolve()
           })
