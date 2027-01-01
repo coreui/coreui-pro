@@ -14,7 +14,7 @@ import type { ComponentConfig } from './util/config.js'
 import { getHourCycle, getReferenceToday, getTimeEntry } from './util/date-sections.js'
 import FieldValidation from './util/field-validation.js'
 import { watchFieldset } from './util/fieldset.js'
-import { holdsFocusOrNone } from './util/focus.js'
+import { holdsFocusOrNone, keepFocusInField } from './util/focus.js'
 import {
   appendControlGroupField,
   applyControlGroupClasses,
@@ -220,6 +220,8 @@ abstract class PickerBase extends BaseComponent {
     })
 
     EventHandler.on(this._menu, this.constructor.eventName('pointerdown'), () => this._holdParts())
+
+    EventHandler.on(this._menu, this.constructor.eventName('mousedown'), (event: any) => keepFocusInField(this._menu, event))
 
     EventHandler.on(this._menu, eventName, SELECTOR_ACTION, (event: any) => {
       const action = event.target.closest(SELECTOR_ACTION).dataset.coreuiPickerAction

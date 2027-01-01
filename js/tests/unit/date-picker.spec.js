@@ -2468,6 +2468,30 @@ describe('DatePicker', () => {
       expect(document.querySelector('.date-picker-popup .calendar-nav-date').textContent).toContain(new Date().toLocaleString('en-US', { month: 'long' }))
     })
 
+    it('should keep the focus on a time select when the click lands on something in the calendar that takes none', async () => {
+      await open({ timepicker: true })
+      const hours = document.querySelector('.date-picker-popup select.hours')
+
+      hours.focus()
+      await userEvent.click(document.querySelector('.date-picker-popup .calendar-header-cell-inner'), { force: true })
+
+      expect(document.activeElement).toBe(hours)
+
+      await userEvent.click(document.querySelector('.date-picker-popup .btn-next'), { force: true })
+
+      expect(document.activeElement).toBe(document.querySelector('.date-picker-popup .btn-next'))
+    })
+
+    it('should keep the focus on a time select when the click lands on a blank part of the footer', async () => {
+      await open({ timepicker: true }, '<div><template data-coreui-template="footer"><button type="button">OK</button></template></div>')
+      const hours = document.querySelector('.date-picker-popup select.hours')
+
+      hours.focus()
+      await userEvent.click(document.querySelector('.date-picker-popup .date-picker-footer'), { force: true })
+
+      expect(document.activeElement).toBe(hours)
+    })
+
     it('should publish an entry still waiting for a digit and keep the calendar under the pointer, so a click picks what it lands on', async () => {
       const { events, picker, sections } = await open()
 
