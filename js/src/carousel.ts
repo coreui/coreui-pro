@@ -41,6 +41,7 @@ const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
 const EVENT_MOUSEENTER = `mouseenter${EVENT_KEY}`
 const EVENT_MOUSELEAVE = `mouseleave${EVENT_KEY}`
 const EVENT_POINTERDOWN = `pointerdown${EVENT_KEY}`
+const EVENT_SCROLL = `scroll${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
 const EVENT_CLICK_DATA_API = `click${EVENT_KEY}${DATA_API_KEY}`
 
@@ -67,12 +68,7 @@ const PROPERTY_INTERVAL = '--cui-carousel-interval'
 // to that and gives every jump a consistent duration.
 const SCROLL_DURATION = 300
 
-// How far below the most-visible slide a slide's IntersectionRatio can be while
-// still counting as the active (left-most) slide. After a programmatic scroll
-// the viewport rests a sub-pixel past the snap offset, leaving the intended
-// slide a hair less visible than its fully-in neighbors; the tolerance prevents
-// that rounding from skipping the active index forward.
-const ACTIVE_RATIO_TOLERANCE = 0.05
+const VIEW_TOLERANCE = 0.05
 
 const SELECTOR_ACTIVE = '.active'
 // Exclude transient loop clones so index math, indicators, and active-slide
@@ -135,7 +131,6 @@ class Carousel extends BaseComponent {
   protected declare _observer: IntersectionObserver | null
   protected declare _scrollFrame: number | null
   protected declare _looping: boolean
-  protected declare _visibility: Map<Element, number>
   protected declare _playing: boolean
   protected declare _activeIndex: number
 
@@ -160,7 +155,6 @@ class Carousel extends BaseComponent {
     // True while a seamless loop transition is animating, so the
     // IntersectionObserver and re-entrant navigation don't interfere.
     this._looping = false
-    this._visibility = new Map()
     // Runtime autoplay intent. Starts from the `autoplay` option, but is turned
     // off once the user takes control (clicks a control, uses the keyboard,
     // swipes/drags, or presses pause) so we don't move content out from under
@@ -206,7 +200,9 @@ class Carousel extends BaseComponent {
   }
 
   prev(): void {
-    this.to(this._scrollEnds()[0] ? -1 : this._navIndex() - 1)
+    const index = this._navIndex()
+
+    this.to(this._isInsideWideItem(index) ? index : (this._scrollEnds()[0] ? -1 : index - 1))
   }
 
   pause(): void {
@@ -233,27 +229,31 @@ class Carousel extends BaseComponent {
       return
     }
 
-    const items = this._getItems()
     const rawIndex = Number.parseInt(index as string, 10)
 
     // Seamless loop: continue forward/backward into a transient clone instead of
     // the visible `wrap` jump. Only the simple single-slide scroll layout
     // qualifies, and reduced motion falls back to the plain wrap below.
     if (
-      (rawIndex < 0 || rawIndex >= items.length) &&
+      (rawIndex < 0 || rawIndex >= this._getItems().length) &&
       this._config.ends === ENDS_LOOP && !this._prefersReducedMotion() && this._canLoop()
     ) {
       this._loopTransition(rawIndex >= 0)
       return
     }
 
-    const targetIndex = this._normalizeIndex(rawIndex, items.length)
+    const targetIndex = this._normalizeIndex(rawIndex)
     // Measure "current" from the live scroll position: `_activeIndex` updates
     // asynchronously, so an indicator/control used mid-scroll must compare
     // against where the viewport actually rests (`_navIndex` returns the tracked
     // active index for fade/non-scrollable layouts).
     const currentIndex = this._navIndex()
     const [atStart, atEnd] = this._scrollEnds()
+
+    if (targetIndex === currentIndex && this._isInsideWideItem(targetIndex)) {
+      this._scrollToIndex(targetIndex)
+      return
+    }
 
     if (targetIndex === null || targetIndex === currentIndex || (targetIndex > currentIndex ? atEnd : atStart)) {
       return
@@ -276,8 +276,8 @@ class Carousel extends BaseComponent {
       return
     }
 
-    // Scroll mode: the IntersectionObserver fires `slid` and syncs state once
-    // the new slide settles into view.
+    // Scroll mode: the `scroll` listener fires `slid` and syncs state once the
+    // new slide is the nearest one.
     this._scrollToIndex(targetIndex)
   }
 
@@ -347,6 +347,7 @@ class Carousel extends BaseComponent {
 
     // Dragging, swiping, or tapping the track is an explicit interaction
     EventHandler.on(this._viewport, EVENT_POINTERDOWN, () => this.pause())
+    EventHandler.on(this._viewport, EVENT_SCROLL, () => this._followScroll())
   }
 
   protected _focusin(event: CoreUIEvent): void {
@@ -382,7 +383,7 @@ class Carousel extends BaseComponent {
       const items = this._getItems()
       const index = items.findIndex(item => containsFocus(item))
 
-      if (index === -1) {
+      if (index === -1 || index === this._navIndex()) {
         return
       }
 
@@ -423,7 +424,7 @@ class Carousel extends BaseComponent {
     }
 
     this._observer = new IntersectionObserver(
-      entries => this._handleIntersection(entries),
+      () => this._followScroll(),
       { root: this._viewport, threshold: [0, 0.25, 0.5, 0.75, 1] }
     )
 
@@ -432,31 +433,15 @@ class Carousel extends BaseComponent {
     }
   }
 
-  protected _handleIntersection(entries: IntersectionObserverEntry[]): void {
-    for (const entry of entries) {
-      this._visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0)
-    }
-
+  protected _followScroll(): void {
     // A loop transition deliberately scrolls onto a transient clone; ignore the
-    // visibility churn so it doesn't move the active index mid-animation.
+    // scrolling so it doesn't move the active index mid-animation.
     if (this._looping) {
       return
     }
 
-    const items = this._getItems()
-    const ratios = items.map(item => this._visibility.get(item) ?? 0)
-    const maxRatio = Math.max(...ratios)
-
-    // Pick the left-most slide that's *near* fully visible rather than the strict
-    // global maximum. After a programmatic scroll the viewport rests ~1px past
-    // the target snap offset, so the intended left-most slide reports a ratio a
-    // hair below the deeper, fully-visible ones (e.g. 0.997 vs 1.0). A strict max
-    // would skip past it and inflate the active index by one, which breaks
-    // multi-item next/prev. The tolerance keeps the intended slide active while
-    // peeking slivers (well below the max) are still ignored.
-    if (maxRatio > 0 && (this._isScrollable() || !ratios[this._activeIndex])) {
-      this._setActive(this._isCentered() && this._isScrollable() ? this._navIndex() : ratios.findIndex(ratio => ratio >= maxRatio - ACTIVE_RATIO_TOLERANCE))
-    }
+    const index = this._navIndex()
+    this._setActive(this._getItems()[index] ? index : 0)
 
     // Keep the end controls in sync with the scroll position even when the
     // active index doesn't change (e.g. the final stretch of a multi-item
@@ -466,7 +451,7 @@ class Carousel extends BaseComponent {
 
   // The index a `next()`/`prev()` step is measured from. Scroll layouts read it
   // from the live scroll position instead of `this._activeIndex`, because the
-  // IntersectionObserver updates that asynchronously: after one step the index
+  // `scroll` event updates that asynchronously: after one step the index
   // can still be stale, so the next step would compute the same target and
   // silently no-op (the "the button does nothing / can't reach the end slide"
   // symptom). Fade and non-scrollable layouts have no scroll position to read,
@@ -477,24 +462,43 @@ class Carousel extends BaseComponent {
       return this._activeIndex
     }
 
-    const items = this._getItems()
-
-    if (this._scrollEnds()[1] && !this._isCentered()) {
-      const viewportRect = this._viewport.getBoundingClientRect()
-      const firstInView = items.findIndex(item => {
-        const rect = item.getBoundingClientRect()
-        const slack = rect.width * ACTIVE_RATIO_TOLERANCE
-        return rect.left + slack >= viewportRect.left && rect.right - slack <= viewportRect.right
-      })
-
-      if (firstInView > 0) {
-        return firstInView
-      }
-    }
+    const room = this._room()
 
     // The slide currently resting at the active position has ~zero delta.
-    const deltas = items.map(item => Math.abs(this._scrollDelta(item)))
+    const deltas = this._getItems().map((item, index) => {
+      const ahead = this._ahead(item)
+
+      if (this._isCentered()) {
+        return Math.abs(ahead)
+      }
+
+      const slack = Math.max(this._overflow(item), index && (item.offsetWidth * VIEW_TOLERANCE) + Math.min(this._peek(), item.offsetWidth / 2) - room, 0)
+      return Math.max(-ahead - slack, Math.min(ahead, room), 0)
+    })
+
     return deltas.findIndex(delta => delta < Math.min(...deltas) + 1)
+  }
+
+  protected _peek(): number {
+    return Number.parseFloat(getComputedStyle(this._viewport).paddingInlineStart) || 0
+  }
+
+  protected _ahead(item: HTMLElement): number {
+    return this._scrollDelta(item) * (isRTL(this._element) ? -1 : 1)
+  }
+
+  protected _overflow(item: HTMLElement): number {
+    return item.offsetWidth + (2 * this._peek()) - this._viewport.clientWidth
+  }
+
+  protected _isInsideWideItem(index: number): boolean {
+    const item = this._getItems()[index]
+
+    return this._isScrollable() && !this._isCentered() && this._overflow(item) > 1 && this._ahead(item) < -1
+  }
+
+  protected _room(): number {
+    return this._viewport.scrollWidth - this._viewport.clientWidth - Math.abs(this._viewport.scrollLeft)
   }
 
   protected _scrollToIndex(index: number): void {
@@ -513,48 +517,42 @@ class Carousel extends BaseComponent {
     // wrapping from the last slide back to the first). Suspend snapping while we
     // animate, then restore it once we arrive so the slide rests precisely on the
     // snap point (honouring peek/gap).
-    const targetLeft = this._viewport.scrollLeft + left
     this._viewport.style.scrollSnapType = 'none'
-    this._animateScroll(targetLeft, () => {
+    this._animateScroll(left, () => {
       this._viewport.style.scrollSnapType = ''
-      this._setActive(this._navIndex())
 
-      // The IntersectionObserver doesn't fire once the viewport has stopped, so
+      // The last `scroll` event can come before the viewport has stopped, so
       // refresh the end controls here to catch the final settle landing exactly
       // on the scroll extent (e.g. disabling `next` at the last view).
-      this._updateEndControls()
+      this._followScroll()
     })
   }
 
-  // Animate `this._viewport.scrollLeft` to `targetLeft` over `SCROLL_DURATION`,
+  // Animate `this._viewport.scrollLeft` by `distance` over `SCROLL_DURATION`,
   // stepping the position ourselves each frame (the caller suspends snapping
   // first and restores it in `onComplete`). This replaces
   // `scrollBy({behavior:'smooth'})`, whose Safari page-zoom bug made programmatic
   // jumps overshoot the target and snap back. Because we set every frame's
   // absolute position with an instant scroll, the animation can't overshoot and
   // every jump takes the same time, in every browser.
-  protected _animateScroll(targetLeft: number, onComplete: () => void): void {
+  protected _animateScroll(distance: number, onComplete: () => void): void {
     if (this._scrollFrame !== null) {
       cancelAnimationFrame(this._scrollFrame)
       this._scrollFrame = null
     }
 
     const startLeft = this._viewport.scrollLeft
-    const distance = targetLeft - startLeft
 
     // Reduced motion (or no rAF, e.g. unit tests): jump straight to the target.
     if (this._prefersReducedMotion() || typeof requestAnimationFrame === 'undefined') {
-      this._viewport.scrollTo({ left: targetLeft, behavior: 'instant' })
+      this._viewport.scrollTo({ left: startLeft + distance, behavior: 'instant' })
       onComplete()
       return
     }
 
     let startTime: number | null = null
     const step = (now: number): void => {
-      if (startTime === null) {
-        startTime = now
-      }
-
+      startTime ??= now
       const progress = Math.min((now - startTime) / SCROLL_DURATION, 1)
       // `'instant'` (not the default) because the viewport sets
       // `scroll-behavior: smooth` in CSS; without it each step would itself
@@ -566,8 +564,6 @@ class Carousel extends BaseComponent {
         return
       }
 
-      // Land exactly on target, guarding against floating-point drift.
-      this._viewport.scrollTo({ left: targetLeft, behavior: 'instant' })
       this._scrollFrame = null
       onComplete()
     }
@@ -593,7 +589,7 @@ class Carousel extends BaseComponent {
     // is exactly where scroll-snap will settle. Aligning flush to the edge
     // instead would make the browser re-snap by `peek` once snapping is restored,
     // producing a visible secondary nudge after the programmatic scroll.
-    const padStart = Number.parseFloat(getComputedStyle(this._viewport).paddingInlineStart) || 0
+    const padStart = this._peek()
 
     return isRTL(this._element) ?
       rect.right - (viewportRect.right - padStart) :
@@ -640,7 +636,7 @@ class Carousel extends BaseComponent {
       this._jumpScroll(this._scrollDelta(items[fromIndex]))
     }
 
-    this._animateScroll(this._viewport.scrollLeft + this._scrollDelta(clone), () => {
+    this._animateScroll(this._scrollDelta(clone), () => {
       // Teleport to the real destination without animation. JS runs to
       // completion before the browser paints, so removing the clone and the
       // compensating scroll land in a single frame (no visible flash).
@@ -659,7 +655,6 @@ class Carousel extends BaseComponent {
   // the viewport sets `scroll-behavior: smooth` in CSS, and `'auto'` would defer
   // to it and animate the teleport (a visible backward slide).
   protected _jumpScroll(delta: number): void {
-    this._viewport.style.scrollSnapType = 'none'
     this._viewport.scrollBy({ left: delta, top: 0, behavior: 'instant' })
   }
 
@@ -715,24 +710,19 @@ class Carousel extends BaseComponent {
     // Enable before disabling, so a focused control can hand focus to the other one.
     if (atStart) {
       this._setControlsDisabled(this._nextControls, atEnd)
-      this._setControlsDisabled(this._prevControls, atStart)
-    } else {
-      this._setControlsDisabled(this._prevControls, atStart)
-      this._setControlsDisabled(this._nextControls, atEnd)
     }
+
+    this._setControlsDisabled(this._prevControls, atStart)
+    this._setControlsDisabled(this._nextControls, atEnd)
   }
 
   protected _scrollEnds(): [boolean, boolean] {
-    const viewport = this._viewport
-    const maxScroll = viewport.scrollWidth - viewport.clientWidth
-
     if (this._isScrollable()) {
       // Scrollable: measure the real scroll extent so this works for multi-item,
       // peek, and variable-width layouts where the last slide can never become
       // the left-most (active) one. `Math.abs` keeps it correct in RTL, where
       // `scrollLeft` runs from 0 down to negative.
-      const progress = Math.abs(viewport.scrollLeft)
-      return [progress <= 1, progress >= maxScroll - 1]
+      return [Math.abs(this._viewport.scrollLeft) <= 1, this._room() <= 1]
     }
 
     // Not scrollable (or no layout yet, e.g. in unit tests): fall back to the
@@ -789,7 +779,9 @@ class Carousel extends BaseComponent {
     }
   }
 
-  protected _normalizeIndex(index: number, length: number): number | null {
+  protected _normalizeIndex(index: number): number | null {
+    const { length } = this._getItems()
+
     if (Number.isNaN(index) || length === 0) {
       return null
     }
@@ -813,11 +805,10 @@ class Carousel extends BaseComponent {
       return false
     }
 
-    const styles = getComputedStyle(this._element)
-    const num = (name: string): number => Number.parseFloat(styles.getPropertyValue(name) || '0')
+    const perView = Number.parseFloat(getComputedStyle(this._element).getPropertyValue('--cui-carousel-items')) || 1
 
-    return (num('--cui-carousel-items') || 1) === 1 &&
-      num('--cui-carousel-items-peek') === 0 &&
+    return perView === 1 &&
+      !this._peek() &&
       !this._isCentered() &&
       !this._element.classList.contains(CLASS_NAME_AUTO)
   }
@@ -846,7 +837,7 @@ class Carousel extends BaseComponent {
   // position (which still reflects the current slide when the timer fires).
   // Returns `null` when there's nowhere left to advance (`ends: stop` at the end).
   protected _upcomingIndex(): number | null {
-    return this._normalizeIndex(this._nextIndex(), this._getItems().length)
+    return this._normalizeIndex(this._nextIndex())
   }
 
   protected _nextIndex(): number {
