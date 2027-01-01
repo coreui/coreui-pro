@@ -287,6 +287,30 @@ called it) or skipped the check altogether (`button`, `number-input`,
 `$(el).sidebar('show', button)` and `$(el).sidebar('toggle', button)` pass the
 button to the method as `relatedTarget`, as `modal` does.
 
+#### jQuery support is deprecated
+
+The jQuery plugins and the delivery of component events to jQuery handlers
+still work in v6 and are deprecated. Both are removed in v7. jQuery itself can
+stay on the page; only the calls into our components change:
+
+| jQuery | Replacement |
+| --- | --- |
+| `$(el).tooltip('show')` | `coreui.Tooltip.getOrCreateInstance(el).show()` |
+| `$(el).tooltip({ placement: 'left' })` | `coreui.Tooltip.getOrCreateInstance(el, { placement: 'left' })` |
+| `$(el).on('shown.coreui.tab', fn)` | `el.addEventListener('shown.coreui.tab', fn)` |
+
+The replacements act on one element: for a jQuery collection, loop over
+`document.querySelectorAll()`. A handler bound with `addEventListener()` cannot
+cancel the event by returning `false`, so call `event.preventDefault()` in it.
+
+Component events no longer call the handler properties and the method of the
+element that carry the name of the event, which jQuery's `.trigger()` does. On
+a page with jQuery a dialog opened as non-modal, a removed chip stayed in the
+form, and `onchange` of a form ran on component events. Handlers bound with
+`.on()` and with `addEventListener()` get the events as before. Code that
+relied on `onchange` or `onselect` running for a component event listens to
+the event by its full name instead, for example `change.coreui.multi-select`.
+
 #### Different plugins can share an element
 
 v5 kept one plugin instance per element: a second plugin on the same element
@@ -657,14 +681,6 @@ One event keeps its own name because it answers a different question.
 `move`/`moved.coreui.transfer` still carry
 `direction` and the `values` that are moving, which is the change itself rather
 than the state after it.
-
-On a page that loads jQuery, the two renamed events now reach `onchange`
-handlers written as a DOM property or an inline attribute, on the element or
-any ancestor: jQuery's own trigger drops the namespace for that one path.
-Measured in Chromium, a `document.onchange` handler goes from zero calls to one
-per selected option. The five components that already fired `change` have
-always behaved this way. Handlers bound with `$(el).on('change')` are not
-affected, and neither is `addEventListener`.
 
 `changed.coreui.range` keeps its name. It is not a selection event: Range
 relays the value of the native `<input type="range">` it decorates, on every
