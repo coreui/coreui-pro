@@ -93,13 +93,6 @@ class Dialog extends DialogBase<DialogConfig> {
     this._element.classList.remove(`${this.constructor.NAME}-nonmodal`)
   }
 
-  // Keep the dialog in the top layer until the exit transition ends — close()
-  // strips the browser's modal centering and the ::backdrop synchronously,
-  // which would make the exit animation appear to skip.
-  protected override _shouldDeferClose(): boolean {
-    return this._isAnimated()
-  }
-
   protected override _onCancel(): void {
     EventHandler.trigger(this._element, this.constructor.eventName('cancel'))
   }

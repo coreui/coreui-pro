@@ -85,13 +85,6 @@ class Drawer extends DialogBase<DrawerConfig> {
     }
   }
 
-  // Keep the dialog in the top layer during the exit so the ::backdrop fade
-  // plays in every browser (without this, only browsers supporting the
-  // `overlay` transition would animate it).
-  protected override _shouldDeferClose(): boolean {
-    return this._isAnimated()
-  }
-
   // Static
   static {
     this._enableDataApi()

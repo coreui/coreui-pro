@@ -1,5 +1,5 @@
 import {
-  activeOrClickedElement, forgetPress, isBackdropClick, isPressOn, lastPressedElement, pressPathOf, trackPress
+  activeOrClickedElement, forgetPress, isBackdropClick, isPressOn, lastPressedElement, pressPathOf, trackHeldFocus, trackPress
 } from '../../../src/util/press.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
 
@@ -334,6 +334,55 @@ describe('Press utilities', () => {
       press(button, { button: 2 })
 
       expect(lastPressedElement()).toBeNull()
+    })
+  })
+
+  describe('trackHeldFocus', () => {
+    beforeEach(() => {
+      fixtureEl.innerHTML = '<div id="panel"><button type="button">Close</button></div><p>Text</p>'
+    })
+
+    it('should tell that the element held the focus when the browser dropped it', () => {
+      const button = fixtureEl.querySelector('button')
+      button.focus()
+      const heldFocus = trackHeldFocus(fixtureEl.querySelector('#panel'))
+      button.blur()
+
+      expect(heldFocus()).toBe(true)
+    })
+
+    it('should tell that the element did not hold the focus when a press dropped it', () => {
+      const button = fixtureEl.querySelector('button')
+      button.focus()
+      const heldFocus = trackHeldFocus(fixtureEl.querySelector('#panel'))
+      press(fixtureEl.querySelector('p'))
+      button.blur()
+
+      expect(heldFocus()).toBe(false)
+    })
+
+    it('should tell that the element held the focus when a press inside it dropped it', () => {
+      const button = fixtureEl.querySelector('button')
+      button.focus()
+      const heldFocus = trackHeldFocus(fixtureEl.querySelector('#panel'))
+      press(fixtureEl.querySelector('#panel'))
+      button.blur()
+
+      expect(heldFocus()).toBe(true)
+    })
+
+    it('should tell that the element held the focus when a press left it there', () => {
+      fixtureEl.querySelector('button').focus()
+      const heldFocus = trackHeldFocus(fixtureEl.querySelector('#panel'))
+      press(fixtureEl.querySelector('p'))
+
+      expect(heldFocus()).toBe(true)
+    })
+
+    it('should tell that the element did not hold the focus when it was elsewhere all along', () => {
+      document.activeElement.blur()
+
+      expect(trackHeldFocus(fixtureEl.querySelector('#panel'))()).toBe(false)
     })
   })
 

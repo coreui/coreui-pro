@@ -928,6 +928,36 @@ describe('Modal', () => {
       expect(document.activeElement).toBe(open)
     })
 
+    it('should give the focus back when a non-modal dialog loses it during its exit', async () => {
+      fixtureEl.innerHTML = '<button type="button" id="open">Open</button><dialog class="modal"><button type="button">Close</button></dialog>'
+      const open = fixtureEl.querySelector('#open')
+      const modalEl = fixtureEl.querySelector('dialog')
+      const modal = new Modal(modalEl, { modal: false })
+
+      await modal.show(open)
+      modalEl.querySelector('button').focus()
+      const hidden = modal.hide()
+      modalEl.querySelector('button').blur()
+      await hidden
+
+      expect(document.activeElement).toBe(open)
+    })
+
+    it('should leave the focus on the page when a press during the exit of a non-modal dialog moved it there', async () => {
+      fixtureEl.innerHTML = '<button type="button" id="open">Open</button><p>Text</p><dialog class="modal"><button type="button">Close</button></dialog>'
+      const modalEl = fixtureEl.querySelector('dialog')
+      const modal = new Modal(modalEl, { modal: false })
+
+      await modal.show(fixtureEl.querySelector('#open'))
+      modalEl.querySelector('button').focus()
+      const hidden = modal.hide()
+      fixtureEl.querySelector('p').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true, button: 0 }))
+      modalEl.querySelector('button').blur()
+      await hidden
+
+      expect(document.activeElement).toBe(document.body)
+    })
+
     it('should leave the focus on the page when a non-modal dialog closes with the focus nowhere', async () => {
       fixtureEl.innerHTML = '<button type="button" id="open">Open</button><dialog class="modal modal-instant"><button type="button">Close</button></dialog>'
       const open = fixtureEl.querySelector('#open')
