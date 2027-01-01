@@ -11,7 +11,7 @@ import Manipulator from './dom/manipulator.js'
 import SelectorEngine from './dom/selector-engine.js'
 import { announce } from './util/announce.js'
 import { onDocumentReady } from './util/component-functions.js'
-import { containsFocus, rootActiveElement } from './util/focus.js'
+import { containsFocus, keepFocusInField, rootActiveElement } from './util/focus.js'
 import {
   escapeHtml, sanitizeByConfig, type SanitizerAllowList, SVGAllowlist
 } from './util/sanitizer.js'
@@ -95,6 +95,7 @@ const EVENT_FOCUS = `focus${EVENT_KEY}`
 const EVENT_KEYDOWN = `keydown${EVENT_KEY}`
 const EVENT_SELECT_END_CHANGE = `selectEndChange${EVENT_KEY}`
 const EVENT_START_DATE_CHANGE = `startDateChange${EVENT_KEY}`
+const EVENT_MOUSEDOWN = `mousedown${EVENT_KEY}`
 const EVENT_MOUSEENTER = `mouseenter${EVENT_KEY}`
 const EVENT_MOUSELEAVE = `mouseleave${EVENT_KEY}`
 const EVENT_LOAD_DATA_API = `load${EVENT_KEY}${DATA_API_KEY}`
@@ -619,6 +620,10 @@ class Calendar extends BaseComponent {
 
     EventHandler.on(this._element, EVENT_CLICK_DATA_API, () => {
       this._keptDay = null
+    })
+
+    EventHandler.on(this._element, EVENT_MOUSEDOWN, (event: any) => {
+      keepFocusInField(this._element, event)
     })
 
     EventHandler.on(this._element, EVENT_KEYDOWN, (event: any) => {
