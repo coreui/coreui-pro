@@ -1,5 +1,5 @@
 import { onTestFinished, vi } from 'vitest'
-import { cdp } from 'vitest/browser'
+import { cdp, userEvent } from 'vitest/browser'
 import Calendar from '../../src/calendar.js'
 import {
   getFixture, clearFixture, createEvent, jQueryMock
@@ -2539,6 +2539,85 @@ describe('Calendar', () => {
 
       calendar._selectDate(new Date(2023, 5, 15))
       expect(calendar._startDate.getDate()).toEqual(15)
+    })
+  })
+
+  describe('focus on click', () => {
+    const create = config => {
+      const div = document.createElement('div')
+      document.body.prepend(div)
+      const calendar = new Calendar(div, { calendarDate: new Date(2026, 7, 1), locale: 'en-US', startDate: new Date(2026, 7, 12), ...config })
+      onTestFinished(() => {
+        calendar.dispose()
+        div.remove()
+      })
+      return div
+    }
+
+    const cellOf = (div, date) => [...div.querySelectorAll('td')]
+      .find(cell => new Date(cell.dataset.coreuiDate).getTime() === date.getTime())
+
+    for (const [name, find] of [
+      ['a day before minDate', div => cellOf(div, new Date(2026, 7, 5))],
+      ['a day of the next month', div => cellOf(div, new Date(2026, 8, 1))],
+      ['a weekday name', div => div.querySelectorAll('.calendar-header-cell-inner')[2]],
+      ['the part of the header between the buttons', div => div.querySelector('.calendar-nav-date')]
+    ]) {
+      it(`should keep the focus on the day when the click lands on ${name}`, async () => {
+        const div = create({ minDate: new Date(2026, 7, 10) })
+        const day = cellOf(div, new Date(2026, 7, 12))
+
+        day.focus()
+        await userEvent.click(find(div), { force: true })
+
+        expect(document.activeElement).toBe(day)
+
+        await userEvent.keyboard('{ArrowRight}')
+
+        expect(document.activeElement).toBe(cellOf(div, new Date(2026, 7, 13)))
+      })
+    }
+
+    it('should move the focus to a disabled day inside the limits', async () => {
+      const div = create({ disabledDates: [new Date(2026, 7, 14)] })
+
+      cellOf(div, new Date(2026, 7, 12)).focus()
+      await userEvent.click(cellOf(div, new Date(2026, 7, 14)), { force: true })
+
+      expect(document.activeElement).toBe(cellOf(div, new Date(2026, 7, 14)))
+    })
+
+    it('should move the focus to the week row and keep it on a week outside the limits', async () => {
+      const div = create({ minDate: new Date(2026, 7, 10), selectionType: 'week' })
+      const row = cellOf(div, new Date(2026, 7, 18)).closest('tr')
+
+      div.querySelector('tr[tabindex="0"]').focus()
+      await userEvent.click(cellOf(div, new Date(2026, 7, 18)))
+
+      expect(document.activeElement).toBe(row)
+
+      await userEvent.click(cellOf(div, new Date(2026, 7, 4)), { force: true })
+
+      expect(document.activeElement).toBe(row)
+    })
+
+    it('should move the focus to a link in a day before minDate', async () => {
+      const div = create({ minDate: new Date(2026, 7, 10), renderDayCell: date => `<a href="#day">${date.getDate()}</a>` })
+      const link = cellOf(div, new Date(2026, 7, 5)).querySelector('a')
+
+      cellOf(div, new Date(2026, 7, 12)).focus()
+      await userEvent.click(link, { force: true })
+
+      expect(document.activeElement).toBe(link)
+    })
+
+    it('should move the focus to a grid that lies wholly outside the limits', async () => {
+      const div = create({ maxDate: new Date(2026, 5, 10), startDate: null })
+
+      div.querySelector('button').focus()
+      await userEvent.click(cellOf(div, new Date(2026, 7, 12)), { force: true })
+
+      expect(document.activeElement).toBe(div.querySelector('table'))
     })
   })
 

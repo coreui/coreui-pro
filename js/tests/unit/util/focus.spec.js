@@ -461,8 +461,8 @@ describe('Focus utilities', () => {
       return elements
     }
 
-    const press = element => {
-      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    const press = (element, button = 0) => {
+      const event = new MouseEvent('mousedown', { bubbles: true, button, cancelable: true })
       element.dispatchEvent(event)
       return event
     }
@@ -524,6 +524,16 @@ describe('Focus utilities', () => {
 
       expect(press(icon).defaultPrevented).toBeFalse()
       expect(document.activeElement).toBe(next)
+    })
+
+    it('should leave a press of the middle button to the browser', () => {
+      const { blank, text, toggle } = setup()
+
+      text.focus()
+
+      expect(press(blank, 1).defaultPrevented).toBeFalse()
+      expect(press(toggle, 1).defaultPrevented).toBeFalse()
+      expect(document.activeElement).toBe(text)
     })
 
     it('should not move the focus for a press another handler prevented', () => {

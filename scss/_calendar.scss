@@ -163,6 +163,10 @@ $calendar-tokens: defaults(
       border-color: var(--#{$prefix}calendar-nav-btn-focus-border-color);
       @include focus-ring(true);
     }
+
+    &:disabled {
+      pointer-events: none;
+    }
   }
 
   .calendar-nav-date {

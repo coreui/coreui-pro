@@ -96,7 +96,7 @@ export const isLeavingField = (field: Element, target: EventTarget | null, panel
  * Keeps the focus in a composite field when the user presses the mouse inside it, for its `mousedown`
  * event. A pressed button or link takes the focus, also in Safari, which does not focus them on press;
  * a press on a blank part leaves the focus where it is. Text fields and other focusable elements keep
- * the browser's own handling.
+ * the browser's own handling, and so does a press of the middle button, which scrolls the page.
  *
  * @param field - The element that holds the parts of the field
  * @param event - The `mousedown` event
@@ -104,7 +104,9 @@ export const isLeavingField = (field: Element, target: EventTarget | null, panel
 export const keepFocusInField = (field: Element, event: MouseEvent): void => {
   const target = event.target as Element
 
-  if (event.defaultPrevented || !field.contains(target) || !containsFocus(field) || target.closest(SELECTOR_TEXT_FIELD)) {
+  if (
+    event.defaultPrevented || event.button === 1 || !field.contains(target) || !containsFocus(field) || target.closest(SELECTOR_TEXT_FIELD)
+  ) {
     return
   }
 
