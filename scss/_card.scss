@@ -185,8 +185,8 @@ $card-tokens: defaults(
     }
   }
 
-  // Idle tabs only: the state rules in _nav.scss have the same specificity and come later.
-  .card-header-tabs .nav-link {
+  // stylelint-disable-next-line selector-no-qualifying-type -- outweighs the bare `.nav-link`, but not its states
+  :where(.card-header-tabs) .nav-link:not(html) {
     color: var(--#{$prefix}card-cap-link-color, var(--#{$prefix}theme-fg, var(--#{$prefix}nav-link-color)));
   }
 
