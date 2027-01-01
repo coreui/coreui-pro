@@ -286,7 +286,7 @@ const isRTL = (element?: Element | null): boolean => {
 }
 
 // A string argument names a public method; private members and misses throw.
-const jQueryDispatch = (collection: any, Component: JQueryComponent, config: any, args: unknown[] | ((element: HTMLElement) => unknown[]) = []): any => {
+const jQueryDispatch = (collection: any, Component: JQueryComponent, config: any, getArguments: (element: HTMLElement) => unknown[]): any => {
   return collection.each(function (this: HTMLElement) {
     const data = Component.getOrCreateInstance(this, config)
 
@@ -298,7 +298,7 @@ const jQueryDispatch = (collection: any, Component: JQueryComponent, config: any
       throw new TypeError(`No method named "${config}"`)
     }
 
-    data[config](...(typeof args === 'function' ? args(this) : args))
+    data[config](...getArguments(this))
   })
 }
 

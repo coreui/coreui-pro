@@ -161,7 +161,7 @@ Design tokens need no extra work: the stylesheet declares them on `:host` alongs
 
 CoreUI for Bootstrap provides custom events for most plugins' unique actions. Generally, these come in an infinitive and past participle form - where the infinitive (ex. `show`) is triggered at the start of an event, and its past participle form (ex. `shown`) is triggered on the completion of an action.
 
-All infinitive events provide [`preventDefault()`](https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault) functionality. This provides the ability to stop the execution of an action before it starts. Returning false from an event handler will also automatically call `preventDefault()`.
+All infinitive events provide [`preventDefault()`](https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault) functionality. This provides the ability to stop the execution of an action before it starts. Only a handler bound with [jQuery](#optionally-using-jquery) can return `false` instead.
 
 ```js
 const myModal = document.getElementById('myModal')
@@ -451,6 +451,10 @@ const tooltip = new coreui.Tooltip(yourTooltipEl, {
 
 ## Optionally using jQuery
 
+<Callout color="warning">
+**Deprecated in v6.** The jQuery plugins and jQuery events described in this section keep working in v6 and are removed in v7. In new code, create a component with its [constructor or `getOrCreateInstance()`](#programmatic-api) and listen to its [events](#events) with `addEventListener()`. [See the replacements](/migration/v6/#jquery-support-is-deprecated).
+</Callout>
+
 **You don't need jQuery in CoreUI for Bootstrap**, but it's still possible to use our components with jQuery. If CoreUI for Bootstrap detects `jQuery` in the `window` object, it'll add all of our components in jQuery's plugin system. This allows you to do the following:
 
 ```js
@@ -489,7 +493,7 @@ CoreUI for Bootstrap does not officially support third-party JavaScript librarie
 
 ### jQuery events
 
-CoreUI for Bootstrap will detect jQuery if `jQuery` is present in the `window` object and there is no `data-coreui-no-jquery` attribute set on `<body>`. If jQuery is found, CoreUI for Bootstrap will emit events thanks to jQuery's event system. The events are dispatched natively as well, so `addEventListener` keeps working; jQuery's methods (`.on`, `.one`) are an additional way to reach them, not a replacement. A jQuery handler that calls `stopImmediatePropagation()` is the one case that stops the native listeners from running.
+CoreUI for Bootstrap will detect jQuery if `jQuery` is present in the `window` object and there is no `data-coreui-no-jquery` attribute set on `<body>`. If jQuery is found, CoreUI for Bootstrap will emit events thanks to jQuery's event system. The events are dispatched natively as well, so `addEventListener` keeps working; jQuery's methods (`.on`, `.one`) are an additional way to reach them, not a replacement. Handler properties such as `onchange` do not run for component events. A jQuery handler that calls `stopImmediatePropagation()` stops the native listeners from running, and one that calls `stopPropagation()` stops those on the ancestors of the element.
 
 ```js
 $('#myTab a').on('shown.coreui.tab', () => {

@@ -709,21 +709,19 @@ describe('Util', () => {
       const Component = component()
       const el = document.createElement('div')
 
-      Util.jQueryDispatch(collection([el]), Component, { a: 1 })
+      Util.jQueryDispatch(collection([el]), Component, { a: 1 }, () => [])
 
       expect(Component.getOrCreateInstance).toHaveBeenCalledWith(el, { a: 1 })
       expect(Component.instance.show).not.toHaveBeenCalled()
     })
 
-    it('should call a public method by name with the given arguments', () => {
+    it('should call a public method by name with the arguments returned for the element', () => {
       const Component = component()
       const el = document.createElement('div')
 
-      Util.jQueryDispatch(collection([el]), Component, 'show', ['x'])
-      Util.jQueryDispatch(collection([el]), Component, 'show', element => [element])
+      Util.jQueryDispatch(collection([el]), Component, 'show', element => [element, 'x'])
 
-      expect(Component.instance.show).toHaveBeenCalledWith('x')
-      expect(Component.instance.show).toHaveBeenCalledWith(el)
+      expect(Component.instance.show).toHaveBeenCalledWith(el, 'x')
     })
 
     it('should throw on an unknown, private or constructor name', () => {
@@ -731,7 +729,7 @@ describe('Util', () => {
       const el = document.createElement('div')
 
       for (const name of ['missing', '_private', 'constructor']) {
-        expect(() => Util.jQueryDispatch(collection([el]), Component, name)).toThrowError(TypeError, `No method named "${name}"`)
+        expect(() => Util.jQueryDispatch(collection([el]), Component, name, () => [])).toThrowError(TypeError, `No method named "${name}"`)
       }
 
       expect(Component.instance._private).not.toHaveBeenCalled()

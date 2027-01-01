@@ -319,13 +319,9 @@ class Carousel extends BaseComponent {
 
   // Static
   static jQueryInterface(this: any, config: any, ...args: any[]): void {
-    if (typeof config === 'number') {
-      return this.each(function (this: HTMLElement) {
-        Carousel.getOrCreateInstance(this).to(config)
-      })
-    }
-
-    return jQueryDispatch(this, Carousel, config, args)
+    return typeof config === 'number' ?
+      jQueryDispatch(this, Carousel, 'to', () => [config]) :
+      jQueryDispatch(this, Carousel, config, () => args)
   }
 
   // Private

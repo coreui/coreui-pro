@@ -232,19 +232,11 @@ function removeHandler(element: Element, events: ElementEvents, typeEvent: strin
 }
 
 function removeNamespacedHandlers(element: Element, events: ElementEvents, typeEvent: string, namespace: string): void {
-  const storeElementEvent = events[typeEvent] || {}
-
-  for (const [handlerKey, event] of Object.entries(storeElementEvent)) {
+  for (const [handlerKey, event] of Object.entries(events[typeEvent])) {
     if (handlerKey.includes(namespace)) {
       removeHandler(element, events, typeEvent, event)
     }
   }
-}
-
-function getTypeEvent(event: string): string {
-  // allow to get the native events from namespaced events ('click.coreui.button' --> 'click')
-  event = event.replace(stripNameRegex, '')
-  return customEvents[event] || event
 }
 
 function trigger(element: EventTarget, event: string, args?: Record<string, unknown>): CoreUIEvent
@@ -255,35 +247,30 @@ function trigger(element: EventTarget | null, event: string, args?: Record<strin
   }
 
   const $ = getjQuery()
-  const typeEvent = getTypeEvent(event)
-  const inNamespace = event !== typeEvent
-
+  // allow to get the native events from namespaced events ('click.coreui.button' --> 'click')
+  const typeEvent = event.replace(stripNameRegex, '')
   let jQueryEvent = null
-  let bubbles = true
-  let nativeDispatch = true
-  let defaultPrevented = false
 
-  if (inNamespace && $) {
-    jQueryEvent = $.Event(event, args)
+  if ($ && event !== typeEvent) {
+    $.event.special[`coreui:${typeEvent}`] = { bindType: typeEvent, delegateType: typeEvent }
+    jQueryEvent = $.Event(`coreui:${event}`, args)
 
     $(element).trigger(jQueryEvent)
-    bubbles = !jQueryEvent.isPropagationStopped()
-    nativeDispatch = !jQueryEvent.isImmediatePropagationStopped()
-    defaultPrevented = jQueryEvent.isDefaultPrevented()
+    jQueryEvent.type = typeEvent
   }
 
-  const evt = hydrateObj(new Event(event, { bubbles, cancelable: true }), args)
+  const evt = hydrateObj(new Event(event, { bubbles: !jQueryEvent?.isPropagationStopped(), cancelable: true }), args)
 
-  if (defaultPrevented) {
+  if (jQueryEvent?.isDefaultPrevented()) {
     evt.preventDefault()
   }
 
-  if (nativeDispatch) {
+  if (!jQueryEvent?.isImmediatePropagationStopped()) {
     element.dispatchEvent(evt)
   }
 
-  if (evt.defaultPrevented && jQueryEvent) {
-    jQueryEvent.preventDefault()
+  if (evt.defaultPrevented) {
+    jQueryEvent?.preventDefault()
   }
 
   return evt

@@ -582,6 +582,8 @@ Change events now fire only when the value changes. Code that relied on a change
 9. **Search Button.** A button added after `DOMContentLoaded` needs `coreui.SearchButton.getOrCreateInstance(element)` before its shortcut works.
 10. **Tab.** `new coreui.Tab(el)` outside a tab list throws a `TypeError`. Fix the markup.
 11. **Lifecycle promises (optional).** `show()`, `hide()` and `toggle()` on Collapse, Modal, Offcanvas, Popover, Sidebar and Tooltip, `show()` and `hide()` on Toast, `show()` on Tab and `close()` on Alert return a promise. You can replace a one-off `shown`/`hidden` listener with `await`.
+12. **`onchange` and other handler properties on a page with jQuery.** They no longer run for component events, as a property or as an attribute. Listen to `change.coreui.<component>` instead.
+13. **jQuery plugins and events (optional).** They keep working in v6, are deprecated and are removed in v7. Replace `$(el).tooltip('show')` with `coreui.Tooltip.getOrCreateInstance(el).show()` and `$(el).on('shown.coreui.tab', fn)` with `el.addEventListener('shown.coreui.tab', fn)`, in a loop when `$(el)` holds several elements. Replace `return false` in such a handler with `event.preventDefault()`.
 
 ---
 
