@@ -77,6 +77,36 @@ describe('card sections', () => {
     })
   }
 
+  for (const classes of ['card-subtle', 'card-subtle theme-danger']) {
+    it(`should take the rules of a horizontal card from the border of a .${classes.replace(' ', '.')} card`, () => {
+      const card = mount(`<div class="card card-row ${classes}">
+          <div class="card-header">a</div>
+          <div class="card-body">b</div>
+          <ul class="list-group list-group-flush"><li class="list-group-item">c</li></ul>
+          <div class="card-footer">d</div>
+        </div>`)
+
+      for (const section of [...card.children].slice(1)) {
+        const { borderInlineStartColor, borderInlineStartWidth } = getComputedStyle(section)
+
+        expect(borderInlineStartWidth).withContext(section.className).toBe('1px')
+        expect(borderInlineStartColor).withContext(section.className).toBe(getComputedStyle(card).borderInlineStartColor)
+      }
+    })
+  }
+
+  it('should keep the border of a .card-subtle card on the dividers of its caps', () => {
+    const card = mount('<div class="card card-subtle theme-danger"><div class="card-header">a</div><div class="card-body">b</div><div class="card-footer">c</div></div>')
+    const [header, , footer] = card.children
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--cui-danger-border)'
+    container.append(probe)
+
+    expect(getComputedStyle(card).borderTopColor).toBe(getComputedStyle(probe).color)
+    expect(getComputedStyle(header).borderBottomColor).toBe(getComputedStyle(card).borderTopColor)
+    expect(getComputedStyle(footer).borderTopColor).toBe(getComputedStyle(card).borderTopColor)
+  })
+
   it('should wrap the other sections of a horizontal card before the body breaks a short number', () => {
     for (const section of [
       '<div class="card-header">Monthly active users</div>',
