@@ -5289,7 +5289,7 @@ describe('MultiSelect', () => {
       document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 2 }))
 
       expect(multiSelect._isShown()).toBeTrue()
-      expect(multiSelect._focustrap._isActive).toBe(true)
+      expect(multiSelect._menu.nextElementSibling.matches('[data-coreui-focus-guard]')).toBeTrue()
     })
 
     it('should guard the selection of a searchable panel inside the control', () => {

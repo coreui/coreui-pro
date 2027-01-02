@@ -3,8 +3,10 @@ import { isDisabled, isVisible } from './index.js'
 
 export { isDisabled, isVisible } from './index.js'
 
+const FOCUS_GUARD_STYLE = 'border:0;clip:rect(0 0 0 0);height:1px;padding:0;position:fixed;width:1px;top:0;left:0'
 const SELECTOR_BUTTON = 'a[href], button'
-const SELECTOR_FOCUS_GUARD = '[data-coreui-focus-guard]'
+const ATTRIBUTE_FOCUS_GUARD = 'data-coreui-focus-guard'
+const SELECTOR_FOCUS_GUARD = `[${ATTRIBUTE_FOCUS_GUARD}]`
 const SELECTOR_TEXT_FIELD = 'input, select, textarea, [contenteditable="true"]'
 
 /**
@@ -166,6 +168,50 @@ export const focusFirstUsable = (elements: (HTMLElement | null | undefined)[], o
  * @returns The focusable descendants
  */
 export const focusableChildren = (element: Element): HTMLElement[] => SelectorEngine.focusableChildren(element)
+
+/**
+ * Keeps Tab and Shift+Tab inside the regions of a trap with a hidden, focusable guard right before
+ * and right after each region. A guard reached from inside a region, or from nowhere (an iframe),
+ * wraps to the neighbouring region; one reached from the page leads into its own. A region can be a
+ * container of focusable elements, or a focusable element itself. Nothing else is listened to, so a
+ * click or a script moves the focus wherever it points.
+ *
+ * @param regions - The regions in Tab order, the trapped element first
+ * @returns A function that removes the guards
+ */
+export const guardFocus = (regions: HTMLElement[]): (() => void) => {
+  const handleGuardFocus = ({ relatedTarget, target }: FocusEvent, index: number, after: boolean): void => {
+    const wraps = !relatedTarget || regions.some(region => region.contains(relatedTarget as Node))
+    const forward = after === wraps
+    const start = index + Number(after)
+    const ordered = [...regions.slice(start), ...regions.slice(0, start)]
+    const stops = (forward ? ordered : ordered.toReversed()).flatMap(region => {
+      const children = focusableChildren(region)
+      return forward ? [region.tabIndex < 0 ? null : region, ...children, region] : [...children.toReversed(), region]
+    })
+
+    if (!focusFirstUsable(stops)) {
+      (target as HTMLElement).blur()
+    }
+  }
+
+  const guards = regions.flatMap((region, index) => [false, true].map(after => {
+    const guard = document.createElement('span')
+    guard.tabIndex = 0
+    guard.setAttribute('aria-hidden', 'true')
+    guard.setAttribute(ATTRIBUTE_FOCUS_GUARD, '')
+    guard.style.cssText = FOCUS_GUARD_STYLE
+    guard.addEventListener('focus', event => handleGuardFocus(event, index, after))
+    region[after ? 'after' : 'before'](guard)
+    return guard
+  }))
+
+  return () => {
+    for (const guard of guards) {
+      guard.remove()
+    }
+  }
+}
 
 /**
  * Moves the focus into an open dialog: to the element with `autofocus` inside it, else to the first

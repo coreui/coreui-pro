@@ -41,6 +41,7 @@ import {
   getResponsivePlacement,
   createBreakpointListeners,
   disposeBreakpointListeners,
+  resolvePopupContainer,
   toFloatingOffset,
   type BreakpointListener,
   type ResponsivePlacements,
@@ -54,7 +55,6 @@ import {
 } from './util/layers.js'
 import { createTypeaheadBuffer, isShortcutPress, type TypeaheadBuffer } from './util/list-navigation.js'
 import { isFromPanelControl, isFromPanelWidget } from './util/panel-control.js'
-import { resolvePopupContainer } from './util/popup.js'
 import { pressPathOf, trackPress } from './util/press.js'
 import { followPointerIntent } from './util/safe-triangle.js'
 

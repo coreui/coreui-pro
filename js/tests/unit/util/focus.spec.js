@@ -1,6 +1,6 @@
 import {
   containsFocus, deepActiveElement, focusableChildren, focusDialog, focusFirstUsable, focusIfUsable, focusWithTemporaryTabindex,
-  handFocusBack, holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, revealFocus, rootActiveElement
+  guardFocus, handFocusBack, holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, revealFocus, rootActiveElement
 } from '../../../src/util/focus.js'
 import * as Util from '../../../src/util/index.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
@@ -310,6 +310,69 @@ describe('Focus utilities', () => {
       focusWithTemporaryTabindex(element)
 
       expect(element.hasAttribute('tabindex')).toBeFalse()
+    })
+  })
+
+  describe('guardFocus', () => {
+    it('should put a hidden guard on both sides of every region and take them all away', () => {
+      fixtureEl.innerHTML = '<div id="first"><button>1</button></div><div id="second"><button>2</button></div>'
+
+      const release = guardFocus([...fixtureEl.children])
+      const guards = [...fixtureEl.querySelectorAll('[data-coreui-focus-guard]')]
+      expect([...fixtureEl.children].map(element => element.id)).toEqual(['', 'first', '', '', 'second', ''])
+      expect(guards.every(guard => guard.tabIndex === 0 && guard.getAttribute('aria-hidden') === 'true')).toBeTrue()
+
+      release()
+      expect([...fixtureEl.children].map(element => element.id)).toEqual(['first', 'second'])
+    })
+
+    it('should lead the focus from a guard to the neighbouring region', () => {
+      fixtureEl.innerHTML = '<div id="first"><button id="one">1</button></div><div id="second"><button id="two">2</button></div>'
+
+      const release = guardFocus([...fixtureEl.children])
+      fixtureEl.querySelector('#one').focus()
+      fixtureEl.querySelector('#first').nextElementSibling.focus()
+      expect(document.activeElement.id).toEqual('two')
+
+      release()
+    })
+
+    it('should wrap to the neighbour from inside and lead into its own region from the page', () => {
+      fixtureEl.innerHTML = [
+        '<button id="outside"></button>',
+        ...['a', 'b', 'c'].map(name => `<div class="region"><button id="${name}1"></button><button id="${name}2"></button></div>`)
+      ].join('')
+
+      const regions = [...fixtureEl.querySelectorAll('.region')]
+      const release = guardFocus(regions)
+      const reached = (from, guard) => {
+        fixtureEl.querySelector(from).focus()
+        guard.focus()
+        return document.activeElement.id
+      }
+
+      expect(regions.map(region => reached('#a1', region.nextElementSibling))).toEqual(['b1', 'c1', 'a1'])
+      expect(regions.map(region => reached('#a1', region.previousElementSibling))).toEqual(['c2', 'a2', 'b2'])
+      expect(regions.map(region => reached('#outside', region.previousElementSibling))).toEqual(['a1', 'b1', 'c1'])
+      expect(regions.map(region => reached('#outside', region.nextElementSibling))).toEqual(['a2', 'b2', 'c2'])
+
+      release()
+    })
+
+    it('should lead to an editable element and to a region that is one itself', () => {
+      fixtureEl.innerHTML = '<div id="first"><button id="one">1</button><div id="editable" contenteditable>lorem</div></div><input id="search">'
+
+      const [first, search] = fixtureEl.children
+      const release = guardFocus([first, search])
+      search.focus()
+      search.previousElementSibling.focus()
+      expect(document.activeElement.id).toEqual('editable')
+      first.nextElementSibling.focus()
+      expect(document.activeElement.id).toEqual('search')
+      search.nextElementSibling.focus()
+      expect(document.activeElement.id).toEqual('one')
+
+      release()
     })
   })
 

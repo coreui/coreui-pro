@@ -11,7 +11,7 @@ import {
 import EventHandler from '../dom/event-handler.js'
 import SelectorEngine from '../dom/selector-engine.js'
 import Config from './config.js'
-import { matchAvailableHeight } from './floating-ui.js'
+import { matchAvailableHeight, resolvePopupContainer } from './floating-ui.js'
 import { containsFocus, focusIfUsable, revealFocus, rootActiveElement } from './focus.js'
 import FocusTrap from './focustrap.js'
 import {
@@ -87,50 +87,6 @@ const DefaultType = {
   onShown: '(function|null)',
   placement: 'string',
   returnFocus: 'boolean'
-}
-
-const hasConstrainingAncestor = (anchor: HTMLElement | null, boundary: HTMLElement = document.body): boolean => {
-  let node = anchor?.parentElement
-
-  while (node && node !== boundary && node !== document.body && node !== document.documentElement) {
-    const styles = getComputedStyle(node)
-
-    if (
-      styles.overflow !== 'visible' ||
-      styles.transform !== 'none' ||
-      styles.filter !== 'none' ||
-      styles.perspective !== 'none' ||
-      styles.contain.includes('paint') ||
-      styles.willChange.includes('transform')
-    ) {
-      return true
-    }
-
-    node = node.parentElement
-  }
-
-  return false
-}
-
-/**
- * Picks where a panel opens; a modal dialog keeps it, since outside is inert.
- *
- * @param anchor - The element the panel opens from
- * @param explicitContainer - The configured container
- * @returns The element to append to, or `null` to stay by the anchor
- */
-const resolvePopupContainer = (anchor: HTMLElement | null, explicitContainer: HTMLElement | null = null): HTMLElement | null => {
-  const dialog = anchor?.closest('dialog[open]') as HTMLElement | null
-
-  if (explicitContainer) {
-    return dialog?.matches(':modal') && !dialog.contains(explicitContainer) ? dialog : explicitContainer
-  }
-
-  if (dialog) {
-    return hasConstrainingAncestor(anchor, dialog) ? dialog : null
-  }
-
-  return hasConstrainingAncestor(anchor) ? document.body : null
 }
 
 /**
@@ -491,5 +447,4 @@ class Popup extends Config {
 }
 
 export default Popup
-export { resolvePopupContainer }
 export type { PopupConfig }

@@ -8,8 +8,10 @@ import {
   disposeBreakpointListeners,
   getVisibleCenter,
   matchAnchorWidth,
-  matchAvailableHeight
+  matchAvailableHeight,
+  resolvePopupContainer
 } from '../../../src/util/floating-ui.js'
+import { clearFixture, getFixture } from '../../helpers/fixture.js'
 
 describe('FloatingUI Util', () => {
   describe('BREAKPOINTS', () => {
@@ -493,6 +495,85 @@ describe('FloatingUI Util', () => {
       ].join(''))
 
       expect(getVisibleCenter(target)).toBeNull()
+    })
+  })
+
+  describe('resolvePopupContainer', () => {
+    let fixtureEl
+
+    beforeAll(() => {
+      fixtureEl = getFixture()
+    })
+
+    afterEach(() => {
+      clearFixture()
+    })
+
+    it('should keep the panel in place when nothing clips it and no container is given', () => {
+      fixtureEl.innerHTML = '<div id="anchor"></div>'
+
+      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'))).toBeNull()
+    })
+
+    it('should return the explicit container outside a dialog', () => {
+      fixtureEl.innerHTML = '<div id="target"></div><div id="anchor"></div>'
+
+      const target = fixtureEl.querySelector('#target')
+
+      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), target)).toEqual(target)
+    })
+
+    it('should return a modal dialog instead of an explicit container outside it', () => {
+      fixtureEl.innerHTML = '<dialog id="host"><div id="anchor"></div></dialog>'
+
+      const dialog = fixtureEl.querySelector('#host')
+      dialog.showModal()
+
+      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), document.body)).toEqual(dialog)
+
+      dialog.close()
+    })
+
+    it('should keep an explicit container outside a dialog that is not modal', () => {
+      fixtureEl.innerHTML = '<dialog id="host"><div id="anchor"></div></dialog>'
+
+      const dialog = fixtureEl.querySelector('#host')
+      dialog.show()
+
+      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), document.body)).toEqual(document.body)
+
+      dialog.close()
+    })
+
+    it('should keep an explicit container that is inside the open dialog', () => {
+      fixtureEl.innerHTML = '<dialog id="host"><div id="target"></div><div id="anchor"></div></dialog>'
+
+      const dialog = fixtureEl.querySelector('#host')
+      const target = fixtureEl.querySelector('#target')
+      dialog.showModal()
+
+      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), target)).toEqual(target)
+
+      dialog.close()
+    })
+
+    for (const style of ['overflow: hidden', 'transform: translate(1px)', 'filter: blur(1px)', 'perspective: 100px', 'contain: paint', 'will-change: transform']) {
+      it(`should move the panel out of an ancestor with ${style}`, () => {
+        fixtureEl.innerHTML = `<div style="${style}"><div id="anchor"></div></div>`
+
+        expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'))).toEqual(document.body)
+      })
+    }
+
+    it('should move the panel out of a clipping ancestor only as far as the open dialog', () => {
+      fixtureEl.innerHTML = '<dialog id="host"><div style="overflow: hidden"><div id="anchor"></div></div></dialog>'
+
+      const dialog = fixtureEl.querySelector('#host')
+      dialog.show()
+
+      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'))).toEqual(dialog)
+
+      dialog.close()
     })
   })
 })
