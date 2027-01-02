@@ -248,6 +248,52 @@ export const getVisibleCenter = (element: Element): { x: number, y: number } | n
   return right > left && bottom > top ? { x: (left + right) / 2, y: (top + bottom) / 2 } : null
 }
 
+const hasConstrainingAncestor = (anchor: HTMLElement | null, boundary: HTMLElement): boolean => {
+  let node = anchor?.parentElement
+
+  while (node && node !== boundary) {
+    const styles = getComputedStyle(node)
+
+    if (
+      styles.overflow !== 'visible' ||
+      styles.transform !== 'none' ||
+      styles.filter !== 'none' ||
+      styles.perspective !== 'none' ||
+      styles.contain.includes('paint') ||
+      styles.willChange.includes('transform')
+    ) {
+      return true
+    }
+
+    node = node.parentElement
+  }
+
+  return false
+}
+
+/**
+ * Picks where a panel opens: the configured container, which an open modal dialog around the anchor
+ * overrides when it lies outside it, since outside is inert. Without one the panel stays by the
+ * anchor, unless an ancestor would clip it or move it (`overflow`, `transform`, `filter`,
+ * `perspective`, `contain: paint`, `will-change: transform`), then it goes to the open dialog around
+ * the anchor or the body.
+ *
+ * @param anchor - The element the panel opens from.
+ * @param explicitContainer - The configured container.
+ * @returns The element to append to, or `null` to stay by the anchor.
+ */
+export const resolvePopupContainer = (anchor: HTMLElement | null, explicitContainer: HTMLElement | null = null): HTMLElement | null => {
+  const dialog = anchor?.closest('dialog[open]') as HTMLElement | null
+
+  if (explicitContainer) {
+    return dialog?.matches(':modal') && !dialog.contains(explicitContainer) ? dialog : explicitContainer
+  }
+
+  const boundary = dialog ?? document.body
+
+  return hasConstrainingAncestor(anchor, boundary) ? boundary : null
+}
+
 /**
  * Positions a combobox-family panel under its field: bottom-start placement
  * (mirrored in RTL), a 2px main-axis offset, flip and shift within the clipping

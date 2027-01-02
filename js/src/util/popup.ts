@@ -11,8 +11,8 @@ import {
 import EventHandler from '../dom/event-handler.js'
 import SelectorEngine from '../dom/selector-engine.js'
 import Config from './config.js'
-import { matchAvailableHeight } from './floating-ui.js'
-import { containsFocus, focusIfUsable, revealFocus, rootActiveElement } from './focus.js'
+import { matchAvailableHeight, resolvePopupContainer } from './floating-ui.js'
+import { containsFocus, findPanelEntry, focusIfUsable, revealFocus, rootActiveElement } from './focus.js'
 import FocusTrap from './focustrap.js'
 import {
   handleEscape, registerLayer, unregisterLayer, type LayerEntry, type LayerReason
@@ -87,50 +87,6 @@ const DefaultType = {
   onShown: '(function|null)',
   placement: 'string',
   returnFocus: 'boolean'
-}
-
-const hasConstrainingAncestor = (anchor: HTMLElement | null, boundary: HTMLElement = document.body): boolean => {
-  let node = anchor?.parentElement
-
-  while (node && node !== boundary && node !== document.body && node !== document.documentElement) {
-    const styles = getComputedStyle(node)
-
-    if (
-      styles.overflow !== 'visible' ||
-      styles.transform !== 'none' ||
-      styles.filter !== 'none' ||
-      styles.perspective !== 'none' ||
-      styles.contain.includes('paint') ||
-      styles.willChange.includes('transform')
-    ) {
-      return true
-    }
-
-    node = node.parentElement
-  }
-
-  return false
-}
-
-/**
- * Picks where a panel opens; a modal dialog keeps it, since outside is inert.
- *
- * @param anchor - The element the panel opens from
- * @param explicitContainer - The configured container
- * @returns The element to append to, or `null` to stay by the anchor
- */
-const resolvePopupContainer = (anchor: HTMLElement | null, explicitContainer: HTMLElement | null = null): HTMLElement | null => {
-  const dialog = anchor?.closest('dialog[open]') as HTMLElement | null
-
-  if (explicitContainer) {
-    return dialog?.matches(':modal') && !dialog.contains(explicitContainer) ? dialog : explicitContainer
-  }
-
-  if (dialog) {
-    return hasConstrainingAncestor(anchor, dialog) ? dialog : null
-  }
-
-  return hasConstrainingAncestor(anchor) ? document.body : null
 }
 
 /**
@@ -331,25 +287,22 @@ class Popup extends Config {
   // Private
 
   _mount(): void {
-    if (!this._content) {
-      return
-    }
-
-    this._content.inert = false
-
-    if (this._config.focusTrap) {
-      this._content.setAttribute('role', 'dialog')
-      this._content.setAttribute('aria-modal', 'true')
-    }
-
+    const content = this._content!
     const container = this._resolveContainer()
 
+    content.inert = false
+
+    if (this._config.focusTrap) {
+      content.setAttribute('role', 'dialog')
+      content.setAttribute('aria-modal', 'true')
+    }
+
     if (container) {
-      container.append(this._content)
+      container.append(content)
       return
     }
 
-    this._anchor?.after(this._content)
+    this._anchor?.after(content)
   }
 
   _returnFocus(): void {
@@ -359,7 +312,7 @@ class Popup extends Config {
   _returnFocusTarget(): HTMLElement | null {
     const recorded = this._previouslyFocused
 
-    if (recorded?.isConnected && this._anchor?.contains(recorded) && !isDisabled(recorded) && isVisible(recorded)) {
+    if (recorded && this._anchor?.contains(recorded) && !isDisabled(recorded) && isVisible(recorded)) {
       return recorded
     }
 
@@ -447,20 +400,7 @@ class Popup extends Config {
   }
 
   _focusPanel(): void {
-    if (!this._content) {
-      return
-    }
-
-    const current = SelectorEngine.findOne('[aria-current="date"]', this._content) as HTMLElement | null
-    const today = current?.closest('[aria-disabled="true"]') ? null : current
-
-    const entry =
-      SelectorEngine.findOne(':is(.calendar-cell, .calendar-row)[tabindex="0"].selected', this._content) as HTMLElement | null ??
-      SelectorEngine.findOne(':is(.calendar-cell, .calendar-row).selected[aria-selected="true"][tabindex], [aria-selected="true"][tabindex="0"]:not(.calendar-cell):not(.calendar-row)', this._content) as HTMLElement | null ??
-      (today?.closest('[data-coreui-selectable]') as HTMLElement | null) ??
-      (today?.closest('[tabindex]') as HTMLElement | null) ??
-      SelectorEngine.findOne('[tabindex="0"]', this._content) as HTMLElement | null ??
-      SelectorEngine.focusableChildren(this._content)[0]
+    const entry = findPanelEntry(this._content!)
 
     entry?.focus({ preventScroll: true })
     this._revealPending = Boolean(entry)
@@ -491,5 +431,4 @@ class Popup extends Config {
 }
 
 export default Popup
-export { resolvePopupContainer }
 export type { PopupConfig }

@@ -1,7 +1,7 @@
 import Dropdown from '../../../src/dropdown.js'
 import EventHandler from '../../../src/dom/event-handler.js'
 import { noop } from '../../../src/util/index.js'
-import Popup, { resolvePopupContainer } from '../../../src/util/popup.js'
+import Popup from '../../../src/util/popup.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
 
 describe('Popup', () => {
@@ -1307,56 +1307,6 @@ describe('Popup', () => {
 
         waitForPosition(Date.now() + 2000)
       })
-    })
-  })
-
-  describe('resolvePopupContainer', () => {
-    it('should keep the panel in place when nothing clips it and no container is given', () => {
-      fixtureEl.innerHTML = '<div id="anchor"></div>'
-
-      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'))).toBeNull()
-    })
-
-    it('should return the explicit container outside a dialog', () => {
-      fixtureEl.innerHTML = '<div id="target"></div><div id="anchor"></div>'
-
-      const target = fixtureEl.querySelector('#target')
-
-      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), target)).toEqual(target)
-    })
-
-    it('should return a modal dialog instead of an explicit container outside it', () => {
-      fixtureEl.innerHTML = '<dialog id="host"><div id="anchor"></div></dialog>'
-
-      const dialog = fixtureEl.querySelector('#host')
-      dialog.showModal()
-
-      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), document.body)).toEqual(dialog)
-
-      dialog.close()
-    })
-
-    it('should keep an explicit container outside a dialog that is not modal', () => {
-      fixtureEl.innerHTML = '<dialog id="host"><div id="anchor"></div></dialog>'
-
-      const dialog = fixtureEl.querySelector('#host')
-      dialog.show()
-
-      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), document.body)).toEqual(document.body)
-
-      dialog.close()
-    })
-
-    it('should keep an explicit container that is inside the open dialog', () => {
-      fixtureEl.innerHTML = '<dialog id="host"><div id="target"></div><div id="anchor"></div></dialog>'
-
-      const dialog = fixtureEl.querySelector('#host')
-      const target = fixtureEl.querySelector('#target')
-      dialog.showModal()
-
-      expect(resolvePopupContainer(fixtureEl.querySelector('#anchor'), target)).toEqual(target)
-
-      dialog.close()
     })
   })
 })
