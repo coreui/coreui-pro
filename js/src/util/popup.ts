@@ -12,7 +12,7 @@ import EventHandler from '../dom/event-handler.js'
 import SelectorEngine from '../dom/selector-engine.js'
 import Config from './config.js'
 import { matchAvailableHeight, resolvePopupContainer } from './floating-ui.js'
-import { containsFocus, focusIfUsable, revealFocus, rootActiveElement } from './focus.js'
+import { containsFocus, findPanelEntry, focusIfUsable, revealFocus, rootActiveElement } from './focus.js'
 import FocusTrap from './focustrap.js'
 import {
   handleEscape, registerLayer, unregisterLayer, type LayerEntry, type LayerReason
@@ -287,25 +287,22 @@ class Popup extends Config {
   // Private
 
   _mount(): void {
-    if (!this._content) {
-      return
-    }
-
-    this._content.inert = false
-
-    if (this._config.focusTrap) {
-      this._content.setAttribute('role', 'dialog')
-      this._content.setAttribute('aria-modal', 'true')
-    }
-
+    const content = this._content!
     const container = this._resolveContainer()
 
+    content.inert = false
+
+    if (this._config.focusTrap) {
+      content.setAttribute('role', 'dialog')
+      content.setAttribute('aria-modal', 'true')
+    }
+
     if (container) {
-      container.append(this._content)
+      container.append(content)
       return
     }
 
-    this._anchor?.after(this._content)
+    this._anchor?.after(content)
   }
 
   _returnFocus(): void {
@@ -315,7 +312,7 @@ class Popup extends Config {
   _returnFocusTarget(): HTMLElement | null {
     const recorded = this._previouslyFocused
 
-    if (recorded?.isConnected && this._anchor?.contains(recorded) && !isDisabled(recorded) && isVisible(recorded)) {
+    if (recorded && this._anchor?.contains(recorded) && !isDisabled(recorded) && isVisible(recorded)) {
       return recorded
     }
 
@@ -403,20 +400,7 @@ class Popup extends Config {
   }
 
   _focusPanel(): void {
-    if (!this._content) {
-      return
-    }
-
-    const current = SelectorEngine.findOne('[aria-current="date"]', this._content) as HTMLElement | null
-    const today = current?.closest('[aria-disabled="true"]') ? null : current
-
-    const entry =
-      SelectorEngine.findOne(':is(.calendar-cell, .calendar-row)[tabindex="0"].selected', this._content) as HTMLElement | null ??
-      SelectorEngine.findOne(':is(.calendar-cell, .calendar-row).selected[aria-selected="true"][tabindex], [aria-selected="true"][tabindex="0"]:not(.calendar-cell):not(.calendar-row)', this._content) as HTMLElement | null ??
-      (today?.closest('[data-coreui-selectable]') as HTMLElement | null) ??
-      (today?.closest('[tabindex]') as HTMLElement | null) ??
-      SelectorEngine.findOne('[tabindex="0"]', this._content) as HTMLElement | null ??
-      SelectorEngine.focusableChildren(this._content)[0]
+    const entry = findPanelEntry(this._content!)
 
     entry?.focus({ preventScroll: true })
     this._revealPending = Boolean(entry)

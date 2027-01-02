@@ -170,6 +170,26 @@ export const focusFirstUsable = (elements: (HTMLElement | null | undefined)[], o
 export const focusableChildren = (element: Element): HTMLElement[] => SelectorEngine.focusableChildren(element)
 
 /**
+ * Finds the element of an opening panel that takes the focus: the selected date, or the selected
+ * option that holds the tab stop, else today when it is not disabled, in a calendar that selects
+ * rows the row, else the first element with `tabindex="0"`, else the first focusable one.
+ *
+ * @param panel - The panel, already in the document
+ * @returns The element, or `undefined` when the panel has none of them
+ */
+export const findPanelEntry = (panel: Element): HTMLElement | undefined => {
+  const find = (selector: string): HTMLElement | null => panel.querySelector<HTMLElement>(selector)
+  const today = find('[aria-current="date"]:not([aria-disabled="true"], [aria-disabled="true"] *)')
+
+  return find(':is(.calendar-cell, .calendar-row)[tabindex="0"].selected') ??
+    find(':is(.calendar-cell, .calendar-row).selected[aria-selected="true"][tabindex], [aria-selected="true"][tabindex="0"]:not(.calendar-cell):not(.calendar-row)') ??
+    today?.closest<HTMLElement>('[data-coreui-selectable]') ??
+    today?.closest<HTMLElement>('[tabindex]') ??
+    find('[tabindex="0"]') ??
+    focusableChildren(panel)[0]
+}
+
+/**
  * Keeps Tab and Shift+Tab inside the regions of a trap with a hidden, focusable guard right before
  * and right after each region. A guard reached from inside a region, or from nowhere (an iframe),
  * wraps to the neighbouring region; one reached from the page leads into its own. A region can be a

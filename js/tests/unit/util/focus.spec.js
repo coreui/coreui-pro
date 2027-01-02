@@ -1,6 +1,6 @@
 import {
   containsFocus, deepActiveElement, focusableChildren, focusDialog, focusFirstUsable, focusIfUsable, focusWithTemporaryTabindex,
-  guardFocus, handFocusBack, holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, revealFocus, rootActiveElement
+  findPanelEntry, guardFocus, handFocusBack, holdsFocusOrNone, isDisabled, isLeavingField, isVisible, keepFocusInField, revealFocus, rootActiveElement
 } from '../../../src/util/focus.js'
 import * as Util from '../../../src/util/index.js'
 import { clearFixture, getFixture } from '../../helpers/fixture.js'
@@ -310,6 +310,43 @@ describe('Focus utilities', () => {
       focusWithTemporaryTabindex(element)
 
       expect(element.hasAttribute('tabindex')).toBeFalse()
+    })
+  })
+
+  describe('findPanelEntry', () => {
+    const entryOf = content => {
+      fixtureEl.innerHTML = content
+      return findPanelEntry(fixtureEl)?.id
+    }
+
+    const first = '<button id="first"></button>'
+    const today = '<div id="today" class="calendar-cell" tabindex="-1"><span aria-current="date"></span></div>'
+
+    it('should prefer the selected date to today, also when the roving stop is elsewhere', () => {
+      const stop = '<div id="stop" class="calendar-cell" tabindex="0"></div>'
+
+      expect(entryOf(`${first}${stop}${today}<div id="selected" class="calendar-cell selected" aria-selected="true" tabindex="-1"></div>`)).toEqual('selected')
+      expect(entryOf(`${first}${today}<div class="calendar-cell selected" aria-selected="true" tabindex="-1"></div><div id="both" class="calendar-cell selected" tabindex="0"></div>`)).toEqual('both')
+    })
+
+    it('should take the selected option that holds the tab stop', () => {
+      expect(entryOf(`${first}<div aria-selected="true" tabindex="-1"></div><div id="option" aria-selected="true" tabindex="0"></div>`)).toEqual('option')
+      expect(entryOf(`${first}<div class="calendar-cell range" aria-selected="true" tabindex="0"></div>${today}`)).toEqual('today')
+    })
+
+    it('should take today, or its row where rows are selected, unless it is disabled', () => {
+      const stop = '<div id="stop" tabindex="0"></div>'
+
+      expect(entryOf(`${first}${stop}${today}`)).toEqual('today')
+      expect(entryOf(`${first}${stop}<div id="row" data-coreui-selectable>${today}</div>`)).toEqual('row')
+      expect(entryOf(`${first}${stop}<div aria-disabled="true">${today}</div>`)).toEqual('stop')
+      expect(entryOf(`${first}${stop}<div tabindex="-1" aria-current="date" aria-disabled="true"></div>`)).toEqual('stop')
+    })
+
+    it('should fall back to the first focusable element, and to nothing', () => {
+      expect(entryOf(`<button disabled></button>${first}`)).toEqual('first')
+      expect(entryOf(`<button hidden></button><button tabindex="-1"></button><div id="editable" contenteditable></div>${first}`)).toEqual('editable')
+      expect(entryOf('<p>Text</p>')).toBeUndefined()
     })
   })
 
